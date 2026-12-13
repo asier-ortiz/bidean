@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { expectAccessible } from './support';
 
-const password = process.env['E2E_ADMIN_PASSWORD'] ?? 'e2e-admin';
+// Generated for each stack by `make e2e-up` (e2e/.secrets.env) or the e2e workflow.
+const password = process.env['BIDEAN_ADMIN_PASSWORD'] ?? '';
 
 test('the admin area asks for the password and then shows the feeds', async ({ page }) => {
+  expect(password, 'BIDEAN_ADMIN_PASSWORD is not set: load e2e/.secrets.env').not.toBe('');
   await page.goto('/es/admin');
   await page.getByLabel('Usuario').fill('admin');
   await page.getByLabel('Contraseña').fill('not-the-password');

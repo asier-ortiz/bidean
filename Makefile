@@ -12,7 +12,9 @@ NPM := cd frontend && npm
 	up down logs observability e2e e2e-up e2e-test e2e-down
 
 # The end-to-end stack: compose.yaml with WireMock in place of the real feeds, under its own project name.
-E2E := docker compose -p bidean-e2e --env-file e2e/e2e.env -f compose.yaml -f compose.e2e.yaml
+# Its passwords are generated once into a git-ignored file, which the tests read too.
+E2E_SECRETS := e2e/.secrets.env
+E2E := docker compose -p bidean-e2e --env-file e2e/e2e.env --env-file $(E2E_SECRETS) -f compose.yaml -f compose.e2e.yaml
 
 help: ## List the available tasks
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -68,13 +70,17 @@ e2e: ## Run the end-to-end tests against a fresh stack, then remove it
 	$(MAKE) e2e-test || { $(MAKE) e2e-down; exit 1; }
 	$(MAKE) e2e-down
 
-e2e-up: ## Start the end-to-end stack (https://localhost:8443, WireMock admin on :8089)
+$(E2E_SECRETS):
+	@umask 077 && printf 'POSTGRES_PASSWORD=%s\nBIDEAN_ADMIN_PASSWORD=%s\n' \
+		"$$(openssl rand -hex 16)" "$$(openssl rand -hex 16)" > $@
+
+e2e-up: $(E2E_SECRETS) ## Start the end-to-end stack (https://localhost:8443, WireMock admin on :8089)
 	$(E2E) up --build --detach --wait
 
-e2e-test: ## Run Playwright against a running end-to-end stack (PW_CHANNEL=chrome uses your Chrome)
-	cd e2e && npm ci --no-audit --no-fund && npx playwright test
+e2e-test: $(E2E_SECRETS) ## Run Playwright against a running end-to-end stack (PW_CHANNEL=chrome uses your Chrome)
+	cd e2e && npm ci --no-audit --no-fund && set -a && . ./.secrets.env && set +a && npx playwright test
 
-e2e-down: ## Stop the end-to-end stack and delete its data
+e2e-down: $(E2E_SECRETS) ## Stop the end-to-end stack and delete its data
 	$(E2E) down --volumes
 
 clean: ## Remove build output

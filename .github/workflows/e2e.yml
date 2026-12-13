@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      COMPOSE: docker compose -p bidean-e2e --env-file e2e/e2e.env -f compose.yaml -f compose.e2e.yaml
+      COMPOSE: docker compose -p bidean-e2e --env-file e2e/e2e.env --env-file e2e/.secrets.env -f compose.yaml -f compose.e2e.yaml
 
     steps:
       - name: Checkout repository
@@ -57,6 +57,13 @@ jobs:
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,mode=max,scope=frontend
 
+      # Passwords for this run only, never committed.
+      - name: Generate the stack's passwords
+        run: |
+          umask 077
+          printf 'POSTGRES_PASSWORD=%s\nBIDEAN_ADMIN_PASSWORD=%s\n' \
+            "$(openssl rand -hex 16)" "$(openssl rand -hex 16)" > e2e/.secrets.env
+
       - name: Start the stack
         run: $COMPOSE up --no-build --detach --wait --wait-timeout 300
 
@@ -75,7 +82,9 @@ jobs:
 
       - name: Run the tests
         working-directory: e2e
-        run: npx playwright test
+        run: |
+          set -a && . ./.secrets.env && set +a
+          npx playwright test
 
       - name: Show the stack's logs
         if: failure()

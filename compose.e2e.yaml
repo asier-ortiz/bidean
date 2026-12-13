@@ -1,7 +1,8 @@
 # The stack of compose.yaml with WireMock in place of the real feeds, for the end-to-end tests:
 #   make e2e
-# or by hand:
-#   docker compose -p bidean-e2e --env-file e2e/e2e.env -f compose.yaml -f compose.e2e.yaml up -d --wait
+# which generates the stack's passwords into e2e/.secrets.env and then runs
+#   docker compose -p bidean-e2e --env-file e2e/e2e.env --env-file e2e/.secrets.env \
+#     -f compose.yaml -f compose.e2e.yaml up -d --wait
 # The site is then at https://localhost:8443 and WireMock's admin API at http://localhost:8089/__admin,
 # which the tests use to make an accident appear and clear (infra/wiremock/mappings/datex.json).
 services:

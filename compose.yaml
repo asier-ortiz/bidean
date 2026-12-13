@@ -11,7 +11,8 @@ services:
     environment:
       POSTGRES_DB: bidean
       POSTGRES_USER: bidean
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}
+      # Required: set it in .env (see .env.example).
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
     volumes:
       - postgis-data:/var/lib/postgresql
     healthcheck:
