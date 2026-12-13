@@ -1,6 +1,9 @@
 server:
   # 8080 is the usual home of Jenkins and other local tools; containers map whatever port they need.
   port: ${PORT:8081}
+  # Behind Caddy: the client's address and scheme come from X-Forwarded-*, trusted from private
+  # networks only (Tomcat's RemoteIpValve defaults).
+  forward-headers-strategy: native
 
 spring:
   application:
@@ -47,7 +50,7 @@ spring:
     caffeine:
       # Cameras refresh their snapshot about once a minute, and the history changes with each import:
       # a minute is fresh enough for both.
-      spec: maximumSize=300,expireAfterWrite=60s
+      spec: maximumSize=300,expireAfterWrite=60s,recordStats
   batch:
     job:
       # Jobs are started by the application (history imports), never on their own at startup.
@@ -105,4 +108,17 @@ management:
   endpoints:
     web:
       exposure:
-        include: health, info, modulith
+        # The reverse proxy never routes /actuator: these are for the container's health check and
+        # Prometheus, on the internal network.
+        include: health, info, modulith, prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: bidean
+    distribution:
+      # Latency buckets for the dashboard's percentiles.
+      percentiles-histogram:
+        http.server.requests: true

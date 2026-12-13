@@ -1,0 +1,103 @@
+# The whole of Bidean: PostGIS, the API, the server-rendered web app and Caddy in front of them.
+#   cp .env.example .env    # then fill it in
+#   make up                 # https://localhost
+# Profiles: observability (Prometheus and Grafana on http://localhost:3000).
+# compose.e2e.yaml swaps the real feeds for WireMock, for the end-to-end tests.
+name: bidean
+
+services:
+  postgis:
+    image: imresamu/postgis:18-3.6-alpine
+    environment:
+      POSTGRES_DB: bidean
+      POSTGRES_USER: bidean
+      # Required: set it in .env (see .env.example).
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - postgis-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bidean -d bidean"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  backend:
+    image: ${BIDEAN_IMAGES:-bidean}/bidean-backend:${BIDEAN_VERSION:-local}
+    build: ./backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgis:5432/bidean
+      SPRING_DATASOURCE_USERNAME: bidean
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      BIDEAN_ADMIN_PASSWORD: ${BIDEAN_ADMIN_PASSWORD:-}
+      BIDEAN_PUSH_PUBLIC_KEY: ${BIDEAN_PUSH_PUBLIC_KEY:-}
+      BIDEAN_PUSH_PRIVATE_KEY: ${BIDEAN_PUSH_PRIVATE_KEY:-}
+    depends_on:
+      postgis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    image: ${BIDEAN_IMAGES:-bidean}/bidean-frontend:${BIDEAN_VERSION:-local}
+    build: ./frontend
+    environment:
+      API_URL: http://backend:8081
+      NG_ALLOWED_HOSTS: ${BIDEAN_HOST:-localhost}
+      # Behind Caddy: canonical URLs use the public scheme and host.
+      TRUST_PROXY: "true"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2.11-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      BIDEAN_HOST: ${BIDEAN_HOST:-localhost}
+      BIDEAN_HSTS: ${BIDEAN_HSTS:-max-age=0}
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      frontend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.11.0
+    profiles: [observability]
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    depends_on:
+      - backend
+
+  grafana:
+    image: grafana/grafana:12.4.0
+    profiles: [observability]
+    # Local only: dashboards are read-only for anonymous visitors, editing needs the admin password.
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/bidean.json
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
+volumes:
+  postgis-data:
+  caddy-data:
+  caddy-config:
+  prometheus-data:
+  grafana-data:

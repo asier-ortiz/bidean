@@ -5,6 +5,7 @@ import {
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
 import express from 'express';
+import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 
@@ -13,8 +14,35 @@ const browserDistFolder = join(import.meta.dirname, '../browser');
 const app = express();
 // Accepted Host headers come from angular.json (`security.allowedHosts`) plus the NG_ALLOWED_HOSTS
 // environment variable in production. The engine also redirects `/` to /es, /eu or /en after the
-// browser's Accept-Language header.
-const angularApp = new AngularNodeAppEngine();
+// browser's Accept-Language header. Behind a reverse proxy (TRUST_PROXY=true), the public scheme and
+// host come from X-Forwarded-Proto and X-Forwarded-Host, so canonical URLs are the public ones.
+const angularApp = new AngularNodeAppEngine({
+  trustProxyHeaders:
+    process.env['TRUST_PROXY'] === 'true' ? ['x-forwarded-proto', 'x-forwarded-host'] : false,
+});
+
+/**
+ * Scripts only from this origin, plus the inline scripts Angular writes while rendering, which carry
+ * a nonce new for every page. Styles may be inline (Angular's component styles and the style
+ * attributes it renders); the map's tiles, fonts and styles come from OpenFreeMap, and MapLibre's
+ * worker starts from a blob URL.
+ */
+function contentSecurityPolicy(nonce: string): string {
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}'`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https://tiles.openfreemap.org",
+    "connect-src 'self' https://tiles.openfreemap.org",
+    "worker-src 'self' blob:",
+    "font-src 'self'",
+    "manifest-src 'self'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+  ].join('; ');
+}
 
 /**
  * With API_URL set, /api is passed through to the backend, so the pages and the API share one origin
@@ -79,6 +107,11 @@ if (apiUrl) {
   });
 }
 
+// For the container's health check, which calls 127.0.0.1: a host Angular's engine rightly refuses.
+app.get('/healthz', (_req, res) => {
+  res.type('text/plain').send('ok');
+});
+
 /** Built files with a content hash in their name never change, so browsers may keep them for a year. */
 const HASHED = /-[A-Za-z0-9_]{8,}\.(js|css|woff2?|png|svg)$/;
 
@@ -99,9 +132,34 @@ app.use(
 
 // Everything else is rendered by Angular on the server.
 app.use((req, res, next) => {
+  const nonce = randomBytes(16).toString('base64');
   angularApp
-    .handle(req)
-    .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))
+    .handle(req, { nonce })
+    .then(async (response) => {
+      if (!response) {
+        return next();
+      }
+      // Production only: in development the policy would block the dev server's live reload.
+      if (
+        process.env['NODE_ENV'] !== 'production' ||
+        !response.headers.get('content-type')?.startsWith('text/html')
+      ) {
+        return writeResponseToNodeResponse(response, res);
+      }
+      // The event replay contract is written into the page template at build time, where no nonce
+      // exists yet; it is the one inline script Angular does not stamp itself.
+      const html = (await response.text()).replace(
+        '<script type="text/javascript" id="ng-event-dispatch-contract">',
+        `<script type="text/javascript" id="ng-event-dispatch-contract" nonce="${nonce}">`,
+      );
+      const headers = new Headers(response.headers);
+      headers.set('Content-Security-Policy', contentSecurityPolicy(nonce));
+      headers.delete('content-length');
+      return writeResponseToNodeResponse(
+        new Response(html, { status: response.status, headers }),
+        res,
+      );
+    })
     .catch(next);
 });
 

@@ -24,6 +24,7 @@ class LiveIncidentIngestion {
     private final IncidentRepository incidents;
     private final ApplicationEventPublisher events;
     private final TransactionTemplate transaction;
+    private final IncidentMetrics metrics;
     private final IncidentReconciler reconciler = new IncidentReconciler();
     private final AtomicReference<@Nullable Instant> lastPublication = new AtomicReference<>();
 
@@ -31,11 +32,13 @@ class LiveIncidentIngestion {
             DatexFeed feed,
             IncidentRepository incidents,
             ApplicationEventPublisher events,
-            PlatformTransactionManager transactions) {
+            PlatformTransactionManager transactions,
+            IncidentMetrics metrics) {
         this.feed = feed;
         this.incidents = incidents;
         this.events = events;
         this.transaction = new TransactionTemplate(transactions);
+        this.metrics = metrics;
     }
 
     /**
@@ -50,6 +53,9 @@ class LiveIncidentIngestion {
         }
         Reconciliation result = transaction.execute(tx -> apply(snapshot));
         lastPublication.set(snapshot.publishedAt());
+        if (result != null) {
+            metrics.applied(result);
+        }
         return Optional.ofNullable(result);
     }
 

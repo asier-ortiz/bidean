@@ -1,5 +1,7 @@
 package com.asierortiz.bidean.live;
 
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.io.IOException;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -33,6 +35,12 @@ class LiveBroadcaster implements LiveStreams {
 
     private final Set<Subscriber> subscribers = ConcurrentHashMap.newKeySet();
     private final AtomicLong sequence = new AtomicLong();
+
+    LiveBroadcaster(MeterRegistry registry) {
+        Gauge.builder("bidean.live.streams", subscribers, Set::size)
+                .description("Pages connected to the live stream")
+                .register(registry);
+    }
 
     /** @return false when the server already has as many streams as it accepts */
     boolean subscribe(Subscriber subscriber) {

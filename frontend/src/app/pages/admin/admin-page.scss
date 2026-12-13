@@ -138,21 +138,38 @@ table {
   }
 }
 
+// The status reads in text colours; its colour is on the dot.
 .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
   padding: 0.1rem 0.5rem;
   border-radius: 999px;
   font: var(--mat-sys-label-small);
+  color: var(--mat-sys-on-surface);
   background: var(--mat-sys-surface-container-high);
 
+  &::before {
+    content: '';
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: var(--bd-chip, var(--mat-sys-outline));
+  }
   &[data-status='COMPLETED'] {
-    color: var(--bd-ok);
+    --bd-chip: var(--bd-ok);
   }
   &[data-status='FAILED'] {
-    color: var(--mat-sys-error);
+    --bd-chip: var(--mat-sys-error);
   }
   &[data-status='STARTED'] {
-    color: var(--mat-sys-primary);
+    --bd-chip: var(--mat-sys-primary);
   }
+}
+
+.scroll:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 2px;
 }
 
 .muted,

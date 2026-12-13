@@ -34,14 +34,9 @@
       <span class="action-text" i18n="@@shell.trips">Mis trayectos</span>
     </a>
 
-    <button
-      type="button"
-      class="action"
-      popovertarget="languages"
-      i18n-aria-label="@@shell.language"
-      aria-label="Idioma"
-    >
+    <button type="button" class="action" popovertarget="languages">
       <bd-icon name="translate" />
+      <span class="visually-hidden" i18n="@@shell.language">Idioma</span>
       <span class="lang-code">{{ lang }}</span>
     </button>
     <!-- The browser's own popover: light-dismiss and Escape for free, no overlay library. -->

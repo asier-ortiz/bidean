@@ -57,7 +57,11 @@
   gap: 0.35rem;
   margin: 0.25rem 0 0;
   font: var(--mat-sys-title-medium);
-  color: var(--bd-type-color, var(--bd-ok));
+
+  // Type colours are for marks: on text, the yellow of roadworks would be unreadable.
+  bd-icon {
+    color: var(--bd-type-color, var(--bd-ok));
+  }
 
   &.loading {
     color: var(--mat-sys-on-surface-variant);

@@ -1,0 +1,28 @@
+{
+  "mappings": [
+    {
+      "name": "DATEX publication",
+      "scenarioName": "live",
+      "requiredScenarioState": "Started",
+      "request": { "method": "GET", "urlPath": "/datex2/dt-gv/SituationPublication/all/content.xml" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/xml; charset=UTF-8" },
+        "bodyFileName": "datex/publication.xml",
+        "transformers": ["response-template"]
+      }
+    },
+    {
+      "name": "DATEX publication with a new accident on the GI-20 (the tests move the scenario to this state)",
+      "scenarioName": "live",
+      "requiredScenarioState": "accident",
+      "request": { "method": "GET", "urlPath": "/datex2/dt-gv/SituationPublication/all/content.xml" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/xml; charset=UTF-8" },
+        "bodyFileName": "datex/publication-with-accident.xml",
+        "transformers": ["response-template"]
+      }
+    }
+  ]
+}

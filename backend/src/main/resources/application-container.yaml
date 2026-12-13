@@ -1,0 +1,18 @@
+# Running in a container (compose.yaml sets SPRING_PROFILES_ACTIVE=container).
+spring:
+  docker:
+    compose:
+      enabled: false
+
+logging:
+  structured:
+    # One JSON object per line, in Elastic Common Schema, for whatever collects the container's logs.
+    format:
+      console: ecs
+
+# The API's description is in the repository (api/openapi.json); the proxy routes only /api anyway.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

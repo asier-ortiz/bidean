@@ -1,0 +1,29 @@
+# The public entry point. Locally, https://localhost with Caddy's own certificate authority (accept the
+# browser's warning, or run `caddy trust`); with BIDEAN_HOST set to a real domain, a Let's Encrypt
+# certificate is obtained and renewed on its own.
+{$BIDEAN_HOST:localhost} {
+	# The live stream (server-sent events) must not wait in a compression buffer.
+	@compressible not path /api/v1/live
+	encode @compressible zstd gzip
+
+	header {
+		# max-age=0 by default, so that trying it on localhost leaves no lasting rule in the browser;
+		# set BIDEAN_HSTS=max-age=31536000 for a real domain.
+		Strict-Transport-Security "{$BIDEAN_HSTS:max-age=0}"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		-Server
+	}
+
+	# The API. /actuator is never routed: health and metrics stay on the internal network.
+	handle /api/* {
+		reverse_proxy backend:8081
+	}
+
+	# Pages, rendered by Angular on the server, which also sets the Content-Security-Policy.
+	handle {
+		reverse_proxy frontend:4000
+	}
+}

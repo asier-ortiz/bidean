@@ -3,6 +3,7 @@ package com.asierortiz.bidean.alerts;
 import com.asierortiz.bidean.incidents.IncidentCleared;
 import com.asierortiz.bidean.incidents.IncidentOpened;
 import com.asierortiz.bidean.shared.IncidentType;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -42,12 +43,19 @@ class AlertDispatcher {
     private final PushSender sender;
     private final JsonMapper json;
     private final Clock clock;
+    private final MeterRegistry registry;
 
-    AlertDispatcher(PushSubscriptions subscriptions, PushSender sender, JsonMapper json, Clock clock) {
+    AlertDispatcher(
+            PushSubscriptions subscriptions, PushSender sender, JsonMapper json, Clock clock, MeterRegistry registry) {
         this.subscriptions = subscriptions;
         this.sender = sender;
         this.json = json;
         this.clock = clock;
+        this.registry = registry;
+        // Registered up front, so that the dashboard shows zero rather than nothing.
+        for (String outcome : new String[] {"sent", "gone", "failed"}) {
+            registry.counter("bidean.push.notifications", "outcome", outcome);
+        }
     }
 
     @ApplicationModuleListener
@@ -121,6 +129,9 @@ class AlertDispatcher {
 
     private boolean deliver(PushSubscription subscription, byte[] message) {
         HttpStatusCode status = sender.send(subscription, message);
+        String outcome =
+                status.is2xxSuccessful() ? "sent" : status.value() == 404 || status.value() == 410 ? "gone" : "failed";
+        registry.counter("bidean.push.notifications", "outcome", outcome).increment();
         if (status.is2xxSuccessful()) {
             subscriptions.succeeded(subscription.id());
             return true;
