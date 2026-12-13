@@ -1,0 +1,80 @@
+package com.asierortiz.bidean.cameras;
+
+import com.asierortiz.bidean.feeds.CameraFeed;
+import com.asierortiz.bidean.feeds.FeedCamera;
+import com.asierortiz.bidean.feeds.FeedPosition;
+import java.time.Clock;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Replaces the stored cameras with the published list. Positions are inserted in whatever system the
+ * publisher used and transformed to WGS 84 by PostGIS on the way in.
+ */
+@Service
+class CameraIngestion {
+
+    private static final Logger log = LoggerFactory.getLogger(CameraIngestion.class);
+
+    private static final String UPSERT = """
+            INSERT INTO camera (id, source_id, name, road, km, address, image_url, location, updated_at)
+            VALUES (:id, :sourceId, :name, :road, :km, :address, :imageUrl,
+                    ST_Transform(ST_SetSRID(ST_MakePoint(CAST(:x AS double precision), CAST(:y AS double precision)),
+                                            CAST(:srid AS integer)), 4326),
+                    :updatedAt)
+            ON CONFLICT (id) DO UPDATE SET
+                source_id = EXCLUDED.source_id, name = EXCLUDED.name, road = EXCLUDED.road, km = EXCLUDED.km,
+                address = EXCLUDED.address, image_url = EXCLUDED.image_url, location = EXCLUDED.location,
+                updated_at = EXCLUDED.updated_at
+            """;
+
+    private final CameraFeed feed;
+    private final JdbcClient jdbc;
+    private final Clock clock;
+
+    CameraIngestion(CameraFeed feed, JdbcClient jdbc, Clock clock) {
+        this.feed = feed;
+        this.jdbc = jdbc;
+        this.clock = clock;
+    }
+
+    /**
+     * @return how many cameras are stored after the refresh
+     * @throws com.asierortiz.bidean.feeds.FeedUnavailableException when the list cannot be read; the
+     *     stored cameras are then left untouched
+     */
+    @Transactional
+    int refresh() {
+        List<FeedCamera> cameras = feed.fetchAll();
+        OffsetDateTime now = OffsetDateTime.ofInstant(clock.instant(), ZoneOffset.UTC);
+        for (FeedCamera camera : cameras) {
+            FeedPosition position = camera.position();
+            jdbc.sql(UPSERT)
+                    .param("id", camera.id())
+                    .param("sourceId", camera.sourceId())
+                    .param("name", camera.name())
+                    .param("road", camera.road() == null ? null : camera.road().value())
+                    .param("km", camera.km() == null ? null : camera.km().km())
+                    .param("address", camera.address())
+                    .param(
+                            "imageUrl",
+                            camera.imageUrl() == null ? null : camera.imageUrl().toString())
+                    .param("x", position == null ? null : position.x())
+                    .param("y", position == null ? null : position.y())
+                    .param("srid", position == null ? null : position.srid())
+                    .param("updatedAt", now)
+                    .update();
+        }
+        int removed = jdbc.sql("DELETE FROM camera WHERE NOT (id = ANY(:ids))")
+                .param("ids", cameras.stream().map(FeedCamera::id).toArray(String[]::new))
+                .update();
+        log.info("Cameras refreshed: {} published, {} removed", cameras.size(), removed);
+        return cameras.size();
+    }
+}

@@ -1,0 +1,170 @@
+package com.asierortiz.bidean.cameras;
+
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
+import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
+import static org.mockito.BDDMockito.given;
+
+import com.asierortiz.bidean.TestcontainersConfiguration;
+import com.asierortiz.bidean.feeds.CameraFeed;
+import com.asierortiz.bidean.feeds.FeedCamera;
+import com.asierortiz.bidean.feeds.FeedPosition;
+import com.asierortiz.bidean.shared.KilometrePoint;
+import com.asierortiz.bidean.shared.RoadCode;
+import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
+import java.net.URI;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.cache.CacheManager;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.modulith.test.ApplicationModuleTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+
+@ApplicationModuleTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+class CamerasModuleTests {
+
+    /** Plays the camera publishers' image servers. */
+    @RegisterExtension
+    static WireMockExtension publisher = WireMockExtension.newInstance()
+            .options(wireMockConfig().dynamicPort())
+            .build();
+
+    static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 0x10, 'J', 'F', 'I', 'F'};
+
+    @MockitoBean
+    CameraFeed feed;
+
+    @Autowired
+    CameraIngestion ingestion;
+
+    @Autowired
+    JdbcClient jdbc;
+
+    @Autowired
+    CacheManager caches;
+
+    @Autowired
+    MockMvcTester mvc;
+
+    @BeforeEach
+    void startEmpty() {
+        jdbc.sql("DELETE FROM camera").update();
+        caches.getCache("camera-images").clear();
+    }
+
+    @Test
+    void transformsProjectedPositionsToWgs84() {
+        given(feed.fetchAll()).willReturn(List.of(kukularra(null), bilbao()));
+
+        ingestion.refresh();
+
+        // Kukularra junction, Barakaldo: published as ETRS89 / UTM 30N metres.
+        assertThat(position("2:77")).satisfies(lonLat -> {
+            assertThat(lonLat[0]).isCloseTo(-2.9608, within(0.0005));
+            assertThat(lonLat[1]).isCloseTo(43.3048, within(0.0005));
+        });
+        assertThat(position("5:10")).containsExactly(-2.9253, 43.2627);
+    }
+
+    @Test
+    void removesCamerasThePublisherNoLongerLists() {
+        given(feed.fetchAll()).willReturn(List.of(kukularra(null), bilbao())).willReturn(List.of(bilbao()));
+        ingestion.refresh();
+
+        ingestion.refresh();
+
+        assertThat(jdbc.sql("SELECT id FROM camera").query(String.class).list()).containsExactly("5:10");
+    }
+
+    @Test
+    void listsTheCamerasOfARoadAsGeoJson() {
+        given(feed.fetchAll()).willReturn(List.of(kukularra(null), bilbao()));
+        ingestion.refresh();
+
+        assertThat(mvc.get().uri("/api/v1/cameras?road=bi637"))
+                .hasStatusOk()
+                .bodyJson()
+                .satisfies(json -> {
+                    json.assertThat().extractingPath("$.features[*].id").isEqualTo(List.of("2:77"));
+                    json.assertThat()
+                            .extractingPath("$.features[0].properties.km")
+                            .isEqualTo(8.5);
+                    json.assertThat()
+                            .extractingPath("$.features[0].properties.hasImage")
+                            .isEqualTo(false);
+                });
+    }
+
+    @Test
+    void servesTheLatestSnapshotThroughTheApiAndCachesIt() {
+        publisher.stubFor(get("/camaras/cam1.jpg")
+                .willReturn(aResponse().withHeader("Content-Type", "image/jpeg").withBody(JPEG)));
+        given(feed.fetchAll()).willReturn(List.of(kukularra(URI.create(publisher.baseUrl() + "/camaras/cam1.jpg"))));
+        ingestion.refresh();
+
+        assertThat(mvc.get().uri("/api/v1/cameras/2:77/image"))
+                .hasStatusOk()
+                .hasContentType("image/jpeg")
+                .hasHeader("Cache-Control", "max-age=60, public")
+                .body()
+                .isEqualTo(JPEG);
+        assertThat(mvc.get().uri("/api/v1/cameras/2:77/image")).hasStatusOk();
+        publisher.verify(1, getRequestedFor(urlPathEqualTo("/camaras/cam1.jpg")));
+    }
+
+    @Test
+    void reportsCamerasWithoutAnImageAndPublishersThatFail() {
+        publisher.stubFor(get("/camaras/broken.jpg").willReturn(aResponse().withStatus(500)));
+        given(feed.fetchAll())
+                .willReturn(List.of(kukularra(URI.create(publisher.baseUrl() + "/camaras/broken.jpg")), bilbao()));
+        ingestion.refresh();
+
+        assertThat(mvc.get().uri("/api/v1/cameras/2:77/image")).hasStatus(HttpStatus.BAD_GATEWAY);
+        assertThat(mvc.get().uri("/api/v1/cameras/5:10/image")).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mvc.get().uri("/api/v1/cameras/9:999/image")).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    private double[] position(String id) {
+        return jdbc.sql("SELECT ST_X(location), ST_Y(location) FROM camera WHERE id = :id")
+                .param("id", id)
+                .query((rs, row) -> new double[] {rs.getDouble(1), rs.getDouble(2)})
+                .single();
+    }
+
+    private static FeedCamera kukularra(URI image) {
+        return new FeedCamera(
+                "2:77",
+                "2",
+                "CCTV 300 - Cámara DOMO nudo Kukularra",
+                RoadCode.valueOf("BI-637"),
+                new KilometrePoint(8.5),
+                "Kurtzes",
+                image,
+                new FeedPosition(503178.8, 4794665.86, FeedPosition.ETRS89_UTM_30N));
+    }
+
+    private static FeedCamera bilbao() {
+        return new FeedCamera(
+                "5:10",
+                "5",
+                "Plaza Moyúa",
+                null,
+                null,
+                null,
+                null,
+                new FeedPosition(-2.9253, 43.2627, FeedPosition.WGS84));
+    }
+}
