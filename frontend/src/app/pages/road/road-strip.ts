@@ -122,7 +122,10 @@ export class RoadStrip {
   }
 
   protected describe(cluster: Cluster<IncidentItem | CameraItem>): string {
-    return cluster.items.map((item) => item.label).join('; ');
+    const labels = cluster.items.map((item) => item.label).join('; ');
+    return cluster.items.length > 1
+      ? $localize`:@@strip.cluster:${cluster.items.length}:count: en este punto: ${labels}:labels:`
+      : labels;
   }
 
   protected ids(cluster: Cluster<IncidentItem>): string[] {

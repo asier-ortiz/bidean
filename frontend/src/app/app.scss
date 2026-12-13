@@ -74,11 +74,12 @@
   padding: 0.2rem 0.55rem;
   border-radius: 999px;
   font: var(--mat-sys-label-medium);
-  color: var(--bd-ok);
+  color: var(--mat-sys-on-surface);
   background: color-mix(in srgb, var(--bd-ok) 12%, transparent);
 
   &[data-status='connecting'],
   &[data-status='lost'] {
+    --bd-ok: var(--mat-sys-on-surface-variant);
     color: var(--mat-sys-on-surface-variant);
     background: var(--mat-sys-surface-container-high);
   }
@@ -88,7 +89,7 @@
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
-  background: currentColor;
+  background: var(--bd-ok);
 
   [data-status='live'] & {
     animation: pulse 2s ease-in-out infinite;

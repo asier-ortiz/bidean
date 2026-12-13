@@ -202,6 +202,7 @@
     "road.description": "Estado de la {$road} en tiempo real: accidentes, obras, cortes y cámaras de tráfico, con datos oficiales de la Dirección de Tráfico del Gobierno Vasco.",
     "strip.unplaced.one": "Una incidencia no indica kilómetro y no aparece en el recorrido.",
     "strip.unplaced.many": "{$count} incidencias no indican kilómetro y no aparecen en el recorrido.",
+    "strip.cluster": "{$count} en este punto: {$labels}",
     "alerts.title": "Avisos en este móvil",
     "alerts.unsupported": " Este navegador no puede recibir avisos de Bidean. En el móvil, instala la web desde el menú del navegador («Añadir a pantalla de inicio») y ábrela desde ahí. ",
     "alerts.blocked": " Has bloqueado las notificaciones de Bidean. Para recibir avisos, permítelas en los ajustes del navegador para esta web. ",

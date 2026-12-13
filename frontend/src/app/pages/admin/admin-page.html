@@ -83,8 +83,9 @@
   }
 
   <section class="panel">
-    <h2 i18n="@@admin.feeds">Fuentes</h2>
-    <div class="scroll">
+    <h2 id="feeds-title" i18n="@@admin.feeds">Fuentes</h2>
+    <!-- Focusable, so a keyboard can scroll a table wider than the screen. -->
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="feeds-title">
       <table>
         <thead>
           <tr>
@@ -111,7 +112,7 @@
   </section>
 
   <section class="panel">
-    <h2 i18n="@@admin.imports">Importaciones del histórico</h2>
+    <h2 id="imports-title" i18n="@@admin.imports">Importaciones del histórico</h2>
     <form class="import" (submit)="importRange($event)">
       <label>
         <span i18n="@@alerts.from">Desde</span>
@@ -136,7 +137,7 @@
         <span i18n="@@admin.import">Importar de nuevo</span>
       </button>
     </form>
-    <div class="scroll">
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="imports-title">
       <table>
         <thead>
           <tr>

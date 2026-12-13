@@ -31,7 +31,7 @@ const STYLES = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="frame">
-      <div #container class="map" role="img" [attr.aria-label]="label()"></div>
+      <div #container class="map" role="region" [attr.aria-label]="label()"></div>
     </div>
     @if (breaks().length > 0) {
       <div class="scale" aria-hidden="true">

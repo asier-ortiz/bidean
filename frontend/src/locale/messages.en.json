@@ -201,6 +201,7 @@
     "road.title": "{$road} now: incidents, roadworks and cameras",
     "road.description": "Live status of the {$road}: accidents, roadworks, closures and traffic cameras, from official data of the Basque Government Traffic Directorate.",
     "strip.unplaced.one": "One incident gives no kilometre and is not shown on the route.",
+    "strip.cluster": "{$count} at this point: {$labels}",
     "strip.unplaced.many": "{$count} incidents give no kilometre and are not shown on the route.",
     "alerts.title": "Alerts on this phone",
     "alerts.unsupported": " This browser cannot receive Bidean alerts. On a phone, install the site from the browser menu (“Add to Home Screen”) and open it from there. ",
