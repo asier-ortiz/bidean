@@ -56,6 +56,9 @@ class HistoryModuleTests {
     JdbcKilometreIndex kilometres;
 
     @Autowired
+    HistoryByRoad byRoad;
+
+    @Autowired
     JdbcClient jdbc;
 
     @Autowired
@@ -68,7 +71,7 @@ class HistoryModuleTests {
     void startEmpty() {
         jdbc.sql("DELETE FROM historical_incident").update();
         jdbc.sql("DELETE FROM kilometre_point").update();
-        caches.getCache("history").clear();
+        caches.getCacheNames().forEach(name -> caches.getCache(name).clear());
     }
 
     @Test
@@ -176,6 +179,10 @@ class HistoryModuleTests {
                         {"firstDay": "2026-11-01", "lastDay": "2026-11-20", "incidents": 2,
                          "gaps": [{"from": "2026-11-02", "to": "2026-11-19", "days": 18}]}
                         """);
+        // Both queries take no parameters; each must still get its own cached answer.
+        assertThat(byRoad.summarize())
+                .singleElement()
+                .satisfies(road -> assertThat(road.incidents()).isEqualTo(2));
     }
 
     private int skipped() {

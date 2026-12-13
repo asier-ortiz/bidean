@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * What the history says, as SQL over PostGIS. Days, hours and weekdays are Basque local time. Results
- * are cached briefly: they only change with an import.
+ * are cached briefly, one cache per query: two queries without parameters would share a key.
  */
 @Service
 class HistoryStatistics {
@@ -36,7 +36,7 @@ class HistoryStatistics {
     }
 
     /** Days with no incident for a week or more are gaps in the publication, not quiet weeks. */
-    @Cacheable("history")
+    @Cacheable("history-coverage")
     public Coverage coverage() {
         record Totals(@Nullable LocalDate first, @Nullable LocalDate last, long incidents) {}
         Totals totals = jdbc.sql("SELECT CAST(min(" + LOCAL_TIME + ") AS date) AS first, CAST(max(" + LOCAL_TIME
@@ -69,7 +69,7 @@ class HistoryStatistics {
         return new Coverage(totals.first(), totals.last(), totals.incidents(), gaps);
     }
 
-    @Cacheable("history")
+    @Cacheable("history-road")
     public RoadHistory road(RoadCode road, Period period) {
         String where = " WHERE road = :road AND started_at >= :from AND started_at < :to";
         Map<Integer, Map<IncidentType, Integer>> byKm = new TreeMap<>();
@@ -94,7 +94,7 @@ class HistoryStatistics {
                 months(where, period, road));
     }
 
-    @Cacheable("history")
+    @Cacheable("history-overview")
     public Overview overview(Period period, @Nullable IncidentType type) {
         String where = " WHERE started_at >= :from AND started_at < :to" + (type == null ? "" : " AND type = :type");
         List<DayCount> days = jdbc.sql("SELECT CAST(" + LOCAL_TIME
@@ -117,7 +117,7 @@ class HistoryStatistics {
                 roads);
     }
 
-    @Cacheable("history")
+    @Cacheable("history-hexagons")
     public List<Hexagon> hexagons(Period period, @Nullable IncidentType type) {
         WKBReader wkb = new WKBReader();
         return jdbc.sql("""

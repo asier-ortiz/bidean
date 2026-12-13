@@ -43,7 +43,7 @@ spring:
         ssl:
           bundle: outbound
   cache:
-    cache-names: camera-images, history
+    cache-names: camera-images, history-coverage, history-road, history-overview, history-hexagons, history-roads
     caffeine:
       # Cameras refresh their snapshot about once a minute, and the history changes with each import:
       # a minute is fresh enough for both.

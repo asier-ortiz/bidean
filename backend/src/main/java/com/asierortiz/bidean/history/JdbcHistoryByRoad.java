@@ -16,14 +16,14 @@ class JdbcHistoryByRoad implements HistoryByRoad {
     }
 
     @Override
-    @Cacheable("history")
+    @Cacheable("history-roads")
     public List<RoadHistorySummary> summarize() {
         return jdbc.sql("""
                         SELECT h.road, h.incidents, k.km_min, k.km_max
                         FROM (SELECT road, count(*) AS incidents FROM historical_incident
                               WHERE road IS NOT NULL GROUP BY road) h
-                        LEFT JOIN (SELECT road, min(km) AS km_min, max(km) AS km_max FROM kilometre_point
-                                   GROUP BY road) k ON k.road = h.road
+                        LEFT JOIN (SELECT road, CAST(min(km) AS double precision) AS km_min, CAST(max(km) AS double precision) AS km_max
+                                   FROM kilometre_point GROUP BY road) k ON k.road = h.road
                         """)
                 .query((rs, row) -> new RoadHistorySummary(
                         new RoadCode(rs.getString("road")),
