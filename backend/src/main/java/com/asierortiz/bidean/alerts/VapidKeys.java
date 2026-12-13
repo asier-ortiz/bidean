@@ -48,8 +48,11 @@ class VapidKeys {
 
     private Vapid load() {
         try {
-            if (properties.publicKey() != null && properties.privateKey() != null) {
-                return vapid(properties.publicKey(), properties.privateKey());
+            // Blank counts as unset: compose passes empty variables through.
+            if (hasText(properties.publicKey()) && hasText(properties.privateKey())) {
+                return vapid(
+                        java.util.Objects.requireNonNull(properties.publicKey()),
+                        java.util.Objects.requireNonNull(properties.privateKey()));
             }
             var stored = jdbc.sql("SELECT public_key, private_key FROM vapid_key WHERE id = 1")
                     .query((rs, row) -> new String[] {rs.getString(1), rs.getString(2)})
@@ -74,6 +77,10 @@ class VapidKeys {
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException("Unusable VAPID key", e);
         }
+    }
+
+    private static boolean hasText(@org.jspecify.annotations.Nullable String value) {
+        return value != null && !value.isBlank();
     }
 
     private Vapid vapid(String publicKey, String privateKey) throws GeneralSecurityException {
