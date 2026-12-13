@@ -1,0 +1,23 @@
+import { Formats } from './format';
+
+describe('Formats', () => {
+  const formats = new Formats('es');
+  const now = Date.parse('2026-12-13T10:00:00Z');
+
+  it('writes kilometre points and stretches', () => {
+    expect(formats.kmRange(30, null)).toBe('km 30');
+    expect(formats.kmRange(22.5, 19)).toBe('km 19–22,5');
+    expect(formats.kmRange(30, 30)).toBe('km 30');
+    expect(formats.kmRange(null, null)).toBeNull();
+  });
+
+  it('says how long ago something happened', () => {
+    expect(formats.relativeTime('2026-12-13T09:55:00Z', now)).toBe('hace 5 min');
+    expect(formats.relativeTime('2026-12-13T07:00:00Z', now)).toBe('hace 3 h');
+    expect(formats.relativeTime('2026-12-12T09:00:00Z', now)).toBe('ayer');
+  });
+
+  it('shows times in the Basque Country, whatever the server time zone', () => {
+    expect(formats.clock('2026-12-13T07:30:00Z')).toBe('08:30');
+  });
+});

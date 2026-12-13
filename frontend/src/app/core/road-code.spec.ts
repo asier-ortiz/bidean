@@ -1,0 +1,34 @@
+import { parseRoadCode, roadNetwork, roadQuery } from './road-code';
+
+describe('road codes', () => {
+  it.each([
+    ['ap68', 'AP-68'],
+    [' AP-1 ', 'AP-1'],
+    ['n 1', 'N-1'],
+    ['N - 637', 'N-637'],
+    ['N-I', 'N-1'],
+    ['n-vi', 'N-6'],
+    ['bi-30', 'BI-30'],
+    ['GI2632', 'GI-2632'],
+  ])('reads "%s" as %s, like the backend', (typed, code) => {
+    expect(parseRoadCode(typed)).toBe(code);
+  });
+
+  it.each(['', 'bilbao', '12', 'A.MANTENIMIENTO'])('rejects "%s"', (typed) => {
+    expect(parseRoadCode(typed)).toBeNull();
+  });
+
+  it('turns a partial code into a prefix to match', () => {
+    expect(roadQuery('ap6')).toBe('AP-6');
+    expect(roadQuery('gi')).toBe('GI');
+    expect(roadQuery('a-1')).toBe('A-1');
+  });
+
+  it('colours roads like their signs', () => {
+    expect(roadNetwork('AP-68')).toBe('motorway');
+    expect(roadNetwork('A-8')).toBe('motorway');
+    expect(roadNetwork('A-2124')).toBe('regional');
+    expect(roadNetwork('N-622')).toBe('national');
+    expect(roadNetwork('BI-30')).toBe('regional');
+  });
+});

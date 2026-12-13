@@ -1,0 +1,133 @@
+import { Component, RESPONSE_INIT, input } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { provideApiConfiguration } from '../../api/api-configuration';
+import { FeatureCollectionIncidentProperties } from '../../api/models';
+import { LiveMap } from '../../map/live-map';
+import { RoadPage } from './road-page';
+
+/** MapLibre needs WebGL, which the test DOM does not have. */
+@Component({ selector: 'bd-live-map', template: '' })
+class LiveMapStub {
+  readonly incidents = input<unknown>();
+  readonly cameras = input<unknown>();
+  readonly fit = input<string>();
+  readonly label = input<string>();
+}
+
+describe('RoadPage', () => {
+  const response: ResponseInit = {};
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [RoadPage],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideApiConfiguration(''),
+        { provide: RESPONSE_INIT, useValue: response },
+      ],
+    }).overrideComponent(RoadPage, {
+      remove: { imports: [LiveMap] },
+      add: { imports: [LiveMapStub] },
+    });
+  });
+
+  async function open(slug: string) {
+    const fixture = TestBed.createComponent(RoadPage);
+    fixture.componentRef.setInput('code', slug);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('shows what is in force now and what is planned', async () => {
+    const fixture = await open('ap-68');
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/v1/roads/AP-68').flush({
+      code: 'AP-68',
+      slug: 'ap-68',
+      kmFrom: 0,
+      kmTo: 75,
+      activeIncidents: 1,
+      upcomingIncidents: 1,
+      cameras: 0,
+    });
+    http.expectOne('/api/v1/incidents/active?road=AP-68&includeUpcoming=true').flush(incidents());
+    http.expectOne('/api/v1/cameras?road=AP-68').flush({ type: 'FeatureCollection', features: [] });
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(page.querySelector('h1')?.textContent).toContain('Estado de la AP-68 ahora');
+    expect(page.querySelector('.status')?.textContent).toContain('1 incidencia en vigor');
+    expect(page.querySelectorAll('bd-incident-card')).toHaveLength(2);
+    expect(page.querySelector('#upcoming-title')).not.toBeNull();
+    expect(page.querySelectorAll('bd-road-strip .marker')).toHaveLength(1);
+  });
+
+  it('answers 404 for a road nothing has been seen on', async () => {
+    const fixture = await open('n-240');
+    const http = TestBed.inject(HttpTestingController);
+    http
+      .expectOne('/api/v1/roads/N-240')
+      .flush({ title: 'Road not found' }, { status: 404, statusText: 'Not Found' });
+    for (const request of http.match(() => true)) {
+      request.flush({ type: 'FeatureCollection', features: [] });
+    }
+    await fixture.whenStable();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('h1')?.textContent).toContain(
+      'No tenemos datos de la N-240',
+    );
+    expect(response.status).toBe(404);
+  });
+});
+
+function incidents(): FeatureCollectionIncidentProperties {
+  const base = {
+    detail: 'accident',
+    road: 'AP-68',
+    kmTo: null,
+    direction: 'BILBAO',
+    municipality: 'Zuia',
+    province: 'ARABA',
+    trafficImpact: 'congested',
+    validUntil: null,
+    status: 'ACTIVE' as const,
+    firstSeenAt: '2026-12-13T08:00:00Z',
+    lastSeenAt: '2026-12-13T09:00:00Z',
+    clearedAt: null,
+  };
+  return {
+    type: 'FeatureCollection',
+    features: [
+      {
+        type: 'Feature',
+        id: 'GUID_1',
+        geometry: { type: 'Point', coordinates: [-2.8997, 43.0085] },
+        properties: {
+          ...base,
+          type: 'ACCIDENT',
+          kmFrom: 30,
+          validFrom: '2026-12-13T08:00:00Z',
+          upcoming: false,
+        },
+      },
+      {
+        type: 'Feature',
+        id: 'GUID_2',
+        geometry: null,
+        properties: {
+          ...base,
+          type: 'EVENT',
+          detail: 'cyclingRace',
+          kmFrom: 12,
+          validFrom: '2026-12-20T08:00:00Z',
+          upcoming: true,
+        },
+      },
+    ],
+  };
+}

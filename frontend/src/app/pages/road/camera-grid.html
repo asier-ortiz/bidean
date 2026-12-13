@@ -1,0 +1,55 @@
+<ul class="grid">
+  @for (camera of cameras(); track camera.id) {
+    <li>
+      <button type="button" class="camera" (click)="show(camera)">
+        <span class="frame">
+          @if (image(camera); as src) {
+            @if (!broken().has(camera.id)) {
+              <img [src]="src" alt="" loading="lazy" decoding="async" (error)="failed(camera)" />
+            } @else {
+              <span class="missing" i18n="@@cameras.unavailable">Imagen no disponible</span>
+            }
+          }
+        </span>
+        <span class="caption">
+          <span class="name">{{ camera.properties.name }}</span>
+          @if (camera.properties.km !== null) {
+            <span class="km">km {{ formats.number(camera.properties.km) }}</span>
+          }
+        </span>
+      </button>
+    </li>
+  }
+</ul>
+
+<dialog
+  #dialog
+  class="viewer"
+  (close)="open.set(null)"
+  i18n-aria-label="@@cameras.viewer"
+  aria-label="Cámara"
+>
+  @if (open(); as camera) {
+    <header>
+      <strong>{{ camera.properties.name }}</strong>
+      <button
+        type="button"
+        class="close"
+        (click)="close()"
+        i18n-aria-label="@@cameras.close"
+        aria-label="Cerrar"
+      >
+        <bd-icon name="close" />
+      </button>
+    </header>
+    @if (image(camera); as src) {
+      <img [src]="src" [alt]="camera.properties.name" />
+    }
+    <p class="meta">
+      @if (camera.properties.km !== null) {
+        <span>km {{ formats.number(camera.properties.km) }}</span>
+      }
+      <span i18n="@@cameras.refresh">Se actualiza cada minuto.</span>
+    </p>
+  }
+</dialog>

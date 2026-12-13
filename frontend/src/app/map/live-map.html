@@ -1,0 +1,46 @@
+<div class="frame">
+  <div #container class="map" role="region" [attr.aria-label]="label()"></div>
+
+  @if (!ready()) {
+    <div class="placeholder" aria-hidden="true">
+      @if (failed()) {
+        <span i18n="@@map.failed">No se ha podido cargar el mapa.</span>
+      } @else {
+        <span i18n="@@map.loading">Cargando el mapa…</span>
+      }
+    </div>
+  }
+
+  <fieldset class="layers">
+    <legend class="visually-hidden" i18n="@@map.layers">Capas del mapa</legend>
+    <button
+      type="button"
+      class="layer"
+      data-type="ACCIDENT"
+      [attr.aria-pressed]="visible().incidents"
+      (click)="toggle('incidents')"
+    >
+      <bd-icon name="car-crash" />
+      <span i18n="@@map.layer.incidents">Incidencias</span>
+    </button>
+    <button
+      type="button"
+      class="layer"
+      data-type="ROADWORKS"
+      [attr.aria-pressed]="visible().roadworks"
+      (click)="toggle('roadworks')"
+    >
+      <bd-icon name="construction" />
+      <span i18n="@@map.layer.roadworks">Obras</span>
+    </button>
+    <button
+      type="button"
+      class="layer camera"
+      [attr.aria-pressed]="visible().cameras"
+      (click)="toggle('cameras')"
+    >
+      <bd-icon name="videocam" />
+      <span i18n="@@map.layer.cameras">Cámaras</span>
+    </button>
+  </fieldset>
+</div>

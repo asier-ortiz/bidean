@@ -1,0 +1,141 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DOCUMENT,
+  RESPONSE_INIT,
+  computed,
+  effect,
+  inject,
+  input,
+  viewChild,
+} from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { Api } from '../../api/api';
+import { cameras } from '../../api/fn/cameras/cameras';
+import { activeIncidents } from '../../api/fn/incidents/active-incidents';
+import { road } from '../../api/fn/roads/road';
+import { INCIDENT_TYPES, Incident, byImportance } from '../../core/incidents';
+import { Seo } from '../../core/seo';
+import { parseRoadCode, roadSlug } from '../../core/road-code';
+import { IncidentCard } from '../../shared/incident-card';
+import { Icon } from '../../shared/icon';
+import { RoadBadge } from '../../shared/road-badge';
+import { LiveMap } from '../../map/live-map';
+import { CameraGrid } from './camera-grid';
+import { RoadStrip } from './road-strip';
+
+/** Everything about one road right now: incidents along it, works coming up and its cameras. */
+@Component({
+  selector: 'bd-road-page',
+  imports: [CameraGrid, Icon, IncidentCard, LiveMap, RoadBadge, RoadStrip, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './road-page.html',
+  styleUrl: './road-page.scss',
+})
+export class RoadPage {
+  /** The road's slug from the URL, bound by the router; the route guard has made it canonical. */
+  readonly code = input.required<string>();
+
+  private readonly api = inject(Api);
+  private readonly seo = inject(Seo);
+  private readonly document = inject(DOCUMENT);
+  private readonly response = inject(RESPONSE_INIT, { optional: true });
+  private readonly grid = viewChild(CameraGrid);
+
+  /** Null when the URL holds something that is not a road code at all. */
+  private readonly parsed = computed(() => parseRoadCode(this.code()));
+  protected readonly roadCode = computed(() => this.parsed() ?? this.code().toUpperCase());
+
+  protected readonly road = rxResource({
+    params: () => this.parsed() ?? undefined,
+    stream: ({ params }) => this.api.invoke(road, { code: params }),
+  });
+  protected readonly incidents = rxResource({
+    params: () => this.parsed() ?? undefined,
+    stream: ({ params }) =>
+      this.api.invoke(activeIncidents, { road: params, includeUpcoming: true }),
+  });
+  private readonly cameraList = rxResource({
+    params: () => this.parsed() ?? undefined,
+    stream: ({ params }) => this.api.invoke(cameras, { road: params }),
+  });
+
+  protected readonly notFound = computed(() => {
+    const error = this.road.error();
+    return this.parsed() === null || (error instanceof HttpErrorResponse && error.status === 404);
+  });
+
+  protected readonly incidentCollection = computed(() =>
+    this.incidents.hasValue() ? this.incidents.value() : null,
+  );
+  protected readonly inForce = computed(() =>
+    (this.incidentCollection()?.features ?? [])
+      .filter((incident) => !incident.properties.upcoming)
+      .sort(byImportance),
+  );
+  protected readonly upcoming = computed(() =>
+    (this.incidentCollection()?.features ?? [])
+      .filter((incident) => incident.properties.upcoming)
+      .sort((a, b) => a.properties.validFrom.localeCompare(b.properties.validFrom)),
+  );
+  /** In force only: upcoming works would clutter the map of what is happening now. */
+  protected readonly mapIncidents = computed(() => ({
+    type: 'FeatureCollection' as const,
+    features: this.inForce(),
+  }));
+  protected readonly cameraCollection = computed(() =>
+    this.cameraList.hasValue() ? this.cameraList.value() : null,
+  );
+  protected readonly cameraFeatures = computed(() => this.cameraCollection()?.features ?? []);
+
+  protected readonly upcomingNote = computed(() => {
+    const count = this.upcoming().length;
+    return count === 1
+      ? $localize`:@@road.upcoming.one:1 programada`
+      : $localize`:@@road.upcoming.many:${count}:count: programadas`;
+  });
+
+  /** The most serious incident in force sets the colour of the status line. */
+  protected readonly worst = computed<Incident | undefined>(() => this.inForce()[0]);
+  protected readonly worstType = computed(() => {
+    const worst = this.worst();
+    return worst ? INCIDENT_TYPES[worst.properties.type] : null;
+  });
+
+  constructor() {
+    effect(() => {
+      const code = this.roadCode();
+      if (this.notFound()) {
+        this.seo.notFound($localize`:@@road.notFound.pageTitle:${code}:road: sin datos`);
+        if (this.response) {
+          this.response.status = 404;
+        }
+        return;
+      }
+      this.seo.update({
+        page: 'road',
+        param: roadSlug(code),
+        title: $localize`:@@road.title:${code}:road: ahora: incidencias, obras y cámaras`,
+        description: $localize`:@@road.description:Estado de la ${code}:road: en tiempo real: accidentes, obras, cortes y cámaras de tráfico, con datos oficiales de la Dirección de Tráfico del Gobierno Vasco.`,
+      });
+    });
+  }
+
+  /** Scrolls to the incidents behind a strip marker and outlines them for a moment. */
+  protected highlight(ids: string[]): void {
+    const cards = ids
+      .map((id) => this.document.getElementById(`incident-${id}`))
+      .filter((card) => card !== null);
+    cards[0]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    for (const card of cards) {
+      card.classList.add('highlight');
+      setTimeout(() => card.classList.remove('highlight'), 2500);
+    }
+  }
+
+  protected openCamera(id: string): void {
+    this.grid()?.reveal(id);
+  }
+}

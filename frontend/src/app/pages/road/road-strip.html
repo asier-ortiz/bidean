@@ -1,0 +1,63 @@
+<div class="strip">
+  <div class="markers">
+    @for (cluster of layout().incidents; track cluster.items[0].id) {
+      @let lead = this.lead(cluster);
+      <button
+        type="button"
+        class="marker"
+        [attr.data-type]="lead.type"
+        [style.left.%]="cluster.left"
+        [attr.aria-label]="describe(cluster)"
+        [title]="describe(cluster)"
+        (click)="incidentsSelected.emit(ids(cluster))"
+      >
+        <span class="pin">
+          <bd-icon [name]="lead.icon" />
+          @if (cluster.items.length > 1) {
+            <span class="count">{{ cluster.items.length }}</span>
+          }
+        </span>
+        <span class="stem"></span>
+      </button>
+    }
+  </div>
+
+  <div class="road" aria-hidden="true">
+    @for (segment of layout().segments; track segment.item.id) {
+      <span
+        class="affected"
+        [attr.data-type]="segment.item.type"
+        [style.left.%]="segment.left"
+        [style.width]="segment.width > 0.4 ? segment.width + '%' : '6px'"
+      ></span>
+    }
+  </div>
+
+  <div class="cameras">
+    @for (cluster of layout().cameras; track cluster.items[0].id) {
+      <button
+        type="button"
+        class="camera"
+        [style.left.%]="cluster.left"
+        [attr.aria-label]="describe(cluster)"
+        [title]="describe(cluster)"
+        (click)="cameraSelected.emit(cluster.items[0].id)"
+      >
+        <bd-icon name="videocam" />
+        @if (cluster.items.length > 1) {
+          <span class="count">{{ cluster.items.length }}</span>
+        }
+      </button>
+    }
+  </div>
+
+  <div class="axis" aria-hidden="true">
+    @for (tick of layout().ticks; track tick.km) {
+      <span class="tick" [style.left.%]="tick.left">{{ km(tick.km) }}</span>
+    }
+  </div>
+</div>
+
+@if (unplacedNote(); as note) {
+  <p class="note">{{ note }}</p>
+}

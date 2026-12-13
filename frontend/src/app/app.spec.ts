@@ -1,21 +1,64 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { provideApiConfiguration } from './api/api-configuration';
 import { App } from './app';
 
 describe('App', () => {
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
+  beforeEach(() => {
+    TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([])],
-    }).compileComponents();
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideApiConfiguration(''),
+      ],
+    });
   });
 
-  it('shows the brand and credits the data sources', async () => {
+  it('credits the data sources and says how fresh they are', async () => {
     const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/v1/meta/freshness')
+      .flush([
+        {
+          feed: 'DATEX_SITUATIONS',
+          lastSuccessAt: new Date().toISOString(),
+          publishedAt: new Date(Date.now() - 5 * 60_000).toISOString(),
+          lastFailureAt: null,
+          consecutiveFailures: 0,
+          stale: false,
+        },
+      ]);
     await fixture.whenStable();
-    const element = fixture.nativeElement as HTMLElement;
+    const footer = (fixture.nativeElement as HTMLElement).querySelector('footer')!;
 
-    expect(element.querySelector('.brand')?.textContent).toBe('Bidean');
-    expect(element.querySelector('.shell-footer')?.textContent).toContain('Open Data Euskadi');
+    expect(footer.textContent).toContain('Open Data Euskadi');
+    expect(footer.textContent).toContain('Tráfico publicado hace 5 min');
+  });
+
+  it('warns when the traffic feed has gone quiet', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/v1/meta/freshness')
+      .flush([
+        {
+          feed: 'DATEX_SITUATIONS',
+          lastSuccessAt: null,
+          publishedAt: null,
+          lastFailureAt: null,
+          consecutiveFailures: 3,
+          stale: true,
+        },
+      ]);
+    await fixture.whenStable();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('.stale')?.textContent).toContain(
+      'no responde',
+    );
   });
 });

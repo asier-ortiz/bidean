@@ -1,0 +1,65 @@
+<a class="skip-link" href="#main" i18n="@@shell.skip">Saltar al contenido</a>
+
+<header class="shell-header">
+  <a class="brand" routerLink="/" i18n-aria-label="@@shell.home" aria-label="Bidean, inicio">
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+      <rect width="64" height="64" rx="14" />
+      <path class="road" d="M14 56 L28 12 H36 L50 56 Z" />
+      <path class="lines" d="M32 17 V22 M32 28 V35 M32 42 V52" />
+    </svg>
+    <span class="wordmark">Bidean</span>
+  </a>
+
+  <nav class="actions">
+    <a class="action text" [routerLink]="aboutPath" i18n="@@shell.about">Acerca de</a>
+
+    <button
+      type="button"
+      class="action"
+      [matMenuTriggerFor]="languages"
+      i18n-aria-label="@@shell.language"
+      aria-label="Idioma"
+    >
+      <bd-icon name="translate" />
+      <span class="lang-code">{{ lang }}</span>
+    </button>
+    <mat-menu #languages="matMenu" xPosition="before">
+      @for (option of langs; track option) {
+        <a
+          mat-menu-item
+          [href]="alternate(option)"
+          [attr.hreflang]="option"
+          [attr.lang]="option"
+          [attr.aria-current]="option === lang ? 'true' : null"
+        >
+          {{ langNames[option] }}
+        </a>
+      }
+    </mat-menu>
+
+    <button
+      type="button"
+      class="action"
+      (click)="theme.next()"
+      [attr.aria-label]="themeLabel()"
+      [title]="themeLabel()"
+    >
+      <bd-icon [name]="themeIcon()" />
+    </button>
+  </nav>
+</header>
+
+<main id="main" class="shell-main">
+  <router-outlet />
+</main>
+
+<footer class="shell-footer">
+  <bd-freshness />
+  <p i18n="@@shell.attribution">
+    Datos: Dirección de Tráfico del Gobierno Vasco (vía DGT NAP) y Open Data Euskadi. Servicio no
+    oficial.
+  </p>
+  <p>
+    <a [routerLink]="aboutPath" i18n="@@shell.aboutLink">Fuentes y privacidad</a>
+  </p>
+</footer>

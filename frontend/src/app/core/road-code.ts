@@ -1,0 +1,50 @@
+/**
+ * Road codes as the backend stores them: upper-case prefix, a hyphen and a number (`AP-68`). Users
+ * type them in every way (`ap68`, `n 1`, `N-I`); this mirrors the backend's RoadCode.parse so that
+ * the search box understands the same spellings as the API.
+ */
+const PREFIX_AND_NUMBER = /^([A-Z]{1,3})-?(\d{1,4}[A-Z]?)$/;
+const ROMAN_NATIONAL = /^N-?(I|II|III|IV|V|VI)$/;
+const ROMAN: Record<string, string> = { I: '1', II: '2', III: '3', IV: '4', V: '5', VI: '6' };
+
+export function parseRoadCode(raw: string | null | undefined): string | null {
+  if (!raw) {
+    return null;
+  }
+  const compact = raw.trim().toUpperCase().replace(/\s+/g, '');
+  const roman = ROMAN_NATIONAL.exec(compact);
+  if (roman) {
+    return `N-${ROMAN[roman[1]]}`;
+  }
+  const match = PREFIX_AND_NUMBER.exec(compact);
+  return match ? `${match[1]}-${match[2]}` : null;
+}
+
+/** Lower-case form used in page URLs: `ap-68`. */
+export function roadSlug(code: string): string {
+  return code.toLowerCase();
+}
+
+/**
+ * Which sign colours a road gets: blue for motorways (AP-, and A- with one or two digits), red for
+ * national roads, and the foral networks of each province for everything else.
+ */
+export type RoadNetwork = 'motorway' | 'national' | 'regional';
+
+export function roadNetwork(code: string): RoadNetwork {
+  const [prefix, number = ''] = code.split('-');
+  if (prefix === 'AP' || (prefix === 'A' && /^\d{1,2}$/.test(number))) {
+    return 'motorway';
+  }
+  return prefix === 'N' ? 'national' : 'regional';
+}
+
+/** Typed text that could be the start of a road code, normalised for prefix matching: `ap6` → `AP-6`. */
+export function roadQuery(raw: string): string {
+  const compact = raw.trim().toUpperCase().replace(/\s+/g, '');
+  const match = /^([A-Z]{1,3})-?(\d*)$/.exec(compact);
+  if (!match) {
+    return compact;
+  }
+  return match[2] ? `${match[1]}-${match[2]}` : match[1];
+}

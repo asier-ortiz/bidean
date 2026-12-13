@@ -1,3 +1,41 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { CanActivateFn, RedirectCommand, Router, Routes } from '@angular/router';
+import { PAGE_SLUGS, currentLang, pagePath } from './core/locale';
+import { parseRoadCode, roadSlug } from './core/road-code';
 
-export const routes: Routes = [];
+const lang = currentLang();
+
+/** `/carretera/AP68` and `/carretera/ap-68` are the same page; the first redirects to the second. */
+const canonicalRoadCode: CanActivateFn = (route) => {
+  const raw = route.paramMap.get('code') ?? '';
+  const code = parseRoadCode(raw);
+  if (code && roadSlug(code) !== raw) {
+    const router = inject(Router);
+    return new RedirectCommand(router.parseUrl('/' + pagePath('road', lang, roadSlug(code))));
+  }
+  return true;
+};
+
+/** Page paths are in the language of the build: /es/carretera/ap-68, /eu/errepidea/ap-68… */
+export const routes: Routes = [
+  {
+    path: '',
+    loadComponent: () => import('./pages/home/home-page').then((m) => m.HomePage),
+    data: { page: 'home' },
+  },
+  {
+    path: `${PAGE_SLUGS.road[lang]}/:code`,
+    loadComponent: () => import('./pages/road/road-page').then((m) => m.RoadPage),
+    canActivate: [canonicalRoadCode],
+    data: { page: 'road' },
+  },
+  {
+    path: PAGE_SLUGS.about[lang],
+    loadComponent: () => import('./pages/about/about-page').then((m) => m.AboutPage),
+    data: { page: 'about' },
+  },
+  {
+    path: '**',
+    loadComponent: () => import('./pages/not-found/not-found-page').then((m) => m.NotFoundPage),
+  },
+];
