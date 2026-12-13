@@ -165,6 +165,27 @@ class HistoryModuleTests {
     }
 
     @Test
+    void rebuildsTheIndexFromTwoImportsAtOnce() throws Exception {
+        given(feed.page(any(), anyInt())).willReturn(page(1));
+        given(feed.page(DAY_1, 1))
+                .willReturn(
+                        page(1, accident("1", 30, "2026-12-11T08:15:00Z"), accident("2", 30, "2026-12-11T09:15:00Z")));
+        imports.range(DAY_1, DAY_1);
+
+        try (var threads = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+            var first = threads.submit(() -> kilometres.rebuild());
+            var second = threads.submit(() -> kilometres.rebuild());
+            first.get();
+            second.get();
+        }
+
+        assertThat(jdbc.sql("SELECT count(*) FROM kilometre_point")
+                        .query(Integer.class)
+                        .single())
+                .isEqualTo(1);
+    }
+
+    @Test
     void findsTheGapsInThePublication() throws Exception {
         given(feed.page(any(), anyInt())).willReturn(page(1));
         given(feed.page(LocalDate.of(2026, 11, 1), 1)).willReturn(page(1, accident("1", 30, "2026-11-01T10:00:00Z")));

@@ -23,6 +23,9 @@ class JdbcKilometreIndex implements KilometreIndex {
 
     private static final Logger log = LoggerFactory.getLogger(JdbcKilometreIndex.class);
 
+    /** Identifies the rebuild among PostgreSQL advisory locks. */
+    static final long REBUILD_LOCK = 0x6b6d_696e_6465_78L;
+
     private static final String REBUILD = """
             INSERT INTO kilometre_point (road, km, location, samples)
             SELECT road, CAST(round(km_from) AS integer),
@@ -43,8 +46,17 @@ class JdbcKilometreIndex implements KilometreIndex {
         this.jdbc = jdbc;
     }
 
+    /**
+     * Two imports can finish together (the backfill and the half-hourly one); each rebuild would
+     * delete the index and insert it again, and the second would collide with the first's uncommitted
+     * rows. A transaction-scoped advisory lock makes them take turns.
+     */
     @Transactional
     public void rebuild() {
+        jdbc.sql("SELECT pg_advisory_xact_lock(:key)")
+                .param("key", REBUILD_LOCK)
+                .query(Object.class)
+                .single();
         jdbc.sql("DELETE FROM kilometre_point").update();
         int rows = jdbc.sql(REBUILD).update();
         log.info("Kilometre index rebuilt: {} kilometre points", rows);
