@@ -55,6 +55,7 @@ jobs:
 
       - name: Report vulnerabilities
         run: |
+          cat trivy.txt
           {
             echo "### ${{ matrix.component }}: fixable HIGH and CRITICAL vulnerabilities"
             echo '```'
