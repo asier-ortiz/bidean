@@ -90,6 +90,7 @@ export class LiveUpdates {
   }
 
   private disconnect(): void {
+    clearTimeout(this.retry);
     this.source?.close();
     this.source = undefined;
     this.status.set('off');

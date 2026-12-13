@@ -27,6 +27,8 @@ interface Notice {
 
 /** Started earlier than this and it is not news: after a deployment every incident is "opened". */
 const NEWS_WINDOW_MS = 60 * 60_000;
+/** Starting later than this, it is an announcement (works, a race next week), not news from the road. */
+const ANNOUNCED_AHEAD_MS = 5 * 60_000;
 const SHOWN_FOR_MS = 20_000;
 const MAX_SHOWN = 3;
 
@@ -108,10 +110,8 @@ export class LiveNotices {
   }
 
   private opened(message: IncidentOpenedMessage): void {
-    if (
-      message.type === 'ROADWORKS' ||
-      Date.now() - Date.parse(message.validFrom) > NEWS_WINDOW_MS
-    ) {
+    const age = Date.now() - Date.parse(message.validFrom);
+    if (message.type === 'ROADWORKS' || age > NEWS_WINDOW_MS || age < -ANNOUNCED_AHEAD_MS) {
       return;
     }
     const incident = {
