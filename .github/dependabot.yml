@@ -19,9 +19,12 @@ updates:
         patterns: ['@angular/*', '@angular-devkit/*', '@schematics/angular', 'typescript']
       frontend:
         update-types: [minor, patch]
-    # TypeScript follows the range the Angular version supports: its majors move with Angular.
+    # TypeScript follows the range the Angular version supports, and @types/node the Node.js version
+    # the app runs on (CI and the image): their majors move with Angular and Node, by hand.
     ignore:
       - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
     commit-message: { prefix: 'build(frontend)' }
 
