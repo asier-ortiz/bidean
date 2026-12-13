@@ -1,6 +1,9 @@
 server:
   # 8080 is the usual home of Jenkins and other local tools; containers map whatever port they need.
   port: ${PORT:8081}
+  # Behind Caddy: the client's address and scheme come from X-Forwarded-*, trusted from private
+  # networks only (Tomcat's RemoteIpValve defaults).
+  forward-headers-strategy: native
 
 spring:
   application:

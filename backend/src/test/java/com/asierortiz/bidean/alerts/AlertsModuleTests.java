@@ -83,6 +83,8 @@ class AlertsModuleTests {
     @Autowired
     JsonMapper json;
 
+    static int subscriptionsMade;
+
     KeyPair browser;
     byte[] browserPublic;
     final byte[] auth = new byte[16];
@@ -208,18 +210,49 @@ class AlertsModuleTests {
                 .isZero();
     }
 
+    @Test
+    void turnsAwayAClientThatSubscribesTooOften() throws Exception {
+        String body = json.writeValueAsString(newSubscription(allDay()));
+        for (int i = 0; i < ClientRateLimit.MAX_PER_WINDOW; i++) {
+            assertThat(fromOneClient(body)).hasStatus(HttpStatus.CREATED);
+        }
+
+        assertThat(fromOneClient(body)).hasStatus(HttpStatus.TOO_MANY_REQUESTS).hasHeader("Retry-After", "3600");
+    }
+
+    private org.springframework.test.web.servlet.assertj.MvcTestResult fromOneClient(String body) {
+        return mvc.post()
+                .uri("/api/v1/push/subscriptions")
+                .with(request -> {
+                    request.setRemoteAddr("192.0.2.1");
+                    return request;
+                })
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)
+                .exchange();
+    }
+
     private Subscribed subscribe(Alert alert) throws Exception {
         var result = mvc.post()
                 .uri("/api/v1/push/subscriptions")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(new PushController.NewSubscription(
-                        endpoint(),
-                        new PushController.Keys(WebPushCrypto.base64url(browserPublic), WebPushCrypto.base64url(auth)),
-                        "es",
-                        List.of(alert))))
+                .with(request -> {
+                    // Every other test from its own address, so the rate limit never gets in their way.
+                    request.setRemoteAddr("10.0.0." + subscriptionsMade++);
+                    return request;
+                })
+                .content(json.writeValueAsString(newSubscription(alert)))
                 .exchange();
         assertThat(result).hasStatus(HttpStatus.CREATED);
         return json.readValue(result.getResponse().getContentAsString(), Subscribed.class);
+    }
+
+    private PushController.NewSubscription newSubscription(Alert alert) {
+        return new PushController.NewSubscription(
+                endpoint(),
+                new PushController.Keys(WebPushCrypto.base64url(browserPublic), WebPushCrypto.base64url(auth)),
+                "es",
+                List.of(alert));
     }
 
     private static Alert allDay() {

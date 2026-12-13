@@ -3,6 +3,7 @@ package com.asierortiz.bidean.alerts;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -38,13 +39,19 @@ class PushController {
     private final VapidKeys vapid;
     private final PushProperties properties;
     private final AlertDispatcher dispatcher;
+    private final ClientRateLimit rateLimit;
 
     PushController(
-            PushSubscriptions subscriptions, VapidKeys vapid, PushProperties properties, AlertDispatcher dispatcher) {
+            PushSubscriptions subscriptions,
+            VapidKeys vapid,
+            PushProperties properties,
+            AlertDispatcher dispatcher,
+            ClientRateLimit rateLimit) {
         this.subscriptions = subscriptions;
         this.vapid = vapid;
         this.properties = properties;
         this.dispatcher = dispatcher;
+        this.rateLimit = rateLimit;
     }
 
     @GetMapping(path = "/key", version = "v1")
@@ -59,7 +66,8 @@ class PushController {
             summary = "Subscribe a browser",
             description = "Stores the browser's push subscription and its alerts, replacing any for the same endpoint. "
                     + "The token in the answer is the only way to change or remove it later: it is not shown again.")
-    Subscribed subscribe(@Valid @RequestBody NewSubscription request) {
+    Subscribed subscribe(@Valid @RequestBody NewSubscription request, HttpServletRequest http) {
+        limit(http);
         URI endpoint = endpoint(request.endpoint());
         if (!properties.allows(endpoint)) {
             throw problem(
@@ -107,7 +115,9 @@ class PushController {
 
     @PostMapping(path = "/subscriptions/{id}/test", version = "v1")
     @Operation(summary = "Send a test notification now")
-    ResponseEntity<Void> test(@PathVariable UUID id, @RequestHeader(TOKEN_HEADER) String token) {
+    ResponseEntity<Void> test(
+            @PathVariable UUID id, @RequestHeader(TOKEN_HEADER) String token, HttpServletRequest http) {
+        limit(http);
         PushSubscription subscription = subscriptions.find(id, token).orElseThrow(PushController::notFound);
         if (!dispatcher.test(subscription)) {
             throw problem(
@@ -116,6 +126,17 @@ class PushController {
                     "The browser's push service did not accept the notification");
         }
         return ResponseEntity.noContent().build();
+    }
+
+    private void limit(HttpServletRequest request) {
+        if (!rateLimit.tryAcquire(request.getRemoteAddr())) {
+            ErrorResponseException tooMany = problem(
+                    HttpStatus.TOO_MANY_REQUESTS,
+                    "Too many requests",
+                    "Too many subscriptions from this address; try later");
+            tooMany.getHeaders().set("Retry-After", Long.toString(ClientRateLimit.WINDOW.toSeconds()));
+            throw tooMany;
+        }
     }
 
     private static URI endpoint(String raw) {
