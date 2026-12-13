@@ -1,4 +1,4 @@
-import { parseRoadCode, roadNetwork, roadQuery } from './road-code';
+import { parseRoadCode, roadCodeSpellings, roadNetwork, roadQuery } from './road-code';
 
 describe('road codes', () => {
   it.each([
@@ -16,6 +16,13 @@ describe('road codes', () => {
 
   it.each(['', 'bilbao', '12', 'A.MANTENIMIENTO'])('rejects "%s"', (typed) => {
     expect(parseRoadCode(typed)).toBeNull();
+  });
+
+  it('knows the other spellings of a code, as OpenStreetMap writes them', () => {
+    expect(roadCodeSpellings('N-1')).toEqual(['N-1', 'N-I']);
+    expect(roadCodeSpellings('N-6')).toEqual(['N-6', 'N-VI']);
+    expect(roadCodeSpellings('N-634')).toEqual(['N-634']);
+    expect(roadCodeSpellings('AP-1')).toEqual(['AP-1']);
   });
 
   it('turns a partial code into a prefix to match', () => {

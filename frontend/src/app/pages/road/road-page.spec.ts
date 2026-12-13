@@ -2,6 +2,7 @@ import { Component, RESPONSE_INIT, input } from '@angular/core';
 import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { provideApiConfiguration } from '../../api/api-configuration';
 import { FeatureCollectionIncidentProperties } from '../../api/models';
@@ -15,6 +16,9 @@ class LiveMapStub {
   readonly cameras = input<unknown>();
   readonly fit = input<string>();
   readonly fitKey = input<string | null>();
+  readonly road = input<string | null>();
+  readonly bounds = input<unknown>();
+  readonly trace = input<unknown>();
   readonly label = input<string>();
 }
 
@@ -58,6 +62,9 @@ describe('RoadPage', () => {
       activeIncidents: 1,
       upcomingIncidents: 1,
       cameras: 0,
+      pastIncidents: 0,
+      bounds: { minLon: -3.0, minLat: 42.6, maxLon: -2.8, maxLat: 43.3 },
+      trace: null,
     });
     http.expectOne('/api/v1/incidents/active?road=AP-68&includeUpcoming=true').flush(incidents());
     http.expectOne('/api/v1/cameras?road=AP-68').flush({ type: 'FeatureCollection', features: [] });
@@ -69,6 +76,12 @@ describe('RoadPage', () => {
     expect(page.querySelectorAll('bd-incident-card')).toHaveLength(2);
     expect(page.querySelector('#upcoming-title')).not.toBeNull();
     expect(page.querySelectorAll('bd-road-strip .marker')).toHaveLength(1);
+
+    // The map draws the road and frames it where the API says it lies.
+    const map = fixture.debugElement.query(By.directive(LiveMapStub))
+      .componentInstance as LiveMapStub;
+    expect(map.road()).toBe('AP-68');
+    expect(map.bounds()).toEqual({ minLon: -3.0, minLat: 42.6, maxLon: -2.8, maxLat: 43.3 });
   });
 
   it('answers 404 for a road nothing has been seen on', async () => {

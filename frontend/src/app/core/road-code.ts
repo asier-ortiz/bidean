@@ -20,6 +20,18 @@ export function parseRoadCode(raw: string | null | undefined): string | null {
   return match ? `${match[1]}-${match[2]}` : null;
 }
 
+/**
+ * Every way a canonical code may be written elsewhere: OpenStreetMap, for one, writes the radial
+ * national roads in Roman numerals, so `N-1` is also `N-I`.
+ */
+export function roadCodeSpellings(code: string): string[] {
+  const national = /^N-([1-6])$/.exec(code);
+  const roman = national
+    ? Object.entries(ROMAN).find(([, arabic]) => arabic === national[1])?.[0]
+    : undefined;
+  return roman ? [code, `N-${roman}`] : [code];
+}
+
 /** Lower-case form used in page URLs: `ap-68`. */
 export function roadSlug(code: string): string {
   return code.toLowerCase();
