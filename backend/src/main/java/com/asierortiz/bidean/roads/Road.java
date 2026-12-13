@@ -11,6 +11,7 @@ import org.jspecify.annotations.Nullable;
  * @param activeIncidents incidents in force right now
  * @param upcomingIncidents planned works and events announced but not started yet
  * @param cameras traffic cameras on the road
+ * @param pastIncidents incidents in the history, since 2021
  */
 record Road(
         String code,
@@ -19,10 +20,17 @@ record Road(
         @Nullable Double kmTo,
         int activeIncidents,
         int upcomingIncidents,
-        int cameras) {
+        int cameras,
+        long pastIncidents) {
 
     static Road of(
-            RoadCode code, @Nullable Double kmMin, @Nullable Double kmMax, int active, int upcoming, int cameras) {
+            RoadCode code,
+            @Nullable Double kmMin,
+            @Nullable Double kmMax,
+            int active,
+            int upcoming,
+            int cameras,
+            long past) {
         return new Road(
                 code.value(),
                 code.slug(),
@@ -30,6 +38,7 @@ record Road(
                 kmMax == null ? null : Math.ceil(kmMax),
                 active,
                 upcoming,
-                cameras);
+                cameras,
+                past);
     }
 }

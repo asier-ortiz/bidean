@@ -8,13 +8,18 @@ import static org.mockito.BDDMockito.given;
 
 import com.asierortiz.bidean.TestcontainersConfiguration;
 import com.asierortiz.bidean.feeds.DatexFeed;
+import com.asierortiz.bidean.history.KilometreIndex;
 import com.asierortiz.bidean.shared.IncidentType;
 import com.asierortiz.bidean.shared.RoadCode;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
@@ -38,6 +43,10 @@ class IncidentsModuleTests {
 
     @MockitoBean
     DatexFeed feed;
+
+    /** Knows nothing unless a test says so. */
+    @MockitoBean
+    KilometreIndex kilometres;
 
     @Autowired
     LiveIncidentIngestion ingestion;
@@ -192,6 +201,50 @@ class IncidentsModuleTests {
                         new RoadIncidents(RoadCode.valueOf("AP-68"), 1, 0, 30.0, 30.0),
                         new RoadIncidents(RoadCode.valueOf("A-1"), 1, 0, 350.0, 352.0),
                         new RoadIncidents(RoadCode.valueOf("BI-3513"), 0, 1, 27.0, 27.0));
+    }
+
+    @Test
+    void placesIncidentsWithoutCoordinatesAtTheirKilometres() {
+        GeometryFactory wgs84 = new GeometryFactory(new PrecisionModel(), 4326);
+        given(kilometres.trace(RoadCode.valueOf("A-1"), 350.0, 352.0))
+                .willReturn(Optional.of(wgs84.createLineString(new Coordinate[] {
+                    new Coordinate(-2.70, 42.85), new Coordinate(-2.69, 42.86), new Coordinate(-2.68, 42.87)
+                })));
+        given(feed.fetch())
+                .willReturn(snapshot(nextPublication(), accident("GUID_13"), roadworksWithoutPosition("GUID_14")));
+        ingestion.ingest();
+
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_14")).bodyJson().satisfies(json -> {
+            json.assertThat().extractingPath("$.geometry.type").isEqualTo("LineString");
+            json.assertThat().extractingPath("$.properties.position").isEqualTo("ESTIMATED");
+        });
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_13"))
+                .bodyJson()
+                .extractingPath("$.properties.position")
+                .isEqualTo("PUBLISHED");
+    }
+
+    @Test
+    void measuresHowLongClearedIncidentsLasted() {
+        Instant first = nextPublication();
+        Instant firstMissing = nextPublication();
+        given(feed.fetch())
+                .willReturn(snapshot(first, accident("GUID_15")))
+                .willReturn(snapshot(firstMissing))
+                .willReturn(snapshot(nextPublication()));
+        ingestion.ingest();
+        ingestion.ingest();
+        ingestion.ingest();
+
+        long minutes = Duration.between(Situations.STARTED, firstMissing).toMinutes();
+        assertThat(mvc.get().uri("/api/v1/incidents/durations?road=ap68"))
+                .hasStatusOk()
+                .bodyJson()
+                .satisfies(json -> {
+                    json.assertThat().extractingPath("$[0].type").isEqualTo("ACCIDENT");
+                    json.assertThat().extractingPath("$[0].incidents").isEqualTo(1);
+                    json.assertThat().extractingPath("$[0].medianMinutes").isEqualTo((int) minutes);
+                });
     }
 
     @Test

@@ -150,6 +150,39 @@
         }
       }
     },
+    "/api/v1/incidents/durations" : {
+      "get" : {
+        "tags" : [ "Incidents" ],
+        "summary" : "How long incidents usually last",
+        "description" : "Median and 75th percentile, in minutes, from the start the publisher gives to the publication the incident first went missing from, over the incidents cleared since live ingestion began. Each type carries its sample size: with few incidents the figures say little.",
+        "operationId" : "durations",
+        "parameters" : [ {
+          "name" : "road",
+          "in" : "query",
+          "description" : "Road code, any spelling: A-1, ap-68, N-I; every road when absent",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "example" : "AP-68"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TypicalDuration"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/incidents/active" : {
       "get" : {
         "tags" : [ "Incidents" ],
@@ -448,9 +481,13 @@
           "cameras" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "pastIncidents" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "activeIncidents", "cameras", "code", "kmFrom", "kmTo", "slug", "upcomingIncidents" ]
+        "required" : [ "activeIncidents", "cameras", "code", "kmFrom", "kmTo", "pastIncidents", "slug", "upcomingIncidents" ]
       },
       "FeedFreshness" : {
         "type" : "object",
@@ -689,9 +726,13 @@
           "clearedAt" : {
             "type" : [ "string", "null" ],
             "format" : "date-time"
+          },
+          "position" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "PUBLISHED", "TRACED", "ESTIMATED" ]
           }
         },
-        "required" : [ "clearedAt", "detail", "direction", "firstSeenAt", "kmFrom", "kmTo", "lastSeenAt", "municipality", "province", "road", "status", "trafficImpact", "type", "upcoming", "validFrom", "validUntil" ]
+        "required" : [ "clearedAt", "detail", "direction", "firstSeenAt", "kmFrom", "kmTo", "lastSeenAt", "municipality", "position", "province", "road", "status", "trafficImpact", "type", "upcoming", "validFrom", "validUntil" ]
       },
       "LineStringGeometry" : {
         "type" : "object",
@@ -755,6 +796,28 @@
           }
         },
         "required" : [ "coordinates", "type" ]
+      },
+      "TypicalDuration" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "enum" : [ "ACCIDENT", "BREAKDOWN", "OBSTRUCTION", "ROADWORKS", "EVENT", "WEATHER", "CONGESTION", "CLOSURE", "OTHER" ]
+          },
+          "incidents" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "medianMinutes" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "p75Minutes" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "incidents", "medianMinutes", "p75Minutes", "type" ]
       },
       "FeatureCollectionIncidentProperties" : {
         "type" : "object",

@@ -1,0 +1,48 @@
+package com.asierortiz.bidean.incidents;
+
+import com.asierortiz.bidean.shared.IncidentType;
+import com.asierortiz.bidean.shared.RoadCode;
+import java.util.List;
+import org.jspecify.annotations.Nullable;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+
+/**
+ * Typical durations, measured: the live feed is the only source that says when an incident ended (the
+ * history has no end dates), so these grow with every incident cleared since ingestion began.
+ */
+@Component
+class IncidentDurations {
+
+    private final JdbcClient jdbc;
+
+    IncidentDurations(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    List<TypicalDuration> byType(@Nullable RoadCode road) {
+        return jdbc.sql("""
+                        SELECT type, count(*) AS n,
+                               percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM cleared_at - valid_from)) / 60 AS median,
+                               percentile_cont(0.75) WITHIN GROUP (ORDER BY extract(epoch FROM cleared_at - valid_from)) / 60 AS p75
+                        FROM incident
+                        WHERE status = 'CLEARED' AND cleared_at > valid_from %s
+                        GROUP BY type
+                        ORDER BY n DESC
+                        """.formatted(road == null ? "" : "AND road = :road"))
+                .params(road == null ? java.util.Map.of() : java.util.Map.of("road", road.value()))
+                .query((rs, row) -> new TypicalDuration(
+                        IncidentType.valueOf(rs.getString("type")),
+                        rs.getInt("n"),
+                        Math.round(rs.getDouble("median")),
+                        Math.round(rs.getDouble("p75"))))
+                .list();
+    }
+
+    /**
+     * @param incidents how many cleared incidents the figures come from
+     * @param medianMinutes half of them lasted less than this
+     * @param p75Minutes three in four lasted less than this
+     */
+    record TypicalDuration(IncidentType type, int incidents, long medianMinutes, long p75Minutes) {}
+}

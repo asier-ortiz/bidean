@@ -44,7 +44,7 @@ class RoadController {
 
     private static ErrorResponseException notFound(RoadCode code) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
-                HttpStatus.NOT_FOUND, "No incident or camera has been seen on " + code);
+                HttpStatus.NOT_FOUND, "No incident or camera has ever been seen on " + code);
         problem.setTitle("Road not found");
         return new ErrorResponseException(HttpStatus.NOT_FOUND, problem, null);
     }
