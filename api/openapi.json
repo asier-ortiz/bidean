@@ -17,10 +17,65 @@
     "name" : "Cameras",
     "description" : "Road traffic cameras of the Basque publishers"
   }, {
+    "name" : "Roads",
+    "description" : "Roads with incidents or cameras, and the stretch they cover"
+  }, {
     "name" : "Incidents",
     "description" : "Incidents from the live DATEX II feed"
   } ],
   "paths" : {
+    "/api/v1/roads" : {
+      "get" : {
+        "tags" : [ "Roads" ],
+        "summary" : "Every known road",
+        "description" : "In natural order: A-1, A-8, A-15, AP-1…",
+        "operationId" : "all",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Road"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/roads/{code}" : {
+      "get" : {
+        "tags" : [ "Roads" ],
+        "summary" : "One road",
+        "operationId" : "one",
+        "parameters" : [ {
+          "name" : "code",
+          "in" : "path",
+          "description" : "Road code, any spelling: A-1, ap-68, N-I",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "example" : "AP-68"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Road"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/meta/freshness" : {
       "get" : {
         "tags" : [ "Meta" ],
@@ -184,6 +239,37 @@
   },
   "components" : {
     "schemas" : {
+      "Road" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "kmFrom" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "kmTo" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "activeIncidents" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "upcomingIncidents" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cameras" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "FeedFreshness" : {
         "type" : "object",
         "properties" : {

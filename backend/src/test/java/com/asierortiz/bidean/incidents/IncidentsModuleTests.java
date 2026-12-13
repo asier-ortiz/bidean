@@ -9,6 +9,7 @@ import static org.mockito.BDDMockito.given;
 import com.asierortiz.bidean.TestcontainersConfiguration;
 import com.asierortiz.bidean.feeds.DatexFeed;
 import com.asierortiz.bidean.shared.IncidentType;
+import com.asierortiz.bidean.shared.RoadCode;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.concurrent.atomic.AtomicLong;
@@ -43,6 +44,9 @@ class IncidentsModuleTests {
 
     @Autowired
     IncidentRepository incidents;
+
+    @Autowired
+    IncidentsByRoad byRoad;
 
     @Autowired
     MockMvcTester mvc;
@@ -171,6 +175,23 @@ class IncidentsModuleTests {
                             .extractingPath("$.features[1].properties.upcoming")
                             .isEqualTo(false);
                 });
+    }
+
+    @Test
+    void summarisesEachRoadForTheCatalogue() {
+        given(feed.fetch())
+                .willReturn(snapshot(
+                        nextPublication(),
+                        accident("GUID_10"),
+                        roadworksWithoutPosition("GUID_11"),
+                        Situations.eventNextWeek("GUID_12")));
+        ingestion.ingest();
+
+        assertThat(byRoad.summarize())
+                .containsExactlyInAnyOrder(
+                        new RoadIncidents(RoadCode.valueOf("AP-68"), 1, 0, 30.0, 30.0),
+                        new RoadIncidents(RoadCode.valueOf("A-1"), 1, 0, 350.0, 352.0),
+                        new RoadIncidents(RoadCode.valueOf("BI-3513"), 0, 1, 27.0, 27.0));
     }
 
     @Test

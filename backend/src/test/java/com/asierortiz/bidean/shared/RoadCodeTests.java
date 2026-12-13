@@ -3,6 +3,8 @@ package com.asierortiz.bidean.shared;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
+import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -38,6 +40,18 @@ class RoadCodeTests {
     @Test
     void keepsMotorwaysAndTheirTollVersionsApart() {
         assertThat(RoadCode.parse("A-8")).isNotEqualTo(RoadCode.parse("AP-8"));
+    }
+
+    @Test
+    void sortsByPrefixThenNumber() {
+        List<RoadCode> roads = Stream.of("N-622", "A-15", "AP-68", "A-8", "BI-30", "A-1", "AP-8", "GI-2632", "N-1")
+                .map(RoadCode::valueOf)
+                .sorted()
+                .toList();
+
+        assertThat(roads)
+                .extracting(RoadCode::value)
+                .containsExactly("A-1", "A-8", "A-15", "AP-8", "AP-68", "BI-30", "GI-2632", "N-1", "N-622");
     }
 
     @Test

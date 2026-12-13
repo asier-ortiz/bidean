@@ -56,6 +56,9 @@ class CamerasModuleTests {
     JdbcClient jdbc;
 
     @Autowired
+    CamerasByRoad byRoad;
+
+    @Autowired
     CacheManager caches;
 
     @Autowired
@@ -119,6 +122,17 @@ class CamerasModuleTests {
                             .extractingPath("$.features[0].geometry.type")
                             .isEqualTo("Point");
                 });
+    }
+
+    @Test
+    void summarisesEachRoadForTheCatalogue() {
+        given(feed.fetchAll()).willReturn(List.of(kukularra(IMAGE), nanclares()));
+        ingestion.refresh();
+
+        assertThat(byRoad.summarize())
+                .containsExactlyInAnyOrder(
+                        new RoadCameras(RoadCode.valueOf("BI-637"), 1, 8.5, 8.5),
+                        new RoadCameras(RoadCode.valueOf("A-1"), 1, 341.5, 341.5));
     }
 
     @Test
