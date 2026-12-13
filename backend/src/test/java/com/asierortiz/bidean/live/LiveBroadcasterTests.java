@@ -3,6 +3,7 @@ package com.asierortiz.bidean.live;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.asierortiz.bidean.live.LiveMessage.IncidentUpdatedMessage;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,7 +11,7 @@ import org.junit.jupiter.api.Test;
 
 class LiveBroadcasterTests {
 
-    final LiveBroadcaster broadcaster = new LiveBroadcaster();
+    final LiveBroadcaster broadcaster = new LiveBroadcaster(new SimpleMeterRegistry());
 
     @Test
     void sendsEveryMessageToEveryStreamWithIncreasingIds() {
