@@ -298,7 +298,7 @@
         "properties" : {
           "feed" : {
             "type" : "string",
-            "enum" : [ "DATEX_SITUATIONS", "EUSKADI_CAMERAS" ]
+            "enum" : [ "DATEX_SITUATIONS", "EUSKADI_CAMERAS", "EUSKADI_INCIDENCES" ]
           },
           "lastSuccessAt" : {
             "type" : [ "string", "null" ],

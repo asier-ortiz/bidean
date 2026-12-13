@@ -2,6 +2,7 @@ package com.asierortiz.bidean.feeds.euskadi;
 
 import java.util.List;
 import org.jspecify.annotations.Nullable;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.service.annotation.GetExchange;
 import org.springframework.web.service.annotation.HttpExchange;
@@ -17,7 +18,31 @@ interface EuskadiTrafficClient {
     @GetExchange("/cameras")
     CameraPage cameras(@RequestParam("_page") int page);
 
+    /** Incidents active on a day, from every publisher, newest first; 20 per page. */
+    @GetExchange("/incidences/byDate/{year}/{month}/{day}")
+    IncidencePage incidences(
+            @PathVariable int year, @PathVariable int month, @PathVariable int day, @RequestParam("_page") int page);
+
     record CameraPage(int totalItems, int totalPages, int currentPage, List<CameraItem> cameras) {}
+
+    record IncidencePage(int totalItems, int totalPages, int currentPage, List<IncidenceItem> incidences) {}
+
+    /** {@code startDate} is local time without an offset; kilometres are in km, as text. */
+    record IncidenceItem(
+            String incidenceId,
+            String sourceId,
+            @Nullable String incidenceType,
+            @Nullable String cause,
+            @Nullable String incidenceLevel,
+            @Nullable String road,
+            @Nullable String pkStart,
+            @Nullable String pkEnd,
+            @Nullable String direction,
+            @Nullable String cityTown,
+            @Nullable String province,
+            @Nullable String startDate,
+            @Nullable String latitude,
+            @Nullable String longitude) {}
 
     /** Coordinates are WGS 84 for most publishers and UTM 30N (northing in "latitude") for Bizkaia. */
     record CameraItem(

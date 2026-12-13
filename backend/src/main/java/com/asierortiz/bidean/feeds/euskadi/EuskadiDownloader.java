@@ -1,6 +1,8 @@
 package com.asierortiz.bidean.feeds.euskadi;
 
 import com.asierortiz.bidean.feeds.euskadi.EuskadiTrafficClient.CameraPage;
+import com.asierortiz.bidean.feeds.euskadi.EuskadiTrafficClient.IncidencePage;
+import java.time.LocalDate;
 import org.springframework.resilience.annotation.ConcurrencyLimit;
 import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Component;
@@ -27,5 +29,15 @@ class EuskadiDownloader {
             multiplier = 2)
     public CameraPage cameras(int page) {
         return client.cameras(page);
+    }
+
+    @ConcurrencyLimit(1)
+    @Retryable(
+            includes = RestClientException.class,
+            maxRetriesString = "${bidean.feeds.retry.max-retries:3}",
+            delayString = "${bidean.feeds.retry.delay:2s}",
+            multiplier = 2)
+    public IncidencePage incidences(LocalDate day, int page) {
+        return client.incidences(day.getYear(), day.getMonthValue(), day.getDayOfMonth(), page);
     }
 }
