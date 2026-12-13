@@ -1,0 +1,114 @@
+import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { Api } from '../../api/api';
+import { cameras } from '../../api/fn/cameras/cameras';
+import { activeIncidents } from '../../api/fn/incidents/active-incidents';
+import { roads } from '../../api/fn/roads/roads';
+import { Road } from '../../api/models';
+import { INCIDENT_TYPES, IncidentType, byImportance } from '../../core/incidents';
+import { currentLang, pagePath } from '../../core/locale';
+import { roadSlug } from '../../core/road-code';
+import { Seo } from '../../core/seo';
+import { LiveMap } from '../../map/live-map';
+import { Icon } from '../../shared/icon';
+import { IncidentCard } from '../../shared/incident-card';
+import { RoadBadge } from '../../shared/road-badge';
+import { RoadSearch } from '../../shared/road-search';
+
+/** The main corridors, offered as shortcuts under the search box when they have data. */
+const MAIN_ROADS = [
+  'AP-8',
+  'A-8',
+  'AP-68',
+  'AP-1',
+  'A-1',
+  'N-1',
+  'A-15',
+  'N-622',
+  'GI-20',
+  'BI-30',
+];
+
+/** Home: search, what is happening across the Basque Country now, and the live map. */
+@Component({
+  selector: 'bd-home-page',
+  imports: [Icon, IncidentCard, LiveMap, RoadBadge, RoadSearch, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './home-page.html',
+  styleUrl: './home-page.scss',
+})
+export class HomePage {
+  private readonly api = inject(Api);
+  private readonly lang = currentLang();
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+
+  private readonly roadList = rxResource({ stream: () => this.api.invoke(roads) });
+  protected readonly incidents = rxResource({ stream: () => this.api.invoke(activeIncidents) });
+  /** Only the map uses cameras, and the map only exists in the browser. */
+  private readonly cameraList = rxResource({
+    params: () => (this.browser ? true : undefined),
+    stream: () => this.api.invoke(cameras),
+  });
+
+  protected readonly roads = computed<Road[]>(() =>
+    this.roadList.hasValue() ? this.roadList.value() : [],
+  );
+  protected readonly incidentCollection = computed(() =>
+    this.incidents.hasValue() ? this.incidents.value() : null,
+  );
+  protected readonly cameraCollection = computed(() =>
+    this.cameraList.hasValue() ? this.cameraList.value() : null,
+  );
+
+  protected readonly mainRoads = computed(() => {
+    const byCode = new Map(this.roads().map((road) => [road.code, road]));
+    return MAIN_ROADS.map((code) => byCode.get(code)).filter((road) => road !== undefined);
+  });
+
+  /** How many incidents of each type are in force, most serious type first. */
+  protected readonly counts = computed(() => {
+    const counts = new Map<IncidentType, number>();
+    for (const incident of this.incidentCollection()?.features ?? []) {
+      counts.set(incident.properties.type, (counts.get(incident.properties.type) ?? 0) + 1);
+    }
+    return [...counts.entries()]
+      .map(([type, count]) => ({ type, count, info: INCIDENT_TYPES[type] }))
+      .sort((a, b) => a.info.rank - b.info.rank);
+  });
+
+  /** Everything but roadworks, which are many, planned and rarely news. */
+  protected readonly notable = computed(() =>
+    (this.incidentCollection()?.features ?? [])
+      .filter((incident) => incident.properties.type !== 'ROADWORKS')
+      .sort(byImportance),
+  );
+
+  /** Roads with the most works in force. */
+  protected readonly works = computed(() => {
+    const perRoad = new Map<string, number>();
+    for (const incident of this.incidentCollection()?.features ?? []) {
+      const road = incident.properties.road;
+      if (incident.properties.type === 'ROADWORKS' && road) {
+        perRoad.set(road, (perRoad.get(road) ?? 0) + 1);
+      }
+    }
+    return [...perRoad.entries()]
+      .map(([road, count]) => ({ road, count }))
+      .sort((a, b) => b.count - a.count || a.road.localeCompare(b.road))
+      .slice(0, 8);
+  });
+
+  constructor() {
+    inject(Seo).update({
+      page: 'home',
+      title: $localize`:@@home.title:Bidean · Las carreteras vascas, ahora`,
+      description: $localize`:@@home.description:Accidentes, obras, cortes y cámaras de las carreteras de Euskadi en tiempo real, con datos oficiales. Sin registro y sin anuncios.`,
+    });
+  }
+
+  protected roadPath(code: string): string {
+    return '/' + pagePath('road', this.lang, roadSlug(code));
+  }
+}

@@ -1,0 +1,101 @@
+<div class="layout">
+  <section class="intro">
+    <h1 i18n="@@home.heading">Las carreteras vascas, <span class="accent">ahora</span>.</h1>
+    <p class="lead" i18n="@@home.lead">
+      Accidentes, obras y cámaras de Euskadi, con los datos oficiales de tráfico al minuto.
+    </p>
+    <bd-road-search [roads]="roads()" />
+    @if (mainRoads().length > 0) {
+      <nav class="quick" i18n-aria-label="@@home.mainRoads" aria-label="Carreteras principales">
+        @for (road of mainRoads(); track road.code) {
+          <a [routerLink]="roadPath(road.code)" class="quick-road">
+            <bd-road-badge [code]="road.code" />
+            @if (road.activeIncidents > 0) {
+              <span class="road-count" aria-hidden="true">{{ road.activeIncidents }}</span>
+              <span
+                class="visually-hidden"
+                i18n="@@home.mainRoadCount"
+                >{road.activeIncidents, plural,
+                  =1 {1 incidencia}
+                  other {{{road.activeIncidents}} incidencias}
+                }</span
+              >
+            }
+          </a>
+        }
+      </nav>
+    }
+  </section>
+
+  <section class="summary" aria-labelledby="summary-title">
+    <h2 id="summary-title" i18n="@@home.summaryTitle">En Euskadi ahora mismo</h2>
+    @if (incidentCollection(); as collection) {
+      @if (collection.features.length === 0) {
+        <p class="all-clear">
+          <bd-icon name="check-circle" />
+          <span i18n="@@home.allClear">Ninguna incidencia en vigor.</span>
+        </p>
+      } @else {
+        <ul class="tiles">
+          @for (entry of counts(); track entry.type) {
+            <li class="tile" [attr.data-type]="entry.type">
+              <bd-icon [name]="entry.info.icon" />
+              <span class="count">{{ entry.count }}</span>
+              <span class="label">{{ entry.count === 1 ? entry.info.one : entry.info.many }}</span>
+            </li>
+          }
+        </ul>
+      }
+    } @else if (incidents.error()) {
+      <p class="error" i18n="@@home.loadError">
+        No se han podido cargar las incidencias. Vuelve a intentarlo en un momento.
+      </p>
+    } @else {
+      <p class="loading" i18n="@@common.loading">Cargando…</p>
+    }
+  </section>
+
+  <section class="notable" aria-labelledby="notable-title">
+    <h2 id="notable-title" i18n="@@home.notableTitle">Lo importante</h2>
+    @if (incidentCollection() && notable().length === 0) {
+      <p class="all-clear">
+        <bd-icon name="check-circle" />
+        <span i18n="@@home.notableEmpty"
+          >Ni accidentes, ni averías, ni cortes en este momento.</span
+        >
+      </p>
+    }
+    <ul class="cards">
+      @for (incident of notable(); track incident.id) {
+        <li><bd-incident-card [incident]="incident" /></li>
+      }
+    </ul>
+  </section>
+
+  @if (works().length > 0) {
+    <section class="works-panel" aria-labelledby="works-title">
+      <h2 id="works-title" i18n="@@home.worksTitle">Dónde hay obras</h2>
+      <ul class="works">
+        @for (entry of works(); track entry.road) {
+          <li>
+            <a [routerLink]="roadPath(entry.road)">
+              <bd-road-badge [code]="entry.road" />
+              <span i18n="@@home.worksCount">{entry.count, plural,
+                =1 {1 obra}
+                other {{{entry.count}} obras}
+              }</span>
+              <bd-icon name="chevron-right" />
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+  <bd-live-map
+    class="map"
+    [incidents]="incidentCollection()"
+    [cameras]="cameraCollection()"
+    i18n-label="@@home.mapLabel"
+    label="Mapa de incidencias y cámaras de Euskadi"
+  />
+</div>

@@ -15,8 +15,10 @@ Basque roads right now, from official data. *Bidean* means "on the way" in Basqu
 
 A mobile-first web app that answers one question in two seconds: *how is my road right now?*
 
-- **A page per road** (`/es/carretera/a-1`): live incidents on a kilometre strip per direction, the
-  road's cameras, its black spots and critical hours, and how long each kind of incident usually lasts.
+- **A page per road** (`/es/carretera/ap-68`, `/eu/errepidea/ap-68`, `/en/road/ap-68`): live incidents
+  on a strip of its kilometres, the road's cameras, and (coming) its black spots, critical hours and
+  how long each kind of incident usually lasts.
+- **A live map** of the whole Basque Country, and a road search that understands `ap68`, `n 1` or `N-I`.
 - **My routes**: pick road stretches once; they stay in your browser. No accounts.
 - **Optional alerts** through Web Push, only within the hours you choose.
 - **Mountain passes** and an **explorer** for six years of incident history.
@@ -33,8 +35,9 @@ passes). See [docs/data-sources.md](docs/data-sources.md).
 **Backend:** Java 25, Spring Boot 4.2, Spring Modulith, Spring Data JPA with Hibernate 7 and Hibernate
 Spatial, PostgreSQL with PostGIS, Flyway, Spring Batch, Testcontainers.
 
-**Frontend:** Angular 22 (zoneless, signals, server-side rendering), Angular Material 3, MapLibre GL,
-`@angular/localize`, Vitest.
+**Frontend:** Angular 22 (zoneless, signals, server-side rendering with hydration), Angular Material 3,
+MapLibre GL with OpenFreeMap tiles, `@angular/localize`, an API client generated from the OpenAPI
+contract (ng-openapi-gen), Vitest.
 
 **Tooling:** Docker, GitHub Actions, Conventional Commits.
 
@@ -46,7 +49,7 @@ Requirements: JDK 25, Node.js 24 and Docker (running).
 
 ```bash
 make backend    # API on http://localhost:8081 — starts a PostGIS container on its own
-make frontend   # web app on http://localhost:4200
+make frontend   # web app on http://localhost:4200 (in another terminal; it proxies /api to the API)
 make test       # every test suite (integration tests use Testcontainers)
 make            # list all tasks
 ```
@@ -56,6 +59,7 @@ make            # list all tasks
 ## Project Structure
 
 ```
+api/        The OpenAPI contract: written by a backend test, read by the frontend's client generator
 backend/    Spring Boot API (Maven), one package per application module
 frontend/   Angular app with server-side rendering, localized into es, eu and en
 docs/       Data sources and design notes

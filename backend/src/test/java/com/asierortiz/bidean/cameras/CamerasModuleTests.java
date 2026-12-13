@@ -44,6 +44,8 @@ class CamerasModuleTests {
 
     static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 0x10, 'J', 'F', 'I', 'F'};
 
+    static final URI IMAGE = URI.create("http://www.bizkaimove.com/camaras/cam1.jpg");
+
     @MockitoBean
     CameraFeed feed;
 
@@ -52,6 +54,9 @@ class CamerasModuleTests {
 
     @Autowired
     JdbcClient jdbc;
+
+    @Autowired
+    CamerasByRoad byRoad;
 
     @Autowired
     CacheManager caches;
@@ -67,7 +72,7 @@ class CamerasModuleTests {
 
     @Test
     void transformsProjectedPositionsToWgs84() {
-        given(feed.fetchAll()).willReturn(List.of(kukularra(null), bilbao()));
+        given(feed.fetchAll()).willReturn(List.of(kukularra(IMAGE), nanclares()));
 
         ingestion.refresh();
 
@@ -76,22 +81,45 @@ class CamerasModuleTests {
             assertThat(lonLat[0]).isCloseTo(-2.9608, within(0.0005));
             assertThat(lonLat[1]).isCloseTo(43.3048, within(0.0005));
         });
-        assertThat(position("5:10")).containsExactly(-2.9253, 43.2627);
+        assertThat(position("1:60")).containsExactly(-2.7812, 42.8182);
+    }
+
+    @Test
+    void forgetsPositionsFarFromTheBasqueCountry() {
+        given(feed.fetchAll()).willReturn(List.of(abetxukoPublishedNearParis()));
+
+        ingestion.refresh();
+
+        assertThat(jdbc.sql("SELECT location IS NULL FROM camera WHERE id = '1:128'")
+                        .query(Boolean.class)
+                        .single())
+                .isTrue();
+    }
+
+    @Test
+    void keepsOnlyRoadCamerasWithASnapshot() {
+        given(feed.fetchAll()).willReturn(List.of(kukularra(IMAGE), kukularraWithoutImage(), plazaMoyua()));
+
+        assertThat(ingestion.refresh()).isEqualTo(1);
+
+        assertThat(storedIds()).containsExactly("2:77");
     }
 
     @Test
     void removesCamerasThePublisherNoLongerLists() {
-        given(feed.fetchAll()).willReturn(List.of(kukularra(null), bilbao())).willReturn(List.of(bilbao()));
+        given(feed.fetchAll())
+                .willReturn(List.of(kukularra(IMAGE), nanclares()))
+                .willReturn(List.of(nanclares()));
         ingestion.refresh();
 
         ingestion.refresh();
 
-        assertThat(jdbc.sql("SELECT id FROM camera").query(String.class).list()).containsExactly("5:10");
+        assertThat(storedIds()).containsExactly("1:60");
     }
 
     @Test
     void listsTheCamerasOfARoadAsGeoJson() {
-        given(feed.fetchAll()).willReturn(List.of(kukularra(null), bilbao()));
+        given(feed.fetchAll()).willReturn(List.of(kukularra(IMAGE), nanclares()));
         ingestion.refresh();
 
         assertThat(mvc.get().uri("/api/v1/cameras?road=bi637"))
@@ -103,9 +131,20 @@ class CamerasModuleTests {
                             .extractingPath("$.features[0].properties.km")
                             .isEqualTo(8.5);
                     json.assertThat()
-                            .extractingPath("$.features[0].properties.hasImage")
-                            .isEqualTo(false);
+                            .extractingPath("$.features[0].geometry.type")
+                            .isEqualTo("Point");
                 });
+    }
+
+    @Test
+    void summarisesEachRoadForTheCatalogue() {
+        given(feed.fetchAll()).willReturn(List.of(kukularra(IMAGE), nanclares()));
+        ingestion.refresh();
+
+        assertThat(byRoad.summarize())
+                .containsExactlyInAnyOrder(
+                        new RoadCameras(RoadCode.valueOf("BI-637"), 1, 8.5, 8.5),
+                        new RoadCameras(RoadCode.valueOf("A-1"), 1, 341.5, 341.5));
     }
 
     @Test
@@ -126,15 +165,17 @@ class CamerasModuleTests {
     }
 
     @Test
-    void reportsCamerasWithoutAnImageAndPublishersThatFail() {
+    void reportsUnknownCamerasAndPublishersThatFail() {
         publisher.stubFor(get("/camaras/broken.jpg").willReturn(aResponse().withStatus(500)));
-        given(feed.fetchAll())
-                .willReturn(List.of(kukularra(URI.create(publisher.baseUrl() + "/camaras/broken.jpg")), bilbao()));
+        given(feed.fetchAll()).willReturn(List.of(kukularra(URI.create(publisher.baseUrl() + "/camaras/broken.jpg"))));
         ingestion.refresh();
 
         assertThat(mvc.get().uri("/api/v1/cameras/2:77/image")).hasStatus(HttpStatus.BAD_GATEWAY);
-        assertThat(mvc.get().uri("/api/v1/cameras/5:10/image")).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(mvc.get().uri("/api/v1/cameras/9:999/image")).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    private List<String> storedIds() {
+        return jdbc.sql("SELECT id FROM camera ORDER BY id").query(String.class).list();
     }
 
     private double[] position(String id) {
@@ -156,7 +197,45 @@ class CamerasModuleTests {
                 new FeedPosition(503178.8, 4794665.86, FeedPosition.ETRS89_UTM_30N));
     }
 
-    private static FeedCamera bilbao() {
+    private static FeedCamera kukularraWithoutImage() {
+        return new FeedCamera(
+                "2:78",
+                "2",
+                "CCTV 301",
+                RoadCode.valueOf("BI-637"),
+                new KilometrePoint(9),
+                null,
+                null,
+                new FeedPosition(503300, 4794700, FeedPosition.ETRS89_UTM_30N));
+    }
+
+    private static FeedCamera nanclares() {
+        return new FeedCamera(
+                "1:60",
+                "1",
+                "Nanclares 1",
+                RoadCode.valueOf("A-1"),
+                new KilometrePoint(341.5),
+                null,
+                URI.create("https://apps.trafikoa.euskadi.eus/static/files/tr/camaras/102.jpg"),
+                new FeedPosition(-2.7812, 42.8182, FeedPosition.WGS84));
+    }
+
+    /** Published at latitude 48.88 instead of 42.88. */
+    private static FeedCamera abetxukoPublishedNearParis() {
+        return new FeedCamera(
+                "1:128",
+                "1",
+                "Abetxuko-Irun (2)",
+                RoadCode.valueOf("A-1"),
+                new KilometrePoint(353.5),
+                null,
+                URI.create("https://apps.trafikoa.euskadi.eus/static/files/tr/camaras/128.jpg"),
+                new FeedPosition(-2.677959, 48.87984, FeedPosition.WGS84));
+    }
+
+    /** A Bilbao city camera: no road, and an image that no longer exists. */
+    private static FeedCamera plazaMoyua() {
         return new FeedCamera(
                 "5:10",
                 "5",
@@ -164,7 +243,7 @@ class CamerasModuleTests {
                 null,
                 null,
                 null,
-                null,
+                URI.create("https://www.bilbao.eus/camarastrafico/codec0010/snap_c1.jpg"),
                 new FeedPosition(-2.9253, 43.2627, FeedPosition.WGS84));
     }
 }

@@ -1,0 +1,104 @@
+<a class="back" routerLink="/">
+  <bd-icon name="arrow-back" />
+  <span i18n="@@road.back">Todas las carreteras</span>
+</a>
+
+@if (notFound()) {
+  <section class="not-found">
+    <bd-road-badge [code]="roadCode()" size="large" />
+    <h1 i18n="@@road.notFound.title">No tenemos datos de la {{ roadCode() }}</h1>
+    <p i18n="@@road.notFound.body">
+      Bidean muestra las carreteras en las que ha visto alguna incidencia o que tienen cámaras.
+      Puede que esta no esté en Euskadi o que aún no haya pasado nada en ella.
+    </p>
+    <a routerLink="/" class="button" i18n="@@road.notFound.home">Ir al mapa</a>
+  </section>
+} @else {
+  <header class="road-header">
+    <bd-road-badge [code]="roadCode()" size="large" />
+    <div>
+      <h1 i18n="@@road.heading">Estado de la {{ roadCode() }} ahora</h1>
+      @if (incidentCollection()) {
+        <p class="status" [attr.data-type]="worst()?.properties?.type ?? null">
+          @if (worstType(); as type) {
+            <bd-icon [name]="type.icon" />
+          } @else {
+            <bd-icon name="check-circle" />
+          }
+          <span i18n="@@road.status">{inForce().length, plural,
+            =0 {Sin incidencias en vigor}
+            =1 {1 incidencia en vigor}
+            other {{{inForce().length}} incidencias en vigor}
+          }</span>
+          @if (upcoming().length > 0) {
+            <span class="upcoming-count">· {{ upcomingNote() }}</span>
+          }
+        </p>
+      } @else if (incidents.error()) {
+        <p class="status error" i18n="@@road.loadError">No se han podido cargar las incidencias.</p>
+      } @else {
+        <p class="status loading" i18n="@@common.loading">Cargando…</p>
+      }
+    </div>
+  </header>
+
+  @if (road.hasValue() && road.value().kmFrom !== null && road.value().kmTo !== null) {
+    <section class="strip-panel" aria-labelledby="strip-title">
+      <h2 id="strip-title" class="visually-hidden" i18n="@@road.stripTitle">Recorrido</h2>
+      <bd-road-strip
+        [kmFrom]="road.value().kmFrom!"
+        [kmTo]="road.value().kmTo!"
+        [incidents]="inForce()"
+        [cameras]="cameraFeatures()"
+        (incidentsSelected)="highlight($event)"
+        (cameraSelected)="openCamera($event)"
+      />
+    </section>
+  }
+
+  <div class="columns">
+    <div class="lists">
+      <section aria-labelledby="now-title">
+        <h2 id="now-title" i18n="@@road.nowTitle">Ahora</h2>
+        @if (inForce().length === 0 && incidentCollection()) {
+          <p class="empty" i18n="@@road.nowEmpty">
+            Nada que destacar: la fuente oficial no publica incidencias en esta carretera.
+          </p>
+        }
+        <ul class="cards">
+          @for (incident of inForce(); track incident.id) {
+            <li><bd-incident-card [incident]="incident" [showRoad]="false" /></li>
+          }
+        </ul>
+      </section>
+
+      @if (upcoming().length > 0) {
+        <section aria-labelledby="upcoming-title">
+          <h2 id="upcoming-title" i18n="@@road.upcomingTitle">Programado</h2>
+          <ul class="cards">
+            @for (incident of upcoming(); track incident.id) {
+              <li><bd-incident-card [incident]="incident" [showRoad]="false" /></li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+
+    <bd-live-map
+      class="map"
+      fit="features"
+      [fitKey]="roadCode()"
+      [incidents]="mapIncidents()"
+      [cameras]="cameraCollection()"
+      i18n-label="@@road.mapLabel"
+      label="Mapa de la carretera"
+    />
+  </div>
+
+  @if (cameraFeatures().length > 0) {
+    <section class="cameras" aria-labelledby="cameras-title">
+      <h2 id="cameras-title" i18n="@@road.camerasTitle">Cámaras ({{ cameraFeatures().length }})</h2>
+      <bd-camera-grid [cameras]="cameraFeatures()" />
+    </section>
+  }
+}

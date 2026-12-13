@@ -60,6 +60,9 @@ bidean:
     refresh-interval: 24h
 
 springdoc:
+  # Responses are JSON unless an operation says otherwise (camera images), so that the generated web
+  # client parses them instead of reading a blob.
+  default-produces-media-type: application/json
   api-docs:
     path: /v3/api-docs
   swagger-ui:

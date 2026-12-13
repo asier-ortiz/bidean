@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/{version}/cameras")
-@Tag(name = "Cameras", description = "Traffic cameras of every Basque publisher")
+@Tag(name = "Cameras", description = "Road traffic cameras of the Basque publishers")
 class CameraController {
 
     private final CameraRepository cameras;
@@ -38,7 +38,7 @@ class CameraController {
 
     @GetMapping(version = "v1")
     @Operation(summary = "Cameras on a road or in a viewport", description = "Ordered by road and kilometre.")
-    FeatureCollection<CameraProperties> list(
+    FeatureCollection<CameraProperties> cameras(
             @RequestParam(required = false)
                     @Parameter(
                             description = "Road code, any spelling: A-1, ap-68, N-I",
@@ -70,7 +70,7 @@ class CameraController {
             summary = "The camera's latest snapshot",
             description = "Proxied from the publisher, cached for a minute.")
     @ApiResponse(responseCode = "200", content = @Content(mediaType = "image/jpeg"))
-    ResponseEntity<byte[]> image(@PathVariable String id) {
+    ResponseEntity<byte[]> cameraImage(@PathVariable String id) {
         CameraImage image = images.latest(id);
         return ResponseEntity.ok()
                 .contentType(image.type())
@@ -78,17 +78,13 @@ class CameraController {
                 .body(image.bytes());
     }
 
-    /**
-     * @param sourceId the publisher, see Open Data Euskadi's {@code /sources}
-     * @param hasImage whether {@code /cameras/{id}/image} can return a snapshot
-     */
+    /** @param sourceId the publisher, see Open Data Euskadi's {@code /sources} */
     record CameraProperties(
             String name,
             @Nullable String road,
             @Nullable Double km,
             @Nullable String address,
             String sourceId,
-            boolean hasImage,
             Instant updatedAt) {
 
         static CameraProperties of(Camera camera) {
@@ -98,7 +94,6 @@ class CameraController {
                     camera.km(),
                     camera.address(),
                     camera.sourceId(),
-                    camera.imageUrl() != null,
                     camera.updatedAt());
         }
     }

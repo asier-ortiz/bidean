@@ -1,0 +1,116 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.camera {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 0.875rem;
+  overflow: hidden;
+  background: var(--mat-sys-surface-container-low);
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: zoom-in;
+
+  &:focus-visible {
+    outline: 3px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+.frame {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  background: var(--mat-sys-surface-container-highest);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.missing {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.km {
+  flex: none;
+  font-family: var(--bd-font-condensed);
+  font-weight: 600;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.viewer {
+  width: min(56rem, calc(100vw - 2rem));
+  padding: 0;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface);
+
+  &::backdrop {
+    background: rgb(0 0 0 / 0.6);
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0.5rem 0.5rem 1rem;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+  }
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mat-sys-surface-container-highest);
+  }
+}
+
+.meta {
+  display: flex;
+  gap: 1rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  color: var(--mat-sys-on-surface-variant);
+}

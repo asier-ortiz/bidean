@@ -1,5 +1,6 @@
 package com.asierortiz.bidean.shared;
 
+import java.util.Comparator;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -24,6 +25,10 @@ public record RoadCode(String value) implements Comparable<RoadCode> {
 
     private static final Map<String, String> ROMAN =
             Map.of("I", "1", "II", "2", "III", "3", "IV", "4", "V", "5", "VI", "6");
+
+    private static final Comparator<RoadCode> NATURAL_ORDER = Comparator.comparing(RoadCode::prefix)
+            .thenComparingInt(RoadCode::number)
+            .thenComparing(RoadCode::value);
 
     public RoadCode {
         if (!CANONICAL.matcher(value).matches()) {
@@ -62,9 +67,20 @@ public record RoadCode(String value) implements Comparable<RoadCode> {
         return value.toLowerCase(Locale.ROOT);
     }
 
+    /** Network prefix, e.g. {@code AP} in {@code AP-68}. */
+    public String prefix() {
+        return value.substring(0, value.indexOf('-'));
+    }
+
+    /** Road number, for ordering: {@code 68} in {@code AP-68}. */
+    public int number() {
+        return Integer.parseInt(value.substring(value.indexOf('-') + 1).replaceAll("\\D", ""));
+    }
+
+    /** Natural order: by prefix, then by number, so that A-8 comes before A-15. */
     @Override
     public int compareTo(RoadCode other) {
-        return value.compareTo(other.value);
+        return NATURAL_ORDER.compare(this, other);
     }
 
     @Override

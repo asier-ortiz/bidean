@@ -8,7 +8,7 @@ MVNW := cd backend && ./mvnw -B
 NPM := cd frontend && npm
 
 .DEFAULT_GOAL := help
-.PHONY: help backend frontend test test-backend test-frontend lint format openapi build i18n clean
+.PHONY: help backend frontend test test-backend test-frontend lint format openapi client build i18n clean
 
 help: ## List the available tasks
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -16,7 +16,7 @@ help: ## List the available tasks
 backend: ## Run the API on :8081 (starts the PostGIS container from backend/compose.yaml)
 	$(MVNW) spring-boot:run
 
-frontend: ## Run the web app on :4200 (Spanish; use `npm start -- --configuration=eu` for Basque)
+frontend: ## Run the web app on :4200, proxying /api to the backend (Spanish; `npm start -- --configuration=eu` for Basque)
 	$(NPM) start
 
 test: test-backend test-frontend ## Run every test suite
@@ -36,6 +36,9 @@ format: ## Format the backend (palantir-java-format) and the frontend (Prettier)
 
 openapi: ## Regenerate api/openapi.json from the running API's description
 	$(MVNW) -q test -Dtest=OpenApiContractTests -Dopenapi.update=true
+
+client: ## Regenerate the frontend's API client from api/openapi.json
+	$(NPM) run generate:api
 
 build: ## Build the backend jar and the localized SSR frontend
 	$(MVNW) -DskipTests package
