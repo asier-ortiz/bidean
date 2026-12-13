@@ -25,6 +25,9 @@
     "name" : "Roads",
     "description" : "Roads with incidents or cameras, and the stretch they cover"
   }, {
+    "name" : "Admin",
+    "description" : "Operations, behind a login"
+  }, {
     "name" : "History",
     "description" : "What the Traffic Directorate's incident history says"
   }, {
@@ -151,6 +154,40 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/history/imports" : {
+      "post" : {
+        "tags" : [ "Admin" ],
+        "summary" : "Import a range of days again, in the background",
+        "operationId" : "importDays",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ImportRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Accepted"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/events/resubmit" : {
+      "post" : {
+        "tags" : [ "Admin" ],
+        "summary" : "Deliver again the module events that are still waiting for a listener",
+        "operationId" : "resubmitEvents",
+        "responses" : {
+          "202" : {
+            "description" : "Accepted"
           }
         }
       }
@@ -594,6 +631,44 @@
           }
         }
       }
+    },
+    "/api/v1/admin/status" : {
+      "get" : {
+        "tags" : [ "Admin" ],
+        "summary" : "How Bidean is doing",
+        "operationId" : "status",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Status"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/me" : {
+      "get" : {
+        "tags" : [ "Admin" ],
+        "summary" : "Who is logged in",
+        "operationId" : "me",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Me"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components" : {
@@ -734,6 +809,20 @@
           }
         },
         "required" : [ "id", "token" ]
+      },
+      "ImportRequest" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "from", "to" ]
       },
       "Road" : {
         "type" : "object",
@@ -1454,6 +1543,122 @@
           }
         },
         "required" : [ "features", "type" ]
+      },
+      "ImportRun" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "from" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "to" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "startedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "endedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "read" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "written" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "filtered" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "skipped" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "endedAt", "filtered", "from", "id", "read", "skipped", "startedAt", "status", "to", "written" ]
+      },
+      "State" : {
+        "type" : "object",
+        "properties" : {
+          "feed" : {
+            "type" : "string"
+          },
+          "lastSuccessAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "publishedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "lastFailureAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "consecutiveFailures" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stale" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "consecutiveFailures", "feed", "lastFailureAt", "lastSuccessAt", "publishedAt", "stale" ]
+      },
+      "Status" : {
+        "type" : "object",
+        "properties" : {
+          "feeds" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/State"
+            }
+          },
+          "imports" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImportRun"
+            }
+          },
+          "liveStreams" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pushSubscriptions" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "notificationsLastDay" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "pendingEvents" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "feeds", "imports", "liveStreams", "notificationsLastDay", "pendingEvents", "pushSubscriptions" ]
+      },
+      "Me" : {
+        "type" : "object",
+        "properties" : {
+          "username" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "username" ]
       }
     }
   }
