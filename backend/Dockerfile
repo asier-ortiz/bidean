@@ -12,7 +12,12 @@ RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q package -DskipTests -Dspotl
 
 # Runtime: the JRE only, the jar's layers from least to most often changed, and a user without privileges.
 FROM eclipse-temurin:25-jre
-RUN groupadd --system bidean && useradd --system --gid bidean --uid 10001 bidean
+# The operating system's security fixes as of the build, rather than as of the base image's last
+# rebuild: the release refuses images with fixable HIGH or CRITICAL vulnerabilities.
+RUN apt-get update \
+    && apt-get upgrade --yes --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system bidean && useradd --system --gid bidean --uid 10001 bidean
 WORKDIR /app
 COPY --from=build /workspace/extracted/dependencies/ ./
 COPY --from=build /workspace/extracted/spring-boot-loader/ ./
