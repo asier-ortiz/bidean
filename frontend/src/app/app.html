@@ -9,24 +9,41 @@
     </svg>
     <span class="wordmark">Bidean</span>
   </a>
+  @if (live.status() !== 'off') {
+    <span
+      class="live"
+      [attr.data-status]="live.status()"
+      role="status"
+      [attr.aria-label]="liveLabel()"
+      [title]="liveLabel()"
+    >
+      <span class="live-dot"></span>
+      @if (live.status() === 'live') {
+        <span class="live-text" i18n="@@live.badge">En directo</span>
+      }
+    </span>
+  }
 
   <nav class="actions">
-    <a class="action text" [routerLink]="aboutPath" i18n="@@shell.about">Acerca de</a>
+    <a class="action" [routerLink]="tripsPath">
+      <bd-icon name="route" />
+      <span class="action-text" i18n="@@shell.trips">Mis trayectos</span>
+    </a>
 
     <button
       type="button"
       class="action"
-      [matMenuTriggerFor]="languages"
+      popovertarget="languages"
       i18n-aria-label="@@shell.language"
       aria-label="Idioma"
     >
       <bd-icon name="translate" />
       <span class="lang-code">{{ lang }}</span>
     </button>
-    <mat-menu #languages="matMenu" xPosition="before">
+    <!-- The browser's own popover: light-dismiss and Escape for free, no overlay library. -->
+    <div id="languages" popover class="languages">
       @for (option of langs; track option) {
         <a
-          mat-menu-item
           [href]="alternate(option)"
           [attr.hreflang]="option"
           [attr.lang]="option"
@@ -35,7 +52,7 @@
           {{ langNames[option] }}
         </a>
       }
-    </mat-menu>
+    </div>
 
     <button
       type="button"
@@ -53,6 +70,8 @@
   <router-outlet />
 </main>
 
+<bd-live-notices />
+
 <footer class="shell-footer">
   <bd-freshness />
   <p i18n="@@shell.attribution">
@@ -60,6 +79,6 @@
     oficial.
   </p>
   <p>
-    <a [routerLink]="aboutPath" i18n="@@shell.aboutLink">Fuentes y privacidad</a>
+    <a [routerLink]="aboutPath" i18n="@@shell.aboutLink">Acerca de Bidean: fuentes y privacidad</a>
   </p>
 </footer>

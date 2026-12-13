@@ -40,6 +40,10 @@
         <p class="status loading" i18n="@@common.loading">Cargando…</p>
       }
     </div>
+    <a class="follow" [routerLink]="tripsPath" [queryParams]="{ add: roadCode() }">
+      <bd-icon name="route" />
+      <span i18n="@@road.follow">Añadir a mis trayectos</span>
+    </a>
   </header>
 
   @if (road.hasValue() && road.value().kmFrom !== null && road.value().kmTo !== null) {

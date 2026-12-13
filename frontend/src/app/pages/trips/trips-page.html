@@ -1,0 +1,141 @@
+<header class="page-header">
+  <h1 i18n="@@trips.heading">Mis trayectos</h1>
+  <p class="lead" i18n="@@trips.lead">
+    Guarda los tramos que recorres a menudo y mira de un vistazo si hay algo en tu camino. Se
+    guardan solo en este navegador.
+  </p>
+</header>
+
+@if (shared(); as trip) {
+  <section class="shared" aria-labelledby="shared-title">
+    <h2 id="shared-title" i18n="@@trips.sharedHeading">Te han compartido un trayecto</h2>
+    <bd-trip-card [trip]="trip">
+      <div actions class="actions">
+        @if (sharedSaved()) {
+          <span class="note" i18n="@@trips.alreadySaved">Ya está en tus trayectos.</span>
+          <button type="button" class="text-button" (click)="dismissShared()" i18n="@@trips.close">
+            Cerrar
+          </button>
+        } @else {
+          <button type="button" class="button" (click)="saveShared(trip)">
+            <bd-icon name="add" />
+            <span i18n="@@trips.saveShared">Guardar en mis trayectos</span>
+          </button>
+          <button
+            type="button"
+            class="text-button"
+            (click)="dismissShared()"
+            i18n="@@trips.dismiss"
+          >
+            Descartar
+          </button>
+        }
+      </div>
+    </bd-trip-card>
+  </section>
+}
+
+@if (full()) {
+  <p class="error" role="alert" i18n="@@trips.full">
+    Has llegado al máximo de 20 trayectos. Borra alguno para guardar otro.
+  </p>
+}
+
+@if (editing(); as draft) {
+  <bd-trip-editor
+    [initial]="draft"
+    [roads]="roadList()"
+    (saved)="save($event)"
+    (cancelled)="editing.set(null)"
+  />
+}
+
+@if (!trips.loaded()) {
+  <p class="loading" i18n="@@trips.loading">Cargando tus trayectos…</p>
+} @else if (trips.list().length === 0) {
+  @if (!editing()) {
+    <section class="empty">
+      <bd-icon name="route" />
+      <p i18n="@@trips.empty">
+        Aún no tienes trayectos. Crea uno con las carreteras de tu camino de cada día: Bidean te
+        dirá si hay accidentes, obras o cortes en ellas.
+      </p>
+      <button type="button" class="button" (click)="startNew()">
+        <bd-icon name="add" />
+        <span i18n="@@trips.create">Crear un trayecto</span>
+      </button>
+    </section>
+  }
+} @else {
+  <ul class="list">
+    @for (trip of trips.list(); track trip.id; let index = $index) {
+      <li>
+        <bd-trip-card [trip]="trip">
+          <div actions class="actions">
+            <button type="button" class="text-button" (click)="share(trip)">
+              <bd-icon name="share" />
+              <span i18n="@@trips.share">Compartir</span>
+            </button>
+            <button type="button" class="text-button" (click)="showQr(trip)">
+              <bd-icon name="qr-code-2" />
+              <span i18n="@@trips.qr">QR</span>
+            </button>
+            <button type="button" class="text-button" (click)="edit(trip)">
+              <bd-icon name="edit" />
+              <span i18n="@@trips.edit">Editar</span>
+            </button>
+            <button type="button" class="text-button danger" (click)="remove(trip, index)">
+              <bd-icon name="delete" />
+              <span i18n="@@trips.remove">Borrar</span>
+            </button>
+            @if (copied() === trip.id) {
+              <span class="note" role="status" i18n="@@trips.copied">Enlace copiado</span>
+            }
+          </div>
+        </bd-trip-card>
+      </li>
+    }
+  </ul>
+  @if (!editing()) {
+    <button type="button" class="button add" (click)="startNew()">
+      <bd-icon name="add" />
+      <span i18n="@@trips.new">Nuevo trayecto</span>
+    </button>
+  }
+}
+
+@if (removed(); as removed) {
+  <div class="undo" role="status">
+    <span i18n="@@trips.removed">Has borrado «{{ removed.trip.name }}».</span>
+    <button type="button" class="text-button" (click)="undo()" i18n="@@trips.undo">Deshacer</button>
+  </div>
+}
+
+<dialog
+  #qrDialog
+  class="qr-dialog"
+  (close)="qr.set(null)"
+  i18n-aria-label="@@trips.qrLabel"
+  aria-label="Código QR del trayecto"
+>
+  @if (qr(); as trip) {
+    <header>
+      <strong>{{ trip.name }}</strong>
+      <button
+        type="button"
+        class="icon-button"
+        (click)="closeQr()"
+        i18n-aria-label="@@cameras.close"
+        aria-label="Cerrar"
+      >
+        <bd-icon name="close" />
+      </button>
+    </header>
+    <bd-qr-code
+      [value]="link(trip)"
+      i18n-label="@@trips.qrImage"
+      label="Código QR con el enlace al trayecto"
+    />
+    <p i18n="@@trips.qrHint">Escanéalo con otro móvil para abrir el trayecto allí.</p>
+  }
+</dialog>

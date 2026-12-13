@@ -13,6 +13,9 @@
     "url" : "/"
   } ],
   "tags" : [ {
+    "name" : "Live",
+    "description" : "Incident changes as server-sent events"
+  }, {
     "name" : "Cameras",
     "description" : "Road traffic cameras of the Basque publishers"
   }, {
@@ -90,6 +93,26 @@
                   "items" : {
                     "$ref" : "#/components/schemas/FeedFreshness"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/live" : {
+      "get" : {
+        "tags" : [ "Live" ],
+        "summary" : "Incident changes as they happen",
+        "description" : "A server-sent event stream. Each event is named after its message kind (incident-opened, incident-updated, incident-cleared, publication) and carries the message as JSON. A comment is sent every 25 seconds to keep the connection open.",
+        "operationId" : "live",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "text/event-stream" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LiveMessage"
                 }
               }
             }
@@ -298,6 +321,123 @@
           }
         },
         "required" : [ "consecutiveFailures", "feed", "lastFailureAt", "lastSuccessAt", "publishedAt", "stale" ]
+      },
+      "IncidentClearedMessage" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "incident-cleared" ]
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "ACCIDENT", "BREAKDOWN", "OBSTRUCTION", "ROADWORKS", "EVENT", "WEATHER", "CONGESTION", "CLOSURE", "OTHER" ]
+          },
+          "road" : {
+            "type" : [ "string", "null" ]
+          },
+          "clearedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "minutes" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "clearedAt", "id", "kind", "minutes", "road", "type" ]
+      },
+      "IncidentOpenedMessage" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "incident-opened" ]
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "ACCIDENT", "BREAKDOWN", "OBSTRUCTION", "ROADWORKS", "EVENT", "WEATHER", "CONGESTION", "CLOSURE", "OTHER" ]
+          },
+          "road" : {
+            "type" : [ "string", "null" ]
+          },
+          "kmFrom" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "kmTo" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "direction" : {
+            "type" : [ "string", "null" ]
+          },
+          "validFrom" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "direction", "id", "kind", "kmFrom", "kmTo", "road", "type", "validFrom" ]
+      },
+      "IncidentUpdatedMessage" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "incident-updated" ]
+          },
+          "id" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "kind" ]
+      },
+      "LiveMessage" : {
+        "oneOf" : [ {
+          "$ref" : "#/components/schemas/IncidentOpenedMessage"
+        }, {
+          "$ref" : "#/components/schemas/IncidentUpdatedMessage"
+        }, {
+          "$ref" : "#/components/schemas/IncidentClearedMessage"
+        }, {
+          "$ref" : "#/components/schemas/PublicationMessage"
+        } ]
+      },
+      "PublicationMessage" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "publication" ]
+          },
+          "publishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "opened" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "updated" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cleared" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "active" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "active", "cleared", "kind", "opened", "publishedAt", "updated" ]
       },
       "FeatureIncidentProperties" : {
         "type" : "object",

@@ -4,18 +4,21 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { cameras } from '../../api/fn/cameras/cameras';
-import { activeIncidents } from '../../api/fn/incidents/active-incidents';
 import { roads } from '../../api/fn/roads/roads';
 import { Road } from '../../api/models';
-import { INCIDENT_TYPES, IncidentType, byImportance } from '../../core/incidents';
+import { INCIDENT_TYPES, IncidentType } from '../../core/incidents';
+import { IncidentStore } from '../../core/incident-store';
+import { reloadOnLiveRevision } from '../../core/live';
 import { currentLang, pagePath } from '../../core/locale';
 import { roadSlug } from '../../core/road-code';
 import { Seo } from '../../core/seo';
+import { Trips } from '../../core/trips';
 import { LiveMap } from '../../map/live-map';
 import { Icon } from '../../shared/icon';
 import { IncidentCard } from '../../shared/incident-card';
 import { RoadBadge } from '../../shared/road-badge';
 import { RoadSearch } from '../../shared/road-search';
+import { TripCard } from '../../shared/trip-card';
 
 /** The main corridors, offered as shortcuts under the search box when they have data. */
 const MAIN_ROADS = [
@@ -34,7 +37,7 @@ const MAIN_ROADS = [
 /** Home: search, what is happening across the Basque Country now, and the live map. */
 @Component({
   selector: 'bd-home-page',
-  imports: [Icon, IncidentCard, LiveMap, RoadBadge, RoadSearch, RouterLink],
+  imports: [Icon, IncidentCard, LiveMap, RoadBadge, RoadSearch, RouterLink, TripCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
@@ -44,8 +47,11 @@ export class HomePage {
   private readonly lang = currentLang();
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
 
+  protected readonly store = inject(IncidentStore);
+  protected readonly trips = inject(Trips);
+  protected readonly tripsPath = '/' + pagePath('trips', this.lang);
+
   private readonly roadList = rxResource({ stream: () => this.api.invoke(roads) });
-  protected readonly incidents = rxResource({ stream: () => this.api.invoke(activeIncidents) });
   /** Only the map uses cameras, and the map only exists in the browser. */
   private readonly cameraList = rxResource({
     params: () => (this.browser ? true : undefined),
@@ -55,9 +61,7 @@ export class HomePage {
   protected readonly roads = computed<Road[]>(() =>
     this.roadList.hasValue() ? this.roadList.value() : [],
   );
-  protected readonly incidentCollection = computed(() =>
-    this.incidents.hasValue() ? this.incidents.value() : null,
-  );
+  protected readonly incidentCollection = this.store.inForceCollection;
   protected readonly cameraCollection = computed(() =>
     this.cameraList.hasValue() ? this.cameraList.value() : null,
   );
@@ -80,9 +84,9 @@ export class HomePage {
 
   /** Everything but roadworks, which are many, planned and rarely news. */
   protected readonly notable = computed(() =>
-    (this.incidentCollection()?.features ?? [])
-      .filter((incident) => incident.properties.type !== 'ROADWORKS')
-      .sort(byImportance),
+    (this.incidentCollection()?.features ?? []).filter(
+      (incident) => incident.properties.type !== 'ROADWORKS',
+    ),
   );
 
   /** Roads with the most works in force. */
@@ -101,6 +105,9 @@ export class HomePage {
   });
 
   constructor() {
+    // Road counts change with the incidents.
+    reloadOnLiveRevision(() => this.roadList.reload());
+
     inject(Seo).update({
       page: 'home',
       title: $localize`:@@home.title:Bidean · Las carreteras vascas, ahora`,

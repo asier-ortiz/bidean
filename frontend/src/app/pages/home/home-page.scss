@@ -3,13 +3,14 @@
 .layout {
   display: grid;
   gap: 1.5rem;
-  grid-template-areas: 'intro' 'summary' 'map' 'notable' 'works';
+  grid-template-areas: 'intro' 'trips' 'summary' 'map' 'notable' 'works';
 
   @media (min-width: 960px) {
     grid-template-columns: minmax(20rem, 30rem) minmax(0, 1fr);
-    grid-template-rows: auto auto auto 1fr;
+    grid-template-rows: auto auto auto auto 1fr;
     grid-template-areas:
       'intro map'
+      'trips map'
       'summary map'
       'notable map'
       'works map';
@@ -19,6 +20,9 @@
 
 .intro {
   grid-area: intro;
+}
+.trips {
+  grid-area: trips;
 }
 .summary {
   grid-area: summary;
@@ -197,5 +201,49 @@ h2 {
       margin-left: auto;
       color: var(--mat-sys-on-surface-variant);
     }
+  }
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+
+  a {
+    font: var(--mat-sys-label-large);
+  }
+}
+
+.trip-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trips-invite {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.875rem;
+  border: 1px dashed var(--mat-sys-outline);
+  color: inherit;
+  text-decoration: none;
+
+  bd-icon:first-child {
+    font-size: 1.4rem;
+    color: var(--mat-sys-primary);
+  }
+
+  bd-icon:last-child {
+    margin-left: auto;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: var(--mat-sys-surface-container-low);
   }
 }

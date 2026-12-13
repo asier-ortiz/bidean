@@ -27,6 +27,31 @@
     }
   </section>
 
+  @if (trips.loaded()) {
+    <section class="trips" aria-labelledby="trips-title">
+      @if (trips.list().length > 0) {
+        <div class="section-head">
+          <h2 id="trips-title" i18n="@@home.tripsTitle">Tus trayectos</h2>
+          <a [routerLink]="tripsPath" i18n="@@home.tripsManage">Gestionar</a>
+        </div>
+        <ul class="trip-list">
+          @for (trip of trips.list(); track trip.id) {
+            <li><bd-trip-card [trip]="trip" [compact]="true" /></li>
+          }
+        </ul>
+      } @else {
+        <h2 id="trips-title" class="visually-hidden" i18n="@@home.tripsTitle">Tus trayectos</h2>
+        <a class="trips-invite" [routerLink]="tripsPath">
+          <bd-icon name="route" />
+          <span i18n="@@home.tripsInvite"
+            >¿Haces siempre el mismo camino? Guárdalo y mira de un vistazo si hay algo en él.</span
+          >
+          <bd-icon name="chevron-right" />
+        </a>
+      }
+    </section>
+  }
+
   <section class="summary" aria-labelledby="summary-title">
     <h2 id="summary-title" i18n="@@home.summaryTitle">En Euskadi ahora mismo</h2>
     @if (incidentCollection(); as collection) {
@@ -46,7 +71,7 @@
           }
         </ul>
       }
-    } @else if (incidents.error()) {
+    } @else if (store.error()) {
       <p class="error" i18n="@@home.loadError">
         No se han podido cargar las incidencias. Vuelve a intentarlo en un momento.
       </p>

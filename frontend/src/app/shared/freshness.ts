@@ -4,6 +4,7 @@ import { Api } from '../api/api';
 import { freshness } from '../api/fn/meta/freshness';
 import { Formats } from '../core/format';
 import { currentLang } from '../core/locale';
+import { reloadOnLiveRevision } from '../core/live';
 import { Now } from '../core/now';
 import { Icon } from './icon';
 
@@ -47,6 +48,10 @@ export class Freshness {
   protected readonly formats = new Formats(currentLang());
 
   private readonly feeds = rxResource({ stream: () => this.api.invoke(freshness) });
+
+  constructor() {
+    reloadOnLiveRevision(() => this.feeds.reload());
+  }
 
   protected readonly traffic = computed(() => {
     const feeds = this.feeds.hasValue() ? this.feeds.value() : [];

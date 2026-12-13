@@ -8,7 +8,12 @@ export type { FeatureCollectionIncidentProperties } from './models/feature-colle
 export type { FeatureIncidentProperties } from './models/feature-incident-properties';
 export type { FeedFreshness } from './models/feed-freshness';
 export type { Geometry } from './models/geometry';
+export type { IncidentClearedMessage } from './models/incident-cleared-message';
+export type { IncidentOpenedMessage } from './models/incident-opened-message';
 export type { IncidentProperties } from './models/incident-properties';
+export type { IncidentUpdatedMessage } from './models/incident-updated-message';
 export type { LineStringGeometry } from './models/line-string-geometry';
+export type { LiveMessage } from './models/live-message';
 export type { PointGeometry } from './models/point-geometry';
+export type { PublicationMessage } from './models/publication-message';
 export type { Road } from './models/road';

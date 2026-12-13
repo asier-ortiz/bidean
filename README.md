@@ -19,7 +19,10 @@ A mobile-first web app that answers one question in two seconds: *how is my road
   on a strip of its kilometres, the road's cameras, and (coming) its black spots, critical hours and
   how long each kind of incident usually lasts.
 - **A live map** of the whole Basque Country, and a road search that understands `ap68`, `n 1` or `N-I`.
-- **My routes**: pick road stretches once; they stay in your browser. No accounts.
+- **Live**: pages update by themselves when the traffic feed changes (server-sent events), and a notice
+  appears when something happens on one of your trips.
+- **My trips** (`/es/trayectos`): save the stretches you drive often and see at a glance what is on
+  them. They stay in your browser, no accounts; share one by link or QR code.
 - **Optional alerts** through Web Push, only within the hours you choose.
 - **Mountain passes** and an **explorer** for six years of incident history.
 - Spanish, Basque and English.
@@ -32,8 +35,9 @@ passes). See [docs/data-sources.md](docs/data-sources.md).
 
 ## Technologies Used
 
-**Backend:** Java 25, Spring Boot 4.2, Spring Modulith, Spring Data JPA with Hibernate 7 and Hibernate
-Spatial, PostgreSQL with PostGIS, Flyway, Spring Batch, Testcontainers.
+**Backend:** Java 25, Spring Boot 4.2, Spring Modulith (modules, event publication registry), Spring
+Data JPA with Hibernate 7 and Hibernate Spatial, PostgreSQL with PostGIS, Flyway, server-sent events,
+Spring Batch, Testcontainers.
 
 **Frontend:** Angular 22 (zoneless, signals, server-side rendering with hydration), Angular Material 3,
 MapLibre GL with OpenFreeMap tiles, `@angular/localize`, an API client generated from the OpenAPI
