@@ -1,0 +1,19 @@
+# The frontend keeps its own .gitignore (Angular CLI defaults).
+
+# Backend build output
+backend/target/
+backend/.mvn/wrapper/maven-wrapper.jar
+
+# Local configuration and secrets
+.env
+*.env.local
+
+# IDEs and OS files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Root tooling (semantic-release)
+node_modules/

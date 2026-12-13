@@ -1,0 +1,70 @@
+# Bidean
+
+[![Backend](https://github.com/asier-ortiz/bidean/actions/workflows/backend.yml/badge.svg)](https://github.com/asier-ortiz/bidean/actions/workflows/backend.yml)
+[![Frontend](https://github.com/asier-ortiz/bidean/actions/workflows/frontend.yml/badge.svg)](https://github.com/asier-ortiz/bidean/actions/workflows/frontend.yml)
+[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-yellow.svg)](https://conventionalcommits.org)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+Basque roads right now, from official data. *Bidean* means "on the way" in Basque.
+
+> **Status:** work in progress. The project is being built in phases; this README grows with it.
+
+---
+
+## About the Project
+
+A mobile-first web app that answers one question in two seconds: *how is my road right now?*
+
+- **A page per road** (`/es/carretera/a-1`): live incidents on a kilometre strip per direction, the
+  road's cameras, its black spots and critical hours, and how long each kind of incident usually lasts.
+- **My routes**: pick road stretches once; they stay in your browser. No accounts.
+- **Optional alerts** through Web Push, only within the hours you choose.
+- **Mountain passes** and an **explorer** for six years of incident history.
+- Spanish, Basque and English.
+
+It combines two public feeds: the Basque Traffic Directorate's **live DATEX II feed** (what is active
+now, and when it ends) and **Open Data Euskadi's traffic API** (history since 2020, cameras, mountain
+passes). See [docs/data-sources.md](docs/data-sources.md).
+
+---
+
+## Technologies Used
+
+**Backend:** Java 25, Spring Boot 4.2, Spring Modulith, Spring Data JPA with Hibernate 7 and Hibernate
+Spatial, PostgreSQL with PostGIS, Flyway, Spring Batch, Testcontainers.
+
+**Frontend:** Angular 22 (zoneless, signals, server-side rendering), Angular Material 3, MapLibre GL,
+`@angular/localize`, Vitest.
+
+**Tooling:** Docker, GitHub Actions, Conventional Commits.
+
+---
+
+## Getting Started
+
+Requirements: JDK 25, Node.js 24 and Docker (running).
+
+```bash
+make backend    # API on http://localhost:8081 — starts a PostGIS container on its own
+make frontend   # web app on http://localhost:4200
+make test       # every test suite (integration tests use Testcontainers)
+make            # list all tasks
+```
+
+---
+
+## Project Structure
+
+```
+backend/    Spring Boot API (Maven), one package per application module
+frontend/   Angular app with server-side rendering, localized into es, eu and en
+docs/       Data sources and design notes
+```
+
+---
+
+## License
+
+The source code is licensed under the [MIT License](LICENSE). Traffic data belongs to its publishers
+(Open Data Euskadi and the Basque Government Traffic Directorate) and is used under their terms; see
+[docs/data-sources.md](docs/data-sources.md).
