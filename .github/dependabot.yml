@@ -35,6 +35,11 @@ updates:
     groups:
       release:
         patterns: ['*']
+    # semantic-release, its plugins and the changelog preset must agree on conventional-changelog's
+    # writer, and nothing tests a release before main: major versions are moved by hand, together.
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     commit-message: { prefix: 'build' }
 
   - package-ecosystem: github-actions
