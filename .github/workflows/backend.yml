@@ -1,13 +1,14 @@
 name: Backend
 
 # Build and test the Spring Boot API: unit tests, Testcontainers integration tests against a real
-# PostGIS, and the Spring Modulith boundary check. Runs only when the backend changes.
+# PostGIS, the Spring Modulith boundary check, the OpenAPI contract and the code format. Runs only
+# when the backend or its contract changes.
 on:
   push:
     branches: [main]
-    paths: ['backend/**', '.github/workflows/backend.yml']
+    paths: ['backend/**', 'api/**', '.github/workflows/backend.yml']
   pull_request:
-    paths: ['backend/**', '.github/workflows/backend.yml']
+    paths: ['backend/**', 'api/**', '.github/workflows/backend.yml']
   workflow_dispatch:
 
 permissions:

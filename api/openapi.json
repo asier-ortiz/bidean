@@ -1,0 +1,417 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "Bidean API",
+    "description" : "Live and historical road traffic for the Basque Country, from official data.",
+    "license" : {
+      "name" : "MIT",
+      "url" : "https://opensource.org/license/mit"
+    },
+    "version" : "1"
+  },
+  "servers" : [ {
+    "url" : "http://localhost",
+    "description" : "Generated server url"
+  } ],
+  "tags" : [ {
+    "name" : "Cameras",
+    "description" : "Traffic cameras of every Basque publisher"
+  }, {
+    "name" : "Incidents",
+    "description" : "Incidents from the live DATEX II feed"
+  } ],
+  "paths" : {
+    "/api/v1/meta/freshness" : {
+      "get" : {
+        "tags" : [ "Meta" ],
+        "summary" : "When each source was last read successfully",
+        "operationId" : "freshness",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FeedFreshness"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/incidents/{id}" : {
+      "get" : {
+        "tags" : [ "Incidents" ],
+        "summary" : "One incident, active or cleared",
+        "operationId" : "byId",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FeatureIncidentProperties"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/incidents/active" : {
+      "get" : {
+        "tags" : [ "Incidents" ],
+        "summary" : "Incidents active right now",
+        "description" : "GeoJSON features, newest first. Incidents whose position is unknown have a null geometry but still carry their road and kilometres. The feed also announces planned works and events days ahead; those are left out unless includeUpcoming is set. Filters combine.",
+        "operationId" : "active",
+        "parameters" : [ {
+          "name" : "road",
+          "in" : "query",
+          "description" : "Road code, any spelling: A-1, ap-68, N-I",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "example" : "AP-68"
+          }
+        }, {
+          "name" : "bbox",
+          "in" : "query",
+          "description" : "Viewport: minLon,minLat,maxLon,maxLat (WGS 84)",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "example" : "-2.75,42.80,-2.60,42.90"
+          }
+        }, {
+          "name" : "includeUpcoming",
+          "in" : "query",
+          "description" : "Also return planned works and events that have not started yet",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FeatureCollectionIncidentProperties"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cameras" : {
+      "get" : {
+        "tags" : [ "Cameras" ],
+        "summary" : "Cameras on a road or in a viewport",
+        "description" : "Ordered by road and kilometre.",
+        "operationId" : "list",
+        "parameters" : [ {
+          "name" : "road",
+          "in" : "query",
+          "description" : "Road code, any spelling: A-1, ap-68, N-I",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "example" : "BI-637"
+          }
+        }, {
+          "name" : "bbox",
+          "in" : "query",
+          "description" : "Viewport: minLon,minLat,maxLon,maxLat (WGS 84)",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "example" : "-3.05,43.20,-2.85,43.35"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FeatureCollectionCameraProperties"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cameras/{id}/image" : {
+      "get" : {
+        "tags" : [ "Cameras" ],
+        "summary" : "The camera's latest snapshot",
+        "description" : "Proxied from the publisher, cached for a minute.",
+        "operationId" : "image",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "image/jpeg" : { }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "FeedFreshness" : {
+        "type" : "object",
+        "properties" : {
+          "feed" : {
+            "type" : "string",
+            "enum" : [ "DATEX_SITUATIONS", "EUSKADI_CAMERAS" ]
+          },
+          "lastSuccessAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "publishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "lastFailureAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "consecutiveFailures" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stale" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "FeatureIncidentProperties" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "enum" : [ "Feature" ]
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "geometry" : {
+            "$ref" : "#/components/schemas/Geometry"
+          },
+          "properties" : {
+            "$ref" : "#/components/schemas/IncidentProperties"
+          }
+        }
+      },
+      "Geometry" : {
+        "oneOf" : [ {
+          "$ref" : "#/components/schemas/PointGeometry"
+        }, {
+          "$ref" : "#/components/schemas/LineStringGeometry"
+        } ]
+      },
+      "IncidentProperties" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "enum" : [ "ACCIDENT", "BREAKDOWN", "OBSTRUCTION", "ROADWORKS", "EVENT", "WEATHER", "CONGESTION", "CLOSURE", "OTHER" ]
+          },
+          "detail" : {
+            "type" : "string"
+          },
+          "road" : {
+            "type" : "string"
+          },
+          "kmFrom" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "kmTo" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "direction" : {
+            "type" : "string"
+          },
+          "municipality" : {
+            "type" : "string"
+          },
+          "province" : {
+            "type" : "string"
+          },
+          "trafficImpact" : {
+            "type" : "string"
+          },
+          "validFrom" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "validUntil" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "upcoming" : {
+            "type" : "boolean"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "ACTIVE", "CLEARED" ]
+          },
+          "firstSeenAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "lastSeenAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "clearedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "LineStringGeometry" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "enum" : [ "LineString" ]
+          },
+          "coordinates" : {
+            "type" : "array",
+            "description" : "[[longitude, latitude], ...]",
+            "items" : {
+              "type" : "array",
+              "items" : {
+                "type" : "number",
+                "format" : "double"
+              }
+            }
+          }
+        }
+      },
+      "PointGeometry" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "enum" : [ "Point" ]
+          },
+          "coordinates" : {
+            "type" : "array",
+            "description" : "[longitude, latitude]",
+            "items" : {
+              "type" : "number",
+              "format" : "double"
+            }
+          }
+        }
+      },
+      "FeatureCollectionIncidentProperties" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "enum" : [ "FeatureCollection" ]
+          },
+          "features" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FeatureIncidentProperties"
+            }
+          }
+        }
+      },
+      "CameraProperties" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "road" : {
+            "type" : "string"
+          },
+          "km" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "address" : {
+            "type" : "string"
+          },
+          "sourceId" : {
+            "type" : "string"
+          },
+          "hasImage" : {
+            "type" : "boolean"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "FeatureCameraProperties" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "enum" : [ "Feature" ]
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "geometry" : {
+            "$ref" : "#/components/schemas/Geometry"
+          },
+          "properties" : {
+            "$ref" : "#/components/schemas/CameraProperties"
+          }
+        }
+      },
+      "FeatureCollectionCameraProperties" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "enum" : [ "FeatureCollection" ]
+          },
+          "features" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FeatureCameraProperties"
+            }
+          }
+        }
+      }
+    }
+  }
+}
