@@ -16,6 +16,9 @@
     "name" : "Live",
     "description" : "Incident changes as server-sent events"
   }, {
+    "name" : "Alerts",
+    "description" : "Anonymous Web Push subscriptions for trips"
+  }, {
     "name" : "Cameras",
     "description" : "Road traffic cameras of the Basque publishers"
   }, {
@@ -29,6 +32,129 @@
     "description" : "Incidents from the live DATEX II feed"
   } ],
   "paths" : {
+    "/api/v1/push/subscriptions/{id}" : {
+      "put" : {
+        "tags" : [ "Alerts" ],
+        "summary" : "Replace a subscription's alerts",
+        "operationId" : "update",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "X-Subscription-Token",
+          "in" : "header",
+          "description" : "The token given when subscribing",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SubscriptionUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "Alerts" ],
+        "summary" : "Unsubscribe",
+        "operationId" : "unsubscribe",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "X-Subscription-Token",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/push/subscriptions" : {
+      "post" : {
+        "tags" : [ "Alerts" ],
+        "summary" : "Subscribe a browser",
+        "description" : "Stores the browser's push subscription and its alerts, replacing any for the same endpoint. The token in the answer is the only way to change or remove it later: it is not shown again.",
+        "operationId" : "subscribe",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewSubscription"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Subscribed"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/push/subscriptions/{id}/test" : {
+      "post" : {
+        "tags" : [ "Alerts" ],
+        "summary" : "Send a test notification now",
+        "operationId" : "test",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "X-Subscription-Token",
+          "in" : "header",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
     "/api/v1/roads" : {
       "get" : {
         "tags" : [ "Roads" ],
@@ -74,6 +200,25 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Road"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/push/key" : {
+      "get" : {
+        "tags" : [ "Alerts" ],
+        "summary" : "The server's VAPID public key, for PushManager.subscribe()",
+        "operationId" : "key",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ServerKey"
                 }
               }
             }
@@ -453,6 +598,143 @@
   },
   "components" : {
     "schemas" : {
+      "Alert" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "legs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Leg"
+            },
+            "maxItems" : 8,
+            "minItems" : 0
+          },
+          "days" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32",
+              "maximum" : 7,
+              "minimum" : 1
+            },
+            "maxItems" : 7,
+            "minItems" : 0
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "cleared" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "cleared", "days", "from", "legs", "name", "to" ]
+      },
+      "Leg" : {
+        "type" : "object",
+        "properties" : {
+          "road" : {
+            "type" : "string",
+            "maxLength" : 12,
+            "minLength" : 0
+          },
+          "from" : {
+            "type" : [ "number", "null" ],
+            "format" : "double",
+            "maximum" : 1000,
+            "minimum" : 0
+          },
+          "to" : {
+            "type" : [ "number", "null" ],
+            "format" : "double",
+            "maximum" : 1000,
+            "minimum" : 0
+          }
+        },
+        "required" : [ "from", "road", "to" ]
+      },
+      "SubscriptionUpdate" : {
+        "type" : "object",
+        "properties" : {
+          "lang" : {
+            "type" : "string",
+            "pattern" : "es|eu|en"
+          },
+          "alerts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Alert"
+            },
+            "maxItems" : 20,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "alerts", "lang" ]
+      },
+      "Keys" : {
+        "type" : "object",
+        "properties" : {
+          "p256dh" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "auth" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "auth", "p256dh" ]
+      },
+      "NewSubscription" : {
+        "type" : "object",
+        "properties" : {
+          "endpoint" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "keys" : {
+            "$ref" : "#/components/schemas/Keys"
+          },
+          "lang" : {
+            "type" : "string",
+            "pattern" : "es|eu|en"
+          },
+          "alerts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Alert"
+            },
+            "maxItems" : 20,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "alerts", "endpoint", "keys", "lang" ]
+      },
+      "Subscribed" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "token" ]
+      },
       "Road" : {
         "type" : "object",
         "properties" : {
@@ -488,6 +770,15 @@
           }
         },
         "required" : [ "activeIncidents", "cameras", "code", "kmFrom", "kmTo", "pastIncidents", "slug", "upcomingIncidents" ]
+      },
+      "ServerKey" : {
+        "type" : "object",
+        "properties" : {
+          "publicKey" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "publicKey" ]
       },
       "FeedFreshness" : {
         "type" : "object",

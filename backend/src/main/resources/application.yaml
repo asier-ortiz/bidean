@@ -82,6 +82,15 @@ bidean:
     request-delay: 300ms
     # Ten pages of a busy day per transaction; the import's position is saved with each.
     chunk-size: 200
+  push:
+    # Who to contact about this server, sent to push services with every notification (RFC 8292).
+    subject: https://github.com/asier-ortiz/bidean
+    # Endpoints come from browsers: only the push services of the browsers people use are accepted.
+    allowed-hosts:
+      - fcm.googleapis.com
+      - .push.services.mozilla.com
+      - web.push.apple.com
+      - .notify.windows.com
 
 springdoc:
   # Responses are JSON unless an operation says otherwise (camera images), so that the generated web
