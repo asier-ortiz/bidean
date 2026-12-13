@@ -39,6 +39,9 @@ import { RoadBadge } from './road-badge';
         @if (km(); as km) {
           <span class="km">{{ km }}</span>
         }
+        @if (fresh()) {
+          <span class="fresh" i18n="@@incident.new">Nueva</span>
+        }
       </p>
       <p class="where">
         @if (direction(); as direction) {
@@ -88,6 +91,15 @@ export class IncidentCard {
     this.formats.relativeTime(this.p().validFrom, this.now.value()),
   );
   protected readonly impact = computed(() => trafficImpact(this.p().trafficImpact));
+  /** Seen for the first time in the last quarter of an hour, and started recently too. */
+  protected readonly fresh = computed(() => {
+    const now = this.now.value();
+    return (
+      !this.p().upcoming &&
+      now - Date.parse(this.p().firstSeenAt) < 15 * 60_000 &&
+      now - Date.parse(this.p().validFrom) < 2 * 3600_000
+    );
+  });
   protected readonly impactLevel = computed(() => impactLevel(this.p().trafficImpact));
 
   protected roadPath(road: string): string {

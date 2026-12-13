@@ -17,6 +17,8 @@ import { cameras } from '../../api/fn/cameras/cameras';
 import { activeIncidents } from '../../api/fn/incidents/active-incidents';
 import { road } from '../../api/fn/roads/road';
 import { INCIDENT_TYPES, Incident, byImportance } from '../../core/incidents';
+import { reloadOnLiveRevision } from '../../core/live';
+import { currentLang, pagePath } from '../../core/locale';
 import { Seo } from '../../core/seo';
 import { parseRoadCode, roadSlug } from '../../core/road-code';
 import { IncidentCard } from '../../shared/incident-card';
@@ -105,7 +107,15 @@ export class RoadPage {
     return worst ? INCIDENT_TYPES[worst.properties.type] : null;
   });
 
+  /** Starts a trip with this road, on the trips page. */
+  protected readonly tripsPath = '/' + pagePath('trips', currentLang());
+
   constructor() {
+    reloadOnLiveRevision(() => {
+      this.road.reload();
+      this.incidents.reload();
+    });
+
     effect(() => {
       const code = this.roadCode();
       if (this.notFound()) {

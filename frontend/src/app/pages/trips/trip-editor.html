@@ -1,0 +1,101 @@
+<form class="editor" (submit)="submit($event)">
+  <h2>
+    @if (editing()) {
+      <ng-container i18n="@@editor.editTitle">Editar trayecto</ng-container>
+    } @else {
+      <ng-container i18n="@@editor.newTitle">Nuevo trayecto</ng-container>
+    }
+  </h2>
+
+  <label class="field">
+    <span i18n="@@editor.name">Nombre</span>
+    <input
+      type="text"
+      [maxLength]="maxName"
+      [value]="name()"
+      (input)="name.set($any($event.target).value)"
+      i18n-placeholder="@@editor.namePlaceholder"
+      placeholder="Casa → trabajo"
+    />
+  </label>
+
+  <fieldset>
+    <legend i18n="@@editor.legs">Tramos</legend>
+    @for (row of rows(); track $index) {
+      <div class="leg">
+        <label class="field road">
+          <span i18n="@@editor.road">Carretera</span>
+          <input
+            type="text"
+            list="bd-road-codes"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            [value]="row.road"
+            (input)="update($index, 'road', $any($event.target).value)"
+            [attr.aria-invalid]="legs()[$index] === null"
+            placeholder="AP-68"
+          />
+        </label>
+        <label class="field km">
+          <span i18n="@@editor.from">Desde km</span>
+          <input
+            type="text"
+            inputmode="decimal"
+            [value]="row.from"
+            (input)="update($index, 'from', $any($event.target).value)"
+            [placeholder]="range(row)?.kmFrom ?? ''"
+          />
+        </label>
+        <label class="field km">
+          <span i18n="@@editor.to">Hasta km</span>
+          <input
+            type="text"
+            inputmode="decimal"
+            [value]="row.to"
+            (input)="update($index, 'to', $any($event.target).value)"
+            [placeholder]="range(row)?.kmTo ?? ''"
+          />
+        </label>
+        <button
+          type="button"
+          class="icon-button"
+          (click)="removeRow($index)"
+          [disabled]="rows().length === 1"
+          i18n-aria-label="@@editor.removeLeg"
+          aria-label="Quitar tramo"
+        >
+          <bd-icon name="close" />
+        </button>
+      </div>
+      @if (legs()[$index] === null) {
+        <p class="error" i18n="@@editor.invalidRoad">
+          No es un código de carretera, como AP-68 o GI-20.
+        </p>
+      }
+    }
+    <datalist id="bd-road-codes">
+      @for (road of roads(); track road.code) {
+        <option [value]="road.code"></option>
+      }
+    </datalist>
+    @if (rows().length < maxLegs) {
+      <button type="button" class="text-button" (click)="addRow()">
+        <bd-icon name="add" />
+        <span i18n="@@editor.addLeg">Añadir tramo</span>
+      </button>
+    }
+  </fieldset>
+
+  <p class="hint" i18n="@@editor.hint">
+    Deja los kilómetros vacíos para seguir toda la carretera. Una incidencia que no indica kilómetro
+    cuenta en cualquier tramo de su carretera.
+  </p>
+
+  <div class="actions">
+    <button type="button" class="text-button" (click)="cancelled.emit()" i18n="@@editor.cancel">
+      Cancelar
+    </button>
+    <button type="submit" class="button" [disabled]="!valid()" i18n="@@editor.save">Guardar</button>
+  </div>
+</form>

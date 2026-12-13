@@ -53,6 +53,17 @@ p {
   color: var(--mat-sys-on-surface-variant);
 }
 
+.fresh {
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  font: var(--mat-sys-label-small);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
 .where,
 .when {
   display: flex;
