@@ -1,0 +1,47 @@
+package com.asierortiz.bidean.shared;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+class RoadCodeTests {
+
+    @ParameterizedTest(name = "\"{0}\" is {1}")
+    @CsvSource(
+            delimiter = '|',
+            value = {
+                "A-1       | A-1",
+                "'AP-1 '   | AP-1", // the REST API publishes it with a trailing space
+                "A8        | A-8", // cameras drop the hyphen
+                "N - 637   | N-637",
+                "bi-30     | BI-30",
+                "GI-2632   | GI-2632",
+                "N-I       | N-1", // DATEX keeps the Roman numerals of the old national roads
+                "N-VI      | N-6",
+                "A-2124    | A-2124",
+            })
+    void normalisesEverySpellingFoundInTheFeeds(String raw, String expected) {
+        assertThat(RoadCode.parse(raw)).contains(new RoadCode(expected));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "  ", "A.MANTENIMIENTO", "Andia 0091", "NO DISPONIBLE", "12"})
+    void rejectsWhatIsNotARoad(String raw) {
+        assertThat(RoadCode.parse(raw)).isEmpty();
+        assertThatIllegalArgumentException().isThrownBy(() -> RoadCode.valueOf(raw));
+    }
+
+    @Test
+    void keepsMotorwaysAndTheirTollVersionsApart() {
+        assertThat(RoadCode.parse("A-8")).isNotEqualTo(RoadCode.parse("AP-8"));
+    }
+
+    @Test
+    void hasALowerCaseSlugForUrls() {
+        assertThat(RoadCode.valueOf("AP-68").slug()).isEqualTo("ap-68");
+    }
+}

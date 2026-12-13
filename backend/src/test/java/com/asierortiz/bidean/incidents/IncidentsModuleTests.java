@@ -1,0 +1,192 @@
+package com.asierortiz.bidean.incidents;
+
+import static com.asierortiz.bidean.incidents.Situations.accident;
+import static com.asierortiz.bidean.incidents.Situations.roadworksWithoutPosition;
+import static com.asierortiz.bidean.incidents.Situations.snapshot;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.BDDMockito.given;
+
+import com.asierortiz.bidean.TestcontainersConfiguration;
+import com.asierortiz.bidean.feeds.DatexFeed;
+import com.asierortiz.bidean.shared.IncidentType;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
+import org.springframework.modulith.test.ApplicationModuleTest;
+import org.springframework.modulith.test.Scenario;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+
+/**
+ * The incidents module on its own, against a real PostGIS: ingestion, the events it publishes and the
+ * HTTP API. The feed is a mock; its own module is tested over HTTP elsewhere.
+ */
+@ApplicationModuleTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+class IncidentsModuleTests {
+
+    /** The ingestion skips publications that are not newer than the last one; every test moves time on. */
+    static final AtomicLong publications = new AtomicLong();
+
+    @MockitoBean
+    DatexFeed feed;
+
+    @Autowired
+    LiveIncidentIngestion ingestion;
+
+    @Autowired
+    IncidentRepository incidents;
+
+    @Autowired
+    MockMvcTester mvc;
+
+    @BeforeEach
+    void startEmpty() {
+        incidents.deleteAll();
+    }
+
+    @Test
+    void publishesAnEventForEveryNewIncident(Scenario scenario) {
+        given(feed.fetch()).willReturn(snapshot(nextPublication(), accident("GUID_1")));
+
+        scenario.stimulate(() -> ingestion.ingest())
+                .andWaitForEventOfType(IncidentOpened.class)
+                .matching(event -> event.incidentId().equals("GUID_1"))
+                .toArriveAndVerify(event -> {
+                    assertThat(event.type()).isEqualTo(IncidentType.ACCIDENT);
+                    assertThat(event.road()).hasToString("AP-68");
+                    assertThat(event.kmFrom()).isEqualTo(30.0);
+                });
+        assertThat(incidents.findById("GUID_1"))
+                .hasValueSatisfying(
+                        incident -> assertThat(incident.geometry().getSRID()).isEqualTo(4326));
+    }
+
+    @Test
+    void clearsAnIncidentAfterTwoPublicationsWithoutIt(Scenario scenario) {
+        Instant first = nextPublication();
+        Instant firstMissing = nextPublication();
+        given(feed.fetch())
+                .willReturn(snapshot(first, accident("GUID_2")))
+                .willReturn(snapshot(firstMissing))
+                .willReturn(snapshot(nextPublication()));
+        ingestion.ingest();
+        ingestion.ingest();
+
+        scenario.stimulate(() -> ingestion.ingest())
+                .andWaitForEventOfType(IncidentCleared.class)
+                .toArriveAndVerify(event -> {
+                    assertThat(event.incidentId()).isEqualTo("GUID_2");
+                    assertThat(event.clearedAt()).isEqualTo(firstMissing);
+                    assertThat(event.duration()).isEqualTo(Duration.between(Situations.STARTED, firstMissing));
+                });
+        assertThat(incidents.findById("GUID_2"))
+                .hasValueSatisfying(incident -> assertThat(incident.status()).isEqualTo(IncidentStatus.CLEARED));
+    }
+
+    @Test
+    void skipsAPublicationItHasAlreadyApplied() {
+        Instant published = nextPublication();
+        given(feed.fetch()).willReturn(snapshot(published, accident("GUID_3")));
+
+        assertThat(ingestion.ingest()).isPresent();
+        assertThat(ingestion.ingest()).isEmpty();
+    }
+
+    @Test
+    void servesActiveIncidentsAsGeoJson() {
+        given(feed.fetch())
+                .willReturn(snapshot(nextPublication(), accident("GUID_4"), roadworksWithoutPosition("GUID_5")));
+        ingestion.ingest();
+
+        assertThat(mvc.get().uri("/api/v1/incidents/active"))
+                .hasStatusOk()
+                .bodyJson()
+                .satisfies(json -> {
+                    json.assertThat().extractingPath("$.type").isEqualTo("FeatureCollection");
+                    json.assertThat().extractingPath("$.features.length()").isEqualTo(2);
+                });
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_4"))
+                .hasStatusOk()
+                .bodyJson()
+                .satisfies(json -> {
+                    json.assertThat().extractingPath("$.geometry.type").isEqualTo("Point");
+                    json.assertThat()
+                            .extractingPath("$.geometry.coordinates")
+                            .isEqualTo(java.util.List.of(-2.8997, 43.0085));
+                    json.assertThat().extractingPath("$.properties.road").isEqualTo("AP-68");
+                    json.assertThat().extractingPath("$.properties.kmFrom").isEqualTo(30.0);
+                    json.assertThat().extractingPath("$.properties.status").isEqualTo("ACTIVE");
+                });
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_5"))
+                .bodyJson()
+                .extractingPath("$.geometry")
+                .isNull();
+    }
+
+    @Test
+    void filtersByRoadInAnySpellingAndByViewport() {
+        given(feed.fetch())
+                .willReturn(snapshot(nextPublication(), accident("GUID_6"), roadworksWithoutPosition("GUID_7")));
+        ingestion.ingest();
+
+        assertThat(mvc.get().uri("/api/v1/incidents/active?road=a-1"))
+                .bodyJson()
+                .extractingPath("$.features[*].id")
+                .isEqualTo(java.util.List.of("GUID_7"));
+        // Around Zuia: the accident; the works have no position and cannot be in any viewport.
+        assertThat(mvc.get().uri("/api/v1/incidents/active?bbox=-3.0,42.95,-2.8,43.05"))
+                .bodyJson()
+                .extractingPath("$.features[*].id")
+                .isEqualTo(java.util.List.of("GUID_6"));
+    }
+
+    @Test
+    void leavesOutWhatHasNotStartedUnlessAskedFor() {
+        given(feed.fetch())
+                .willReturn(snapshot(nextPublication(), accident("GUID_8"), Situations.eventNextWeek("GUID_9")));
+        ingestion.ingest();
+
+        assertThat(mvc.get().uri("/api/v1/incidents/active"))
+                .bodyJson()
+                .extractingPath("$.features[*].id")
+                .isEqualTo(java.util.List.of("GUID_8"));
+        assertThat(mvc.get().uri("/api/v1/incidents/active?includeUpcoming=true"))
+                .bodyJson()
+                .satisfies(json -> {
+                    json.assertThat()
+                            .extractingPath("$.features[*].id")
+                            .isEqualTo(java.util.List.of("GUID_9", "GUID_8"));
+                    json.assertThat()
+                            .extractingPath("$.features[0].properties.upcoming")
+                            .isEqualTo(true);
+                    json.assertThat()
+                            .extractingPath("$.features[1].properties.upcoming")
+                            .isEqualTo(false);
+                });
+    }
+
+    @Test
+    void answersErrorsWithProblemDetails() {
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_none"))
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .hasContentType("application/problem+json")
+                .bodyJson()
+                .extractingPath("$.title")
+                .isEqualTo("Incident not found");
+        assertThat(mvc.get().uri("/api/v1/incidents/active?bbox=1,2,3")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(mvc.get().uri("/api/v1/incidents/active?road=nowhere")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(mvc.get().uri("/api/v2/incidents/active")).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    private static Instant nextPublication() {
+        return Instant.parse("2026-12-13T00:00:00Z").plus(Duration.ofMinutes(10 * publications.incrementAndGet()));
+    }
+}

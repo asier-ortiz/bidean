@@ -31,9 +31,19 @@ carry ALERT-C location codes (Spanish location table 17, v2.1), which Bidean doe
 are placed on the road's kilometre strip and, once the history is loaded, on the map through the
 kilometre-point index (see below).
 
-**Lifecycle**: *being verified by comparing snapshots taken every 10 minutes. So far a new accident
-appeared with version 3 (it had been updated twice before the next publication) and an accident
-created at 23:46 was still active an hour later.*
+**Lifecycle: the feed only lists what is active, so a situation that disappears has ended.** Of the
+32 accidents, breakdowns, spills and landslides the Basque Government recorded on 12 December (REST
+history, below), 31 were absent from the publication at 01:25 the following night; the only one left
+had started at 23:46. Between publications a situation keeps its id and its version grows with every
+edit (one accident was first seen at version 3). At night the feed can go a whole hour without a
+change.
+
+**Planned works and events are announced days ahead** with `validityStatus` `active` and a start time
+in the future (a cycling race on 26 December was listed on the 13th). The API leaves them out of the
+live view unless asked for, and marks them as `upcoming`.
+
+**The DATEX feed covers more than the REST API**: a broken-down vehicle and an accident on the BI-30
+(the Provincial Council of Bizkaia's network) appear in DATEX and not in the REST history.
 
 ## 2. History and reference data: Open Data Euskadi traffic API
 
@@ -91,7 +101,16 @@ are out of scope for the road pages.
 |---|---|
 | Coordinates | Source 2 (Bizkaia, 159 cameras) stores projected coordinates in the latitude/longitude fields, northing first (`4792953.64`, `507650.15`). They are ETRS89 / UTM zone 30N (EPSG:25830): `ST_Transform` puts the Kukularra junction camera at 43.3048, -2.9608, on the junction itself. |
 | Images | 315 `https` URLs, 70 plain `http`, 5 relative paths, 99 without an image. `http` images would be blocked as mixed content on an `https` site, so the backend serves camera images through its own endpoint. |
+| Broken image URLs | Sampling 8 URLs per publisher on 13 Dec 2026, **only Bizkaia's load** (60 cameras, plain `http`). The Basque Government's `www.trafikoa.eus` URLs redirect to `www.trafikoa.euskadi.eus` and answer 404; Bilbao's and Donostia's answer 404; Vitoria-Gasteiz's time out. The API answers 502 for those. |
 | Kilometre | `016+500` format (km 16.5) |
+
+## TLS: the Basque public-sector certificate authority
+
+`api.euskadi.eus`, `www.trafikoa.eus` and `www.vitoria-gasteiz.org` serve certificates that chain up to
+**Izenpe.com**, the root of the Basque public-sector CA. Browsers and macOS trust it; **the JDK's
+trust store does not include it**, so a Java client fails with `PKIX path building failed` while curl
+works. Bidean does not switch validation off: its outbound HTTP clients use an SSL bundle with the
+JDK's roots plus the Izenpe.com root (SHA-256 `25:30:CC:8E:…:53:1F`, pinned by a test).
 
 ## Data quality issues found
 

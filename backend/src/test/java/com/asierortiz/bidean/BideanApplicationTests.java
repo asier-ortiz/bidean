@@ -17,7 +17,8 @@ class BideanApplicationTests {
 
     @Test
     void migrationsEnablePostgis() {
-        String version = jdbc.sql("SELECT postgis_lib_version()").query(String.class).single();
+        String version =
+                jdbc.sql("SELECT postgis_lib_version()").query(String.class).single();
 
         assertThat(version).startsWith("3.");
     }
