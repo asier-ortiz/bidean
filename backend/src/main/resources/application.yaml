@@ -27,16 +27,21 @@ spring:
       supported: 1
   http:
     serviceclient:
+      # Both trust the JDK's roots plus Izenpe, the Basque public-sector CA (see OutboundTls).
       datex:
         base-url: https://nap.dgt.es/datex2/dt-gv
         read-timeout: 30s
         default-header:
           User-Agent: Bidean
+        ssl:
+          bundle: outbound
       euskadi:
         base-url: https://api.euskadi.eus/traffic/v1.0
         read-timeout: 20s
         default-header:
           User-Agent: Bidean
+        ssl:
+          bundle: outbound
   cache:
     cache-names: camera-images
     caffeine:
