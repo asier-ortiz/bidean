@@ -1,0 +1,67 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  effect,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
+import type { EChartsCoreOption, EChartsType } from 'echarts/core';
+
+/**
+ * A chart drawn by ECharts, loaded only in the browser and only when a chart is shown. Rendered as
+ * SVG, with ECharts' generated description for screen readers; every chart in the app also has a
+ * table of its data next to it, so no value depends on hovering.
+ */
+@Component({
+  selector: 'bd-chart',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<div #canvas class="canvas" role="img" [attr.aria-label]="label()"></div>`,
+  styles: `
+    :host {
+      display: block;
+      height: 16rem;
+      transition: opacity 150ms ease;
+    }
+    :host(.refreshing) {
+      opacity: 0.55;
+    }
+    .canvas {
+      width: 100%;
+      height: 100%;
+    }
+  `,
+  host: { '[class.refreshing]': 'refreshing()' },
+})
+export class Chart {
+  readonly options = input.required<EChartsCoreOption>();
+  readonly label = input.required<string>();
+  /** Keeps the last chart on screen, dimmed, while new data loads. */
+  readonly refreshing = input(false);
+
+  private readonly canvas = viewChild.required<ElementRef<HTMLElement>>('canvas');
+  private readonly chart = signal<EChartsType | null>(null);
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(async () => {
+      const echarts = await import('./echarts');
+      const chart = echarts.init(this.canvas().nativeElement, undefined, { renderer: 'svg' });
+      const observer = new ResizeObserver(() => chart.resize());
+      observer.observe(this.canvas().nativeElement);
+      destroyRef.onDestroy(() => {
+        observer.disconnect();
+        chart.dispose();
+      });
+      this.chart.set(chart);
+    });
+
+    effect(() => {
+      this.chart()?.setOption({ aria: { enabled: true }, ...this.options() }, { notMerge: true });
+    });
+  }
+}

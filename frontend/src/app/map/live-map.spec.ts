@@ -30,6 +30,19 @@ describe('drawable', () => {
     ]);
   });
 
+  it('keeps a long stretch that already follows the road', () => {
+    const traced = {
+      type: 'LineString' as const,
+      coordinates: [
+        [-2.2, 43.1],
+        [-2.05, 43.2],
+        [-1.9, 43.3],
+      ],
+    };
+
+    expect(drawable(traced)).toEqual([traced]);
+  });
+
   it('has nothing to draw without a position', () => {
     expect(drawable(null)).toEqual([]);
   });

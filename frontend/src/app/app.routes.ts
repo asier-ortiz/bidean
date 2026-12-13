@@ -35,6 +35,11 @@ export const routes: Routes = [
     data: { page: 'trips' },
   },
   {
+    path: PAGE_SLUGS.data[lang],
+    loadComponent: () => import('./pages/data/data-page').then((m) => m.DataPage),
+    data: { page: 'data' },
+  },
+  {
     path: PAGE_SLUGS.about[lang],
     loadComponent: () => import('./pages/about/about-page').then((m) => m.AboutPage),
     data: { page: 'about' },

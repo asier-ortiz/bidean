@@ -3,7 +3,7 @@
 
 export interface FeedFreshness {
   consecutiveFailures: number;
-  feed: 'DATEX_SITUATIONS' | 'EUSKADI_CAMERAS';
+  feed: 'DATEX_SITUATIONS' | 'EUSKADI_CAMERAS' | 'EUSKADI_INCIDENCES';
   lastFailureAt: (string | null);
   lastSuccessAt: (string | null);
   publishedAt: (string | null);

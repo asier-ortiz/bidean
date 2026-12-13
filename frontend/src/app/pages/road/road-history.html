@@ -1,0 +1,175 @@
+<section class="history" aria-labelledby="history-title">
+  <div class="head">
+    <h2 id="history-title" i18n="@@history.title">Histórico</h2>
+    <div class="period" role="group" i18n-aria-label="@@history.period" aria-label="Periodo">
+      <button
+        type="button"
+        [attr.aria-pressed]="period() === 'year'"
+        (click)="period.set('year')"
+        i18n="@@history.lastYear"
+      >
+        Último año
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="period() === 'all'"
+        (click)="period.set('all')"
+        i18n="@@history.all"
+      >
+        Desde 2021
+      </button>
+    </div>
+  </div>
+
+  @if (data(); as data) {
+    <div class="tiles" [class.refreshing]="history.isLoading()">
+      <div class="tile">
+        <span class="value">{{ formats.number(total()) }}</span>
+        <span class="label" i18n="@@history.tile.total">incidencias</span>
+      </div>
+      <div class="tile">
+        <span class="value">{{ formats.number(accidents()) }}</span>
+        <span class="label" i18n="@@history.tile.accidents">accidentes</span>
+      </div>
+      <div class="tile">
+        <span class="value">{{ formats.number(roadworks()) }}</span>
+        <span class="label" i18n="@@history.tile.roadworks">obras</span>
+      </div>
+    </div>
+
+    @if (total() === 0) {
+      <p class="empty" i18n="@@history.empty">
+        No hay incidencias publicadas en esta carretera en el periodo.
+      </p>
+    } @else {
+      <article>
+        <h3 i18n="@@history.where">Dónde: incidencias por kilómetro</h3>
+        @if (blackSpotText(); as text) {
+          <p class="lead">{{ text }}</p>
+        }
+        <ul class="legend">
+          <li>
+            <span class="swatch accident"></span
+            ><ng-container i18n="@@history.legend.accidents">Accidentes</ng-container>
+          </li>
+          <li>
+            <span class="swatch context"></span
+            ><ng-container i18n="@@history.legend.others">Averías, obstáculos y otras</ng-container>
+          </li>
+        </ul>
+        <bd-chart
+          [options]="kmOptions()"
+          [refreshing]="history.isLoading()"
+          i18n-label="@@history.kmChart"
+          label="Incidencias por kilómetro"
+        />
+        <details>
+          <summary i18n="@@history.table">Ver los datos</summary>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">km</th>
+                <th scope="col" i18n="@@history.legend.accidents">Accidentes</th>
+                <th scope="col" i18n="@@history.others">Otras incidencias</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (count of kmTable(); track count.km) {
+                <tr>
+                  <th scope="row">{{ count.km }}</th>
+                  <td>{{ count.accidents }}</td>
+                  <td>{{ others(count) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </details>
+      </article>
+
+      <article>
+        <h3 i18n="@@history.when">Cuándo: día y hora</h3>
+        <p class="note" i18n="@@history.whenNote">
+          Hora local de inicio. Sin obras, que se programan.
+        </p>
+        <bd-chart
+          class="heatmap"
+          [options]="hourOptions()"
+          [refreshing]="history.isLoading()"
+          i18n-label="@@history.hourChart"
+          label="Incidencias por día de la semana y hora"
+        />
+        <div class="scale" aria-hidden="true">
+          <span i18n="@@history.fewer">Menos</span>
+          <span class="gradient"></span>
+          <span i18n="@@history.more">Más</span>
+        </div>
+        <details>
+          <summary i18n="@@history.busiest">Las horas con más incidencias</summary>
+          <table>
+            <tbody>
+              @for (hour of busiestHours(); track $index) {
+                <tr>
+                  <th scope="row">{{ weekdays[hour.weekday - 1] }} {{ hourRange(hour.hour) }}</th>
+                  <td>{{ hour.count }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </details>
+      </article>
+
+      <article>
+        <h3 i18n="@@history.months">Mes a mes</h3>
+        <bd-chart
+          [options]="monthOptions()"
+          [refreshing]="history.isLoading()"
+          i18n-label="@@history.monthChart"
+          label="Incidencias por mes"
+        />
+        <details>
+          <summary i18n="@@history.table">Ver los datos</summary>
+          <table>
+            <tbody>
+              @for (entry of monthTable(); track entry.month) {
+                <tr>
+                  <th scope="row">{{ month(entry.month) }}</th>
+                  <td>{{ entry.count?.incidents ?? '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </details>
+      </article>
+    }
+  } @else if (history.error()) {
+    <p class="empty" i18n="@@history.error">No se ha podido cargar el histórico.</p>
+  } @else {
+    <p class="empty" i18n="@@common.loading">Cargando…</p>
+  }
+
+  <article class="durations">
+    <h3 i18n="@@history.durations">Cuánto suelen durar</h3>
+    @if (trusted().length > 0) {
+      <ul>
+        @for (duration of trusted(); track duration.type) {
+          <li [attr.data-type]="duration.type">
+            <span class="duration-type">{{ typeLabel(duration.type) }}</span>
+            <span class="duration-value">{{ formats.duration(duration.medianMinutes) }}</span>
+            <span class="duration-note" i18n="@@history.durationNote"
+              >la mitad duran menos; 3 de cada 4, menos de
+              {{ formats.duration(duration.p75Minutes) }} ({{ duration.incidents }} medidas)</span
+            >
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="empty" i18n="@@history.durationsPending">
+        Aún no hay datos suficientes. Bidean mide cuánto dura cada incidencia desde que la ve
+        aparecer hasta que desaparece, y da una cifra cuando tiene al menos {{ minSamples }} de un
+        tipo ({{ measured() }} medidas en esta carretera por ahora).
+      </p>
+    }
+  </article>
+
+  <bd-coverage-note [coverage]="coverage.hasValue() ? coverage.value() : null" />
+</section>

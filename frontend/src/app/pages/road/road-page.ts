@@ -26,12 +26,13 @@ import { Icon } from '../../shared/icon';
 import { RoadBadge } from '../../shared/road-badge';
 import { LiveMap } from '../../map/live-map';
 import { CameraGrid } from './camera-grid';
+import { RoadHistory } from './road-history';
 import { RoadStrip } from './road-strip';
 
 /** Everything about one road right now: incidents along it, works coming up and its cameras. */
 @Component({
   selector: 'bd-road-page',
-  imports: [CameraGrid, Icon, IncidentCard, LiveMap, RoadBadge, RoadStrip, RouterLink],
+  imports: [CameraGrid, Icon, IncidentCard, LiveMap, RoadBadge, RoadHistory, RoadStrip, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './road-page.html',
   styleUrl: './road-page.scss',

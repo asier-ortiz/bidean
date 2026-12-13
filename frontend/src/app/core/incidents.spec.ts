@@ -55,6 +55,7 @@ function incident(id: string, type: Incident['properties']['type'], validFrom: s
       firstSeenAt: validFrom,
       lastSeenAt: validFrom,
       clearedAt: null,
+      position: null,
     },
   };
 }

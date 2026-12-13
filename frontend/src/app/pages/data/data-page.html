@@ -1,0 +1,163 @@
+<header class="page-header">
+  <h1 i18n="@@data.heading">Datos</h1>
+  <p class="lead" i18n="@@data.lead">
+    Dónde y cuándo pasan las cosas en las carreteras vascas: todas las incidencias que ha publicado
+    la Dirección de Tráfico desde 2021.
+  </p>
+</header>
+
+<div class="filters">
+  <div class="chips" role="group" i18n-aria-label="@@data.periodFilter" aria-label="Periodo">
+    <button
+      type="button"
+      [attr.aria-pressed]="period() === 'year'"
+      (click)="select('year', undefined)"
+      i18n="@@data.lastYear"
+    >
+      Últimos 12 meses
+    </button>
+    @for (year of years(); track year) {
+      <button
+        type="button"
+        [attr.aria-pressed]="period() === year"
+        (click)="select(year, undefined)"
+      >
+        {{ year }}
+      </button>
+    }
+    <button
+      type="button"
+      [attr.aria-pressed]="period() === 'all'"
+      (click)="select('all', undefined)"
+      i18n="@@data.all"
+    >
+      Todo
+    </button>
+  </div>
+  <div
+    class="chips"
+    role="group"
+    i18n-aria-label="@@data.typeFilter"
+    aria-label="Tipo de incidencia"
+  >
+    <button
+      type="button"
+      [attr.aria-pressed]="type() === null"
+      (click)="select(null, null)"
+      i18n="@@data.allTypes"
+    >
+      Todas
+    </button>
+    @for (option of types; track option) {
+      <button
+        type="button"
+        [attr.data-type]="option"
+        [attr.aria-pressed]="type() === option"
+        (click)="select(null, option)"
+      >
+        <span class="dot"></span>{{ typeInfo[option].many }}
+      </button>
+    }
+  </div>
+</div>
+
+@if (data(); as data) {
+  <div class="content" [class.refreshing]="overview.isLoading()">
+    <div class="tiles">
+      <div class="tile">
+        <span class="label" i18n="@@data.tile.total">Incidencias</span>
+        <span class="value">{{ formats.number(total()) }}</span>
+      </div>
+      @if (type() === null) {
+        <div class="tile">
+          <span class="label" i18n="@@data.tile.accidents">Accidentes</span>
+          <span class="value">{{ formats.number(accidents()) }}</span>
+        </div>
+      }
+      @if (topRoad(); as road) {
+        <div class="tile">
+          <span class="label" i18n="@@data.tile.road">Carretera con más</span>
+          <span class="value"><bd-road-badge [code]="road.road" /></span>
+        </div>
+      }
+      @if (busiest(); as hour) {
+        <div class="tile">
+          <span class="label" i18n="@@data.tile.hour">Franja con más</span>
+          <span class="value small"
+            >{{ weekdays[hour.weekday - 1] }} {{ hourRange(hour.hour) }}</span
+          >
+        </div>
+      }
+    </div>
+
+    @if (total() === 0) {
+      <p class="empty" i18n="@@data.empty">No hay incidencias publicadas con estos filtros.</p>
+    } @else {
+      <section class="panel" aria-labelledby="days-title">
+        <h2 id="days-title" i18n="@@data.days">Día a día</h2>
+        @if (calendar(); as options) {
+          <bd-chart
+            class="calendar"
+            [options]="options"
+            [refreshing]="overview.isLoading()"
+            i18n-label="@@data.calendarChart"
+            label="Incidencias por día"
+          />
+        } @else {
+          <bd-chart
+            [options]="months()"
+            [refreshing]="overview.isLoading()"
+            i18n-label="@@history.monthChart"
+            label="Incidencias por mes"
+          />
+        }
+      </section>
+
+      <div class="columns">
+        <section class="panel" aria-labelledby="map-title">
+          <h2 id="map-title" i18n="@@data.where">Dónde</h2>
+          <bd-hexagon-map
+            [hexagons]="hexagons.hasValue() ? hexagons.value() : null"
+            i18n-label="@@data.mapLabel"
+            label="Mapa de incidencias por zona"
+          />
+        </section>
+
+        <section class="panel" aria-labelledby="roads-title">
+          <h2 id="roads-title" i18n="@@data.roads">Carreteras con más incidencias</h2>
+          <ol class="roads">
+            @for (road of data.roads; track road.road) {
+              <li>
+                <a [routerLink]="roadPath(road.road)">
+                  <bd-road-badge [code]="road.road" />
+                  <span class="bar"
+                    ><span class="fill" [style.width.%]="(road.count / maxRoad()) * 100"></span
+                  ></span>
+                  <span class="count">{{ formats.number(road.count) }}</span>
+                </a>
+              </li>
+            }
+          </ol>
+        </section>
+      </div>
+
+      <section class="panel" aria-labelledby="hours-title">
+        <h2 id="hours-title" i18n="@@history.when">Cuándo: día y hora</h2>
+        <p class="note" i18n="@@data.hoursNote">Hora local de inicio.</p>
+        <bd-chart
+          class="heatmap"
+          [options]="hours()"
+          [refreshing]="overview.isLoading()"
+          i18n-label="@@history.hourChart"
+          label="Incidencias por día de la semana y hora"
+        />
+      </section>
+    }
+  </div>
+} @else if (overview.error()) {
+  <p class="empty" i18n="@@history.error">No se ha podido cargar el histórico.</p>
+} @else {
+  <p class="empty" i18n="@@common.loading">Cargando…</p>
+}
+
+<bd-coverage-note [coverage]="coverage.hasValue() ? coverage.value() : null" />

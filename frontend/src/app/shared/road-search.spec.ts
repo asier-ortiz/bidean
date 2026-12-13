@@ -72,5 +72,6 @@ function road(code: string, activeIncidents: number): Road {
     activeIncidents,
     upcomingIncidents: 0,
     cameras: 0,
+    pastIncidents: 0,
   };
 }

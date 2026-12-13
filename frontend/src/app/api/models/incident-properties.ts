@@ -10,6 +10,7 @@ export interface IncidentProperties {
   kmTo: (number | null);
   lastSeenAt: string;
   municipality: (string | null);
+  position: ('PUBLISHED' | 'TRACED' | 'ESTIMATED' | null);
   province: (string | null);
   road: (string | null);
   status: 'ACTIVE' | 'CLEARED';
