@@ -1,0 +1,126 @@
+package com.asierortiz.bidean.history;
+
+import com.asierortiz.bidean.shared.RoadCode;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.NavigableMap;
+import java.util.Optional;
+import java.util.TreeMap;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.LineString;
+import org.locationtech.jts.geom.Point;
+import org.locationtech.jts.geom.PrecisionModel;
+
+/**
+ * The index held in memory: a few thousand points, looked up for every incident shown. Pure logic, so
+ * interpolation and gaps are unit-tested without a database.
+ */
+final class KilometrePoints implements KilometreIndex {
+
+    /** Kilometre points further apart than this are not joined: the road may bend anywhere in between. */
+    static final int MAX_GAP_KM = 5;
+
+    /** Without a neighbour on each side, a position is only given this close to a known point. */
+    static final double MAX_EXTRAPOLATION_KM = 1.5;
+
+    private static final GeometryFactory WGS84 = new GeometryFactory(new PrecisionModel(), 4326);
+
+    private final Map<RoadCode, NavigableMap<Integer, Coordinate>> roads;
+
+    KilometrePoints(Map<RoadCode, NavigableMap<Integer, Coordinate>> roads) {
+        this.roads = roads;
+    }
+
+    static KilometrePoints empty() {
+        return new KilometrePoints(Map.of());
+    }
+
+    int size() {
+        return roads.values().stream().mapToInt(Map::size).sum();
+    }
+
+    @Override
+    public Optional<Point> locate(RoadCode road, double km) {
+        return coordinate(road, km).map(WGS84::createPoint);
+    }
+
+    @Override
+    public Optional<LineString> trace(RoadCode road, double from, double to) {
+        double low = Math.min(from, to);
+        double high = Math.max(from, to);
+        NavigableMap<Integer, Coordinate> points = roads.get(road);
+        if (points == null || high - low < 0.1) {
+            return Optional.empty();
+        }
+        Optional<Coordinate> start = coordinate(road, low);
+        Optional<Coordinate> end = coordinate(road, high);
+        if (start.isEmpty() || end.isEmpty()) {
+            return Optional.empty();
+        }
+        List<Coordinate> line = new ArrayList<>();
+        line.add(start.get());
+        double previous = low;
+        for (Map.Entry<Integer, Coordinate> point : points.subMap(
+                        (int) Math.floor(low), false, (int) Math.ceil(high), false)
+                .entrySet()) {
+            if (point.getKey() <= low || point.getKey() >= high) {
+                continue;
+            }
+            if (point.getKey() - previous > MAX_GAP_KM) {
+                return Optional.empty();
+            }
+            line.add(point.getValue());
+            previous = point.getKey();
+        }
+        if (high - previous > MAX_GAP_KM) {
+            return Optional.empty();
+        }
+        line.add(end.get());
+        return Optional.of(WGS84.createLineString(line.toArray(Coordinate[]::new)));
+    }
+
+    private Optional<Coordinate> coordinate(RoadCode road, double km) {
+        NavigableMap<Integer, Coordinate> points = roads.get(road);
+        if (points == null) {
+            return Optional.empty();
+        }
+        Map.Entry<Integer, Coordinate> below = points.floorEntry((int) Math.floor(km));
+        Map.Entry<Integer, Coordinate> above = points.ceilingEntry((int) Math.ceil(km));
+        if (below != null && above != null && above.getKey() - below.getKey() <= MAX_GAP_KM) {
+            if (above.getKey().equals(below.getKey())) {
+                return Optional.of(below.getValue());
+            }
+            double ratio = (km - below.getKey()) / (above.getKey() - below.getKey());
+            Coordinate a = below.getValue();
+            Coordinate b = above.getValue();
+            return Optional.of(new Coordinate(a.x + (b.x - a.x) * ratio, a.y + (b.y - a.y) * ratio));
+        }
+        Map.Entry<Integer, Coordinate> nearest = below == null
+                ? above
+                : above == null ? below : km - below.getKey() <= above.getKey() - km ? below : above;
+        if (nearest != null && Math.abs(nearest.getKey() - km) <= MAX_EXTRAPOLATION_KM) {
+            return Optional.of(nearest.getValue());
+        }
+        return Optional.empty();
+    }
+
+    static Builder builder() {
+        return new Builder();
+    }
+
+    static final class Builder {
+
+        private final Map<RoadCode, NavigableMap<Integer, Coordinate>> roads = new java.util.HashMap<>();
+
+        Builder add(RoadCode road, int km, double longitude, double latitude) {
+            roads.computeIfAbsent(road, any -> new TreeMap<>()).put(km, new Coordinate(longitude, latitude));
+            return this;
+        }
+
+        KilometrePoints build() {
+            return new KilometrePoints(Map.copyOf(roads));
+        }
+    }
+}

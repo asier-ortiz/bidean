@@ -22,6 +22,9 @@
     "name" : "Roads",
     "description" : "Roads with incidents or cameras, and the stretch they cover"
   }, {
+    "name" : "History",
+    "description" : "What the Traffic Directorate's incident history says"
+  }, {
     "name" : "Incidents",
     "description" : "Incidents from the live DATEX II feed"
   } ],
@@ -188,6 +191,162 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/FeatureCollectionIncidentProperties"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/history/roads/{road}" : {
+      "get" : {
+        "tags" : [ "History" ],
+        "summary" : "A road's history",
+        "description" : "Incidents by kilometre, by weekday and hour (roadworks left out) and by month. The period defaults to the last 365 days.",
+        "operationId" : "road_1",
+        "parameters" : [ {
+          "name" : "road",
+          "in" : "path",
+          "description" : "Road code, any spelling: A-1, ap-68, N-I",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "example" : "AP-68"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RoadHistory"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/history/overview" : {
+      "get" : {
+        "tags" : [ "History" ],
+        "summary" : "The Basque Country's history",
+        "description" : "Incidents per day, by weekday and hour, by type and the roads with most of them. The type filters everything but the counts by type; the period defaults to the last 365 days.",
+        "operationId" : "overview",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          }
+        }, {
+          "name" : "type",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "ACCIDENT", "BREAKDOWN", "OBSTRUCTION", "ROADWORKS", "EVENT", "WEATHER", "CONGESTION", "CLOSURE", "OTHER" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Overview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/history/hexagons" : {
+      "get" : {
+        "tags" : [ "History" ],
+        "summary" : "Where incidents happen",
+        "description" : "Counts on a grid of hexagons 2.5 km across, as GeoJSON polygons; empty cells are left out.",
+        "operationId" : "hexagons",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          }
+        }, {
+          "name" : "type",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "ACCIDENT", "BREAKDOWN", "OBSTRUCTION", "ROADWORKS", "EVENT", "WEATHER", "CONGESTION", "CLOSURE", "OTHER" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FeatureCollectionHexagonProperties"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/history/coverage" : {
+      "get" : {
+        "tags" : [ "History" ],
+        "summary" : "Which days the history covers",
+        "description" : "First and last day with incidents, and the gaps: runs of a week or more in which the publisher published nothing at all.",
+        "operationId" : "coverage",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Coverage"
                 }
               }
             }
@@ -467,6 +626,8 @@
           "$ref" : "#/components/schemas/PointGeometry"
         }, {
           "$ref" : "#/components/schemas/LineStringGeometry"
+        }, {
+          "$ref" : "#/components/schemas/PolygonGeometry"
         } ]
       },
       "IncidentProperties" : {
@@ -571,6 +732,30 @@
         },
         "required" : [ "coordinates", "type" ]
       },
+      "PolygonGeometry" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "enum" : [ "Polygon" ]
+          },
+          "coordinates" : {
+            "type" : "array",
+            "description" : "[[[longitude, latitude], ...]]: one closed ring",
+            "items" : {
+              "type" : "array",
+              "items" : {
+                "type" : "array",
+                "items" : {
+                  "type" : "number",
+                  "format" : "double"
+                }
+              }
+            }
+          }
+        },
+        "required" : [ "coordinates", "type" ]
+      },
       "FeatureCollectionIncidentProperties" : {
         "type" : "object",
         "properties" : {
@@ -586,6 +771,270 @@
           }
         },
         "required" : [ "features", "type" ]
+      },
+      "HourCount" : {
+        "type" : "object",
+        "properties" : {
+          "weekday" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "hour" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "count", "hour", "weekday" ]
+      },
+      "KmCount" : {
+        "type" : "object",
+        "properties" : {
+          "km" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "accidents" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "breakdowns" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "obstructions" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "roadworks" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "other" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "accidents", "breakdowns", "km", "obstructions", "other", "roadworks" ]
+      },
+      "MonthCount" : {
+        "type" : "object",
+        "properties" : {
+          "month" : {
+            "type" : "string"
+          },
+          "incidents" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "accidents" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "accidents", "incidents", "month" ]
+      },
+      "RoadHistory" : {
+        "type" : "object",
+        "properties" : {
+          "road" : {
+            "type" : "string"
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "byType" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "kilometres" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/KmCount"
+            }
+          },
+          "hours" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HourCount"
+            }
+          },
+          "months" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MonthCount"
+            }
+          }
+        },
+        "required" : [ "byType", "from", "hours", "kilometres", "months", "road", "to" ]
+      },
+      "DayCount" : {
+        "type" : "object",
+        "properties" : {
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "count", "day" ]
+      },
+      "Overview" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "byType" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "days" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DayCount"
+            }
+          },
+          "hours" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HourCount"
+            }
+          },
+          "roads" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RoadCount"
+            }
+          }
+        },
+        "required" : [ "byType", "days", "from", "hours", "roads", "to" ]
+      },
+      "RoadCount" : {
+        "type" : "object",
+        "properties" : {
+          "road" : {
+            "type" : "string"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "count", "road" ]
+      },
+      "FeatureCollectionHexagonProperties" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "enum" : [ "FeatureCollection" ]
+          },
+          "features" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FeatureHexagonProperties"
+            }
+          }
+        },
+        "required" : [ "features", "type" ]
+      },
+      "FeatureHexagonProperties" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "enum" : [ "Feature" ]
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "geometry" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Geometry"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "properties" : {
+            "$ref" : "#/components/schemas/HexagonProperties"
+          }
+        },
+        "required" : [ "geometry", "id", "properties", "type" ]
+      },
+      "HexagonProperties" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "count" ]
+      },
+      "Coverage" : {
+        "type" : "object",
+        "properties" : {
+          "firstDay" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "lastDay" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "incidents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "gaps" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Gap"
+            }
+          }
+        },
+        "required" : [ "firstDay", "gaps", "incidents", "lastDay" ]
+      },
+      "Gap" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "days", "from", "to" ]
       },
       "CameraProperties" : {
         "type" : "object",

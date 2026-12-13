@@ -1,0 +1,233 @@
+package com.asierortiz.bidean.history;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+
+import com.asierortiz.bidean.TestcontainersConfiguration;
+import com.asierortiz.bidean.feeds.FeedIncidence;
+import com.asierortiz.bidean.feeds.FeedIncidencePage;
+import com.asierortiz.bidean.feeds.FeedPosition;
+import com.asierortiz.bidean.feeds.FeedUnavailableException;
+import com.asierortiz.bidean.feeds.IncidenceFeed;
+import com.asierortiz.bidean.shared.IncidentType;
+import com.asierortiz.bidean.shared.KilometrePoint;
+import com.asierortiz.bidean.shared.RoadCode;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.batch.core.BatchStatus;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.cache.CacheManager;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.modulith.test.ApplicationModuleTest;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+
+/**
+ * The import job against a real PostGIS, with the feed played by a mock: what it keeps, what it skips,
+ * how it resumes after a failure, and what the statistics then say.
+ */
+@ApplicationModuleTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+// One incident per transaction, so that a failure leaves committed progress to resume from.
+@TestPropertySource(properties = "bidean.history.chunk-size=1")
+class HistoryModuleTests {
+
+    static final LocalDate DAY_1 = LocalDate.of(2026, 12, 11);
+    static final LocalDate DAY_2 = LocalDate.of(2026, 12, 12);
+
+    @MockitoBean
+    IncidenceFeed feed;
+
+    @Autowired
+    HistoryImports imports;
+
+    @Autowired
+    JdbcKilometreIndex kilometres;
+
+    @Autowired
+    JdbcClient jdbc;
+
+    @Autowired
+    CacheManager caches;
+
+    @Autowired
+    MockMvcTester mvc;
+
+    @BeforeEach
+    void startEmpty() {
+        jdbc.sql("DELETE FROM historical_incident").update();
+        jdbc.sql("DELETE FROM kilometre_point").update();
+        caches.getCache("history").clear();
+    }
+
+    @Test
+    void keepsTheTrafficDirectoratesRoadIncidentsAndSkipsUnreadableOnes() throws Exception {
+        given(feed.page(DAY_1, 1))
+                .willReturn(page(
+                        2,
+                        accident("1", 30, "2026-12-11T08:15:00Z"),
+                        incidence("5", "2", IncidentType.ROADWORKS, null, null, "2026-12-11T09:00:00Z", false),
+                        incidence("1", "3", IncidentType.WEATHER, "N-240", 30.0, "2026-12-11T07:30:00Z", true)));
+        given(feed.page(DAY_1, 2))
+                .willReturn(page(2, incidence("1", "4", IncidentType.ACCIDENT, "AP-68", 31.0, null, false)));
+        given(feed.page(DAY_2, 1))
+                .willReturn(
+                        page(1, accident("1", 30, "2026-12-11T08:15:00Z"), accident("6", 31, "2026-12-12T18:40:00Z")));
+
+        assertThat(imports.range(DAY_1, DAY_2)).isEqualTo(BatchStatus.COMPLETED);
+
+        // The accident listed on both days is stored once; the city's works, the mountain pass bulletin
+        // and the record without a start date are not stored at all.
+        assertThat(jdbc.sql("SELECT incidence_id FROM historical_incident ORDER BY incidence_id")
+                        .query(String.class)
+                        .list())
+                .containsExactly("1", "6");
+        assertThat(skipped()).isEqualTo(1);
+    }
+
+    @Test
+    void resumesAnInterruptedBackfillWhereItStopped() throws Exception {
+        given(feed.page(any(), anyInt())).willReturn(page(1));
+        given(feed.page(DAY_1, 1)).willReturn(page(1, accident("1", 30, "2026-12-11T08:15:00Z")));
+        given(feed.page(DAY_2, 1))
+                .willThrow(new FeedUnavailableException("Open Data Euskadi is down", new RuntimeException()))
+                .willReturn(page(1, accident("2", 31, "2026-12-12T10:00:00Z")));
+
+        assertThat(imports.backfillUntil(DAY_1, DAY_2)).isEqualTo(BatchStatus.FAILED);
+        assertThat(imports.backfillUntil(DAY_1, DAY_2)).isEqualTo(BatchStatus.COMPLETED);
+
+        // The restart did not read the first day again.
+        verify(feed, times(1)).page(DAY_1, 1);
+        assertThat(jdbc.sql("SELECT count(*) FROM historical_incident")
+                        .query(Integer.class)
+                        .single())
+                .isEqualTo(2);
+        // A completed backfill is not run a second time.
+        assertThat(imports.backfillUntil(DAY_1, DAY_2)).isEqualTo(BatchStatus.COMPLETED);
+        verify(feed, times(2)).page(DAY_2, 1);
+    }
+
+    @Test
+    void learnsWhereEachKilometreIsAndServesTheRoadsHistory() throws Exception {
+        given(feed.page(any(), anyInt())).willReturn(page(1));
+        given(feed.page(DAY_1, 1))
+                .willReturn(page(
+                        1,
+                        accident("1", 30, "2026-12-11T08:15:00Z", -2.900, 43.000),
+                        accident("2", 30, "2026-12-11T09:15:00Z", -2.902, 43.002),
+                        accident("3", 31, "2026-12-11T17:20:00Z", -2.890, 43.010),
+                        accident("4", 31, "2026-12-11T17:40:00Z", -2.892, 43.012)));
+
+        imports.range(DAY_1, DAY_1);
+
+        assertThat(kilometres.size()).isEqualTo(2);
+        assertThat(kilometres.locate(RoadCode.valueOf("AP-68"), 30.5)).isPresent();
+
+        assertThat(mvc.get().uri("/api/v1/history/roads/ap68?from=2026-12-01&to=2026-12-31"))
+                .hasStatusOk()
+                .bodyJson()
+                .satisfies(json -> {
+                    json.assertThat().extractingPath("$.kilometres[*].km").isEqualTo(List.of(30, 31));
+                    json.assertThat()
+                            .extractingPath("$.kilometres[0].accidents")
+                            .isEqualTo(2);
+                    json.assertThat().extractingPath("$.byType.ACCIDENT").isEqualTo(4);
+                    // 08:15 UTC on a Friday is 09:15 in Bilbao.
+                    json.assertThat().extractingPath("$.hours[0].weekday").isEqualTo(5);
+                    json.assertThat().extractingPath("$.hours[0].hour").isEqualTo(9);
+                });
+        assertThat(mvc.get().uri("/api/v1/history/hexagons?from=2026-12-01&to=2026-12-31&type=ACCIDENT"))
+                .hasStatusOk()
+                .bodyJson()
+                .satisfies(json -> {
+                    json.assertThat()
+                            .extractingPath("$.features[0].geometry.type")
+                            .isEqualTo("Polygon");
+                    json.assertThat()
+                            .extractingPath("$.features[*].properties.count")
+                            .asList()
+                            .isNotEmpty();
+                });
+    }
+
+    @Test
+    void findsTheGapsInThePublication() throws Exception {
+        given(feed.page(any(), anyInt())).willReturn(page(1));
+        given(feed.page(LocalDate.of(2026, 11, 1), 1)).willReturn(page(1, accident("1", 30, "2026-11-01T10:00:00Z")));
+        given(feed.page(LocalDate.of(2026, 11, 20), 1)).willReturn(page(1, accident("2", 30, "2026-11-20T10:00:00Z")));
+
+        imports.range(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 20));
+
+        assertThat(mvc.get().uri("/api/v1/history/coverage"))
+                .hasStatusOk()
+                .bodyJson()
+                .isEqualTo("""
+                        {"firstDay": "2026-11-01", "lastDay": "2026-11-20", "incidents": 2,
+                         "gaps": [{"from": "2026-11-02", "to": "2026-11-19", "days": 18}]}
+                        """);
+    }
+
+    private int skipped() {
+        return jdbc.sql("SELECT sum(process_skip_count) FROM batch_step_execution")
+                .query(Integer.class)
+                .single();
+    }
+
+    private static FeedIncidencePage page(int totalPages, FeedIncidence... incidences) {
+        return new FeedIncidencePage(totalPages, List.of(incidences));
+    }
+
+    private static FeedIncidence accident(String id, double km, String startedAt) {
+        return accident(id, km, startedAt, -2.8997, 43.0085);
+    }
+
+    private static FeedIncidence accident(String id, double km, String startedAt, double lon, double lat) {
+        return new FeedIncidence(
+                "1",
+                id,
+                IncidentType.ACCIDENT,
+                "Accidente",
+                "Alcance",
+                "Blanco",
+                false,
+                RoadCode.valueOf("AP-68"),
+                new KilometrePoint(km),
+                new KilometrePoint(km),
+                "BILBAO",
+                "Zuia",
+                "ARABA",
+                Instant.parse(startedAt),
+                new FeedPosition(lon, lat, FeedPosition.WGS84));
+    }
+
+    private static FeedIncidence incidence(
+            String source, String id, IncidentType type, String road, Double km, String startedAt, boolean bulletin) {
+        return new FeedIncidence(
+                source,
+                id,
+                type,
+                null,
+                null,
+                null,
+                bulletin,
+                road == null ? null : RoadCode.valueOf(road),
+                km == null ? null : new KilometrePoint(km),
+                null,
+                null,
+                null,
+                null,
+                startedAt == null ? null : Instant.parse(startedAt),
+                null);
+    }
+}
