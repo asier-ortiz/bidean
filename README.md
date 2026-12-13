@@ -2,6 +2,8 @@
 
 [![Backend](https://github.com/asier-ortiz/bidean/actions/workflows/backend.yml/badge.svg)](https://github.com/asier-ortiz/bidean/actions/workflows/backend.yml)
 [![Frontend](https://github.com/asier-ortiz/bidean/actions/workflows/frontend.yml/badge.svg)](https://github.com/asier-ortiz/bidean/actions/workflows/frontend.yml)
+[![End-to-end](https://github.com/asier-ortiz/bidean/actions/workflows/e2e.yml/badge.svg)](https://github.com/asier-ortiz/bidean/actions/workflows/e2e.yml)
+[![Release](https://github.com/asier-ortiz/bidean/actions/workflows/release.yml/badge.svg)](https://github.com/asier-ortiz/bidean/actions/workflows/release.yml)
 [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-yellow.svg)](https://conventionalcommits.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
@@ -50,7 +52,13 @@ Spring Batch, Testcontainers.
 Material 3, MapLibre GL with OpenFreeMap tiles, ECharts, `@angular/localize`, an API client generated
 from the OpenAPI contract (ng-openapi-gen), Vitest.
 
-**Tooling:** Docker, GitHub Actions, Conventional Commits.
+**Operations:** Docker images (a layered Spring Boot jar on a JRE with Java's AOT cache, and the
+Node.js server-side renderer), Docker Compose, Caddy (HTTPS, security headers), Micrometer with
+Prometheus and Grafana, structured JSON logs.
+
+**Quality and delivery:** Playwright and axe-core end-to-end tests against the whole stack with
+WireMock feeds, GitHub Actions, CodeQL, Dependabot, semantic-release from Conventional Commits, images
+on GHCR with SBOM and provenance, scanned by Trivy.
 
 ---
 
@@ -66,6 +74,43 @@ make test       # every test suite (integration tests use Testcontainers)
 make            # list all tasks
 ```
 
+### The whole stack in containers
+
+```bash
+cp .env.example .env   # set POSTGRES_PASSWORD at least
+make up                # https://localhost (Caddy's local certificate: accept it, or run `caddy trust`)
+make observability     # the same, plus Prometheus and Grafana on http://localhost:3000
+make e2e               # end-to-end tests on a separate stack with WireMock feeds
+make down
+```
+
+Caddy is the only service with published ports: it serves the pages and `/api`, and never
+`/actuator`, whose health and metrics stay on the internal network.
+
+| Variable | Used by | Purpose |
+|---|---|---|
+| `POSTGRES_PASSWORD` | postgis, backend | Database password (required) |
+| `BIDEAN_HOST` | caddy, frontend | Public host name; `localhost` by default. With a real domain, Caddy obtains its certificate |
+| `BIDEAN_HSTS` | caddy | `Strict-Transport-Security` value: `max-age=0` locally, `max-age=31536000` on a real domain |
+| `BIDEAN_ADMIN_PASSWORD` | backend | Opens `/admin` (user `admin`); unset, nobody can log in |
+| `BIDEAN_PUSH_PUBLIC_KEY`, `BIDEAN_PUSH_PRIVATE_KEY` | backend | VAPID keys; unset, a pair is generated and kept in the database |
+| `GRAFANA_ADMIN_PASSWORD` | grafana | Grafana's admin; anonymous visitors can only view |
+| `BIDEAN_IMAGES`, `BIDEAN_VERSION` | compose | Which images to run: the local build (`bidean`, `local`) or a release (`ghcr.io/asier-ortiz`, `0.1.0`) |
+
+**Deploying** to a server is the same `compose.yaml` with `BIDEAN_HOST` set to the domain, ports 80
+and 443 open, and `BIDEAN_IMAGES`/`BIDEAN_VERSION` pointing at a release (`docker login ghcr.io` first
+while the images are private).
+
+**Metrics** (`/actuator/prometheus`, internal): besides the JVM, HTTP and Spring Batch ones,
+`bidean_feed_age_seconds` and `bidean_feed_failures` per feed, `bidean_incidents_active`,
+`bidean_incidents_changes_total` (opened, updated, cleared), `bidean_live_streams` and
+`bidean_push_notifications_total` (sent, gone, failed). Grafana's dashboard is provisioned from
+`infra/grafana`.
+
+**Releases:** merging into `main` runs semantic-release, which picks the version from the commit
+types, tags it, writes `CHANGELOG.md` and publishes a GitHub release; the images are then scanned by
+Trivy and pushed to GHCR. Versions start at 0.x from a `v0.0.0` tag on the first commit.
+
 ---
 
 ## Project Structure
@@ -74,6 +119,8 @@ make            # list all tasks
 api/        The OpenAPI contract: written by a backend test, read by the frontend's client generator
 backend/    Spring Boot API (Maven), one package per application module
 frontend/   Angular app with server-side rendering, localized into es, eu and en
+e2e/        Playwright and axe-core tests of the whole stack
+infra/      Caddy, Prometheus, Grafana and the WireMock feeds of the end-to-end stack
 docs/       Data sources and design notes
 ```
 

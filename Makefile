@@ -8,7 +8,11 @@ MVNW := cd backend && ./mvnw -B
 NPM := cd frontend && npm
 
 .DEFAULT_GOAL := help
-.PHONY: help backend frontend test test-backend test-frontend lint format openapi client build i18n clean
+.PHONY: help backend frontend test test-backend test-frontend lint format openapi client build i18n clean \
+	up down logs observability e2e e2e-up e2e-test e2e-down
+
+# The end-to-end stack: compose.yaml with WireMock in place of the real feeds, under its own project name.
+E2E := docker compose -p bidean-e2e --env-file e2e/e2e.env -f compose.yaml -f compose.e2e.yaml
 
 help: ## List the available tasks
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -46,6 +50,32 @@ build: ## Build the backend jar and the localized SSR frontend
 
 i18n: ## Extract the source messages to frontend/src/locale/messages.json
 	$(NPM) run extract-i18n
+
+up: ## Build and start the whole stack on https://localhost (needs .env, see .env.example)
+	docker compose up --build --detach --wait
+
+down: ## Stop the stack (the database volume stays)
+	docker compose --profile observability down
+
+logs: ## Follow the stack's logs
+	docker compose logs --follow
+
+observability: ## Start the stack with Prometheus and Grafana (http://localhost:3000)
+	docker compose --profile observability up --build --detach --wait
+
+e2e: ## Run the end-to-end tests against a fresh stack, then remove it
+	$(MAKE) e2e-up
+	$(MAKE) e2e-test || { $(MAKE) e2e-down; exit 1; }
+	$(MAKE) e2e-down
+
+e2e-up: ## Start the end-to-end stack (https://localhost:8443, WireMock admin on :8089)
+	$(E2E) up --build --detach --wait
+
+e2e-test: ## Run Playwright against a running end-to-end stack (PW_CHANNEL=chrome uses your Chrome)
+	cd e2e && npm ci --no-audit --no-fund && npx playwright test
+
+e2e-down: ## Stop the end-to-end stack and delete its data
+	$(E2E) down --volumes
 
 clean: ## Remove build output
 	$(MVNW) clean
