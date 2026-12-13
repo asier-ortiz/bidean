@@ -1,0 +1,31 @@
+{
+  "mappings": [
+    {
+      "name": "Camera catalogue",
+      "request": { "method": "GET", "urlPath": "/traffic/v1.0/cameras" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "bodyFileName": "euskadi/cameras.json"
+      }
+    },
+    {
+      "name": "Incidences of any day: the same page",
+      "request": { "method": "GET", "urlPathPattern": "/traffic/v1.0/incidences/byDate/[0-9]{4}/[0-9]{1,2}/[0-9]{1,2}" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "bodyFileName": "euskadi/incidences.json"
+      }
+    },
+    {
+      "name": "Camera snapshot",
+      "request": { "method": "GET", "urlPath": "/images/camera.jpg" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "image/jpeg" },
+        "bodyFileName": "images/camera.jpg"
+      }
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+# The stack of compose.yaml with WireMock in place of the real feeds, for the end-to-end tests:
+#   make e2e
+# or by hand:
+#   docker compose -p bidean-e2e --env-file e2e/e2e.env -f compose.yaml -f compose.e2e.yaml up -d --wait
+# The site is then at https://localhost:8443 and WireMock's admin API at http://localhost:8089/__admin,
+# which the tests use to make an accident appear and clear (infra/wiremock/mappings/datex.json).
+services:
+  wiremock:
+    image: wiremock/wiremock:3.13.2
+    command: ["--disable-banner", "--port", "8080"]
+    ports:
+      - "127.0.0.1:8089:8080"
+    volumes:
+      - ./infra/wiremock:/home/wiremock:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/__admin/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    environment:
+      SPRING_HTTP_SERVICECLIENT_DATEX_BASEURL: http://wiremock:8080/datex2/dt-gv
+      SPRING_HTTP_SERVICECLIENT_EUSKADI_BASEURL: http://wiremock:8080/traffic/v1.0
+      # Fast enough for a test to watch an incident open and clear.
+      BIDEAN_INCIDENTS_POLLINTERVAL: 3s
+      BIDEAN_INCIDENTS_INITIALDELAY: 1s
+      BIDEAN_CAMERAS_INITIALDELAY: 1s
+      BIDEAN_HISTORY_BACKFILLFROM: "2026-12-10"
+      BIDEAN_HISTORY_REQUESTDELAY: 0s
+    depends_on:
+      wiremock:
+        condition: service_healthy
+
+  caddy:
+    ports: !override
+      - "8443:443"

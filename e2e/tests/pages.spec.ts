@@ -1,0 +1,71 @@
+import { expect, test } from '@playwright/test';
+import { consoleErrors, expectAccessible } from './support';
+
+/** Every public page, rendered on the server, hydrated, and accessible. */
+const pages = [
+  { path: '/es/', lang: 'es', heading: /Las carreteras vascas/ },
+  { path: '/eu/', lang: 'eu', heading: /Euskal errepideak/ },
+  { path: '/en/', lang: 'en', heading: /Basque roads/ },
+  { path: '/es/carretera/ap-68', lang: 'es', heading: 'Estado de la AP-68 ahora' },
+  { path: '/en/road/gi-20', lang: 'en', heading: /GI-20/ },
+  { path: '/es/trayectos', lang: 'es', heading: 'Mis trayectos' },
+  { path: '/es/datos', lang: 'es', heading: 'Datos' },
+  { path: '/es/acerca', lang: 'es', heading: 'Acerca de Bidean' },
+];
+
+for (const { path, lang, heading } of pages) {
+  test(`${path} renders, hydrates and passes axe`, async ({ page, request }) => {
+    // Rendered on the server: the heading is in the HTML before any script runs.
+    const html = await (await request.get(path)).text();
+    expect(html).toContain(`lang="${lang}"`);
+    expect(html).toContain('<link rel="canonical"');
+
+    const errors = consoleErrors(page);
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
+    await expect(page.locator('html')).toHaveAttribute('lang', lang);
+    await page.waitForLoadState('networkidle');
+    await expectAccessible(page);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('the home page sends a visitor to the road they look for', async ({ page }) => {
+  await page.goto('/es/');
+  const search = page.getByRole('search').getByRole('combobox');
+  await search.fill('ap68');
+  await search.press('Enter');
+  await expect(page).toHaveURL(/\/es\/carretera\/ap-68$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Estado de la AP-68 ahora');
+});
+
+test('a road page shows its cameras', async ({ page }) => {
+  await page.goto('/es/carretera/gi-20');
+  const cameras = page.getByRole('region', { name: /^Cámaras/ });
+  // Each snapshot sits in a button named after its camera, so the image itself has no alt text.
+  const snapshot = cameras
+    .getByRole('button', { name: /Loiola/ })
+    .first()
+    .locator('img');
+  await snapshot.scrollIntoViewIfNeeded();
+  // It comes through the API's proxy from WireMock.
+  await expect
+    .poll(() => snapshot.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
+    .toBeGreaterThan(0);
+});
+
+test('an unknown road answers 404 with a page that says so', async ({ page, request }) => {
+  expect((await request.get('/es/carretera/zz-999')).status()).toBe(404);
+  await page.goto('/es/carretera/zz-999');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('No tenemos datos de la ZZ-999');
+});
+
+test('security headers come with every page', async ({ request }) => {
+  const response = await request.get('/es/');
+  const headers = response.headers();
+  expect(headers['content-security-policy']).toMatch(/script-src 'self' 'nonce-[^']+'/);
+  expect(headers['x-content-type-options']).toBe('nosniff');
+  expect(headers['x-frame-options']).toBe('DENY');
+  expect(headers['permissions-policy']).toContain('camera=()');
+  expect((await request.get('/actuator/health')).status()).toBe(404);
+});
