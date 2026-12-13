@@ -1,0 +1,25 @@
+server:
+  # 8080 is the usual home of Jenkins and other local tools; containers map whatever port they need.
+  port: ${PORT:8081}
+
+spring:
+  application:
+    name: bidean
+  threads:
+    virtual:
+      enabled: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Flyway owns the schema; Hibernate only checks that the mappings match it.
+      ddl-auto: validate
+  docker:
+    compose:
+      # Keep the dev database running between restarts of the application.
+      lifecycle-management: start-only
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, modulith
