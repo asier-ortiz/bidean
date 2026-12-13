@@ -26,12 +26,20 @@ class CameraIngestion {
 
     private static final Logger log = LoggerFactory.getLogger(CameraIngestion.class);
 
+    /**
+     * Positions outside the Basque Country and its surroundings are publishing mistakes (one A-1
+     * camera at Abetxuko is published at latitude 48.88, near Paris); they are stored as unknown.
+     */
     private static final String UPSERT = """
+            WITH position AS (
+                SELECT ST_Transform(ST_SetSRID(ST_MakePoint(CAST(:x AS double precision), CAST(:y AS double precision)),
+                                               CAST(:srid AS integer)), 4326) AS point
+            )
             INSERT INTO camera (id, source_id, name, road, km, address, image_url, location, updated_at)
-            VALUES (:id, :sourceId, :name, :road, :km, :address, :imageUrl,
-                    ST_Transform(ST_SetSRID(ST_MakePoint(CAST(:x AS double precision), CAST(:y AS double precision)),
-                                            CAST(:srid AS integer)), 4326),
-                    :updatedAt)
+            SELECT :id, :sourceId, :name, :road, :km, :address, :imageUrl,
+                   CASE WHEN ST_Intersects(point, ST_MakeEnvelope(-3.6, 42.3, -1.6, 43.6, 4326)) THEN point END,
+                   :updatedAt
+            FROM position
             ON CONFLICT (id) DO UPDATE SET
                 source_id = EXCLUDED.source_id, name = EXCLUDED.name, road = EXCLUDED.road, km = EXCLUDED.km,
                 address = EXCLUDED.address, image_url = EXCLUDED.image_url, location = EXCLUDED.location,

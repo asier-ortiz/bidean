@@ -122,6 +122,7 @@ JDK's roots plus the Izenpe.com root (SHA-256 `25:30:CC:8E:…:53:1F`, pinned by
 | Province spellings | `Bizkaia`/`BIZKAIA`, `Alava-Araba`/`Araba/Álava`/`ARABA` | Mapped to one enum |
 | Road code spellings | `AP-1 ` (trailing space), `A8`/`A-8`, `N - 637`, `N-I`/`N-1` | `RoadCode` normalises them |
 | Unknown position as zero | `latitude: "0.0"` | Treated as missing |
+| Position in the wrong place | Camera `1:128` (A-1, Abetxuko) at latitude `48.87984`, near Paris, instead of 42.88 | Positions outside the Basque Country and its surroundings are stored as unknown |
 | Same event, different classification | DATEX `Accident` ↔ REST `Otras incidencias` / `Otros` (AP-68 km 30, 23:46:31) | DATEX type wins for live incidents |
 
 ## How Bidean uses them

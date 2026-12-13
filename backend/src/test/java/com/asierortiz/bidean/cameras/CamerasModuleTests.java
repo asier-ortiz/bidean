@@ -85,6 +85,18 @@ class CamerasModuleTests {
     }
 
     @Test
+    void forgetsPositionsFarFromTheBasqueCountry() {
+        given(feed.fetchAll()).willReturn(List.of(abetxukoPublishedNearParis()));
+
+        ingestion.refresh();
+
+        assertThat(jdbc.sql("SELECT location IS NULL FROM camera WHERE id = '1:128'")
+                        .query(Boolean.class)
+                        .single())
+                .isTrue();
+    }
+
+    @Test
     void keepsOnlyRoadCamerasWithASnapshot() {
         given(feed.fetchAll()).willReturn(List.of(kukularra(IMAGE), kukularraWithoutImage(), plazaMoyua()));
 
@@ -207,6 +219,19 @@ class CamerasModuleTests {
                 null,
                 URI.create("https://apps.trafikoa.euskadi.eus/static/files/tr/camaras/102.jpg"),
                 new FeedPosition(-2.7812, 42.8182, FeedPosition.WGS84));
+    }
+
+    /** Published at latitude 48.88 instead of 42.88. */
+    private static FeedCamera abetxukoPublishedNearParis() {
+        return new FeedCamera(
+                "1:128",
+                "1",
+                "Abetxuko-Irun (2)",
+                RoadCode.valueOf("A-1"),
+                new KilometrePoint(353.5),
+                null,
+                URI.create("https://apps.trafikoa.euskadi.eus/static/files/tr/camaras/128.jpg"),
+                new FeedPosition(-2.677959, 48.87984, FeedPosition.WGS84));
     }
 
     /** A Bilbao city camera: no road, and an image that no longer exists. */
