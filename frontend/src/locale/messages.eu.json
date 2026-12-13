@@ -1,0 +1,7 @@
+{
+  "locale": "eu",
+  "translations": {
+    "shell.tagline": "Euskal errepideak, orain, datu ofizialekin.",
+    "shell.attribution": " Datuak: Open Data Euskadi eta Eusko Jaurlaritzako Trafiko Zuzendaritza (DGT NAP bidez). Zerbitzu ez-ofiziala. "
+  }
+}

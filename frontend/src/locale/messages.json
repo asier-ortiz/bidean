@@ -1,0 +1,7 @@
+{
+  "locale": "es",
+  "translations": {
+    "shell.tagline": "Las carreteras vascas, ahora, con datos oficiales.",
+    "shell.attribution": " Datos: Open Data Euskadi y Dirección de Tráfico del Gobierno Vasco (vía DGT NAP). Servicio no oficial. "
+  }
+}

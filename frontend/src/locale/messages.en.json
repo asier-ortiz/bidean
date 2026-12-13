@@ -1,0 +1,7 @@
+{
+  "locale": "en",
+  "translations": {
+    "shell.tagline": "Basque roads, right now, from official data.",
+    "shell.attribution": " Data: Open Data Euskadi and the Basque Government Traffic Directorate (via DGT NAP). Unofficial service. "
+  }
+}
