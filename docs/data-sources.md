@@ -101,7 +101,8 @@ are out of scope for the road pages.
 |---|---|
 | Coordinates | Source 2 (Bizkaia, 159 cameras) stores projected coordinates in the latitude/longitude fields, northing first (`4792953.64`, `507650.15`). They are ETRS89 / UTM zone 30N (EPSG:25830): `ST_Transform` puts the Kukularra junction camera at 43.3048, -2.9608, on the junction itself. |
 | Images | 315 `https` URLs, 70 plain `http`, 5 relative paths, 99 without an image. `http` images would be blocked as mixed content on an `https` site, so the backend serves camera images through its own endpoint. |
-| Broken image URLs | Sampling 8 URLs per publisher on 13 Dec 2026, **only Bizkaia's load** (60 cameras, plain `http`). The Basque Government's `www.trafikoa.eus` URLs redirect to `www.trafikoa.euskadi.eus` and answer 404; Bilbao's and Donostia's answer 404; Vitoria-Gasteiz's time out. The API answers 502 for those. |
+| Moved image host | The Basque Government's snapshots moved to `apps.trafikoa.euskadi.eus/static/files/tr/camaras/<n>.jpg` (found in the cameras page of its traffic site), while the catalogue still points at `www.trafikoa.eus` and `www.trafikoa.net`, which answer 404. With the new host all 131 of its cameras load, and so do the GI-20 cameras Donostia lists on `trafikoa.net`. The feed rewrites those URLs. |
+| Dead city cameras | Bilbao's images answer 404, Vitoria-Gasteiz's redirect to a "no signal" picture and Donostia's own are paths without a host. None of them has a road either, so only road cameras with an image are kept: **200 of 489** (130 Basque Government, 60 Bizkaia, 10 GI-20). Bizkaia lists 99 more cameras with no image URL at all. |
 | Kilometre | `016+500` format (km 16.5) |
 
 ## TLS: the Basque public-sector certificate authority
@@ -130,6 +131,9 @@ JDK's roots plus the Izenpe.com root (SHA-256 `25:30:CC:8E:…:53:1F`, pinned by
 - **Typical durations** can only be measured from those observations (the REST history has no end
   times), so they accumulate from the day ingestion starts and are shown only with enough samples.
 - **History, mountain passes and cameras** come from the REST API.
+- **Long stretches** are published as a straight line between their first and last kilometre
+  points (GI-2634 km 0–38 crosses the hills). The map draws stretches longer than 3 km as their two
+  ends until the kilometre-point index can trace the road.
 - **Kilometre-point index**: the history holds hundreds of thousands of incidents with a road, a
   kilometre and coordinates. The median position per road and kilometre gives an index that places
   coordinate-less records (DATEX ALERT-C only, winter sections) on the map.
