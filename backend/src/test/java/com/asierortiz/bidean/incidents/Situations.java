@@ -1,0 +1,91 @@
+package com.asierortiz.bidean.incidents;
+
+import com.asierortiz.bidean.feeds.DatexSituation;
+import com.asierortiz.bidean.feeds.DatexSnapshot;
+import com.asierortiz.bidean.shared.IncidentType;
+import com.asierortiz.bidean.shared.KilometrePoint;
+import com.asierortiz.bidean.shared.RoadCode;
+import java.time.Instant;
+import java.util.List;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.PrecisionModel;
+
+/** Builders for feed data in incident tests. */
+final class Situations {
+
+    static final Instant STARTED = Instant.parse("2026-12-12T22:46:31Z");
+
+    private static final GeometryFactory GEOMETRIES = new GeometryFactory(new PrecisionModel(), 4326);
+
+    private Situations() {}
+
+    static DatexSnapshot snapshot(Instant publishedAt, DatexSituation... situations) {
+        return new DatexSnapshot(publishedAt, List.of(situations));
+    }
+
+    /** An accident on the AP-68 at km 30, near Zuia (Álava). */
+    static DatexSituation accident(String id) {
+        return accident(id, 1);
+    }
+
+    static DatexSituation accident(String id, int version) {
+        return new DatexSituation(
+                id,
+                version,
+                STARTED,
+                STARTED,
+                null,
+                IncidentType.ACCIDENT,
+                "accident",
+                RoadCode.valueOf("AP-68"),
+                new KilometrePoint(30),
+                null,
+                "BILBAO",
+                "Zuia",
+                "ARABA",
+                "freeFlow",
+                GEOMETRIES.createPoint(new Coordinate(-2.8997, 43.0085)));
+    }
+
+    /** A cycling race announced for next week on the BI-3513, as the feed publishes them days ahead. */
+    static DatexSituation eventNextWeek(String id) {
+        Instant start = Instant.now().plus(java.time.Duration.ofDays(7));
+        return new DatexSituation(
+                id,
+                1,
+                STARTED,
+                start,
+                start.plus(java.time.Duration.ofHours(3)),
+                IncidentType.EVENT,
+                "cyclingRace",
+                RoadCode.valueOf("BI-3513"),
+                new KilometrePoint(27),
+                null,
+                "CASTILLO ELEJABEITIA",
+                null,
+                "BIZKAIA",
+                "impossible",
+                GEOMETRIES.createPoint(new Coordinate(-2.87, 43.14)));
+    }
+
+    /** Works on the A-1 near Vitoria-Gasteiz, km 350 to 352, with no coordinates. */
+    static DatexSituation roadworksWithoutPosition(String id) {
+        return new DatexSituation(
+                id,
+                1,
+                STARTED,
+                STARTED,
+                Instant.parse("2027-01-15T00:00:00Z"),
+                IncidentType.ROADWORKS,
+                "roadworks",
+                RoadCode.valueOf("A-1"),
+                new KilometrePoint(350),
+                new KilometrePoint(352),
+                "MADRID",
+                null,
+                "ARABA",
+                null,
+                null);
+    }
+}
