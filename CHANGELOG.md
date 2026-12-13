@@ -1,0 +1,40 @@
+# Changelog
+
+## [0.1.0](https://github.com/asier-ortiz/bidean/compare/v0.0.0...v0.1.0) (2026-12-13)
+
+### Features
+
+* **backend:** add an admin area behind Spring Security ([e53884a](https://github.com/asier-ortiz/bidean/commit/e53884af3e69ed4d2b3357fc11417f5cda5a6478))
+* **backend:** add the road catalogue ([3c37aa9](https://github.com/asier-ortiz/bidean/commit/3c37aa9ff106463b82d43670799147ba31d540ba))
+* **backend:** add the shared road vocabulary ([b74169d](https://github.com/asier-ortiz/bidean/commit/b74169db2fc913ae88addba12a28adf392a3401e))
+* **backend:** expose Prometheus metrics for feeds, incidents, live pages and push ([4312fb5](https://github.com/asier-ortiz/bidean/commit/4312fb5a9087113f777c36dce4b34dfe5527f9c1))
+* **backend:** import the incident history with Spring Batch ([0789cbb](https://github.com/asier-ortiz/bidean/commit/0789cbb15c8aa594e5f4d431dc9a68674742e6e9))
+* **backend:** limit how often one client may subscribe to push ([c0b3fcf](https://github.com/asier-ortiz/bidean/commit/c0b3fcf18791bd654d51ac22a5114c7ddda12d7d))
+* **backend:** place incidents by kilometre and measure how long they last ([38dabbf](https://github.com/asier-ortiz/bidean/commit/38dabbf1df5ce18d1ac2affbbe7e73de3118ba61))
+* **backend:** read the incident history from Open Data Euskadi ([7e2ca99](https://github.com/asier-ortiz/bidean/commit/7e2ca99b41acc26c3ad740ed736d1164eac29f77))
+* **backend:** read the live DATEX II feed and the camera list ([30477b2](https://github.com/asier-ortiz/bidean/commit/30477b2a00e119c385f69d24b5f5107c7368d7bc))
+* **backend:** send Web Push alerts for incidents on visitors' trips ([fa256f3](https://github.com/asier-ortiz/bidean/commit/fa256f3c09f2bdaeda1662dd3074ef9052c8d75b))
+* **backend:** serve traffic cameras and their latest snapshot ([92e9503](https://github.com/asier-ortiz/bidean/commit/92e95033834dd49d5ad09f73dd9f6d273483546f))
+* **backend:** stream incident changes to open pages ([686fa66](https://github.com/asier-ortiz/bidean/commit/686fa660437b404593e620ca56c6915021bdd175))
+* **backend:** track live incidents and how long they last ([bf35c76](https://github.com/asier-ortiz/bidean/commit/bf35c7619d886c76f9418940e245f033019e79a8))
+* **frontend:** add the live map and a page for every road ([e3aad37](https://github.com/asier-ortiz/bidean/commit/e3aad37da7a5bd60baaef5c6a970b8c8f75613af))
+* **frontend:** install as an app, and let the SSR server pass /api through ([51852e7](https://github.com/asier-ortiz/bidean/commit/51852e720f63feeb58206de325ee56f3d8326d15))
+* **frontend:** keep pages live and add "my trips" ([56822fc](https://github.com/asier-ortiz/bidean/commit/56822fc58ea21d1a2ec6d84cd27404b2e3cf4913))
+* **frontend:** send a nonce-based Content-Security-Policy and trust the proxy ([b98e50d](https://github.com/asier-ortiz/bidean/commit/b98e50df37c5e236873590e371e4cbd583ca136b))
+* **frontend:** show each road's history and add the /datos page ([0d37cd6](https://github.com/asier-ortiz/bidean/commit/0d37cd6ffc8076b45957a509eabed77fddf21a7a))
+* **frontend:** turn on alerts for a trip, and add the admin page ([989276e](https://github.com/asier-ortiz/bidean/commit/989276e03138f795038b9ae2e070f5d7f6b029a4))
+* **infra:** run the whole stack with Compose behind Caddy ([9171888](https://github.com/asier-ortiz/bidean/commit/91718884fbccfbdd005ccab350fbe701ee5865de))
+
+### Bug Fixes
+
+* **backend:** end live streams when the application shuts down ([d0d03ec](https://github.com/asier-ortiz/bidean/commit/d0d03ec7aebcce29c66b1cc56a18373e37e0648f))
+* **backend:** forget camera positions far from the Basque Country ([fd53f98](https://github.com/asier-ortiz/bidean/commit/fd53f98e62154c940ad15c53610e01803ba6aed0))
+* **backend:** let kilometre index rebuilds take turns ([98d944a](https://github.com/asier-ortiz/bidean/commit/98d944ad11ae5f3bb3deb342dda64865564bf4a5))
+* **backend:** one cache per history query, and kilometres read as numbers ([a540488](https://github.com/asier-ortiz/bidean/commit/a540488a7e568bca64c4ee2af8c8fada04af94ee))
+* **backend:** show only road cameras, with snapshots from the new host ([b885f3d](https://github.com/asier-ortiz/bidean/commit/b885f3d01c726c86f0fc212ac23a0dd1ad4a394c))
+* **backend:** trust the Basque public-sector CA on outbound calls ([727f6f6](https://github.com/asier-ortiz/bidean/commit/727f6f67468be295d9e58fc4adfadf8a563f9119))
+* **frontend:** fix the accessibility issues axe-core found ([21f8da8](https://github.com/asier-ortiz/bidean/commit/21f8da81f4a26772dd859cd30651ac5cceea56bb))
+* **frontend:** keep a trip's alerts as they were when subscribing fails ([ef72755](https://github.com/asier-ortiz/bidean/commit/ef7275529fe276b9428cb2fc0abe53b37e192aed))
+* **frontend:** no trip notices for announcements, no reconnecting while hidden ([d49d082](https://github.com/asier-ortiz/bidean/commit/d49d0829890dae8745d663c0ed59e662b6c542a1))
+* **frontend:** release maps with their page and refit when the road changes ([4dc2cc7](https://github.com/asier-ortiz/bidean/commit/4dc2cc7a5e8f199f9c28e6d42ba1ac6d3ea66deb))
+* **release:** use the changelog preset that semantic-release 25 can render ([29f14ae](https://github.com/asier-ortiz/bidean/commit/29f14ae37edb6f8afa0454d15b0daa5fc18230b2))
