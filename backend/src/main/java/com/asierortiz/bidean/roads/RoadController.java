@@ -27,13 +27,13 @@ class RoadController {
 
     @GetMapping(version = "v1")
     @Operation(summary = "Every known road", description = "In natural order: A-1, A-8, A-15, AP-1…")
-    List<Road> all() {
+    List<Road> roads() {
         return catalog.all();
     }
 
     @GetMapping(path = "/{code}", version = "v1")
     @Operation(summary = "One road")
-    Road one(
+    Road road(
             @PathVariable
                     @Parameter(
                             description = "Road code, any spelling: A-1, ap-68, N-I",

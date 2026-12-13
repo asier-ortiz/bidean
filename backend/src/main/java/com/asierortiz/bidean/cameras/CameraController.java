@@ -38,7 +38,7 @@ class CameraController {
 
     @GetMapping(version = "v1")
     @Operation(summary = "Cameras on a road or in a viewport", description = "Ordered by road and kilometre.")
-    FeatureCollection<CameraProperties> list(
+    FeatureCollection<CameraProperties> cameras(
             @RequestParam(required = false)
                     @Parameter(
                             description = "Road code, any spelling: A-1, ap-68, N-I",
@@ -70,7 +70,7 @@ class CameraController {
             summary = "The camera's latest snapshot",
             description = "Proxied from the publisher, cached for a minute.")
     @ApiResponse(responseCode = "200", content = @Content(mediaType = "image/jpeg"))
-    ResponseEntity<byte[]> image(@PathVariable String id) {
+    ResponseEntity<byte[]> cameraImage(@PathVariable String id) {
         CameraImage image = images.latest(id);
         return ResponseEntity.ok()
                 .contentType(image.type())

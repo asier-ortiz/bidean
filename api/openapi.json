@@ -28,12 +28,12 @@
         "tags" : [ "Roads" ],
         "summary" : "Every known road",
         "description" : "In natural order: A-1, A-8, A-15, AP-1…",
-        "operationId" : "all",
+        "operationId" : "roads",
         "responses" : {
           "200" : {
             "description" : "OK",
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "type" : "array",
                   "items" : {
@@ -50,7 +50,7 @@
       "get" : {
         "tags" : [ "Roads" ],
         "summary" : "One road",
-        "operationId" : "one",
+        "operationId" : "road",
         "parameters" : [ {
           "name" : "code",
           "in" : "path",
@@ -65,7 +65,7 @@
           "200" : {
             "description" : "OK",
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Road"
                 }
@@ -84,7 +84,7 @@
           "200" : {
             "description" : "OK",
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "type" : "array",
                   "items" : {
@@ -101,7 +101,7 @@
       "get" : {
         "tags" : [ "Incidents" ],
         "summary" : "One incident, active or cleared",
-        "operationId" : "byId",
+        "operationId" : "incident",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -114,7 +114,7 @@
           "200" : {
             "description" : "OK",
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/FeatureIncidentProperties"
                 }
@@ -129,7 +129,7 @@
         "tags" : [ "Incidents" ],
         "summary" : "Incidents active right now",
         "description" : "GeoJSON features, newest first. Incidents whose position is unknown have a null geometry but still carry their road and kilometres. The feed also announces planned works and events days ahead; those are left out unless includeUpcoming is set. Filters combine.",
-        "operationId" : "active",
+        "operationId" : "activeIncidents",
         "parameters" : [ {
           "name" : "road",
           "in" : "query",
@@ -162,7 +162,7 @@
           "200" : {
             "description" : "OK",
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/FeatureCollectionIncidentProperties"
                 }
@@ -177,7 +177,7 @@
         "tags" : [ "Cameras" ],
         "summary" : "Cameras on a road or in a viewport",
         "description" : "Ordered by road and kilometre.",
-        "operationId" : "list",
+        "operationId" : "cameras",
         "parameters" : [ {
           "name" : "road",
           "in" : "query",
@@ -201,7 +201,7 @@
           "200" : {
             "description" : "OK",
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/FeatureCollectionCameraProperties"
                 }
@@ -216,7 +216,7 @@
         "tags" : [ "Cameras" ],
         "summary" : "The camera's latest snapshot",
         "description" : "Proxied from the publisher, cached for a minute.",
-        "operationId" : "image",
+        "operationId" : "cameraImage",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",

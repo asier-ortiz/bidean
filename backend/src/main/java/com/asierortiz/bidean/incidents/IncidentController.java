@@ -42,7 +42,7 @@ class IncidentController {
             description = "GeoJSON features, newest first. Incidents whose position is unknown have a null geometry "
                     + "but still carry their road and kilometres. The feed also announces planned works and events "
                     + "days ahead; those are left out unless includeUpcoming is set. Filters combine.")
-    FeatureCollection<IncidentProperties> active(
+    FeatureCollection<IncidentProperties> activeIncidents(
             @RequestParam(required = false)
                     @Parameter(
                             description = "Road code, any spelling: A-1, ap-68, N-I",
@@ -79,7 +79,7 @@ class IncidentController {
 
     @GetMapping(path = "/{id}", version = "v1")
     @Operation(summary = "One incident, active or cleared")
-    Feature<IncidentProperties> byId(@PathVariable String id) {
+    Feature<IncidentProperties> incident(@PathVariable String id) {
         Instant now = clock.instant();
         return incidents.findById(id).map(incident -> feature(incident, now)).orElseThrow(() -> notFound(id));
     }
