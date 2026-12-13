@@ -60,12 +60,20 @@ export class TripAlerts {
     }
   }
 
-  /** Turns a trip's alerts on, changes them, or turns them off (null). */
+  /**
+   * Turns a trip's alerts on, changes them, or turns them off (null). If the browser or the server
+   * refuses (permission denied, offline), the trip keeps the alerts it had, so it never shows a
+   * schedule nothing is listening to.
+   */
   async set(trip: Trip, alert: TripAlert | null): Promise<void> {
     this.busy.set(true);
+    const previous = this.trips.list().find((existing) => existing.id === trip.id)?.alert;
     try {
       this.trips.save({ ...trip, alert: alert ?? undefined });
       await this.sync();
+    } catch (error) {
+      this.trips.save({ ...trip, alert: previous });
+      throw error;
     } finally {
       this.busy.set(false);
       if (typeof Notification !== 'undefined') {

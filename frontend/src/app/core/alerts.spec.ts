@@ -71,6 +71,19 @@ describe('TripAlerts', () => {
     expect(JSON.parse(localStorage.getItem('bidean.push')!).token).toBe('secret');
   });
 
+  it('leaves the trip as it was when the browser refuses', async () => {
+    swPush.requestSubscription.mockRejectedValueOnce(new Error('Permission denied'));
+    const alerts = TestBed.inject(TripAlerts);
+    const http = TestBed.inject(HttpTestingController);
+
+    const done = alerts.set(trip, { days: [6, 7], from: '10:00', to: '12:00', cleared: false });
+    await Promise.resolve();
+    http.expectOne('/api/v1/push/key').flush({ publicKey: 'server-key' });
+
+    await expect(done).rejects.toThrow('Permission denied');
+    expect(TestBed.inject(Trips).list()[0].alert).toBeUndefined();
+  });
+
   it('unsubscribes when the last alert is turned off', async () => {
     localStorage.setItem(
       'bidean.push',
