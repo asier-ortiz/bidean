@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/{version}/cameras")
-@Tag(name = "Cameras", description = "Traffic cameras of every Basque publisher")
+@Tag(name = "Cameras", description = "Road traffic cameras of the Basque publishers")
 class CameraController {
 
     private final CameraRepository cameras;
@@ -78,17 +78,13 @@ class CameraController {
                 .body(image.bytes());
     }
 
-    /**
-     * @param sourceId the publisher, see Open Data Euskadi's {@code /sources}
-     * @param hasImage whether {@code /cameras/{id}/image} can return a snapshot
-     */
+    /** @param sourceId the publisher, see Open Data Euskadi's {@code /sources} */
     record CameraProperties(
             String name,
             @Nullable String road,
             @Nullable Double km,
             @Nullable String address,
             String sourceId,
-            boolean hasImage,
             Instant updatedAt) {
 
         static CameraProperties of(Camera camera) {
@@ -98,7 +94,6 @@ class CameraController {
                     camera.km(),
                     camera.address(),
                     camera.sourceId(),
-                    camera.imageUrl() != null,
                     camera.updatedAt());
         }
     }

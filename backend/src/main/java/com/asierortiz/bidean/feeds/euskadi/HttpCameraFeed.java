@@ -13,12 +13,18 @@ import com.asierortiz.bidean.shared.RoadCode;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 
 @Component
 class HttpCameraFeed implements CameraFeed {
+
+    private static final String CAMERA_IMAGE_PATH = "/static/files/tr/camaras/";
+    private static final String TRAFFIC_DEPARTMENT_IMAGES = "https://apps.trafikoa.euskadi.eus" + CAMERA_IMAGE_PATH;
+    private static final Set<String> RETIRED_TRAFFIC_HOSTS =
+            Set.of("www.trafikoa.eus", "trafikoa.eus", "www.trafikoa.net", "trafikoa.net");
 
     private final EuskadiDownloader downloader;
     private final FeedStatusRecorder status;
@@ -80,13 +86,24 @@ class HttpCameraFeed implements CameraFeed {
         }
     }
 
-    /** Relative paths (Donostia) have no known host, so only absolute http(s) URLs are kept. */
+    /**
+     * Relative paths (Donostia) have no known host, so only absolute http(s) URLs are kept. The Basque
+     * Government's snapshots moved to {@value #TRAFFIC_DEPARTMENT_IMAGES} while the catalogue still points
+     * at the retired trafikoa.eus and trafikoa.net hosts, which now answer 404: those are rewritten.
+     */
     static @Nullable URI imageUrl(@Nullable String raw) {
         if (raw == null || !(raw.startsWith("http://") || raw.startsWith("https://"))) {
             return null;
         }
         try {
-            return URI.create(raw.strip());
+            URI url = URI.create(raw.strip());
+            if (url.getHost() != null
+                    && RETIRED_TRAFFIC_HOSTS.contains(url.getHost())
+                    && url.getRawPath() != null
+                    && url.getRawPath().startsWith(CAMERA_IMAGE_PATH)) {
+                return URI.create(TRAFFIC_DEPARTMENT_IMAGES + url.getRawPath().substring(CAMERA_IMAGE_PATH.length()));
+            }
+            return url;
         } catch (IllegalArgumentException e) {
             return null;
         }

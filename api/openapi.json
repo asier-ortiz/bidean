@@ -15,7 +15,7 @@
   } ],
   "tags" : [ {
     "name" : "Cameras",
-    "description" : "Traffic cameras of every Basque publisher"
+    "description" : "Road traffic cameras of the Basque publishers"
   }, {
     "name" : "Incidents",
     "description" : "Incidents from the live DATEX II feed"
@@ -369,9 +369,6 @@
           },
           "sourceId" : {
             "type" : "string"
-          },
-          "hasImage" : {
-            "type" : "boolean"
           },
           "updatedAt" : {
             "type" : "string",

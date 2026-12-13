@@ -16,6 +16,10 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Replaces the stored cameras with the published list. Positions are inserted in whatever system the
  * publisher used and transformed to WGS 84 by PostGIS on the way in.
+ *
+ * <p>Only road cameras with a snapshot are kept. The city publishers (Bilbao, Vitoria-Gasteiz and
+ * Donostia's own cameras) give no road at all, and their images are gone: Bilbao answers 404,
+ * Vitoria-Gasteiz redirects to a "no signal" picture and Donostia publishes paths without a host.
  */
 @Service
 class CameraIngestion {
@@ -51,7 +55,10 @@ class CameraIngestion {
      */
     @Transactional
     int refresh() {
-        List<FeedCamera> cameras = feed.fetchAll();
+        List<FeedCamera> published = feed.fetchAll();
+        List<FeedCamera> cameras = published.stream()
+                .filter(camera -> camera.road() != null && camera.imageUrl() != null)
+                .toList();
         OffsetDateTime now = OffsetDateTime.ofInstant(clock.instant(), ZoneOffset.UTC);
         for (FeedCamera camera : cameras) {
             FeedPosition position = camera.position();
@@ -74,7 +81,7 @@ class CameraIngestion {
         int removed = jdbc.sql("DELETE FROM camera WHERE NOT (id = ANY(:ids))")
                 .param("ids", cameras.stream().map(FeedCamera::id).toArray(String[]::new))
                 .update();
-        log.info("Cameras refreshed: {} published, {} removed", cameras.size(), removed);
+        log.info("Cameras refreshed: {} published, {} kept, {} removed", published.size(), cameras.size(), removed);
         return cameras.size();
     }
 }
