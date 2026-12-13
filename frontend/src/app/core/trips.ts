@@ -10,11 +10,25 @@ export interface Leg {
   to: number | null;
 }
 
+/**
+ * When to be told about a trip: ISO weekdays (1 Monday … 7 Sunday) and local times "HH:MM"; a window
+ * that ends before it starts runs past midnight.
+ */
+export interface TripAlert {
+  days: number[];
+  from: string;
+  to: string;
+  /** Also say when an incident clears. */
+  cleared: boolean;
+}
+
 /** A journey someone makes often, such as home to work: one or more stretches of road. */
 export interface Trip {
   id: string;
   name: string;
   legs: Leg[];
+  /** Web Push alerts for this trip, when the visitor turned them on. */
+  alert?: TripAlert;
 }
 
 export interface TripStatus {

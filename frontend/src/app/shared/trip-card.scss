@@ -18,6 +18,10 @@ header {
 }
 
 h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
   margin: 0;
   font-family: var(--bd-font-condensed);
   font-weight: 700;
@@ -116,4 +120,13 @@ p {
   align-items: start;
   gap: 0.4rem;
   color: var(--mat-sys-on-surface-variant);
+}
+
+.alert-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font: var(--mat-sys-label-medium);
+  font-family: var(--mat-sys-body-medium-font);
+  color: var(--mat-sys-primary);
 }
