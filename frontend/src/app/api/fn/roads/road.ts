@@ -7,7 +7,7 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { Road } from '../../models/road';
+import { RoadDetail } from '../../models/road-detail';
 
 export interface Road$Params {
 
@@ -17,7 +17,7 @@ export interface Road$Params {
   code: string;
 }
 
-export function road(http: HttpClient, rootUrl: string, params: Road$Params, context?: HttpContext): Observable<StrictHttpResponse<Road>> {
+export function road(http: HttpClient, rootUrl: string, params: Road$Params, context?: HttpContext): Observable<StrictHttpResponse<RoadDetail>> {
   const rb = new RequestBuilder(rootUrl, road.PATH, 'get');
   if (params) {
     rb.path('code', params.code, {});
@@ -28,7 +28,7 @@ export function road(http: HttpClient, rootUrl: string, params: Road$Params, con
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<Road>;
+      return r as StrictHttpResponse<RoadDetail>;
     })
   );
 }

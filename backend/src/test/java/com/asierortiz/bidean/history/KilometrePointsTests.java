@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.within;
 import com.asierortiz.bidean.shared.RoadCode;
 import org.junit.jupiter.api.Test;
 import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.Envelope;
 
 class KilometrePointsTests {
 
@@ -45,5 +46,35 @@ class KilometrePointsTests {
     void doesNotTraceAcrossAGap() {
         assertThat(index.trace(AP68, 11, 20)).isEmpty();
         assertThat(index.trace(AP68, 11, 11)).isEmpty();
+    }
+
+    @Test
+    void boundsEveryKnownKilometreOfARoad() {
+        assertThat(index.extent(AP68)).contains(new Envelope(-2.90, -2.80, 43.00, 43.10));
+        assertThat(index.extent(RoadCode.valueOf("A-8"))).isEmpty();
+    }
+
+    @Test
+    void outlinesTheRoadBrokenAtItsGaps() {
+        var outline = index.outline(AP68).orElseThrow();
+
+        // Kilometre 20 is alone past the gap after 12: no line can be drawn to it.
+        assertThat(outline.getNumGeometries()).isEqualTo(1);
+        assertThat(outline.getGeometryN(0).getCoordinates())
+                .extracting(c -> c.x)
+                .containsExactly(-2.90, -2.89, -2.88);
+        assertThat(index.outline(RoadCode.valueOf("A-8"))).isEmpty();
+    }
+
+    @Test
+    void outlinesEachStretchOnBothSidesOfAGap() {
+        var index = KilometrePoints.builder()
+                .add(AP68, 10, -2.90, 43.00)
+                .add(AP68, 11, -2.89, 43.01)
+                .add(AP68, 20, -2.80, 43.10)
+                .add(AP68, 21, -2.79, 43.11)
+                .build();
+
+        assertThat(index.outline(AP68).orElseThrow().getNumGeometries()).isEqualTo(2);
     }
 }

@@ -32,14 +32,14 @@ class RoadController {
     }
 
     @GetMapping(path = "/{code}", version = "v1")
-    @Operation(summary = "One road")
-    Road road(
+    @Operation(summary = "One road", description = "With the rectangle it lies in, to frame it on a map")
+    RoadDetail road(
             @PathVariable
                     @Parameter(
                             description = "Road code, any spelling: A-1, ap-68, N-I",
                             schema = @Schema(type = "string", example = "AP-68"))
                     RoadCode code) {
-        return catalog.find(code).orElseThrow(() -> notFound(code));
+        return catalog.detail(code).orElseThrow(() -> notFound(code));
     }
 
     private static ErrorResponseException notFound(RoadCode code) {

@@ -1,19 +1,28 @@
 package com.asierortiz.bidean.roads;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.mockito.BDDMockito.given;
 
 import com.asierortiz.bidean.TestcontainersConfiguration;
 import com.asierortiz.bidean.cameras.CamerasByRoad;
 import com.asierortiz.bidean.cameras.RoadCameras;
 import com.asierortiz.bidean.history.HistoryByRoad;
+import com.asierortiz.bidean.history.KilometreIndex;
 import com.asierortiz.bidean.history.RoadHistorySummary;
 import com.asierortiz.bidean.incidents.IncidentsByRoad;
 import com.asierortiz.bidean.incidents.RoadIncidents;
+import com.asierortiz.bidean.shared.BoundingBox;
 import com.asierortiz.bidean.shared.RoadCode;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.Envelope;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.LineString;
+import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
@@ -36,6 +45,9 @@ class RoadsModuleTests {
 
     @MockitoBean
     HistoryByRoad history;
+
+    @MockitoBean
+    KilometreIndex kilometres;
 
     @Autowired
     MockMvcTester mvc;
@@ -70,8 +82,68 @@ class RoadsModuleTests {
     void mergesWhatIncidentsAndCamerasKnowAboutARoad() {
         assertThat(mvc.get().uri("/api/v1/roads/ap68")).hasStatusOk().bodyJson().isEqualTo("""
                         {"code": "AP-68", "slug": "ap-68", "kmFrom": 0.0, "kmTo": 76.0,
-                         "activeIncidents": 2, "upcomingIncidents": 1, "cameras": 20, "pastIncidents": 1250}
+                         "activeIncidents": 2, "upcomingIncidents": 1, "cameras": 20, "pastIncidents": 1250,
+                         "bounds": null, "trace": null}
                         """);
+    }
+
+    @Test
+    void framesARoadAroundItsKilometrePointsAndCameras() {
+        given(kilometres.extent(RoadCode.valueOf("AP-68")))
+                .willReturn(Optional.of(new Envelope(-3.0, -2.7, 42.9, 43.2)));
+        given(cameras.extent(RoadCode.valueOf("AP-68"))).willReturn(Optional.of(new Envelope(-2.6, -2.6, 42.8, 42.8)));
+
+        // The margin keeps a single camera, or a straight road, from being a line on the map.
+        assertThat(mvc.get().uri("/api/v1/roads/AP-68"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.bounds")
+                .convertTo(BoundingBox.class)
+                .satisfies(bounds -> {
+                    assertThat(bounds.minLon()).isCloseTo(-3.005, within(1e-9));
+                    assertThat(bounds.minLat()).isCloseTo(42.795, within(1e-9));
+                    assertThat(bounds.maxLon()).isCloseTo(-2.595, within(1e-9));
+                    assertThat(bounds.maxLat()).isCloseTo(43.205, within(1e-9));
+                });
+    }
+
+    @Test
+    void drawsARoadThroughItsKilometrePoints() {
+        var factory = new GeometryFactory(new PrecisionModel(), 4326);
+        given(kilometres.outline(RoadCode.valueOf("AP-68")))
+                .willReturn(Optional.of(factory.createMultiLineString(new LineString[] {
+                    factory.createLineString(
+                            new Coordinate[] {new Coordinate(-2.9, 43.0), new Coordinate(-2.89, 43.01)})
+                })));
+
+        assertThat(mvc.get().uri("/api/v1/roads/AP-68"))
+                .hasStatusOk()
+                .bodyJson()
+                .satisfies(json -> {
+                    json.assertThat().extractingPath("$.trace.type").isEqualTo("MultiLineString");
+                    json.assertThat()
+                            .extractingPath("$.trace.coordinates")
+                            .isEqualTo(List.of(List.of(List.of(-2.9, 43.0), List.of(-2.89, 43.01))));
+                });
+    }
+
+    @Test
+    void leavesTheFrameOutWhenNothingOnTheRoadHasAPosition() {
+        assertThat(mvc.get().uri("/api/v1/roads/GI-2132"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.bounds")
+                .isNull();
+    }
+
+    @Test
+    void leavesTheFrameOutOfTheCatalogue() {
+        assertThat(mvc.get().uri("/api/v1/roads"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$[0]")
+                .asMap()
+                .doesNotContainKey("bounds");
     }
 
     @Test

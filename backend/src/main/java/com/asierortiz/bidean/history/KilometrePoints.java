@@ -8,8 +8,10 @@ import java.util.NavigableMap;
 import java.util.Optional;
 import java.util.TreeMap;
 import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.Envelope;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.LineString;
+import org.locationtech.jts.geom.MultiLineString;
 import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.geom.PrecisionModel;
 
@@ -79,6 +81,46 @@ final class KilometrePoints implements KilometreIndex {
         }
         line.add(end.get());
         return Optional.of(WGS84.createLineString(line.toArray(Coordinate[]::new)));
+    }
+
+    @Override
+    public Optional<Envelope> extent(RoadCode road) {
+        NavigableMap<Integer, Coordinate> points = roads.get(road);
+        if (points == null || points.isEmpty()) {
+            return Optional.empty();
+        }
+        Envelope extent = new Envelope();
+        points.values().forEach(extent::expandToInclude);
+        return Optional.of(extent);
+    }
+
+    @Override
+    public Optional<MultiLineString> outline(RoadCode road) {
+        NavigableMap<Integer, Coordinate> points = roads.get(road);
+        if (points == null) {
+            return Optional.empty();
+        }
+        List<LineString> lines = new ArrayList<>();
+        List<Coordinate> line = new ArrayList<>();
+        Integer previous = null;
+        for (Map.Entry<Integer, Coordinate> point : points.entrySet()) {
+            if (previous != null && point.getKey() - previous > MAX_GAP_KM) {
+                addLine(lines, line);
+                line = new ArrayList<>();
+            }
+            line.add(point.getValue());
+            previous = point.getKey();
+        }
+        addLine(lines, line);
+        return lines.isEmpty()
+                ? Optional.empty()
+                : Optional.of(WGS84.createMultiLineString(lines.toArray(LineString[]::new)));
+    }
+
+    private static void addLine(List<LineString> lines, List<Coordinate> line) {
+        if (line.size() >= 2) {
+            lines.add(WGS84.createLineString(line.toArray(Coordinate[]::new)));
+        }
     }
 
     private Optional<Coordinate> coordinate(RoadCode road, double km) {

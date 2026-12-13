@@ -6,6 +6,7 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.LineString;
+import org.locationtech.jts.geom.MultiLineString;
 import org.locationtech.jts.geom.Point;
 
 /**
@@ -34,6 +35,30 @@ public final class GeoJson {
             @Schema(description = "[[longitude, latitude], ...]")
             List<List<Double>> coordinates)
             implements Geometry {}
+
+    /**
+     * Several lines, such as a road drawn through its kilometre points and broken where some are
+     * missing. Kept out of {@link Geometry}: no feature has one.
+     */
+    public record MultiLineStringGeometry(
+            @Schema(allowableValues = "MultiLineString") String type,
+
+            @Schema(description = "[[[longitude, latitude], ...], ...]: one list of positions per line")
+            List<List<List<Double>>> coordinates) {
+
+        public static @Nullable MultiLineStringGeometry from(@Nullable MultiLineString lines) {
+            if (lines == null || lines.isEmpty()) {
+                return null;
+            }
+            List<List<List<Double>>> coordinates = new java.util.ArrayList<>();
+            for (int i = 0; i < lines.getNumGeometries(); i++) {
+                coordinates.add(Arrays.stream(lines.getGeometryN(i).getCoordinates())
+                        .map(GeoJson::position)
+                        .toList());
+            }
+            return new MultiLineStringGeometry("MultiLineString", coordinates);
+        }
+    }
 
     /** A polygon without holes, such as a cell of the statistics' hexagon grid. */
     public record PolygonGeometry(
