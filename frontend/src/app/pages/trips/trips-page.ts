@@ -18,10 +18,12 @@ import { roads } from '../../api/fn/roads/roads';
 import { IncidentStore } from '../../core/incident-store';
 import { currentLang, pagePath } from '../../core/locale';
 import { Seo } from '../../core/seo';
+import { TripAlerts } from '../../core/alerts';
 import { Trip, Trips, decodeLeg, sameLegs, shareParams, tripFromParams } from '../../core/trips';
 import { Icon } from '../../shared/icon';
 import { QrCode } from '../../shared/qr-code';
 import { TripCard } from '../../shared/trip-card';
+import { TripAlertEditor } from './trip-alert-editor';
 import { TripDraft, TripEditor } from './trip-editor';
 
 /**
@@ -31,13 +33,14 @@ import { TripDraft, TripEditor } from './trip-editor';
  */
 @Component({
   selector: 'bd-trips-page',
-  imports: [Icon, QrCode, TripCard, TripEditor],
+  imports: [Icon, QrCode, TripAlertEditor, TripCard, TripEditor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './trips-page.html',
   styleUrl: './trips-page.scss',
 })
 export class TripsPage {
   protected readonly trips = inject(Trips);
+  private readonly alerts = inject(TripAlerts);
   private readonly api = inject(Api);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -68,6 +71,8 @@ export class TripsPage {
   protected readonly copied = signal<string | null>(null);
   protected readonly removed = signal<{ trip: Trip; index: number } | null>(null);
   protected readonly full = signal(false);
+  /** The trip whose alerts are being edited. */
+  protected readonly alerting = signal<string | null>(null);
   private removedTimer?: ReturnType<typeof setTimeout>;
 
   /** The catalogue is only needed while editing. */
@@ -127,8 +132,10 @@ export class TripsPage {
           legs: draft.legs,
         }
       : this.trips.create(draft.name, draft.legs);
-    if (this.trips.save(trip)) {
+    const previous = this.trips.list().find((existing) => existing.id === trip.id);
+    if (this.trips.save({ ...trip, alert: previous?.alert })) {
       this.editing.set(null);
+      this.syncAlerts();
     } else {
       this.full.set(true);
     }
@@ -148,6 +155,7 @@ export class TripsPage {
 
   protected remove(trip: Trip, index: number): void {
     this.trips.remove(trip.id);
+    this.syncAlerts();
     this.removed.set({ trip, index });
     clearTimeout(this.removedTimer);
     this.removedTimer = setTimeout(() => this.removed.set(null), 8000);
@@ -158,6 +166,14 @@ export class TripsPage {
     if (removed) {
       this.trips.restore(removed.trip, removed.index);
       this.removed.set(null);
+      this.syncAlerts();
+    }
+  }
+
+  /** Keeps the server's copy of the alerts in step with the trips; nothing to do without alerts. */
+  private syncAlerts(): void {
+    if (this.trips.list().some((trip) => trip.alert) || localStorage.getItem('bidean.push')) {
+      this.alerts.sync().catch(() => undefined);
     }
   }
 

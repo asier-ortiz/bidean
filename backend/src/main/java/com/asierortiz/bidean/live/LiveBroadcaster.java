@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 
 /** The open streams, and sending a message to all of them. */
 @Component
-class LiveBroadcaster {
+class LiveBroadcaster implements LiveStreams {
 
     private static final Logger log = LoggerFactory.getLogger(LiveBroadcaster.class);
 
@@ -49,6 +49,11 @@ class LiveBroadcaster {
 
     int size() {
         return subscribers.size();
+    }
+
+    @Override
+    public int open() {
+        return size();
     }
 
     void broadcast(LiveMessage message) {

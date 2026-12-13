@@ -72,6 +72,15 @@
       <li>
         <bd-trip-card [trip]="trip">
           <div actions class="actions">
+            <button
+              type="button"
+              class="text-button"
+              [attr.aria-expanded]="alerting() === trip.id"
+              (click)="alerting.set(alerting() === trip.id ? null : trip.id)"
+            >
+              <bd-icon [name]="trip.alert ? 'notifications-active' : 'notifications'" />
+              <span i18n="@@trips.alerts">Avisos</span>
+            </button>
             <button type="button" class="text-button" (click)="share(trip)">
               <bd-icon name="share" />
               <span i18n="@@trips.share">Compartir</span>
@@ -92,6 +101,9 @@
               <span class="note" role="status" i18n="@@trips.copied">Enlace copiado</span>
             }
           </div>
+          @if (alerting() === trip.id) {
+            <bd-trip-alert-editor actions [trip]="trip" (closed)="alerting.set(null)" />
+          }
         </bd-trip-card>
       </li>
     }

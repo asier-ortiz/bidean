@@ -1,0 +1,176 @@
+<header class="page-header">
+  <h1 i18n="@@admin.heading">Administración</h1>
+  @if (user.hasValue()) {
+    <div class="who">
+      <span>{{ user.value().username }}</span>
+      <button type="button" class="text-button" (click)="logout()" i18n="@@admin.logout">
+        Salir
+      </button>
+    </div>
+  }
+</header>
+
+@if (user.isLoading() && !user.hasValue()) {
+  <p class="muted" i18n="@@common.loading">Cargando…</p>
+} @else if (!loggedIn()) {
+  <form class="login" (submit)="login($event)">
+    <label>
+      <span i18n="@@admin.username">Usuario</span>
+      <input
+        name="username"
+        autocomplete="username"
+        [value]="username()"
+        (input)="username.set($any($event.target).value)"
+      />
+    </label>
+    <label>
+      <span i18n="@@admin.password">Contraseña</span>
+      <input
+        name="password"
+        type="password"
+        autocomplete="current-password"
+        [value]="password()"
+        (input)="password.set($any($event.target).value)"
+      />
+    </label>
+    <button type="submit" class="button" i18n="@@admin.login">Entrar</button>
+    @if (loginFailed()) {
+      <p class="error" role="alert" i18n="@@admin.loginFailed">Usuario o contraseña incorrectos.</p>
+    }
+  </form>
+} @else if (status.hasValue()) {
+  @let state = status.value();
+  <div class="tiles">
+    <div class="tile">
+      <span class="label" i18n="@@admin.liveStreams">Páginas en directo</span>
+      <span class="value">{{ state.liveStreams }}</span>
+    </div>
+    <div class="tile">
+      <span class="label" i18n="@@admin.subscriptions">Suscripciones a avisos</span>
+      <span class="value">{{ state.pushSubscriptions }}</span>
+    </div>
+    <div class="tile">
+      <span class="label" i18n="@@admin.notifications">Avisos en 24 h</span>
+      <span class="value">{{ state.notificationsLastDay }}</span>
+    </div>
+    <div class="tile" [class.warn]="state.pendingEvents > 0">
+      <span class="label" i18n="@@admin.pending">Eventos sin entregar</span>
+      <span class="value">{{ state.pendingEvents }}</span>
+      @if (state.pendingEvents > 0) {
+        <button type="button" class="text-button" (click)="resubmit()" i18n="@@admin.resubmit">
+          Reenviar
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (notice(); as notice) {
+    <p class="notice" [class.error]="notice === 'failed'" role="status">
+      @switch (notice) {
+        @case ('imported') {
+          <ng-container i18n="@@admin.imported"
+            >Importación iniciada; aparecerá abajo.</ng-container
+          >
+        }
+        @case ('resubmitted') {
+          <ng-container i18n="@@admin.resubmitted">Eventos reenviados.</ng-container>
+        }
+        @default {
+          <ng-container i18n="@@admin.failed">No se ha podido hacer.</ng-container>
+        }
+      }
+    </p>
+  }
+
+  <section class="panel">
+    <h2 i18n="@@admin.feeds">Fuentes</h2>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" i18n="@@admin.feed">Fuente</th>
+            <th scope="col" i18n="@@admin.lastSuccess">Última lectura</th>
+            <th scope="col" i18n="@@admin.published">Publicado</th>
+            <th scope="col" i18n="@@admin.failures">Fallos seguidos</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (feed of state.feeds; track feed.feed) {
+            <tr [class.stale]="feed.stale">
+              <th scope="row">
+                <span class="state" [class.bad]="feed.stale"></span>{{ feed.feed }}
+              </th>
+              <td>{{ since(feed.lastSuccessAt) }}</td>
+              <td>{{ since(feed.publishedAt) }}</td>
+              <td>{{ feed.consecutiveFailures }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 i18n="@@admin.imports">Importaciones del histórico</h2>
+    <form class="import" (submit)="importRange($event)">
+      <label>
+        <span i18n="@@alerts.from">Desde</span>
+        <input
+          type="date"
+          required
+          [value]="importFrom()"
+          (input)="importFrom.set($any($event.target).value)"
+        />
+      </label>
+      <label>
+        <span i18n="@@alerts.to">Hasta</span>
+        <input
+          type="date"
+          required
+          [value]="importTo()"
+          (input)="importTo.set($any($event.target).value)"
+        />
+      </label>
+      <button type="submit" class="button" [disabled]="!importFrom() || !importTo()">
+        <bd-icon name="refresh" />
+        <span i18n="@@admin.import">Importar de nuevo</span>
+      </button>
+    </form>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">#</th>
+            <th scope="col" i18n="@@admin.state">Estado</th>
+            <th scope="col" i18n="@@admin.days">Días</th>
+            <th scope="col" i18n="@@admin.started">Inicio</th>
+            <th scope="col" i18n="@@admin.took">Duración</th>
+            <th scope="col" i18n="@@admin.read">Leídos</th>
+            <th scope="col" i18n="@@admin.written">Escritos</th>
+            <th scope="col" i18n="@@admin.filtered">Filtrados</th>
+            <th scope="col" i18n="@@admin.skipped">Descartados</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (run of state.imports; track run.id) {
+            <tr>
+              <td>{{ run.id }}</td>
+              <td>
+                <span class="chip" [attr.data-status]="run.status">{{ run.status }}</span>
+              </td>
+              <td>{{ run.from }} – {{ run.to }}</td>
+              <td>{{ since(run.startedAt) }}</td>
+              <td>{{ duration(run.startedAt, run.endedAt) }}</td>
+              <td>{{ formats.number(run.read) }}</td>
+              <td>{{ formats.number(run.written) }}</td>
+              <td>{{ formats.number(run.filtered) }}</td>
+              <td>{{ formats.number(run.skipped) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+} @else if (status.error()) {
+  <p class="error" i18n="@@admin.statusError">No se ha podido cargar el estado.</p>
+}

@@ -1,0 +1,266 @@
+package com.asierortiz.bidean.alerts;
+
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
+import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
+import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.asierortiz.bidean.TestcontainersConfiguration;
+import com.asierortiz.bidean.incidents.IncidentCleared;
+import com.asierortiz.bidean.incidents.IncidentOpened;
+import com.asierortiz.bidean.shared.IncidentType;
+import com.asierortiz.bidean.shared.RoadCode;
+import com.github.tomakehurst.wiremock.WireMockServer;
+import com.github.tomakehurst.wiremock.verification.LoggedRequest;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyPair;
+import java.security.interfaces.ECPublicKey;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.modulith.test.ApplicationModuleTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Alerts end to end: subscribing over the API, incident events from the incidents module, and the
+ * encrypted, signed request a push service (WireMock) receives, decrypted with the browser's key.
+ */
+@ApplicationModuleTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+class AlertsModuleTests {
+
+    static final WireMockServer pushService =
+            new WireMockServer(wireMockConfig().dynamicPort());
+
+    static {
+        pushService.start();
+    }
+
+    @AfterAll
+    static void stopPushService() {
+        pushService.stop();
+    }
+
+    @DynamicPropertySource
+    static void acceptTheTestPushService(DynamicPropertyRegistry registry) {
+        registry.add("bidean.push.allowed-hosts", () -> "localhost");
+        registry.add("bidean.push.allow-http", () -> "true");
+    }
+
+    @Autowired
+    MockMvcTester mvc;
+
+    @Autowired
+    ApplicationEventPublisher events;
+
+    @Autowired
+    PlatformTransactionManager transactions;
+
+    @Autowired
+    JdbcClient jdbc;
+
+    @Autowired
+    JsonMapper json;
+
+    KeyPair browser;
+    byte[] browserPublic;
+    final byte[] auth = new byte[16];
+
+    @BeforeEach
+    void freshBrowser() throws Exception {
+        pushService.resetAll();
+        pushService.stubFor(
+                post(urlPathEqualTo("/push/browser")).willReturn(aResponse().withStatus(201)));
+        jdbc.sql("DELETE FROM push_subscription").update();
+        browser = WebPushCrypto.generateKeyPair();
+        browserPublic = WebPushCrypto.encode((ECPublicKey) browser.getPublic());
+        new java.security.SecureRandom().nextBytes(auth);
+    }
+
+    @Test
+    void notifiesOnceAboutAnAccidentOnATripAndAgainWhenItClears() throws Exception {
+        subscribe(allDay());
+
+        publish(accident("GUID_1"));
+        await(() -> requests().size() == 1);
+        publish(accident("GUID_1"));
+        publish(new IncidentCleared(
+                "GUID_1", IncidentType.ACCIDENT, RoadCode.valueOf("AP-68"), Instant.now(), Duration.ofMinutes(40)));
+        await(() -> requests().size() == 2);
+
+        String opened = decrypt(requests().get(0));
+        assertThat(opened)
+                .contains("\"title\":\"Accidente en la AP-68\"")
+                .contains("\"body\":\"km 30 · Casa → trabajo\"")
+                .contains("\"url\":\"/es/carretera/ap-68\"");
+        assertThat(decrypt(requests().get(1))).contains("Despejado en la AP-68: accidente");
+        LoggedRequest request = requests().get(0);
+        assertThat(request.getHeader("Content-Encoding")).isEqualTo("aes128gcm");
+        assertThat(request.getHeader("TTL")).isEqualTo("3600");
+        assertThat(request.getHeader("Authorization")).startsWith("vapid t=").contains(", k=");
+    }
+
+    @Test
+    void staysQuietOutsideTheTripsHoursAndAboutRoadworks() throws Exception {
+        LocalTime now = LocalTime.now(ZoneId.of("Europe/Madrid"));
+        subscribe(new Alert(
+                "Casa → trabajo",
+                List.of(new Alert.Leg("AP-68", 0.0, 40.0)),
+                List.of(1, 2, 3, 4, 5, 6, 7),
+                now.plusHours(2),
+                now.plusHours(3),
+                true));
+
+        publish(accident("GUID_2"));
+        // Listeners run asynchronously: give this one time to (not) send before changing the alerts.
+        Thread.sleep(500);
+        assertThat(requests()).isEmpty();
+
+        subscribe(allDay());
+        publish(new IncidentOpened(
+                "GUID_3", IncidentType.ROADWORKS, RoadCode.valueOf("AP-68"), 30.0, null, null, Instant.now()));
+        Thread.sleep(500);
+        assertThat(requests()).isEmpty();
+    }
+
+    @Test
+    void forgetsSubscriptionsThePushServiceSaysAreGone() throws Exception {
+        pushService.stubFor(
+                post(urlPathEqualTo("/push/browser")).willReturn(aResponse().withStatus(410)));
+        subscribe(allDay());
+
+        publish(accident("GUID_4"));
+
+        await(() -> jdbc.sql("SELECT count(*) FROM push_subscription")
+                        .query(Integer.class)
+                        .single()
+                == 0);
+    }
+
+    @Test
+    void acceptsOnlyKnownPushServicesAndValidKeys() {
+        assertThat(mvc.post()
+                        .uri("/api/v1/push/subscriptions")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                        {"endpoint": "http://169.254.169.254/latest/meta-data", "lang": "es", "alerts": [],
+                         "keys": {"p256dh": "%s", "auth": "%s"}}
+                        """.formatted(WebPushCrypto.base64url(browserPublic), WebPushCrypto.base64url(auth))))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(mvc.post()
+                        .uri("/api/v1/push/subscriptions")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                        {"endpoint": "%s", "lang": "es", "alerts": [], "keys": {"p256dh": "AAAA", "auth": "BBBB"}}
+                        """.formatted(endpoint())))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void changesAndRemovesASubscriptionOnlyWithItsToken() throws Exception {
+        Subscribed subscribed = subscribe(allDay());
+
+        assertThat(mvc.put()
+                        .uri("/api/v1/push/subscriptions/{id}", subscribed.id())
+                        .header(PushController.TOKEN_HEADER, "not-the-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"lang\": \"eu\", \"alerts\": []}"))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mvc.put()
+                        .uri("/api/v1/push/subscriptions/{id}", subscribed.id())
+                        .header(PushController.TOKEN_HEADER, subscribed.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"lang\": \"eu\", \"alerts\": []}"))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(mvc.post()
+                        .uri("/api/v1/push/subscriptions/{id}/test", subscribed.id())
+                        .header(PushController.TOKEN_HEADER, subscribed.token()))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(decrypt(requests().get(0))).contains("Abisuak aktibatuta daude");
+        assertThat(mvc.delete()
+                        .uri("/api/v1/push/subscriptions/{id}", subscribed.id())
+                        .header(PushController.TOKEN_HEADER, subscribed.token()))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(jdbc.sql("SELECT count(*) FROM push_subscription")
+                        .query(Integer.class)
+                        .single())
+                .isZero();
+    }
+
+    private Subscribed subscribe(Alert alert) throws Exception {
+        var result = mvc.post()
+                .uri("/api/v1/push/subscriptions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(new PushController.NewSubscription(
+                        endpoint(),
+                        new PushController.Keys(WebPushCrypto.base64url(browserPublic), WebPushCrypto.base64url(auth)),
+                        "es",
+                        List.of(alert))))
+                .exchange();
+        assertThat(result).hasStatus(HttpStatus.CREATED);
+        return json.readValue(result.getResponse().getContentAsString(), Subscribed.class);
+    }
+
+    private static Alert allDay() {
+        return new Alert(
+                "Casa → trabajo",
+                List.of(new Alert.Leg("AP-68", 0.0, 40.0)),
+                List.of(1, 2, 3, 4, 5, 6, 7),
+                LocalTime.MIN,
+                LocalTime.MAX,
+                true);
+    }
+
+    private static IncidentOpened accident(String id) {
+        return new IncidentOpened(
+                id, IncidentType.ACCIDENT, RoadCode.valueOf("AP-68"), 30.0, null, "BILBAO", Instant.now());
+    }
+
+    private void publish(Object event) {
+        new TransactionTemplate(transactions).executeWithoutResult(tx -> events.publishEvent(event));
+    }
+
+    private static String endpoint() {
+        return pushService.baseUrl() + "/push/browser";
+    }
+
+    private static List<LoggedRequest> requests() {
+        return pushService.findAll(postRequestedFor(urlPathEqualTo("/push/browser")));
+    }
+
+    private String decrypt(LoggedRequest request) throws Exception {
+        return new String(
+                WebPushCrypto.decrypt(request.getBody(), browser.getPrivate(), browserPublic, auth),
+                StandardCharsets.UTF_8);
+    }
+
+    private static void await(BooleanSupplier condition) throws InterruptedException {
+        for (int i = 0; i < 100 && !condition.getAsBoolean(); i++) {
+            Thread.sleep(50);
+        }
+        assertThat(condition.getAsBoolean()).as("condition within five seconds").isTrue();
+    }
+
+    record Subscribed(String id, String token) {}
+}

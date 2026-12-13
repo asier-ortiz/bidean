@@ -23,7 +23,11 @@ A mobile-first web app that answers one question in two seconds: *how is my road
   appears when something happens on one of your trips.
 - **My trips** (`/es/trayectos`): save the stretches you drive often and see at a glance what is on
   them. They stay in your browser, no accounts; share one by link or QR code.
-- **Optional alerts** through Web Push, only within the hours you choose.
+- **Alerts** (optional): turn them on for a trip and Bidean sends a Web Push notification when an
+  accident, breakdown or closure appears on it, only on the days and hours you choose, and again when
+  it clears. No account: the subscription is anonymous and managed with a token only your browser
+  holds. The encryption and VAPID signing of the protocol are implemented with the JDK alone.
+- **Installable** as an app (PWA), with an admin area behind Spring Security for imports and health.
 - **History** (`/es/datos`): where and when incidents happen since 2021, on a calendar, a weekday by
   hour heatmap and a hexagon map, and on each road's page by kilometre, with how long incidents
   usually last. The 110,000 incidents are imported with Spring Batch, and also teach the app where
@@ -56,6 +60,7 @@ Requirements: JDK 25, Node.js 24 and Docker (running).
 
 ```bash
 make backend    # API on http://localhost:8081 — starts a PostGIS container on its own
+                # (see backend/.env.example for the admin password and VAPID keys)
 make frontend   # web app on http://localhost:4200 (in another terminal; it proxies /api to the API)
 make test       # every test suite (integration tests use Testcontainers)
 make            # list all tasks

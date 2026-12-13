@@ -45,6 +45,11 @@ export const routes: Routes = [
     data: { page: 'about' },
   },
   {
+    // The same in every language: it is not a page for the public.
+    path: 'admin',
+    loadComponent: () => import('./pages/admin/admin-page').then((m) => m.AdminPage),
+  },
+  {
     path: '**',
     loadComponent: () => import('./pages/not-found/not-found-page').then((m) => m.NotFoundPage),
   },

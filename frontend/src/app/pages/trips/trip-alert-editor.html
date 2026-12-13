@@ -1,0 +1,127 @@
+<section class="alerts" aria-labelledby="alerts-title">
+  <header>
+    <h4 id="alerts-title">
+      <bd-icon name="notifications" />
+      <span i18n="@@alerts.title">Avisos en este móvil</span>
+    </h4>
+    <button
+      type="button"
+      class="icon-button"
+      (click)="closed.emit()"
+      i18n-aria-label="@@cameras.close"
+      aria-label="Cerrar"
+    >
+      <bd-icon name="close" />
+    </button>
+  </header>
+
+  @switch (alerts.availability()) {
+    @case ('unsupported') {
+      <p class="note" i18n="@@alerts.unsupported">
+        Este navegador no puede recibir avisos de Bidean. En el móvil, instala la web desde el menú
+        del navegador («Añadir a pantalla de inicio») y ábrela desde ahí.
+      </p>
+    }
+    @case ('blocked') {
+      <p class="note" i18n="@@alerts.blocked">
+        Has bloqueado las notificaciones de Bidean. Para recibir avisos, permítelas en los ajustes
+        del navegador para esta web.
+      </p>
+    }
+    @default {
+      <p class="note" i18n="@@alerts.explain">
+        Te avisamos de accidentes, averías, cortes y otras incidencias en este trayecto, solo en los
+        días y horas que elijas. Las obras programadas no avisan.
+      </p>
+
+      <fieldset class="days">
+        <legend i18n="@@alerts.days">Días</legend>
+        @for (name of weekdays; track $index) {
+          <button
+            type="button"
+            [attr.aria-pressed]="days().includes($index + 1)"
+            (click)="toggleDay($index + 1)"
+          >
+            {{ name }}
+          </button>
+        }
+      </fieldset>
+
+      <div class="hours">
+        <label>
+          <span i18n="@@alerts.from">Desde</span>
+          <input type="time" [value]="from()" (input)="from.set($any($event.target).value)" />
+        </label>
+        <label>
+          <span i18n="@@alerts.to">Hasta</span>
+          <input type="time" [value]="to()" (input)="to.set($any($event.target).value)" />
+        </label>
+      </div>
+
+      <label class="check">
+        <input
+          type="checkbox"
+          [checked]="cleared()"
+          (change)="cleared.set($any($event.target).checked)"
+        />
+        <span i18n="@@alerts.cleared">Avisar también cuando se despeje</span>
+      </label>
+
+      <div class="actions">
+        <button
+          type="button"
+          class="button"
+          [disabled]="!valid() || alerts.busy()"
+          (click)="save()"
+        >
+          <bd-icon name="notifications-active" />
+          @if (trip().alert) {
+            <span i18n="@@alerts.update">Guardar avisos</span>
+          } @else {
+            <span i18n="@@alerts.enable">Activar avisos</span>
+          }
+        </button>
+        @if (trip().alert) {
+          <button
+            type="button"
+            class="text-button"
+            [disabled]="alerts.busy()"
+            (click)="test()"
+            i18n="@@alerts.test"
+          >
+            Enviar uno de prueba
+          </button>
+          <button
+            type="button"
+            class="text-button danger"
+            [disabled]="alerts.busy()"
+            (click)="remove()"
+          >
+            <bd-icon name="notifications-off" />
+            <span i18n="@@alerts.disable">Quitar avisos</span>
+          </button>
+        }
+      </div>
+
+      @switch (message()) {
+        @case ('saved') {
+          <p class="status" role="status" i18n="@@alerts.saved">Avisos guardados.</p>
+        }
+        @case ('removed') {
+          <p class="status" role="status" i18n="@@alerts.removed">Avisos quitados.</p>
+        }
+        @case ('tested') {
+          <p class="status" role="status" i18n="@@alerts.tested">
+            Aviso de prueba enviado: debería llegarte en unos segundos.
+          </p>
+        }
+        @case ('failed') {
+          <p class="status error" role="alert" i18n="@@alerts.failed">
+            No se han podido guardar los avisos. Si el navegador te pidió permiso, acéptalo y vuelve
+            a intentarlo.
+          </p>
+        }
+      }
+    }
+  }
+</section>

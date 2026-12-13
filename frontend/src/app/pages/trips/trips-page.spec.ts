@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { provideServiceWorker } from '@angular/service-worker';
 import { provideApiConfiguration } from '../../api/api-configuration';
 import { TripsPage } from './trips-page';
 
@@ -16,6 +17,7 @@ describe('TripsPage', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideApiConfiguration(''),
+        provideServiceWorker('ngsw-worker.js', { enabled: false }),
         {
           provide: ActivatedRoute,
           useValue: { queryParamMap: of(params), snapshot: { queryParamMap: params } },
@@ -45,7 +47,7 @@ describe('TripsPage', () => {
     await fixture.whenStable();
     const page = fixture.nativeElement as HTMLElement;
 
-    expect(page.querySelector('.shared h3')?.textContent).toBe('Casa → trabajo');
+    expect(page.querySelector('.shared h3')?.textContent?.trim()).toBe('Casa → trabajo');
     expect(page.querySelector('.shared .status')?.textContent).toContain('Nada en tu camino');
 
     page.querySelector<HTMLButtonElement>('.shared .button')!.click();
@@ -79,6 +81,6 @@ describe('TripsPage', () => {
 
     page.querySelector<HTMLButtonElement>('.undo button')!.click();
     await fixture.whenStable();
-    expect(page.querySelector('bd-trip-card h3')?.textContent).toBe('Bilbao → Gasteiz');
+    expect(page.querySelector('bd-trip-card h3')?.textContent?.trim()).toBe('Bilbao → Gasteiz');
   });
 });

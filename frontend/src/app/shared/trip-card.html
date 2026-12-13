@@ -1,6 +1,14 @@
 <article class="trip" [attr.data-type]="worst()">
   <header>
-    <h3>{{ trip().name }}</h3>
+    <h3>
+      {{ trip().name }}
+      @if (alertSummary(); as summary) {
+        <span class="alert-summary" [title]="summary">
+          <bd-icon name="notifications-active" />
+          <span>{{ summary }}</span>
+        </span>
+      }
+    </h3>
     <ul class="legs">
       @for (leg of trip().legs; track $index) {
         <li>

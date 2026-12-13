@@ -6,6 +6,11 @@ import { RenderMode, ServerRoute } from '@angular/ssr';
  */
 export const serverRoutes: ServerRoute[] = [
   {
+    // Behind a session cookie the server-side render never has: rendered in the browser only.
+    path: 'admin',
+    renderMode: RenderMode.Client,
+  },
+  {
     path: '**',
     renderMode: RenderMode.Server,
   },

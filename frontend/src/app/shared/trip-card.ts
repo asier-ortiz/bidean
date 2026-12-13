@@ -6,6 +6,7 @@ import { IncidentStore } from '../core/incident-store';
 import { currentLang, pagePath } from '../core/locale';
 import { Now } from '../core/now';
 import { roadSlug } from '../core/road-code';
+import { weekdayNames } from '../core/history-charts';
 import { Leg, Trip, tripStatus } from '../core/trips';
 import { Icon } from './icon';
 import { RoadBadge } from './road-badge';
@@ -45,6 +46,25 @@ export class TripCard {
     return count === 1
       ? $localize`:@@trip.one:1 incidencia en tu camino`
       : $localize`:@@trip.many:${count}:count: incidencias en tu camino`;
+  });
+
+  private readonly weekdays = weekdayNames(this.lang);
+
+  /** "lun–vie 07:00–09:30" when the trip has alerts. */
+  protected readonly alertSummary = computed(() => {
+    const alert = this.trip().alert;
+    if (!alert) {
+      return null;
+    }
+    const days = [...alert.days].sort();
+    const consecutive = days.every((day, i) => i === 0 || day === days[i - 1] + 1);
+    const names =
+      days.length === 7
+        ? $localize`:@@trip.everyDay:todos los días`
+        : consecutive && days.length > 2
+          ? `${this.weekdays[days[0] - 1]}–${this.weekdays[days[days.length - 1] - 1]}`
+          : days.map((day) => this.weekdays[day - 1]).join(', ');
+    return `${names} ${alert.from}–${alert.to}`;
   });
 
   protected legKm(leg: Leg): string | null {
