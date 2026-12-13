@@ -7,6 +7,7 @@ export interface Road {
   code: string;
   kmFrom: (number | null);
   kmTo: (number | null);
+  pastIncidents: number;
   slug: string;
   upcomingIncidents: number;
 }

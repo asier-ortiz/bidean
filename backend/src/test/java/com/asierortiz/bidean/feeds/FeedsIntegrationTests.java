@@ -59,6 +59,9 @@ class FeedsIntegrationTests {
     CameraFeed cameras;
 
     @Autowired
+    IncidenceFeed incidences;
+
+    @Autowired
     JdbcClient jdbc;
 
     @BeforeEach
@@ -143,6 +146,24 @@ class FeedsIntegrationTests {
         assertThat(found)
                 .filteredOn(camera -> camera.sourceId().equals("7"))
                 .anySatisfy(camera -> assertThat(camera.imageUrl()).isNull());
+    }
+
+    @Test
+    void readsADayOfTheIncidentHistoryByPage() throws IOException {
+        feeds.stubFor(get(urlPathEqualTo("/traffic/v1.0/incidences/byDate/2026/12/12"))
+                .withQueryParam("_page", equalTo("1"))
+                .willReturn(json(fixture("euskadi/incidences-road-events.json"))));
+
+        FeedIncidencePage page = incidences.page(java.time.LocalDate.of(2026, 12, 12), 1);
+
+        assertThat(page.totalPages()).isEqualTo(19);
+        assertThat(page.incidences()).hasSize(20);
+        FeedIncidence accident = page.incidences().stream()
+                .filter(incidence -> incidence.id().equals("385805"))
+                .findFirst()
+                .orElseThrow();
+        assertThat(accident.road()).hasToString("AP-68");
+        assertThat(accident.startedAt()).isEqualTo(Instant.parse("2026-12-12T22:46:31Z"));
     }
 
     private Instant publishedAt(String feed) {

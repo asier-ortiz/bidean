@@ -11,6 +11,10 @@ export class Formats {
   private readonly day: Intl.DateTimeFormat;
   private readonly dayTime: Intl.DateTimeFormat;
   private readonly time: Intl.DateTimeFormat;
+  private readonly fullDay: Intl.DateTimeFormat;
+  private readonly minutes: Intl.NumberFormat;
+  private readonly hours: Intl.NumberFormat;
+  private readonly days: Intl.NumberFormat;
 
   constructor(lang: Lang) {
     const locale = BCP47[lang];
@@ -28,6 +32,24 @@ export class Formats {
       minute: '2-digit',
       timeZone: TIME_ZONE,
     });
+    // Calendar days carry no time of day: read and written in UTC so they never shift.
+    this.fullDay = new Intl.DateTimeFormat(locale, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+    this.minutes = new Intl.NumberFormat(locale, {
+      style: 'unit',
+      unit: 'minute',
+      unitDisplay: 'short',
+    });
+    this.hours = new Intl.NumberFormat(locale, {
+      style: 'unit',
+      unit: 'hour',
+      unitDisplay: 'narrow',
+    });
+    this.days = new Intl.NumberFormat(locale, { style: 'unit', unit: 'day', unitDisplay: 'long' });
     this.time = new Intl.DateTimeFormat(locale, {
       hour: '2-digit',
       minute: '2-digit',
@@ -67,6 +89,11 @@ export class Formats {
     return this.relative.format(Math.round(seconds / 86400), 'day');
   }
 
+  /** "1 may 2021", for a calendar day given as YYYY-MM-DD. */
+  fullDate(day: string): string {
+    return this.fullDay.format(Date.parse(day));
+  }
+
   /** "15 ene". */
   date(iso: string): string {
     return this.day.format(Date.parse(iso));
@@ -75,6 +102,21 @@ export class Formats {
   /** "15 ene, 08:30". */
   dateTime(iso: string): string {
     return this.dayTime.format(Date.parse(iso));
+  }
+
+  /** "35 min", "2 h 10 min", "3 días". */
+  duration(minutes: number): string {
+    if (minutes < 60) {
+      return this.minutes.format(Math.max(1, Math.round(minutes)));
+    }
+    if (minutes < 48 * 60) {
+      const hours = Math.floor(minutes / 60);
+      const rest = Math.round(minutes - hours * 60);
+      return rest === 0
+        ? this.hours.format(hours)
+        : `${this.hours.format(hours)} ${this.minutes.format(rest)}`;
+    }
+    return this.days.format(Math.round(minutes / 1440));
   }
 
   /** "08:30". */

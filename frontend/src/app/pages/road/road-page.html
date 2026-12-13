@@ -99,6 +99,13 @@
     />
   </div>
 
+  <!-- Below the fold, and charts are heavy: loaded only when scrolled to, never on the server. -->
+  @defer (on viewport) {
+    <bd-road-history [road]="roadCode()" />
+  } @placeholder {
+    <div class="history-placeholder" aria-hidden="true"></div>
+  }
+
   @if (cameraFeatures().length > 0) {
     <section class="cameras" aria-labelledby="cameras-title">
       <h2 id="cameras-title" i18n="@@road.camerasTitle">Cámaras ({{ cameraFeatures().length }})</h2>

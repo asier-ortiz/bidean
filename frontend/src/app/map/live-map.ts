@@ -45,6 +45,19 @@ const STYLES = {
 
 type Layer = 'incidents' | 'roadworks' | 'cameras';
 
+const ESTIMATED = ['==', ['get', 'position'], 'ESTIMATED'];
+
+/**
+ * What each incident layer draws, before the visitor's toggles. Positions estimated from the kilometre
+ * index are drawn apart, hollow or dashed, so they never pass for a published position.
+ */
+const INCIDENT_LAYERS: Record<string, unknown[]> = {
+  'incident-lines-casing': ['==', ['geometry-type'], 'LineString'],
+  'incident-lines': ['all', ['==', ['geometry-type'], 'LineString'], ['!', ESTIMATED]],
+  'incident-lines-estimated': ['all', ['==', ['geometry-type'], 'LineString'], ESTIMATED],
+  'incident-points': ['==', ['geometry-type'], 'Point'],
+};
+
 /**
  * Live incidents and cameras on a MapLibre map with OpenFreeMap tiles (no API key, no tracking).
  * MapLibre needs a browser, so the map is created after the first render and only there; the server
@@ -173,13 +186,20 @@ export class LiveMap {
       }
     });
 
-    for (const layer of ['incident-points', 'incident-lines', 'cameras']) {
+    for (const layer of [
+      'incident-points',
+      'incident-lines',
+      'incident-lines-estimated',
+      'cameras',
+    ]) {
       map.on('mouseenter', layer, () => (map.getCanvas().style.cursor = 'pointer'));
       map.on('mouseleave', layer, () => (map.getCanvas().style.cursor = ''));
     }
     map.on('click', (event) => {
       const [feature] = map.queryRenderedFeatures(event.point, {
-        layers: ['incident-points', 'incident-lines', 'cameras'].filter((id) => map.getLayer(id)),
+        layers: ['incident-points', 'incident-lines', 'incident-lines-estimated', 'cameras'].filter(
+          (id) => map.getLayer(id),
+        ),
       });
       if (feature) {
         this.popup?.setLngLat(event.lngLat).setDOMContent(this.describe(feature)).addTo(map);
@@ -239,11 +259,23 @@ export class LiveMap {
       id: 'incident-lines',
       type: 'line',
       source: 'incidents',
-      filter: ['==', ['geometry-type'], 'LineString'],
+      filter: INCIDENT_LAYERS['incident-lines'] as never,
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: {
         'line-color': color,
         'line-width': ['interpolate', ['linear'], ['zoom'], 7, 3, 14, 7],
+      },
+    });
+    map.addLayer({
+      id: 'incident-lines-estimated',
+      type: 'line',
+      source: 'incidents',
+      filter: INCIDENT_LAYERS['incident-lines-estimated'] as never,
+      layout: { 'line-join': 'round' },
+      paint: {
+        'line-color': color,
+        'line-width': ['interpolate', ['linear'], ['zoom'], 7, 3, 14, 7],
+        'line-dasharray': [1.2, 1],
       },
     });
     map.addLayer({
@@ -254,9 +286,10 @@ export class LiveMap {
       layout: { 'circle-sort-key': ['-', 10, ['get', 'rank']] },
       paint: {
         'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 5, 14, 10],
-        'circle-color': color,
-        'circle-stroke-color': halo,
-        'circle-stroke-width': 2,
+        // An estimated position is a ring in the type's colour; a published one is filled.
+        'circle-color': ['case', ESTIMATED, halo, color] as never,
+        'circle-stroke-color': ['case', ESTIMATED, color, halo] as never,
+        'circle-stroke-width': ['case', ESTIMATED, 3, 2] as never,
       },
     });
   }
@@ -324,12 +357,8 @@ export class LiveMap {
       types.push('ROADWORKS');
     }
     const hidden = ['!', ['in', ['get', 'type'], ['literal', types]]];
-    for (const [layer, geometry] of [
-      ['incident-points', 'Point'],
-      ['incident-lines', 'LineString'],
-      ['incident-lines-casing', 'LineString'],
-    ]) {
-      map.setFilter(layer, ['all', ['==', ['geometry-type'], geometry], hidden] as never);
+    for (const [layer, base] of Object.entries(INCIDENT_LAYERS)) {
+      map.setFilter(layer, ['all', base, hidden] as never);
     }
     map.setLayoutProperty('cameras', 'visibility', visible.cameras ? 'visible' : 'none');
   }
@@ -353,6 +382,9 @@ export class LiveMap {
         directionLabel(props['direction'] as string | null),
         typeof props['validFrom'] === 'string'
           ? $localize`:@@map.since:Desde ${this.formats.dateTime(props['validFrom'])}:time:`
+          : null,
+        props['position'] === 'ESTIMATED'
+          ? $localize`:@@map.estimated:Posición aproximada, por su kilómetro`
           : null,
       ].filter((fact) => fact !== null);
       for (const fact of facts) {
@@ -414,7 +446,8 @@ export function drawable(geometry: Geometry | null): Geometry[] {
     return [geometry];
   }
   const [start, end] = [geometry.coordinates[0], geometry.coordinates.at(-1)!];
-  if (distanceKm(start, end) <= MAX_STRAIGHT_KM) {
+  // A line with points in between already follows the road (traced by the API).
+  if (geometry.coordinates.length > 2 || distanceKm(start, end) <= MAX_STRAIGHT_KM) {
     return [geometry];
   }
   return [

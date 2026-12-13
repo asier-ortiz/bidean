@@ -1,5 +1,6 @@
 package com.asierortiz.bidean.incidents;
 
+import com.asierortiz.bidean.history.KilometreIndex;
 import com.asierortiz.bidean.shared.BoundingBox;
 import com.asierortiz.bidean.shared.GeoJson.Feature;
 import com.asierortiz.bidean.shared.GeoJson.FeatureCollection;
@@ -14,6 +15,7 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
+import org.locationtech.jts.geom.LineString;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.ErrorResponseException;
@@ -29,10 +31,15 @@ import org.springframework.web.bind.annotation.RestController;
 class IncidentController {
 
     private final IncidentRepository incidents;
+    private final KilometreIndex kilometres;
+    private final IncidentDurations durations;
     private final Clock clock;
 
-    IncidentController(IncidentRepository incidents, Clock clock) {
+    IncidentController(
+            IncidentRepository incidents, KilometreIndex kilometres, IncidentDurations durations, Clock clock) {
         this.incidents = incidents;
+        this.kilometres = kilometres;
+        this.durations = durations;
         this.clock = clock;
     }
 
@@ -84,13 +91,68 @@ class IncidentController {
         return incidents.findById(id).map(incident -> feature(incident, now)).orElseThrow(() -> notFound(id));
     }
 
+    @GetMapping(path = "/durations", version = "v1")
+    @Operation(
+            summary = "How long incidents usually last",
+            description =
+                    "Median and 75th percentile, in minutes, from the start the publisher gives to the publication "
+                            + "the incident first went missing from, over the incidents cleared since live ingestion began. "
+                            + "Each type carries its sample size: with few incidents the figures say little.")
+    List<IncidentDurations.TypicalDuration> durations(
+            @RequestParam(required = false)
+                    @Parameter(
+                            description = "Road code, any spelling: A-1, ap-68, N-I; every road when absent",
+                            schema = @Schema(type = "string", example = "AP-68"))
+                    @Nullable RoadCode road) {
+        return durations.byType(road);
+    }
+
     private static boolean within(Incident incident, BoundingBox bbox) {
         return incident.geometry() != null
                 && bbox.envelope().intersects(incident.geometry().getEnvelopeInternal());
     }
 
-    private static Feature<IncidentProperties> feature(Incident incident, Instant now) {
-        return Feature.of(incident.id(), incident.geometry(), IncidentProperties.of(incident, now));
+    /**
+     * The incident with the best position known: as published; traced along the road when the feed only
+     * gives the two ends of a stretch; or estimated from its kilometre when it gives no coordinates.
+     */
+    private Feature<IncidentProperties> feature(Incident incident, Instant now) {
+        org.locationtech.jts.geom.Geometry geometry = incident.geometry();
+        PositionSource position = geometry == null ? null : PositionSource.PUBLISHED;
+        RoadCode road = incident.road();
+        Double from = incident.kmFrom();
+        Double to = incident.kmTo();
+        if (road != null && from != null) {
+            if (geometry instanceof LineString line && line.getNumPoints() == 2 && to != null) {
+                var traced = kilometres.trace(road, from, to);
+                if (traced.isPresent()) {
+                    geometry = traced.get();
+                    position = PositionSource.TRACED;
+                }
+            } else if (geometry == null) {
+                var estimated = to == null
+                        ? kilometres.locate(road, from).map(org.locationtech.jts.geom.Geometry.class::cast)
+                        : kilometres
+                                .trace(road, from, to)
+                                .map(org.locationtech.jts.geom.Geometry.class::cast)
+                                .or(() -> kilometres.locate(road, from));
+                if (estimated.isPresent()) {
+                    geometry = estimated.get();
+                    position = PositionSource.ESTIMATED;
+                }
+            }
+        }
+        return Feature.of(incident.id(), geometry, IncidentProperties.of(incident, now, position));
+    }
+
+    /** Where an incident's geometry comes from. */
+    enum PositionSource {
+        /** As the feed gives it. */
+        PUBLISHED,
+        /** The feed's two ends, joined along the road through the kilometre index. */
+        TRACED,
+        /** The feed gives no coordinates; placed at its kilometres through the kilometre index. */
+        ESTIMATED
     }
 
     private static ErrorResponseException notFound(String id) {
@@ -107,6 +169,7 @@ class IncidentController {
      * @param validUntil planned end, for works and events
      * @param upcoming planned to start later: works or an event announced in advance
      * @param clearedAt when the incident left the feed, for cleared ones
+     * @param position where the geometry comes from; null when there is none
      */
     record IncidentProperties(
             IncidentType type,
@@ -124,9 +187,10 @@ class IncidentController {
             IncidentStatus status,
             Instant firstSeenAt,
             Instant lastSeenAt,
-            @Nullable Instant clearedAt) {
+            @Nullable Instant clearedAt,
+            @Nullable PositionSource position) {
 
-        static IncidentProperties of(Incident incident, Instant now) {
+        static IncidentProperties of(Incident incident, Instant now, @Nullable PositionSource position) {
             return new IncidentProperties(
                     incident.type(),
                     incident.detail(),
@@ -143,7 +207,8 @@ class IncidentController {
                     incident.status(),
                     incident.firstSeenAt(),
                     incident.lastSeenAt(),
-                    incident.clearedAt());
+                    incident.clearedAt(),
+                    position);
         }
     }
 }

@@ -20,6 +20,7 @@ export const PAGE_SLUGS = {
   road: { es: 'carretera', eu: 'errepidea', en: 'road' },
   about: { es: 'acerca', eu: 'honi-buruz', en: 'about' },
   trips: { es: 'trayectos', eu: 'ibilbideak', en: 'trips' },
+  data: { es: 'datos', eu: 'datuak', en: 'data' },
 } as const satisfies Record<string, Record<Lang, string>>;
 
 export type Page = 'home' | keyof typeof PAGE_SLUGS;

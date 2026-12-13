@@ -28,6 +28,7 @@ export class App {
   protected readonly langNames = LANG_NAMES;
   protected readonly aboutPath = '/' + pagePath('about', this.lang);
   protected readonly tripsPath = '/' + pagePath('trips', this.lang);
+  protected readonly dataPath = '/' + pagePath('data', this.lang);
 
   /** The page being shown and its parameter, to link to the same page in another language. */
   private readonly current = toSignal(

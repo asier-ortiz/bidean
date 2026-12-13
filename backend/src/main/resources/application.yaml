@@ -43,10 +43,18 @@ spring:
         ssl:
           bundle: outbound
   cache:
-    cache-names: camera-images
+    cache-names: camera-images, history-coverage, history-road, history-overview, history-hexagons, history-roads
     caffeine:
-      # Cameras refresh their snapshot about once a minute; nobody needs a fresher one.
+      # Cameras refresh their snapshot about once a minute, and the history changes with each import:
+      # a minute is fresh enough for both.
       spec: maximumSize=300,expireAfterWrite=60s
+  batch:
+    job:
+      # Jobs are started by the application (history imports), never on their own at startup.
+      enabled: false
+    jdbc:
+      # The job repository's tables come from Flyway (V6).
+      initialize-schema: never
   modulith:
     events:
       # The incidents table is the history; delivered events need not be kept as well.
@@ -65,6 +73,15 @@ bidean:
   live:
     # Below the minute or so after which proxies and mobile networks drop a quiet connection.
     heartbeat: 25s
+  history:
+    # The Traffic Directorate's history is nearly empty before May 2021.
+    backfill-from: 2021-05-01
+    backfill-on-startup: true
+    poll-interval: 30m
+    # About three requests a second at most: the backfill reads some 20,000 pages.
+    request-delay: 300ms
+    # Ten pages of a busy day per transaction; the import's position is saved with each.
+    chunk-size: 200
 
 springdoc:
   # Responses are JSON unless an operation says otherwise (camera images), so that the generated web

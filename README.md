@@ -24,7 +24,10 @@ A mobile-first web app that answers one question in two seconds: *how is my road
 - **My trips** (`/es/trayectos`): save the stretches you drive often and see at a glance what is on
   them. They stay in your browser, no accounts; share one by link or QR code.
 - **Optional alerts** through Web Push, only within the hours you choose.
-- **Mountain passes** and an **explorer** for six years of incident history.
+- **History** (`/es/datos`): where and when incidents happen since 2021, on a calendar, a weekday by
+  hour heatmap and a hexagon map, and on each road's page by kilometre, with how long incidents
+  usually last. The 110,000 incidents are imported with Spring Batch, and also teach the app where
+  each kilometre point is, to place what the live feed publishes without coordinates.
 - Spanish, Basque and English.
 
 It combines two public feeds: the Basque Traffic Directorate's **live DATEX II feed** (what is active
@@ -39,9 +42,9 @@ passes). See [docs/data-sources.md](docs/data-sources.md).
 Data JPA with Hibernate 7 and Hibernate Spatial, PostgreSQL with PostGIS, Flyway, server-sent events,
 Spring Batch, Testcontainers.
 
-**Frontend:** Angular 22 (zoneless, signals, server-side rendering with hydration), Angular Material 3,
-MapLibre GL with OpenFreeMap tiles, `@angular/localize`, an API client generated from the OpenAPI
-contract (ng-openapi-gen), Vitest.
+**Frontend:** Angular 22 (zoneless, signals, server-side rendering with hydration, `@defer`), Angular
+Material 3, MapLibre GL with OpenFreeMap tiles, ECharts, `@angular/localize`, an API client generated
+from the OpenAPI contract (ng-openapi-gen), Vitest.
 
 **Tooling:** Docker, GitHub Actions, Conventional Commits.
 

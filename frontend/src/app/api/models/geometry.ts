@@ -3,5 +3,6 @@
 
 import { LineStringGeometry } from '../models/line-string-geometry';
 import { PointGeometry } from '../models/point-geometry';
-export type Geometry = (PointGeometry | LineStringGeometry);
+import { PolygonGeometry } from '../models/polygon-geometry';
+export type Geometry = (PointGeometry | LineStringGeometry | PolygonGeometry);
 

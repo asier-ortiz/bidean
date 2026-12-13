@@ -1,5 +1,5 @@
 import { Component, RESPONSE_INIT, input } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
@@ -21,9 +21,11 @@ class LiveMapStub {
 describe('RoadPage', () => {
   const response: ResponseInit = {};
 
-  beforeEach(() => {
+  beforeEach(async () => {
     TestBed.configureTestingModule({
       imports: [RoadPage],
+      // The history is loaded when scrolled to; these tests leave it as its placeholder.
+      deferBlockBehavior: DeferBlockBehavior.Manual,
       providers: [
         provideRouter([]),
         provideHttpClient(),
@@ -35,6 +37,7 @@ describe('RoadPage', () => {
       remove: { imports: [LiveMap] },
       add: { imports: [LiveMapStub] },
     });
+    await TestBed.compileComponents();
   });
 
   async function open(slug: string) {
@@ -100,6 +103,7 @@ function incidents(): FeatureCollectionIncidentProperties {
     firstSeenAt: '2026-12-13T08:00:00Z',
     lastSeenAt: '2026-12-13T09:00:00Z',
     clearedAt: null,
+    position: null,
   };
   return {
     type: 'FeatureCollection',

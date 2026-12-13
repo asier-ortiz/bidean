@@ -17,8 +17,8 @@ public final class GeoJson {
 
     private GeoJson() {}
 
-    @Schema(oneOf = {PointGeometry.class, LineStringGeometry.class})
-    public sealed interface Geometry permits PointGeometry, LineStringGeometry {
+    @Schema(oneOf = {PointGeometry.class, LineStringGeometry.class, PolygonGeometry.class})
+    public sealed interface Geometry permits PointGeometry, LineStringGeometry, PolygonGeometry {
 
         String type();
     }
@@ -33,6 +33,14 @@ public final class GeoJson {
 
             @Schema(description = "[[longitude, latitude], ...]")
             List<List<Double>> coordinates)
+            implements Geometry {}
+
+    /** A polygon without holes, such as a cell of the statistics' hexagon grid. */
+    public record PolygonGeometry(
+            @Schema(allowableValues = "Polygon") String type,
+
+            @Schema(description = "[[[longitude, latitude], ...]]: one closed ring")
+            List<List<List<Double>>> coordinates)
             implements Geometry {}
 
     /** One feature of a collection; {@code geometry} is null when the position is unknown. */
@@ -56,7 +64,7 @@ public final class GeoJson {
         }
     }
 
-    /** Converts a JTS geometry in SRID 4326; returns null for anything other than a point or a line. */
+    /** Converts a JTS geometry in SRID 4326; returns null for anything other than a point, line or polygon. */
     public static @Nullable Geometry from(org.locationtech.jts.geom.@Nullable Geometry geometry) {
         return switch (geometry) {
             case Point point when !point.isEmpty() -> new PointGeometry("Point", position(point.getCoordinate()));
@@ -67,6 +75,13 @@ public final class GeoJson {
                         Arrays.stream(line.getCoordinates())
                                 .map(GeoJson::position)
                                 .toList());
+            case org.locationtech.jts.geom.Polygon polygon
+            when !polygon.isEmpty() ->
+                new PolygonGeometry(
+                        "Polygon",
+                        List.of(Arrays.stream(polygon.getExteriorRing().getCoordinates())
+                                .map(GeoJson::position)
+                                .toList()));
             case null, default -> null;
         };
     }
