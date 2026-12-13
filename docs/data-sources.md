@@ -75,6 +75,34 @@ tramos` and `Puertos de montaña`. Levels: `Blanco`, `Amarillo`, `Negro` (and pr
 Kilometre points (`pkStart`, `pkEnd`) are in km. **There is no end date**: the history says when
 an incident started, never when it was cleared.
 
+### What the history holds (imported 13 Dec 2026)
+
+The backfill read every day from 1 May 2021 to 13 Dec 2026: **467,244 records**, of which 356,595
+were filtered out (city publishers, the mountain pass and winter section bulletins, and the same
+incident listed again on each day it was active) and **110,668 road incidents** were kept, on 591
+roads: 40,463 roadworks, 24,930 breakdowns, 17,514 accidents, 15,084 obstructions and 12,677 others.
+No record had to be skipped as unreadable.
+
+**The publication has gaps.** Before May 2021 there is almost nothing from the Traffic Directorate.
+After that, weeks without a single incident are gaps in the publication, not quiet weeks:
+
+| From | To | Days |
+|---|---|---|
+| 11 Oct 2023 | 23 Oct 2023 | 13 |
+| 4 Jun 2024 | 20 Jun 2024 | 17 |
+| 12 Dec 2024 | 27 Aug 2025 | 259 |
+
+The API serves them (`/api/v1/history/coverage`) and every page that shows history says so.
+
+**Some roads are not in it.** The AP-8 and GI-20 appear live in the DATEX feed but not in the
+Traffic Directorate's history (they belong to the Provincial Council of Gipuzkoa's network), so their
+pages have no history and their live incidents cannot be placed by kilometre.
+
+**Kilometre-point index.** From the incidents published at a single kilometre, the median position
+of each kilometre trusted from two samples: 3,034 points on 480 roads. With it the API traced 25 of
+the live stretches along the road and placed 16 live incidents published without coordinates (13 Dec
+2026); 29 remain without a position.
+
 ### Mountain passes
 
 85 passes are re-published as a bulletin twice a day (07:30 and 18:05 on 12 Dec) as
@@ -133,8 +161,8 @@ JDK's roots plus the Izenpe.com root (SHA-256 `25:30:CC:8E:…:53:1F`, pinned by
   times), so they accumulate from the day ingestion starts and are shown only with enough samples.
 - **History, mountain passes and cameras** come from the REST API.
 - **Long stretches** are published as a straight line between their first and last kilometre
-  points (GI-2634 km 0–38 crosses the hills). The map draws stretches longer than 3 km as their two
-  ends until the kilometre-point index can trace the road.
+  points (GI-2634 km 0–38 crosses the hills). The API traces them through the kilometre-point index
+  when it can; the map draws the rest, if longer than 3 km, as their two ends.
 - **Kilometre-point index**: the history holds hundreds of thousands of incidents with a road, a
   kilometre and coordinates. The median position per road and kilometre gives an index that places
   coordinate-less records (DATEX ALERT-C only, winter sections) on the map.
