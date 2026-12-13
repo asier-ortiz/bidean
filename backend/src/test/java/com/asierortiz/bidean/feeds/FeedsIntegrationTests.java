@@ -1,0 +1,163 @@
+package com.asierortiz.bidean.feeds;
+
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
+import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
+import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+
+import com.asierortiz.bidean.TestcontainersConfiguration;
+import com.github.tomakehurst.wiremock.WireMockServer;
+import java.io.IOException;
+import java.time.Instant;
+import java.util.List;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.modulith.test.ApplicationModuleTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+/** The feed clients over real HTTP, against WireMock serving responses recorded from the real feeds. */
+@ApplicationModuleTest
+@Import(TestcontainersConfiguration.class)
+class FeedsIntegrationTests {
+
+    /**
+     * Started by hand rather than through WireMock's JUnit extension: the Spring context, which needs
+     * the server's URL, is created before the extension's own callbacks run.
+     */
+    static final WireMockServer feeds = new WireMockServer(wireMockConfig().dynamicPort());
+
+    static {
+        feeds.start();
+    }
+
+    @AfterAll
+    static void stopWireMock() {
+        feeds.stop();
+    }
+
+    @DynamicPropertySource
+    static void pointClientsAtWireMock(DynamicPropertyRegistry registry) {
+        registry.add("spring.http.serviceclient.datex.base-url", () -> feeds.baseUrl() + "/datex2/dt-gv");
+        registry.add("spring.http.serviceclient.euskadi.base-url", () -> feeds.baseUrl() + "/traffic/v1.0");
+    }
+
+    @Autowired
+    DatexFeed datex;
+
+    @Autowired
+    CameraFeed cameras;
+
+    @Autowired
+    JdbcClient jdbc;
+
+    @BeforeEach
+    void startFresh() {
+        feeds.resetAll();
+        jdbc.sql("DELETE FROM feed_status").update();
+    }
+
+    @Test
+    void readsTheDatexPublicationAndRecordsItsTime() throws IOException {
+        feeds.stubFor(get("/datex2/dt-gv/SituationPublication/all/content.xml")
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "text/xml")
+                        .withBody(fixture("datex/situation-publication.xml"))));
+
+        DatexSnapshot snapshot = datex.fetch();
+
+        assertThat(snapshot.situations()).hasSize(7);
+        assertThat(publishedAt("DATEX_SITUATIONS")).isEqualTo(Instant.parse("2026-12-12T23:48:38.633Z"));
+        feeds.verify(getRequestedFor(urlPathEqualTo("/datex2/dt-gv/SituationPublication/all/content.xml"))
+                .withHeader("User-Agent", equalTo("Bidean")));
+    }
+
+    @Test
+    void retriesWhenTheFeedFailsForAMoment() throws IOException {
+        feeds.stubFor(get("/datex2/dt-gv/SituationPublication/all/content.xml")
+                .inScenario("flaky CDN")
+                .whenScenarioStateIs(STARTED)
+                .willReturn(aResponse().withStatus(503))
+                .willSetStateTo("recovered"));
+        feeds.stubFor(get("/datex2/dt-gv/SituationPublication/all/content.xml")
+                .inScenario("flaky CDN")
+                .whenScenarioStateIs("recovered")
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "text/xml")
+                        .withBody(fixture("datex/situation-publication.xml"))));
+
+        assertThat(datex.fetch().situations()).hasSize(7);
+        feeds.verify(2, getRequestedFor(urlPathEqualTo("/datex2/dt-gv/SituationPublication/all/content.xml")));
+    }
+
+    @Test
+    void givesUpAfterTheRetriesAndRemembersTheFailure() {
+        feeds.stubFor(get("/datex2/dt-gv/SituationPublication/all/content.xml")
+                .willReturn(aResponse().withStatus(503)));
+
+        assertThatExceptionOfType(FeedUnavailableException.class).isThrownBy(datex::fetch);
+        feeds.verify(4, getRequestedFor(urlPathEqualTo("/datex2/dt-gv/SituationPublication/all/content.xml")));
+        assertThat(jdbc.sql("SELECT consecutive_failures FROM feed_status WHERE feed = 'DATEX_SITUATIONS'")
+                        .query(Integer.class)
+                        .single())
+                .isEqualTo(1);
+    }
+
+    @Test
+    void readsEveryPageOfCamerasAndKeepsTheirCoordinateSystem() throws IOException {
+        feeds.stubFor(get(urlPathEqualTo("/traffic/v1.0/cameras"))
+                .withQueryParam("_page", equalTo("1"))
+                .willReturn(json(fixture("euskadi/cameras-projected-coordinates.json")
+                        .replace("\"totalPages\":25", "\"totalPages\":2"))));
+        feeds.stubFor(get(urlPathEqualTo("/traffic/v1.0/cameras"))
+                .withQueryParam("_page", equalTo("2"))
+                .willReturn(json(
+                        fixture("euskadi/cameras-mixed-urls.json").replace("\"totalPages\":25", "\"totalPages\":2"))));
+
+        List<FeedCamera> found = cameras.fetchAll();
+
+        assertThat(found).hasSize(40);
+        FeedCamera kukularra = found.stream()
+                .filter(camera -> camera.id().equals("2:77"))
+                .findFirst()
+                .orElseThrow();
+        assertThat(kukularra.position()).isEqualTo(new FeedPosition(503178.8, 4794665.86, FeedPosition.ETRS89_UTM_30N));
+        assertThat(kukularra.road()).hasToString("BI-637");
+        assertThat(kukularra.km()).isNotNull();
+        assertThat(kukularra.km().km()).isEqualTo(8.5);
+        assertThat(kukularra.imageUrl()).hasToString("http://www.bizkaimove.com/camaras/cam1.jpg");
+        assertThat(found)
+                .filteredOn(camera -> camera.sourceId().equals("5"))
+                .allSatisfy(camera -> assertThat(camera.position().srid()).isEqualTo(FeedPosition.WGS84));
+        // Donostia publishes relative paths with no host: no usable image.
+        assertThat(found)
+                .filteredOn(camera -> camera.sourceId().equals("7"))
+                .anySatisfy(camera -> assertThat(camera.imageUrl()).isNull());
+    }
+
+    private Instant publishedAt(String feed) {
+        return jdbc.sql("SELECT published_at FROM feed_status WHERE feed = :feed")
+                .param("feed", feed)
+                .query(java.sql.Timestamp.class)
+                .single()
+                .toInstant();
+    }
+
+    private static String fixture(String path) throws IOException {
+        return new ClassPathResource("fixtures/" + path).getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    private static com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder json(String body) {
+        return aResponse().withHeader("Content-Type", "application/json").withBody(body);
+    }
+}
