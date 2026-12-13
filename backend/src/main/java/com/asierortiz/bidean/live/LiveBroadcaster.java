@@ -6,6 +6,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.event.ContextClosedEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -52,6 +54,19 @@ class LiveBroadcaster {
     void broadcast(LiveMessage message) {
         long id = sequence.incrementAndGet();
         forEachSubscriber(subscriber -> subscriber.send(id, message));
+    }
+
+    /**
+     * Ends every stream as soon as the application starts shutting down. Graceful shutdown waits for
+     * open requests, and a stream never finishes on its own: without this, every deployment would
+     * wait out the full grace period. Browsers reconnect to the new instance by themselves.
+     */
+    @EventListener(ContextClosedEvent.class)
+    void closeAll() {
+        for (Subscriber subscriber : subscribers) {
+            subscribers.remove(subscriber);
+            subscriber.close();
+        }
     }
 
     @Scheduled(fixedRateString = "${bidean.live.heartbeat:25s}")

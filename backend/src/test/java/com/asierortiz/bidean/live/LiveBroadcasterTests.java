@@ -44,6 +44,20 @@ class LiveBroadcasterTests {
     }
 
     @Test
+    void endsEveryStreamWhenTheApplicationShutsDown() {
+        RecordingSubscriber first = new RecordingSubscriber();
+        RecordingSubscriber second = new RecordingSubscriber();
+        broadcaster.subscribe(first);
+        broadcaster.subscribe(second);
+
+        broadcaster.closeAll();
+
+        assertThat(first.closed).isTrue();
+        assertThat(second.closed).isTrue();
+        assertThat(broadcaster.size()).isZero();
+    }
+
+    @Test
     void turnsStreamsAwayPastTheLimit() {
         for (int i = 0; i < LiveBroadcaster.MAX_SUBSCRIBERS; i++) {
             assertThat(broadcaster.subscribe(new RecordingSubscriber())).isTrue();
