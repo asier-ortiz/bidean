@@ -1,0 +1,17 @@
+{
+  "name": "bidean",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Basque road traffic, now: release tooling for the repository (the apps live in backend/ and frontend/)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/asier-ortiz/bidean.git"
+  },
+  "devDependencies": {
+    "@semantic-release/changelog": "^7.0.0",
+    "@semantic-release/git": "^11.0.1",
+    "conventional-changelog-conventionalcommits": "^10.4.1",
+    "semantic-release": "^25.0.9"
+  }
+}
