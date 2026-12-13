@@ -7,6 +7,8 @@ export type { Road$Params as Road$Params } from './fn/roads/road';
 export { road as road } from './fn/roads/road';
 export type { Freshness$Params as Freshness$Params } from './fn/meta/freshness';
 export { freshness as freshness } from './fn/meta/freshness';
+export type { Live$Params as Live$Params } from './fn/live/live';
+export { live as live } from './fn/live/live';
 export type { Incident$Params as Incident$Params } from './fn/incidents/incident';
 export { incident as incident } from './fn/incidents/incident';
 export type { ActiveIncidents$Params as ActiveIncidents$Params } from './fn/incidents/active-incidents';
