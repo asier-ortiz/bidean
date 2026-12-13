@@ -98,7 +98,15 @@
               ],
               "outputHashing": "all",
               "localize": true,
-              "i18nMissingTranslation": "error"
+              "i18nMissingTranslation": "error",
+              "optimization": {
+                "scripts": true,
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": false
+                },
+                "fonts": true
+              }
             },
             "development": {
               "optimization": false,
