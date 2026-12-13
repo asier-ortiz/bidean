@@ -47,6 +47,10 @@ spring:
     caffeine:
       # Cameras refresh their snapshot about once a minute; nobody needs a fresher one.
       spec: maximumSize=300,expireAfterWrite=60s
+  modulith:
+    events:
+      # The incidents table is the history; delivered events need not be kept as well.
+      completion-mode: delete
 
 bidean:
   feeds:
@@ -58,6 +62,9 @@ bidean:
     poll-interval: 5m
   cameras:
     refresh-interval: 24h
+  live:
+    # Below the minute or so after which proxies and mobile networks drop a quiet connection.
+    heartbeat: 25s
 
 springdoc:
   # Responses are JSON unless an operation says otherwise (camera images), so that the generated web

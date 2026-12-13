@@ -64,6 +64,12 @@ class LiveIncidentIngestion {
         result.updated()
                 .forEach(incident -> events.publishEvent(new IncidentUpdated(incident.id(), incident.version())));
         result.cleared().forEach(incident -> events.publishEvent(incident.clearedEvent()));
+        events.publishEvent(new PublicationApplied(
+                snapshot.publishedAt(),
+                result.opened().size(),
+                result.updated().size(),
+                result.cleared().size(),
+                incidents.countByStatus(IncidentStatus.ACTIVE)));
 
         log.info(
                 "DATEX publication {}: {} situations, {} opened, {} updated, {} cleared",

@@ -9,6 +9,8 @@ interface IncidentRepository extends JpaRepository<Incident, String> {
 
     List<Incident> findByStatus(IncidentStatus status);
 
+    long countByStatus(IncidentStatus status);
+
     List<Incident> findByStatusAndRoadOrderByKmFromAsc(IncidentStatus status, RoadCode road);
 
     /** Active incidents whose geometry falls in a viewport; {@code &&} lets PostGIS use the GiST index. */
