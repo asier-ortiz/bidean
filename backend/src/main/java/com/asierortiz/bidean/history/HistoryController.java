@@ -43,7 +43,7 @@ class HistoryController {
             summary = "Which days the history covers",
             description = "First and last day with incidents, and the gaps: runs of a week or more in which the "
                     + "publisher published nothing at all.")
-    Coverage coverage() {
+    Coverage historyCoverage() {
         return statistics.coverage();
     }
 
@@ -52,7 +52,7 @@ class HistoryController {
             summary = "A road's history",
             description = "Incidents by kilometre, by weekday and hour (roadworks left out) and by month. The period "
                     + "defaults to the last 365 days.")
-    RoadHistory road(
+    RoadHistory roadHistory(
             @PathVariable
                     @Parameter(
                             description = "Road code, any spelling: A-1, ap-68, N-I",
@@ -68,7 +68,7 @@ class HistoryController {
             summary = "The Basque Country's history",
             description = "Incidents per day, by weekday and hour, by type and the roads with most of them. The type "
                     + "filters everything but the counts by type; the period defaults to the last 365 days.")
-    Overview overview(
+    Overview historyOverview(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate to,
             @RequestParam(required = false) @Nullable IncidentType type) {
@@ -79,7 +79,7 @@ class HistoryController {
     @Operation(
             summary = "Where incidents happen",
             description = "Counts on a grid of hexagons 2.5 km across, as GeoJSON polygons; empty cells are left out.")
-    FeatureCollection<HexagonProperties> hexagons(
+    FeatureCollection<HexagonProperties> historyHexagons(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate to,
             @RequestParam(required = false) @Nullable IncidentType type) {
