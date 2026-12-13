@@ -6,6 +6,8 @@ import org.springframework.boot.SpringApplication;
 public class TestBideanApplication {
 
     public static void main(String[] args) {
-        SpringApplication.from(BideanApplication::main).with(TestcontainersConfiguration.class).run(args);
+        SpringApplication.from(BideanApplication::main)
+                .with(TestcontainersConfiguration.class)
+                .run(args);
     }
 }
