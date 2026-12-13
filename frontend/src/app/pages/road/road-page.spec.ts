@@ -14,6 +14,7 @@ class LiveMapStub {
   readonly incidents = input<unknown>();
   readonly cameras = input<unknown>();
   readonly fit = input<string>();
+  readonly fitKey = input<string | null>();
   readonly label = input<string>();
 }
 

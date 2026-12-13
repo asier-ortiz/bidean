@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DOCUMENT,
+  DestroyRef,
   ElementRef,
   afterNextRender,
   effect,
@@ -61,6 +62,11 @@ export class LiveMap {
   readonly cameras = input<FeatureCollectionCameraProperties | null>(null);
   /** Whole region, or zoomed to what is on the map (a road's page). */
   readonly fit = input<'region' | 'features'>('region');
+  /**
+   * What the map is fitted to, such as the road code. The router reuses a page when only its
+   * parameter changes, so a new key is what tells the map to fit the new road.
+   */
+  readonly fitKey = input<string | null>(null);
   readonly label = input.required<string>();
 
   private readonly container = viewChild.required<ElementRef<HTMLElement>>('container');
@@ -73,7 +79,9 @@ export class LiveMap {
   private map?: MapLibreMap;
   private popup?: Popup;
   private style = '';
-  private fitted = false;
+  /** Key of the last fit; undefined until the first one. */
+  private fittedKey?: string | null;
+  private destroyed = false;
 
   protected readonly ready = signal(false);
   protected readonly failed = signal(false);
@@ -86,6 +94,13 @@ export class LiveMap {
   constructor() {
     afterNextRender(() => {
       this.create().catch(() => this.failed.set(true));
+    });
+
+    // Every map holds a WebGL context, and browsers allow only a few: release it with the page.
+    inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+      this.popup?.remove();
+      this.map?.remove();
     });
 
     effect(() => {
@@ -121,6 +136,9 @@ export class LiveMap {
   private async create(): Promise<void> {
     this.loadStylesheet();
     const maplibre = await import('maplibre-gl');
+    if (this.destroyed) {
+      return;
+    }
     maplibre.setWorkerUrl(new URL('maplibre/maplibre-gl-worker.mjs', this.document.baseURI).href);
 
     this.style = this.theme.dark() ? STYLES.dark : STYLES.light;
@@ -276,12 +294,15 @@ export class LiveMap {
       .getSource<GeoJSONSource>('cameras')
       ?.setData({ type: 'FeatureCollection', features: cameraFeatures });
 
+    // Fit once both lists have arrived, so that a late one does not leave the map framing half the road.
     if (
       this.fit() === 'features' &&
-      !this.fitted &&
+      incidents !== null &&
+      cameras !== null &&
+      this.fittedKey !== this.fitKey() &&
       incidentFeatures.length + cameraFeatures.length > 0
     ) {
-      this.fitted = true;
+      this.fittedKey = this.fitKey();
       map.fitBounds(bounds([...incidentFeatures, ...cameraFeatures]), {
         padding: 40,
         maxZoom: 12,

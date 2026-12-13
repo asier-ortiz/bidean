@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   afterNextRender,
   computed,
@@ -104,12 +105,14 @@ export class RoadStrip {
 
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef);
+    const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
       if (typeof ResizeObserver === 'undefined') {
         return;
       }
       const observer = new ResizeObserver(([entry]) => this.width.set(entry.contentRect.width));
       observer.observe(host.nativeElement);
+      destroyRef.onDestroy(() => observer.disconnect());
     });
   }
 

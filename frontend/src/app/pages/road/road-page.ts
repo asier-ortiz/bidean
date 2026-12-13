@@ -81,10 +81,11 @@ export class RoadPage {
       .sort((a, b) => a.properties.validFrom.localeCompare(b.properties.validFrom)),
   );
   /** In force only: upcoming works would clutter the map of what is happening now. */
-  protected readonly mapIncidents = computed(() => ({
-    type: 'FeatureCollection' as const,
-    features: this.inForce(),
-  }));
+  protected readonly mapIncidents = computed(() =>
+    this.incidentCollection()
+      ? { type: 'FeatureCollection' as const, features: this.inForce() }
+      : null,
+  );
   protected readonly cameraCollection = computed(() =>
     this.cameraList.hasValue() ? this.cameraList.value() : null,
   );

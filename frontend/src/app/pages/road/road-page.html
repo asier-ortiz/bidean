@@ -87,6 +87,7 @@
     <bd-live-map
       class="map"
       fit="features"
+      [fitKey]="roadCode()"
       [incidents]="mapIncidents()"
       [cameras]="cameraCollection()"
       i18n-label="@@road.mapLabel"
