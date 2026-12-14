@@ -1,6 +1,6 @@
 {
   "name": "bidean",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "Basque road traffic, now: release tooling for the repository (the apps live in backend/ and frontend/)",
   "license": "MIT",

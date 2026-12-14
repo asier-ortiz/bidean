@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/asier-ortiz/bidean/compare/v0.6.0...v0.7.0) (2026-12-14)
+
+### Features
+
+* **backend:** tell which way along the road each incident concerns ([a4d4308](https://github.com/asier-ortiz/bidean/commit/a4d4308ca16810f880da2908968064262b461765))
+* **frontend:** take a road or a trip one way ([b7216f7](https://github.com/asier-ortiz/bidean/commit/b7216f78e11cdc769cf1c2866c11259a95dd1412))
+
 ## [0.6.0](https://github.com/asier-ortiz/bidean/compare/v0.5.0...v0.6.0) (2026-12-14)
 
 ### Features
