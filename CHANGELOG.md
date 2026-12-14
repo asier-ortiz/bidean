@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.0](https://github.com/asier-ortiz/bidean/compare/v0.5.0...v0.6.0) (2026-12-14)
+
+### Features
+
+* **backend:** serve every road's kilometre points for the browser ([c9f4e90](https://github.com/asier-ortiz/bidean/commit/c9f4e90fb7343a005fd8f7e53d1cd57c17fddd75))
+* **frontend:** show what is near the visitor, worked out on the device ([f9ca52a](https://github.com/asier-ortiz/bidean/commit/f9ca52a85b122aef70cfe000c7faa3b97dd468d5))
+
+### Bug Fixes
+
+* **frontend:** let the near-me radius radios take the pointer ([a01b083](https://github.com/asier-ortiz/bidean/commit/a01b083e0662209baa8f0ab4e39b41b8e4edd615))
+* **infra:** let the site itself ask for the visitor's position ([f13cae2](https://github.com/asier-ortiz/bidean/commit/f13cae250eb04a029779a657e8fe22fe3b887932))
+
 ## [0.5.0](https://github.com/asier-ortiz/bidean/compare/v0.4.0...v0.5.0) (2026-12-14)
 
 ### Features
