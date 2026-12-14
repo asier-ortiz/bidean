@@ -2,7 +2,9 @@ package com.asierortiz.bidean.history;
 
 import com.asierortiz.bidean.shared.RoadCode;
 import java.util.Optional;
+import org.locationtech.jts.geom.Envelope;
 import org.locationtech.jts.geom.LineString;
+import org.locationtech.jts.geom.MultiLineString;
 import org.locationtech.jts.geom.Point;
 
 /**
@@ -17,4 +19,13 @@ public interface KilometreIndex {
 
     /** The road between two kilometre points, through every known one in between; empty when there are gaps. */
     Optional<LineString> trace(RoadCode road, double from, double to);
+
+    /** The rectangle around every known kilometre point of a road; empty when none is known. */
+    Optional<Envelope> extent(RoadCode road);
+
+    /**
+     * The whole road through its known kilometre points, broken wherever two of them are too far apart
+     * to be joined; empty when no two points can be.
+     */
+    Optional<MultiLineString> outline(RoadCode road);
 }

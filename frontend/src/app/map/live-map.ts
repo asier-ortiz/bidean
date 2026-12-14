@@ -5,6 +5,7 @@ import {
   DestroyRef,
   ElementRef,
   afterNextRender,
+  computed,
   effect,
   inject,
   input,
@@ -12,22 +13,31 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import type {
+  ExpressionSpecification,
   GeoJSONSource,
+  LineLayerSpecification,
   LngLatBoundsLike,
   Map as MapLibreMap,
   MapGeoJSONFeature,
+  PointLike,
   Popup,
 } from 'maplibre-gl';
 import {
+  BoundingBox,
   FeatureCollectionCameraProperties,
   FeatureCollectionIncidentProperties,
   Geometry,
+  MultiLineStringGeometry,
+  Road,
 } from '../api/models';
+import { Api } from '../api/api';
+import { road as roadDetail } from '../api/fn/roads/road';
 import { Formats } from '../core/format';
 import { INCIDENT_TYPES, IncidentType, directionLabel, incidentDetail } from '../core/incidents';
 import { currentLang, pagePath } from '../core/locale';
-import { roadNetwork, roadSlug } from '../core/road-code';
+import { parseRoadCode, roadCodeSpellings, roadNetwork, roadSlug } from '../core/road-code';
 import { Theme } from '../core/theme';
 import { Icon } from '../shared/icon';
 import { TYPE_COLORS } from './type-colors';
@@ -46,6 +56,38 @@ const STYLES = {
 type Layer = 'incidents' | 'roadworks' | 'cameras';
 
 const ESTIMATED = ['==', ['get', 'position'], 'ESTIMATED'];
+
+/**
+ * The base map's road names, each with its code as `ref`, written the way Bidean writes them (AP-68,
+ * BI-631, N-634): the tiles themselves can draw a road, and tell which one is under a finger.
+ */
+const ROAD_NAMES = { source: 'openmaptiles', 'source-layer': 'transportation_name' } as const;
+
+/** The theme's primary colour, light and dark: a road picked out, not an incident. */
+const ROAD_COLORS = { light: '#005cbb', dark: '#abc7ff' };
+
+/**
+ * Below their most detailed zoom, the base map's tiles leave pieces of a road out: stretches of a long
+ * one, and minor roads altogether. Until then the road is also drawn through its kilometre points,
+ * when Bidean knows them; from then on the tiles have it whole, and the rough trace would stray from it.
+ */
+const TRACE_UNTIL_ZOOM = 14;
+
+/**
+ * Whether a tile's road is the one with that code, in any spelling. A `ref` may name several roads
+ * that share the carriageway (`N-I;A-15`), so the code is looked for between semicolons.
+ */
+function roadFilter(code: string | null): ExpressionSpecification {
+  const ref: ExpressionSpecification = ['concat', ';', ['get', 'ref'], ';'];
+  return [
+    'any',
+    ...(code ? roadCodeSpellings(code) : []).map((spelling): ExpressionSpecification => [
+      'in',
+      `;${spelling};`,
+      ref,
+    ]),
+  ];
+}
 
 /**
  * What each incident layer draws, before the visitor's toggles. Positions estimated from the kilometre
@@ -80,11 +122,23 @@ export class LiveMap {
    * parameter changes, so a new key is what tells the map to fit the new road.
    */
   readonly fitKey = input<string | null>(null);
+  /** A road to draw over the base map, by its code. */
+  readonly road = input<string | null>(null);
+  /**
+   * Where that road lies, framed together with what is on it. Undefined while it is not known yet, so
+   * that the map does not frame the road twice; null when nothing on the road has a position.
+   */
+  readonly bounds = input<BoundingBox | null | undefined>(null);
+  /** That road through its kilometre points, drawn when zoomed out. */
+  readonly trace = input<MultiLineStringGeometry | null>(null);
+  /** The road catalogue: roads in it can be pointed at on the map, and opened. */
+  readonly roads = input<readonly Road[]>([]);
   readonly label = input.required<string>();
 
   private readonly container = viewChild.required<ElementRef<HTMLElement>>('container');
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
+  private readonly api = inject(Api);
   private readonly theme = inject(Theme);
   private readonly lang = currentLang();
   private readonly formats = new Formats(this.lang);
@@ -104,6 +158,26 @@ export class LiveMap {
     cameras: true,
   });
 
+  /** The road under the mouse, and the one whose popup is open. */
+  private readonly hovered = signal<string | null>(null);
+  private readonly picked = signal<string | null>(null);
+  private readonly drawn = computed(() => this.hovered() ?? this.picked() ?? this.road());
+  /** Traces of roads picked on the map, fetched when picked: the tiles alone may leave pieces out. */
+  private readonly pickedTraces = signal<ReadonlyMap<string, MultiLineStringGeometry | null>>(
+    new Map(),
+  );
+  /** The trace of the road drawn, if it has one. */
+  private readonly drawnTrace = computed(() => {
+    const drawn = this.drawn();
+    if (drawn === null) {
+      return null;
+    }
+    return drawn === this.road() ? this.trace() : (this.pickedTraces().get(drawn) ?? null);
+  });
+  private readonly roadsByCode = computed(
+    () => new Map(this.roads().map((road) => [road.code, road])),
+  );
+
   constructor() {
     afterNextRender(() => {
       this.create().catch(() => this.failed.set(true));
@@ -121,6 +195,30 @@ export class LiveMap {
       const cameras = this.cameras();
       if (this.ready()) {
         this.setData(incidents, cameras);
+      }
+    });
+
+    effect(() => {
+      const incidents = this.incidents();
+      const cameras = this.cameras();
+      const bounds = this.bounds();
+      if (this.ready()) {
+        this.frame(incidents, cameras, bounds);
+      }
+    });
+
+    effect(() => {
+      const drawn = this.drawn();
+      const trace = this.drawnTrace();
+      if (this.ready()) {
+        this.applyRoads(drawn, trace);
+      }
+    });
+
+    effect(() => {
+      const pickable = this.roads().length > 0;
+      if (this.ready()) {
+        this.map?.setLayoutProperty('road-targets', 'visibility', pickable ? 'visible' : 'none');
       }
     });
 
@@ -186,25 +284,69 @@ export class LiveMap {
       }
     });
 
-    for (const layer of [
-      'incident-points',
-      'incident-lines',
-      'incident-lines-estimated',
-      'cameras',
-    ]) {
-      map.on('mouseenter', layer, () => (map.getCanvas().style.cursor = 'pointer'));
-      map.on('mouseleave', layer, () => (map.getCanvas().style.cursor = ''));
-    }
+    // What a click would open is what the pointer shows: an incident or camera first, else a road,
+    // found with the same leeway.
+    map.on('mousemove', (event) => {
+      const feature = this.featureAt(map, event.point);
+      const road = feature ? null : this.roadAt(map, event.point);
+      this.hovered.set(road?.code ?? null);
+      map.getCanvas().style.cursor = feature || road ? 'pointer' : '';
+    });
+    map.on('mouseout', () => this.hovered.set(null));
+    this.popup.on('close', () => this.picked.set(null));
+
     map.on('click', (event) => {
-      const [feature] = map.queryRenderedFeatures(event.point, {
-        layers: ['incident-points', 'incident-lines', 'incident-lines-estimated', 'cameras'].filter(
-          (id) => map.getLayer(id),
-        ),
-      });
+      const feature = this.featureAt(map, event.point);
       if (feature) {
         this.popup?.setLngLat(event.lngLat).setDOMContent(this.describe(feature)).addTo(map);
+        return;
+      }
+      const road = this.roadAt(map, event.point);
+      if (road) {
+        // Opening the popup closes the one before, which forgets its road: pick this one after.
+        this.popup?.setLngLat(event.lngLat).setDOMContent(this.describeRoad(road)).addTo(map);
+        this.picked.set(road.code);
+        void this.fetchTrace(road.code);
       }
     });
+  }
+
+  private async fetchTrace(code: string): Promise<void> {
+    if (this.pickedTraces().has(code)) {
+      return;
+    }
+    try {
+      const detail = await firstValueFrom(this.api.invoke(roadDetail, { code }));
+      this.pickedTraces.update((traces) => new Map(traces).set(code, detail.trace));
+    } catch {
+      // Without its trace, the road is drawn from the tiles alone.
+    }
+  }
+
+  /** The incident or camera at a point of the map. */
+  private featureAt(map: MapLibreMap, point: PointLike): MapGeoJSONFeature | undefined {
+    const layers = ['incident-points', 'incident-lines', 'incident-lines-estimated', 'cameras'];
+    return map.queryRenderedFeatures(point, { layers: layers.filter((id) => map.getLayer(id)) })[0];
+  }
+
+  /** A road of the catalogue at a point of the map, with a little leeway for fingers. */
+  private roadAt(map: MapLibreMap, point: { x: number; y: number }): Road | null {
+    if (!map.getLayer('road-targets')) {
+      return null;
+    }
+    const box: [PointLike, PointLike] = [
+      [point.x - 6, point.y - 6],
+      [point.x + 6, point.y + 6],
+    ];
+    for (const feature of map.queryRenderedFeatures(box, { layers: ['road-targets'] })) {
+      for (const ref of String(feature.properties['ref']).split(';')) {
+        const road = this.roadsByCode().get(parseRoadCode(ref) ?? '');
+        if (road) {
+          return road;
+        }
+      }
+    }
+    return null;
   }
 
   private loadStylesheet(): void {
@@ -230,6 +372,48 @@ export class LiveMap {
       TYPE_COLORS.OTHER,
     ] as unknown as string;
     const halo = this.theme.dark() ? '#1d1d1f' : '#ffffff';
+
+    // Right above the base map's roads, bridges included, and under its labels, so that town and
+    // road names stay readable on top of the road.
+    const layers = map.getStyle().layers;
+    let lastRoad = -1;
+    layers.forEach((layer, index) => {
+      if ('source-layer' in layer && layer['source-layer'] === 'transportation') {
+        lastRoad = index;
+      }
+    });
+    const labels = layers[lastRoad + 1]?.id;
+    const road: Pick<LineLayerSpecification, 'layout' | 'paint'> = {
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        // Opaque: where the trace and the tiles overlap, a translucent road would look darker.
+        'line-color': this.theme.dark() ? ROAD_COLORS.dark : ROAD_COLORS.light,
+        'line-width': ['interpolate', ['linear'], ['zoom'], 6, 4, 10, 7, 14, 14],
+      },
+    };
+    map.addSource('road-trace', { type: 'geojson', data: empty });
+    map.addLayer(
+      { id: 'road-trace', type: 'line', source: 'road-trace', maxzoom: TRACE_UNTIL_ZOOM, ...road },
+      labels,
+    );
+    map.addLayer(
+      { id: 'road', type: 'line', ...ROAD_NAMES, filter: roadFilter(null), ...road },
+      labels,
+    );
+    // Invisible and wide: what a pointer or a finger hits when it points at a road.
+    map.addLayer(
+      {
+        id: 'road-targets',
+        type: 'line',
+        ...ROAD_NAMES,
+        filter: ['has', 'ref'],
+        // Only where there is a catalogue to open roads from.
+        layout: { visibility: this.roads().length > 0 ? 'visible' : 'none' },
+        paint: { 'line-color': halo, 'line-opacity': 0, 'line-width': 16 },
+      },
+      labels,
+    );
+    this.applyRoads(this.drawn(), this.drawnTrace());
 
     map.addLayer({
       id: 'cameras',
@@ -326,22 +510,55 @@ export class LiveMap {
     map
       .getSource<GeoJSONSource>('cameras')
       ?.setData({ type: 'FeatureCollection', features: cameraFeatures });
+  }
 
-    // Fit once both lists have arrived, so that a late one does not leave the map framing half the road.
+  /**
+   * Frames the road and what is on it, once everything has arrived, so that a late answer does not
+   * leave the map framing half of it.
+   */
+  private frame(
+    incidents: FeatureCollectionIncidentProperties | null,
+    cameras: FeatureCollectionCameraProperties | null,
+    road: BoundingBox | null | undefined,
+  ): void {
+    const map = this.map;
     if (
-      this.fit() === 'features' &&
-      incidents !== null &&
-      cameras !== null &&
-      this.fittedKey !== this.fitKey() &&
-      incidentFeatures.length + cameraFeatures.length > 0
+      !map ||
+      this.fit() !== 'features' ||
+      incidents === null ||
+      cameras === null ||
+      road === undefined ||
+      this.fittedKey === this.fitKey()
     ) {
-      this.fittedKey = this.fitKey();
-      map.fitBounds(bounds([...incidentFeatures, ...cameraFeatures]), {
-        padding: 40,
-        maxZoom: 12,
-        animate: false,
-      });
+      return;
     }
+    const positions = [
+      ...incidents.features.flatMap((feature) => drawable(feature.geometry)),
+      ...cameras.features.flatMap((feature) => (feature.geometry ? [feature.geometry] : [])),
+    ].flatMap(positionsOf);
+    if (road) {
+      positions.push([road.minLon, road.minLat], [road.maxLon, road.maxLat]);
+    }
+    if (positions.length > 0) {
+      this.fittedKey = this.fitKey();
+      map.fitBounds(bounds(positions), { padding: 40, maxZoom: 12, animate: false });
+    }
+  }
+
+  /** Draws one road, with its trace when it has one. */
+  private applyRoads(drawn: string | null, trace: MultiLineStringGeometry | null): void {
+    const map = this.map;
+    if (!map?.getLayer('road')) {
+      return;
+    }
+    map
+      .getSource<GeoJSONSource>('road-trace')
+      ?.setData(
+        trace
+          ? { type: 'Feature', geometry: trace, properties: {} }
+          : { type: 'FeatureCollection', features: [] },
+      );
+    map.setFilter('road', roadFilter(drawn));
   }
 
   private applyVisibility(visible: Record<Layer, boolean>): void {
@@ -402,23 +619,47 @@ export class LiveMap {
       if (km) {
         line.append(this.element('span', '', km));
       }
-      root.append(line);
-
-      const path = '/' + pagePath('road', this.lang, roadSlug(road));
-      const link = this.element(
-        'a',
-        'popup-link',
-        $localize`:@@map.openRoad:Ver la carretera`,
-      ) as HTMLAnchorElement;
-      link.href = new URL(path.slice(1), this.document.baseURI).href;
-      link.addEventListener('click', (event) => {
-        event.preventDefault();
-        this.popup?.remove();
-        void this.router.navigateByUrl(path);
-      });
-      root.append(link);
+      root.append(line, this.roadLink(road));
     }
     return root;
+  }
+
+  /** A road pointed at on the map: how it is now, and the way to its page. */
+  private describeRoad(road: Road): HTMLElement {
+    const root = this.element('div', 'popup');
+    const line = this.element('span', 'popup-road');
+    line.append(this.element('span', `road-badge ${roadNetwork(road.code)}`, road.code));
+    root.append(line);
+    const count = road.activeIncidents;
+    root.append(
+      this.element(
+        'span',
+        '',
+        count === 0
+          ? $localize`:@@map.road.none:Sin incidencias en vigor`
+          : count === 1
+            ? $localize`:@@map.road.one:1 incidencia en vigor`
+            : $localize`:@@map.road.many:${count}:count: incidencias en vigor`,
+      ),
+      this.roadLink(road.code),
+    );
+    return root;
+  }
+
+  private roadLink(road: string): HTMLElement {
+    const path = '/' + pagePath('road', this.lang, roadSlug(road));
+    const link = this.element(
+      'a',
+      'popup-link',
+      $localize`:@@map.openRoad:Ver la carretera`,
+    ) as HTMLAnchorElement;
+    link.href = new URL(path.slice(1), this.document.baseURI).href;
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      this.popup?.remove();
+      void this.router.navigateByUrl(path);
+    });
+    return link;
   }
 
   private element(tag: string, className: string, text?: string): HTMLElement {
@@ -466,22 +707,17 @@ function distanceKm([lon1, lat1]: number[], [lon2, lat2]: number[]): number {
   return Math.hypot(x, y) * 6371;
 }
 
-function bounds(
-  features: { geometry: { type: string; coordinates: unknown } }[],
-): LngLatBoundsLike {
+function positionsOf(geometry: { type: string; coordinates: unknown }): number[][] {
+  return (geometry.type === 'Point' ? [geometry.coordinates] : geometry.coordinates) as number[][];
+}
+
+function bounds(positions: number[][]): LngLatBoundsLike {
   let [minLon, minLat, maxLon, maxLat] = [180, 90, -180, -90];
-  for (const feature of features) {
-    const positions = (
-      feature.geometry.type === 'Point'
-        ? [feature.geometry.coordinates]
-        : feature.geometry.coordinates
-    ) as number[][];
-    for (const [lon, lat] of positions) {
-      minLon = Math.min(minLon, lon);
-      minLat = Math.min(minLat, lat);
-      maxLon = Math.max(maxLon, lon);
-      maxLat = Math.max(maxLat, lat);
-    }
+  for (const [lon, lat] of positions) {
+    minLon = Math.min(minLon, lon);
+    minLat = Math.min(minLat, lat);
+    maxLon = Math.max(maxLon, lon);
+    maxLat = Math.max(maxLat, lat);
   }
   return [
     [minLon, minLat],

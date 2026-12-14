@@ -219,6 +219,7 @@
       "get" : {
         "tags" : [ "Roads" ],
         "summary" : "One road",
+        "description" : "With the rectangle it lies in, to frame it on a map",
         "operationId" : "road",
         "parameters" : [ {
           "name" : "code",
@@ -236,7 +237,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Road"
+                  "$ref" : "#/components/schemas/RoadDetail"
                 }
               }
             }
@@ -859,6 +860,102 @@
           }
         },
         "required" : [ "activeIncidents", "cameras", "code", "kmFrom", "kmTo", "pastIncidents", "slug", "upcomingIncidents" ]
+      },
+      "BoundingBox" : {
+        "type" : "object",
+        "properties" : {
+          "minLon" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "minLat" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "maxLon" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "maxLat" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "maxLat", "maxLon", "minLat", "minLon" ]
+      },
+      "MultiLineStringGeometry" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "enum" : [ "MultiLineString" ]
+          },
+          "coordinates" : {
+            "type" : "array",
+            "description" : "[[[longitude, latitude], ...], ...]: one list of positions per line",
+            "items" : {
+              "type" : "array",
+              "items" : {
+                "type" : "array",
+                "items" : {
+                  "type" : "number",
+                  "format" : "double"
+                }
+              }
+            }
+          }
+        },
+        "required" : [ "coordinates", "type" ]
+      },
+      "RoadDetail" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "kmFrom" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "kmTo" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "activeIncidents" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "upcomingIncidents" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cameras" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pastIncidents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "bounds" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/BoundingBox"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "trace" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MultiLineStringGeometry"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "activeIncidents", "bounds", "cameras", "code", "kmFrom", "kmTo", "pastIncidents", "slug", "trace", "upcomingIncidents" ]
       },
       "ServerKey" : {
         "type" : "object",

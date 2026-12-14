@@ -3,9 +3,12 @@ package com.asierortiz.bidean.roads;
 import com.asierortiz.bidean.cameras.CamerasByRoad;
 import com.asierortiz.bidean.cameras.RoadCameras;
 import com.asierortiz.bidean.history.HistoryByRoad;
+import com.asierortiz.bidean.history.KilometreIndex;
 import com.asierortiz.bidean.history.RoadHistorySummary;
 import com.asierortiz.bidean.incidents.IncidentsByRoad;
 import com.asierortiz.bidean.incidents.RoadIncidents;
+import com.asierortiz.bidean.shared.BoundingBox;
+import com.asierortiz.bidean.shared.GeoJson.MultiLineStringGeometry;
 import com.asierortiz.bidean.shared.RoadCode;
 import java.util.List;
 import java.util.Map;
@@ -13,7 +16,9 @@ import java.util.Optional;
 import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
+import org.locationtech.jts.geom.Envelope;
 import org.springframework.stereotype.Service;
 
 /** Every road with an incident, live or past, or a camera, merged from what each module knows about it. */
@@ -23,11 +28,16 @@ class RoadCatalog {
     private final IncidentsByRoad incidents;
     private final CamerasByRoad cameras;
     private final HistoryByRoad history;
+    private final KilometreIndex kilometres;
 
-    RoadCatalog(IncidentsByRoad incidents, CamerasByRoad cameras, HistoryByRoad history) {
+    /** Around a road's extent, in degrees (about 500 m): a road with a single known point is still a rectangle. */
+    static final double MARGIN = 0.005;
+
+    RoadCatalog(IncidentsByRoad incidents, CamerasByRoad cameras, HistoryByRoad history, KilometreIndex kilometres) {
         this.incidents = incidents;
         this.cameras = cameras;
         this.history = history;
+        this.kilometres = kilometres;
     }
 
     /** In natural order: A-1, A-8, A-15, AP-1… */
@@ -50,6 +60,33 @@ class RoadCatalog {
 
     Optional<Road> find(RoadCode code) {
         return all().stream().filter(road -> road.code().equals(code.value())).findFirst();
+    }
+
+    /** A road with where it is: around its kilometre points and cameras, so a road with nothing on it now can be framed. */
+    Optional<RoadDetail> detail(RoadCode code) {
+        return find(code)
+                .map(road -> RoadDetail.of(
+                        road,
+                        bounds(code),
+                        MultiLineStringGeometry.from(kilometres.outline(code).orElse(null))));
+    }
+
+    private @Nullable BoundingBox bounds(RoadCode code) {
+        Envelope extent = new Envelope();
+        Stream.of(kilometres.extent(code), cameras.extent(code))
+                .flatMap(Optional::stream)
+                .forEach(extent::expandToInclude);
+        if (extent.isNull()) {
+            return null;
+        }
+        extent.expandBy(MARGIN);
+        return new BoundingBox(
+                round(extent.getMinX()), round(extent.getMinY()), round(extent.getMaxX()), round(extent.getMaxY()));
+    }
+
+    /** To a tenth of a metre or so: more digits would only be the noise of the arithmetic. */
+    private static double round(double degrees) {
+        return Math.round(degrees * 1e6) / 1e6;
     }
 
     private static Road merge(

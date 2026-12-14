@@ -21,6 +21,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.locationtech.jts.geom.Envelope;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.cache.CacheManager;
@@ -145,6 +146,16 @@ class CamerasModuleTests {
                 .containsExactlyInAnyOrder(
                         new RoadCameras(RoadCode.valueOf("BI-637"), 1, 8.5, 8.5),
                         new RoadCameras(RoadCode.valueOf("A-1"), 1, 341.5, 341.5));
+    }
+
+    @Test
+    void boundsTheCamerasOfARoadThatHaveAPosition() {
+        given(feed.fetchAll()).willReturn(List.of(kukularra(IMAGE), nanclares(), abetxukoPublishedNearParis()));
+        ingestion.refresh();
+
+        // Abetxuko, on the A-1 too, lost its position: only Nanclares counts.
+        assertThat(byRoad.extent(RoadCode.valueOf("A-1"))).contains(new Envelope(-2.7812, -2.7812, 42.8182, 42.8182));
+        assertThat(byRoad.extent(RoadCode.valueOf("AP-68"))).isEmpty();
     }
 
     @Test

@@ -3,7 +3,8 @@ package com.asierortiz.bidean.shared;
 import java.util.Arrays;
 
 /**
- * A map viewport in WGS 84 degrees, as sent by the web client: {@code minLon,minLat,maxLon,maxLat}.
+ * A rectangle in WGS 84 degrees: a map viewport sent by the web client as
+ * {@code minLon,minLat,maxLon,maxLat}, or the extent of a road.
  *
  * <p>{@link #valueOf(String)} lets Spring bind it straight from a request parameter; a malformed
  * value becomes a 400 Problem Details response.

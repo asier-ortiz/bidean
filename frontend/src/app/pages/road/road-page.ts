@@ -93,6 +93,10 @@ export class RoadPage {
     this.cameraList.hasValue() ? this.cameraList.value() : null,
   );
   protected readonly cameraFeatures = computed(() => this.cameraCollection()?.features ?? []);
+  /** Undefined until the road has been read, for the map to frame it only once. */
+  protected readonly roadBounds = computed(() =>
+    this.road.hasValue() ? this.road.value().bounds : this.road.isLoading() ? undefined : null,
+  );
 
   protected readonly upcomingNote = computed(() => {
     const count = this.upcoming().length;

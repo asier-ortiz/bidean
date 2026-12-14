@@ -3,7 +3,9 @@ package com.asierortiz.bidean.history;
 import com.asierortiz.bidean.shared.RoadCode;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
+import org.locationtech.jts.geom.Envelope;
 import org.locationtech.jts.geom.LineString;
+import org.locationtech.jts.geom.MultiLineString;
 import org.locationtech.jts.geom.Point;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -88,5 +90,15 @@ class JdbcKilometreIndex implements KilometreIndex {
     @Override
     public Optional<LineString> trace(RoadCode road, double from, double to) {
         return points.get().trace(road, from, to);
+    }
+
+    @Override
+    public Optional<Envelope> extent(RoadCode road) {
+        return points.get().extent(road);
+    }
+
+    @Override
+    public Optional<MultiLineString> outline(RoadCode road) {
+        return points.get().outline(road);
     }
 }
