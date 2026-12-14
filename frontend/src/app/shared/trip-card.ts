@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Road } from '../api/models';
 import { alertSummary } from '../core/alerts';
 import { Formats } from '../core/format';
 import { INCIDENT_TYPES, Incident, incidentDetail } from '../core/incidents';
@@ -9,6 +10,7 @@ import { Now } from '../core/now';
 import { roadSlug } from '../core/road-code';
 import { weekdayNames } from '../core/history-charts';
 import { Leg, Trip, tripStatus } from '../core/trips';
+import { wayLabel } from '../core/ways';
 import { Icon } from './icon';
 import { RoadBadge } from './road-badge';
 
@@ -24,12 +26,18 @@ export class TripCard {
   readonly trip = input.required<Trip>();
   /** Shows fewer incidents, for the home page. */
   readonly compact = input(false);
+  /** The road catalogue, to name a one-way stretch after the town it heads for. */
+  readonly roads = input<readonly Road[]>([]);
 
   private readonly store = inject(IncidentStore);
   private readonly now = inject(Now);
   private readonly lang = currentLang();
   protected readonly formats = new Formats(this.lang);
   protected readonly loaded = this.store.loaded;
+
+  private readonly towns = computed(
+    () => new Map(this.roads().map((road) => [road.code, road.towns] as const)),
+  );
 
   protected readonly status = computed(() =>
     tripStatus(this.trip(), this.store.inForce(), this.store.upcoming()),
@@ -67,6 +75,11 @@ export class TripCard {
     return leg.from !== null
       ? $localize`:@@trip.fromKm:desde el km ${this.formats.number(leg.from)}:km:`
       : $localize`:@@trip.toKm:hasta el km ${this.formats.number(leg.to!)}:km:`;
+  }
+
+  /** "Hacia Irun" for a stretch taken one way. */
+  protected legWay(leg: Leg): string | null {
+    return leg.direction ? wayLabel(leg.direction, this.towns().get(leg.road) ?? []) : null;
   }
 
   protected label(incident: Incident): string {

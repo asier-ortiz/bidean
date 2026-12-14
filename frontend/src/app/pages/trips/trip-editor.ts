@@ -12,13 +12,18 @@ import { Road } from '../../api/models';
 import { MAX_LEGS, MAX_NAME, Leg, Trip, normaliseLeg } from '../../core/trips';
 import { parseRoadCode } from '../../core/road-code';
 import { roadEnds } from '../../core/road-finder';
+import { WAYS, Way, wayLabel } from '../../core/ways';
 import { Icon } from '../../shared/icon';
 
 interface Row {
   road: string;
   from: string;
   to: string;
+  /** Empty for both ways. */
+  direction: '' | Way;
 }
+
+const EMPTY_ROW: Row = { road: '', from: '', to: '', direction: '' };
 
 export interface TripDraft {
   /** Set when editing a saved trip. */
@@ -47,7 +52,8 @@ export class TripEditor {
   protected readonly maxName = MAX_NAME;
   protected readonly maxLegs = MAX_LEGS;
   protected readonly name = signal('');
-  protected readonly rows = signal<Row[]>([{ road: '', from: '', to: '' }]);
+  protected readonly rows = signal<Row[]>([EMPTY_ROW]);
+  protected readonly ways = WAYS;
   protected readonly editing = computed(() => !!this.initial()?.id);
 
   /** Shown beside each code in the suggestions, to tell the roads apart. */
@@ -57,7 +63,9 @@ export class TripEditor {
 
   protected readonly legs = computed(() =>
     this.rows().map((row) =>
-      row.road.trim() === '' ? undefined : normaliseLeg(row.road, number(row.from), number(row.to)),
+      row.road.trim() === ''
+        ? undefined
+        : normaliseLeg(row.road, number(row.from), number(row.to), row.direction || undefined),
     ),
   );
   protected readonly valid = computed(
@@ -75,8 +83,9 @@ export class TripEditor {
                 road: leg.road,
                 from: leg.from?.toString() ?? '',
                 to: leg.to?.toString() ?? '',
+                direction: leg.direction ?? '',
               }))
-            : [{ road: '', from: '', to: '' }],
+            : [EMPTY_ROW],
         );
       });
     });
@@ -89,7 +98,7 @@ export class TripEditor {
   }
 
   protected addRow(): void {
-    this.rows.update((rows) => [...rows, { road: '', from: '', to: '' }]);
+    this.rows.update((rows) => [...rows, EMPTY_ROW]);
   }
 
   protected removeRow(index: number): void {
@@ -100,6 +109,11 @@ export class TripEditor {
   protected range(row: Row): Road | undefined {
     const code = parseRoadCode(row.road);
     return code ? this.byCode().get(code) : undefined;
+  }
+
+  /** "Hacia Irun", after the town at that end of the road, once the road is known. */
+  protected wayName(row: Row, way: Way): string {
+    return wayLabel(way, this.range(row)?.towns ?? []);
   }
 
   protected submit(event: Event): void {

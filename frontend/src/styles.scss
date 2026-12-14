@@ -241,6 +241,114 @@ a {
   }
 }
 
+// A choice of a few options as one row of buttons: native radios, so that keyboards and screen
+// readers know them, styled after Material's segmented button.
+.segmented {
+  display: inline-flex;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 999px;
+  overflow: hidden;
+
+  label {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0 0.9rem;
+    font: var(--mat-sys-label-large);
+    cursor: pointer;
+
+    & + label {
+      border-left: 1px solid var(--mat-sys-outline);
+    }
+
+    &:hover {
+      background: var(--mat-sys-surface-container-high);
+    }
+
+    &:has(input:checked) {
+      background: var(--mat-sys-secondary-container);
+      color: var(--mat-sys-on-secondary-container);
+    }
+
+    &:has(input:focus-visible) {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: -2px;
+    }
+  }
+
+  // Invisible, but over the whole label: what a pointer or a finger hits is the radio itself.
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+}
+
+// One choice among options whose names vary in length (towns): separate chips that wrap to the next
+// line, after Material's filter chips. Native radios, like the segmented row.
+.choice-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  // A fieldset is never narrower than its content unless told so.
+  min-inline-size: 0;
+
+  label {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    min-height: 2.5rem;
+    padding: 0 0.9rem;
+    box-sizing: border-box;
+    border: 1px solid var(--mat-sys-outline);
+    border-radius: 0.5rem;
+    font: var(--mat-sys-label-large);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--mat-sys-surface-container-high);
+    }
+
+    &:has(input:checked) {
+      border-color: transparent;
+      background: var(--mat-sys-secondary-container);
+      color: var(--mat-sys-on-secondary-container);
+    }
+
+    &:has(input:focus-visible) {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: 2px;
+    }
+  }
+
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 .visually-hidden {
   position: absolute !important;
   width: 1px;

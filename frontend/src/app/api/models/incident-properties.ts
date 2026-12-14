@@ -15,6 +15,7 @@ export interface IncidentProperties {
   road: (string | null);
   status: 'ACTIVE' | 'CLEARED';
   trafficImpact: (string | null);
+  travelDirection: 'INCREASING' | 'DECREASING' | 'BOTH' | 'UNKNOWN';
   type: 'ACCIDENT' | 'BREAKDOWN' | 'OBSTRUCTION' | 'ROADWORKS' | 'EVENT' | 'WEATHER' | 'CONGESTION' | 'CLOSURE' | 'OTHER';
   upcoming: boolean;
   validFrom: string;

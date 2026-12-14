@@ -9,7 +9,7 @@
 @if (shared(); as trip) {
   <section class="shared" aria-labelledby="shared-title">
     <h2 id="shared-title" i18n="@@trips.sharedHeading">Te han compartido un trayecto</h2>
-    <bd-trip-card [trip]="trip">
+    <bd-trip-card [trip]="trip" [roads]="roadList()">
       <div actions class="actions">
         @if (sharedSaved()) {
           <span class="note" i18n="@@trips.alreadySaved">Ya está en tus trayectos.</span>
@@ -70,7 +70,7 @@
   <ul class="list">
     @for (trip of trips.list(); track trip.id; let index = $index) {
       <li>
-        <bd-trip-card [trip]="trip">
+        <bd-trip-card [trip]="trip" [roads]="roadList()">
           <div actions class="actions">
             <button
               type="button"

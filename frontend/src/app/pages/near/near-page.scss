@@ -94,54 +94,6 @@ p {
   }
 }
 
-.radius {
-  display: inline-flex;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--mat-sys-outline);
-  border-radius: 999px;
-  overflow: hidden;
-
-  label {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.5rem;
-    padding: 0 0.9rem;
-    font: var(--mat-sys-label-large);
-    cursor: pointer;
-
-    & + label {
-      border-left: 1px solid var(--mat-sys-outline);
-    }
-
-    &:hover {
-      background: var(--mat-sys-surface-container-high);
-    }
-
-    &:has(input:checked) {
-      background: var(--mat-sys-secondary-container);
-      color: var(--mat-sys-on-secondary-container);
-    }
-
-    &:has(input:focus-visible) {
-      outline: 2px solid var(--mat-sys-primary);
-      outline-offset: -2px;
-    }
-  }
-
-  // Invisible, but over the whole label: what a pointer or a finger hits is the radio itself.
-  input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-}
-
 .privacy {
   display: flex;
   align-items: flex-start;

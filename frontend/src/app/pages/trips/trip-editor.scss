@@ -32,6 +32,15 @@ legend {
   grid-template-columns: minmax(6rem, 1.4fr) minmax(4.5rem, 1fr) minmax(4.5rem, 1fr) auto;
   align-items: end;
   gap: 0.5rem;
+
+  &:not(:first-of-type) {
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+}
+
+.way {
+  grid-column: 1 / 4;
 }
 
 .field {
@@ -40,7 +49,8 @@ legend {
   font: var(--mat-sys-label-medium);
   color: var(--mat-sys-on-surface-variant);
 
-  input {
+  input,
+  select {
     width: 100%;
     box-sizing: border-box;
     padding: 0.6rem 0.7rem;

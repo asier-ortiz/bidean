@@ -49,12 +49,40 @@
     </div>
     <div class="road-actions">
       <bd-follow-button [road]="roadCode()" />
-      <a class="add-to-trip" [routerLink]="tripsPath" [queryParams]="{ add: roadCode() }">
+      <a class="add-to-trip" [routerLink]="tripsPath" [queryParams]="{ add: newLeg() }">
         <bd-icon name="route" />
         <span i18n="@@road.addToTrip">Añadir a un trayecto</span>
       </a>
     </div>
   </header>
+
+  @if (showWays()) {
+    <fieldset class="choice-chips ways">
+      <legend class="visually-hidden" i18n="@@road.ways">Sentido</legend>
+      <label>
+        <input
+          type="radio"
+          name="way"
+          value=""
+          [checked]="way() === null"
+          (change)="way.set(null)"
+        />
+        <span i18n="@@road.bothWays">Los dos sentidos</span>
+      </label>
+      @for (option of ways; track option) {
+        <label [title]="wayName(option)">
+          <input
+            type="radio"
+            name="way"
+            [value]="option"
+            [checked]="way() === option"
+            (change)="way.set(option)"
+          />
+          <span>{{ wayName(option) }}</span>
+        </label>
+      }
+    </fieldset>
+  }
 
   @if (road.hasValue() && road.value().kmFrom !== null && road.value().kmTo !== null) {
     <section class="strip-panel" aria-labelledby="strip-title">
