@@ -22,15 +22,16 @@ export interface ChartColors {
 
 const BLUE = ['#cce3fd', '#9dc8f7', '#6aabf1', '#338ced', '#2370cd', '#1757ac', '#0e3d7e'];
 
+/** On the warm light panels (surface-container-lowest), where every chart sits. */
 export const LIGHT_CHARTS: ChartColors = {
   ink: '#191919',
   secondaryInk: '#5f5f66',
-  grid: '#e4e4ea',
-  axis: '#c2c2c8',
-  surface: '#f9f9ff',
+  grid: '#e8e2d7',
+  axis: '#c9c3b8',
+  surface: '#faf7f0',
   accent: '#2370cd',
   accident: '#e53935',
-  context: '#8f8f8f',
+  context: '#858585',
   ramp: BLUE,
 };
 
