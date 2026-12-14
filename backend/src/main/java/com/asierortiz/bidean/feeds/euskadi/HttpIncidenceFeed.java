@@ -10,7 +10,6 @@ import com.asierortiz.bidean.feeds.status.FeedName;
 import com.asierortiz.bidean.feeds.status.FeedStatusRecorder;
 import com.asierortiz.bidean.shared.IncidentType;
 import com.asierortiz.bidean.shared.KilometrePoint;
-import com.asierortiz.bidean.shared.RoadCode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -55,6 +54,7 @@ class HttpIncidenceFeed implements IncidenceFeed {
         String rawType = blankToNull(item.incidenceType());
         String cause = blankToNull(item.cause());
         String normalisedType = rawType == null ? "" : rawType.toLowerCase(Locale.ROOT);
+        KilometrePoint from = KilometrePoint.parse(item.pkStart()).orElse(null);
         return new FeedIncidence(
                 item.sourceId(),
                 item.incidenceId(),
@@ -63,11 +63,11 @@ class HttpIncidenceFeed implements IncidenceFeed {
                 cause,
                 blankToNull(item.incidenceLevel()),
                 normalisedType.startsWith("puertos") || normalisedType.startsWith("vialidad invernal"),
-                RoadCode.parse(item.road()).orElse(null),
-                KilometrePoint.parse(item.pkStart()).orElse(null),
+                EuskadiNames.road(item.road(), from),
+                from,
                 KilometrePoint.parse(item.pkEnd()).orElse(null),
                 blankToNull(item.direction()),
-                blankToNull(item.cityTown()),
+                EuskadiNames.municipality(item.cityTown()),
                 blankToNull(item.province()),
                 startedAt(item.startDate()),
                 EuskadiPositions.parse(item.latitude(), item.longitude()));

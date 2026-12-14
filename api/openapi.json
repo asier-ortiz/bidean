@@ -857,9 +857,15 @@
           "pastIncidents" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "towns" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         },
-        "required" : [ "activeIncidents", "cameras", "code", "kmFrom", "kmTo", "pastIncidents", "slug", "upcomingIncidents" ]
+        "required" : [ "activeIncidents", "cameras", "code", "kmFrom", "kmTo", "pastIncidents", "slug", "towns", "upcomingIncidents" ]
       },
       "BoundingBox" : {
         "type" : "object",
@@ -940,6 +946,12 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "towns" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
           "bounds" : {
             "anyOf" : [ {
               "$ref" : "#/components/schemas/BoundingBox"
@@ -955,7 +967,7 @@
             } ]
           }
         },
-        "required" : [ "activeIncidents", "bounds", "cameras", "code", "kmFrom", "kmTo", "pastIncidents", "slug", "trace", "upcomingIncidents" ]
+        "required" : [ "activeIncidents", "bounds", "cameras", "code", "kmFrom", "kmTo", "pastIncidents", "slug", "towns", "trace", "upcomingIncidents" ]
       },
       "ServerKey" : {
         "type" : "object",
