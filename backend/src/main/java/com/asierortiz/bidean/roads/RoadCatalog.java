@@ -71,6 +71,11 @@ class RoadCatalog {
                         MultiLineStringGeometry.from(kilometres.outline(code).orElse(null))));
     }
 
+    /** Where every road's known kilometre points are, road by road. */
+    List<RoadKilometres> kilometres() {
+        return RoadKilometres.group(kilometres.points());
+    }
+
     private @Nullable BoundingBox bounds(RoadCode code) {
         Envelope extent = new Envelope();
         Stream.of(kilometres.extent(code), cameras.extent(code))
