@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4.0](https://github.com/asier-ortiz/bidean/compare/v0.3.0...v0.4.0) (2026-12-14)
+
+### Features
+
+* **frontend:** warm the light theme ([5fb32f1](https://github.com/asier-ortiz/bidean/commit/5fb32f198ad34ed84e4381ac24f6e4a75b362ccc))
+
+### Bug Fixes
+
+* **backend:** keep the live heartbeat going when a dropped stream will not close ([272a06b](https://github.com/asier-ortiz/bidean/commit/272a06b2a31e1308125fab902a38cf68c73e1b61))
+* **frontend:** fit the header on phones narrower than 406 px ([ada216f](https://github.com/asier-ortiz/bidean/commit/ada216f78472833aa286b1d1d6be962f15d0d756))
+
 ## [0.3.0](https://github.com/asier-ortiz/bidean/compare/v0.2.0...v0.3.0) (2026-12-14)
 
 ### Features
