@@ -245,6 +245,29 @@
         }
       }
     },
+    "/api/v1/roads/kilometre-points" : {
+      "get" : {
+        "tags" : [ "Roads" ],
+        "summary" : "Where each road's kilometre points are",
+        "description" : "Learnt from the history: the median position of the incidents published at each kilometre. Enough for a browser to find the roads near the visitor, and at which kilometre, without sending their position anywhere.",
+        "operationId" : "kilometrePoints",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RoadKilometres"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/push/key" : {
       "get" : {
         "tags" : [ "Alerts" ],
@@ -968,6 +991,39 @@
           }
         },
         "required" : [ "activeIncidents", "bounds", "cameras", "code", "kmFrom", "kmTo", "pastIncidents", "slug", "towns", "trace", "upcomingIncidents" ]
+      },
+      "KilometrePosition" : {
+        "type" : "object",
+        "properties" : {
+          "km" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lon" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "lat" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "km", "lat", "lon" ]
+      },
+      "RoadKilometres" : {
+        "type" : "object",
+        "properties" : {
+          "road" : {
+            "type" : "string"
+          },
+          "points" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/KilometrePosition"
+            }
+          }
+        },
+        "required" : [ "points", "road" ]
       },
       "ServerKey" : {
         "type" : "object",

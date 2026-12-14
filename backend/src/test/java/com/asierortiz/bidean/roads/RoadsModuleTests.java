@@ -9,6 +9,7 @@ import com.asierortiz.bidean.cameras.CamerasByRoad;
 import com.asierortiz.bidean.cameras.RoadCameras;
 import com.asierortiz.bidean.history.HistoryByRoad;
 import com.asierortiz.bidean.history.KilometreIndex;
+import com.asierortiz.bidean.history.KilometreLocation;
 import com.asierortiz.bidean.history.RoadHistorySummary;
 import com.asierortiz.bidean.incidents.IncidentsByRoad;
 import com.asierortiz.bidean.incidents.RoadIncidents;
@@ -135,6 +136,24 @@ class RoadsModuleTests {
                             .extractingPath("$.trace.coordinates")
                             .isEqualTo(List.of(List.of(List.of(-2.9, 43.0), List.of(-2.89, 43.01))));
                 });
+    }
+
+    @Test
+    void listsTheKilometrePointsOfEveryRoadForTheBrowserToFindWhatIsNear() {
+        given(kilometres.points())
+                .willReturn(List.of(
+                        new KilometreLocation(RoadCode.valueOf("A-8"), 100, -2.123456789, 43.31),
+                        new KilometreLocation(RoadCode.valueOf("AP-68"), 3, -2.9, 43.2),
+                        new KilometreLocation(RoadCode.valueOf("AP-68"), 4, -2.89, 43.19)));
+
+        var response =
+                assertThat(mvc.get().uri("/api/v1/roads/kilometre-points")).hasStatusOk();
+        response.headers().hasValue("Cache-Control", "max-age=3600, public");
+        response.bodyJson().isEqualTo("""
+                [{"road": "A-8", "points": [{"km": 100, "lon": -2.12346, "lat": 43.31}]},
+                 {"road": "AP-68", "points": [{"km": 3, "lon": -2.9, "lat": 43.2},
+                                              {"km": 4, "lon": -2.89, "lat": 43.19}]}]
+                """);
     }
 
     @Test

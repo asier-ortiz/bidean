@@ -49,6 +49,21 @@ class KilometrePointsTests {
     }
 
     @Test
+    void listsEveryPointRoadByRoadInNaturalOrder() {
+        var index = KilometrePoints.builder()
+                .add(RoadCode.valueOf("BI-30"), 2, -2.9, 43.2)
+                .add(AP68, 11, -2.89, 43.01)
+                .add(RoadCode.valueOf("A-8"), 7, -2.5, 43.3)
+                .add(AP68, 10, -2.90, 43.00)
+                .build();
+
+        assertThat(index.points())
+                .extracting(point -> point.road().value() + " " + point.km())
+                .containsExactly("A-8 7", "AP-68 10", "AP-68 11", "BI-30 2");
+        assertThat(index.points().get(1)).isEqualTo(new KilometreLocation(AP68, 10, -2.90, 43.00));
+    }
+
+    @Test
     void boundsEveryKnownKilometreOfARoad() {
         assertThat(index.extent(AP68)).contains(new Envelope(-2.90, -2.80, 43.00, 43.10));
         assertThat(index.extent(RoadCode.valueOf("A-8"))).isEmpty();

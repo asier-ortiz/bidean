@@ -1,6 +1,7 @@
 package com.asierortiz.bidean.history;
 
 import com.asierortiz.bidean.shared.RoadCode;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import org.locationtech.jts.geom.Envelope;
@@ -100,5 +101,10 @@ class JdbcKilometreIndex implements KilometreIndex {
     @Override
     public Optional<MultiLineString> outline(RoadCode road) {
         return points.get().outline(road);
+    }
+
+    @Override
+    public List<KilometreLocation> points() {
+        return points.get().points();
     }
 }

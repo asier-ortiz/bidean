@@ -63,6 +63,7 @@ export class HomePage {
   protected readonly followed = inject(FollowedRoads);
   protected readonly tripsPath = '/' + pagePath('trips', this.lang);
   protected readonly roadsPath = '/' + pagePath('roads', this.lang);
+  protected readonly nearPath = '/' + pagePath('near', this.lang);
 
   private readonly roadList = rxResource({ stream: () => this.api.invoke(roads) });
   /** Only the map uses cameras, and the map only exists in the browser. */

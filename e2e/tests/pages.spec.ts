@@ -9,6 +9,8 @@ const pages = [
   { path: '/es/carretera/ap-68', lang: 'es', heading: 'Estado de la AP-68 ahora' },
   { path: '/en/road/gi-20', lang: 'en', heading: /GI-20/ },
   { path: '/es/carreteras', lang: 'es', heading: 'Todas las carreteras' },
+  { path: '/es/cerca', lang: 'es', heading: 'Cerca de ti' },
+  { path: '/eu/inguruan', lang: 'eu', heading: 'Zure inguruan' },
   { path: '/es/trayectos', lang: 'es', heading: 'Mis trayectos' },
   { path: '/es/datos', lang: 'es', heading: 'Datos' },
   { path: '/es/acerca', lang: 'es', heading: 'Acerca de Bidean' },
@@ -53,7 +55,7 @@ test('the list of all roads leads to each road and back', async ({ page }) => {
 test('pages fit phones as narrow as 320 px, without scrolling sideways', async ({ page }) => {
   for (const width of [320, 360, 390]) {
     await page.setViewportSize({ width, height: 740 });
-    for (const path of ['/es/', '/es/carretera/ap-68', '/es/carreteras']) {
+    for (const path of ['/es/', '/es/carretera/ap-68', '/es/carreteras', '/es/cerca']) {
       await page.goto(path);
       await page.waitForLoadState('networkidle');
       const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -90,5 +92,6 @@ test('security headers come with every page', async ({ request }) => {
   expect(headers['x-content-type-options']).toBe('nosniff');
   expect(headers['x-frame-options']).toBe('DENY');
   expect(headers['permissions-policy']).toContain('camera=()');
+  expect(headers['permissions-policy']).toContain('geolocation=(self)');
   expect((await request.get('/actuator/health')).status()).toBe(404);
 });

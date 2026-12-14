@@ -27,7 +27,7 @@ import { FollowButton } from '../../shared/follow-button';
 import { Icon } from '../../shared/icon';
 import { RoadBadge } from '../../shared/road-badge';
 import { LiveMap } from '../../map/live-map';
-import { CameraGrid } from './camera-grid';
+import { CameraGrid } from '../../shared/camera-grid';
 import { RoadHistory } from './road-history';
 import { RoadStrip } from './road-strip';
 

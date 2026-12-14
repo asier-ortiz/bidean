@@ -53,6 +53,12 @@ p {
   color: var(--mat-sys-on-surface-variant);
 }
 
+.distance {
+  color: var(--mat-sys-on-surface);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .fresh {
   padding: 0.05rem 0.45rem;
   border-radius: 999px;

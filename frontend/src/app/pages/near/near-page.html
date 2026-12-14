@@ -1,0 +1,182 @@
+<div class="layout" [class.located]="here.position() !== null">
+  <header class="head">
+    <h1 i18n="@@near.heading">Cerca de ti</h1>
+    <p class="lead" i18n="@@near.lead">
+      Las incidencias, carreteras y cámaras a tu alrededor, al minuto.
+    </p>
+
+    <div class="controls">
+      <button
+        type="button"
+        class="button locate"
+        [class.tonal]="here.position() !== null"
+        [disabled]="here.state() === 'locating'"
+        (click)="here.locate()"
+      >
+        <bd-icon name="my-location" />
+        @if (here.state() === 'locating') {
+          <span i18n="@@near.locating">Buscando tu ubicación…</span>
+        } @else if (here.position()) {
+          <span i18n="@@near.relocate">Actualizar ubicación</span>
+        } @else {
+          <span i18n="@@near.locate">Usar mi ubicación</span>
+        }
+      </button>
+
+      @if (here.position()) {
+        <fieldset class="radius">
+          <legend class="visually-hidden" i18n="@@near.radius">Distancia</legend>
+          @for (option of radii; track option) {
+            <label>
+              <input
+                type="radio"
+                name="radius"
+                [value]="option"
+                [checked]="radius() === option"
+                (change)="setRadius(option)"
+              />
+              <span>{{ option }} km</span>
+            </label>
+          }
+        </fieldset>
+      }
+    </div>
+
+    <p class="privacy">
+      <bd-icon name="lock" />
+      <span i18n="@@near.privacy"
+        >Tu ubicación se queda en este dispositivo: Bidean no la recibe ni la guarda. Solo el mapa
+        pide a OpenFreeMap las imágenes de tu zona, como cuando lo mueves a mano.</span
+      >
+    </p>
+
+    <div class="status" role="status">
+      @switch (here.state()) {
+        @case ('denied') {
+          <p class="problem" i18n="@@near.denied">
+            No tienes permitido el uso de tu ubicación en este sitio. Puedes permitirlo en los
+            ajustes del navegador y volver a intentarlo.
+          </p>
+        }
+        @case ('unavailable') {
+          <p class="problem" i18n="@@near.unavailable">
+            No se ha podido saber dónde estás. Comprueba que la ubicación del dispositivo está
+            activada y vuelve a intentarlo.
+          </p>
+        }
+        @case ('unsupported') {
+          <p class="problem" i18n="@@near.unsupported">Este navegador no puede dar tu ubicación.</p>
+        }
+      }
+      @if (here.position(); as position) {
+        <p class="taken" i18n="@@near.taken">
+          Ubicación de las {{ takenAt() }}, con una precisión de unos
+          {{ formats.distance(position.accuracy) }}.
+        </p>
+      }
+    </div>
+  </header>
+
+  @if (here.position()) {
+    @if (loadError()) {
+      <p class="problem" i18n="@@near.loadError">
+        No se han podido cargar los datos. Vuelve a intentarlo en un momento.
+      </p>
+    } @else if (!ready()) {
+      <p class="loading" i18n="@@common.loading">Cargando…</p>
+    } @else if (outOfArea()) {
+      <p class="far">
+        <span i18n="@@near.outOfArea"
+          >No hay carreteras vascas cerca de ti: Bidean solo cubre Euskadi.</span
+        >
+        <a [routerLink]="roadsPath" i18n="@@home.allRoads">Todas las carreteras</a>
+      </p>
+    } @else {
+      <section class="incidents" aria-labelledby="near-incidents">
+        <h2 id="near-incidents" i18n="@@near.incidentsTitle">
+          Incidencias a menos de {{ radius() }} km
+        </h2>
+        @if (incidents().length === 0) {
+          <p class="all-clear">
+            <bd-icon name="check-circle" />
+            <span i18n="@@near.incidentsNone"
+              >Ninguna incidencia en vigor a menos de {{ radius() }} km.</span
+            >
+          </p>
+        } @else {
+          <ul class="cards">
+            @for (entry of incidents(); track entry.incident.id) {
+              <li>
+                <bd-incident-card [incident]="entry.incident" [distance]="distanceLabel(entry)" />
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <bd-live-map
+        class="map"
+        fit="features"
+        [fitKey]="mapKey()"
+        [bounds]="mapBounds()"
+        [incidents]="mapIncidents()"
+        [cameras]="mapCameras()"
+        [roads]="catalogue()"
+        [here]="mapHere()"
+        i18n-label="@@near.mapLabel"
+        label="Mapa de lo que hay cerca de ti"
+      />
+
+      <section class="roads" aria-labelledby="near-roads">
+        <h2 id="near-roads" i18n="@@near.roadsTitle">Carreteras cerca</h2>
+        @if (roads().length === 0) {
+          <p class="empty" i18n="@@near.roadsNone">
+            Ninguna carretera conocida a menos de {{ radius() }} km.
+          </p>
+        } @else {
+          <ul class="road-list">
+            @for (entry of roadsShown(); track entry.road) {
+              <li [attr.data-type]="entry.incidents[0]?.properties?.type ?? null">
+                <a class="row" [routerLink]="roadPath(entry.road)">
+                  <bd-road-badge [code]="entry.road" />
+                  <span class="text">
+                    @if (entry.ends) {
+                      <span class="ends">{{ entry.ends }}</span>
+                    }
+                    <span class="where">
+                      <span>{{ entry.km }}</span>
+                      <span i18n="@@near.roadDistance">a {{ entry.distance }}</span>
+                      @if (entry.incidents[0]; as worst) {
+                        <span class="busy">
+                          <bd-icon [name]="icon(worst)" />
+                          <span i18n="@@near.roadIncidents">{entry.incidents.length, plural,
+                            =1 {1 incidencia}
+                            other {{{entry.incidents.length}} incidencias}
+                          }</span>
+                        </span>
+                      }
+                    </span>
+                  </span>
+                  <bd-icon name="chevron-right" class="chevron" />
+                </a>
+                <bd-follow-button [road]="entry.road" [compact]="true" />
+              </li>
+            }
+          </ul>
+          @if (roads().length > roadsShown().length) {
+            <button type="button" class="text-button more" (click)="allRoads.set(true)">
+              <span i18n="@@near.roadsAll">Ver las {{ roads().length }} carreteras</span>
+            </button>
+          }
+        }
+      </section>
+
+      @if (camerasShown().length > 0) {
+        <section class="cameras" aria-labelledby="near-cameras">
+          <h2 id="near-cameras" i18n="@@near.camerasTitle">Cámaras cerca</h2>
+          <bd-camera-grid [cameras]="camerasShown()" [showRoad]="true" />
+        </section>
+      }
+    }
+  }
+</div>

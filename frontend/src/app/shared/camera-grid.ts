@@ -10,14 +10,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { FeatureCameraProperties } from '../../api/models';
-import { Formats } from '../../core/format';
-import { currentLang } from '../../core/locale';
-import { Now } from '../../core/now';
-import { Icon } from '../../shared/icon';
+import { FeatureCameraProperties } from '../api/models';
+import { Formats } from '../core/format';
+import { currentLang } from '../core/locale';
+import { Now } from '../core/now';
+import { Icon } from './icon';
 
 /**
- * The road's cameras, with their latest snapshot (proxied by the API, which caches it for a
+ * Cameras, with their latest snapshot (proxied by the API, which caches it for a
  * minute). Images reload every minute while the page is open; one opens larger in a dialog.
  */
 @Component({
@@ -29,6 +29,8 @@ import { Icon } from '../../shared/icon';
 })
 export class CameraGrid {
   readonly cameras = input<FeatureCameraProperties[]>([]);
+  /** On a page of several roads, which road each camera is on. */
+  readonly showRoad = input(false);
 
   private readonly now = inject(Now);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));

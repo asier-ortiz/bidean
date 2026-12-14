@@ -15,6 +15,8 @@ export class Formats {
   private readonly minutes: Intl.NumberFormat;
   private readonly hours: Intl.NumberFormat;
   private readonly days: Intl.NumberFormat;
+  private readonly metres: Intl.NumberFormat;
+  private readonly kilometres: Intl.NumberFormat;
 
   constructor(lang: Lang) {
     const locale = BCP47[lang];
@@ -50,6 +52,12 @@ export class Formats {
       unitDisplay: 'narrow',
     });
     this.days = new Intl.NumberFormat(locale, { style: 'unit', unit: 'day', unitDisplay: 'long' });
+    this.metres = new Intl.NumberFormat(locale, { style: 'unit', unit: 'meter' });
+    this.kilometres = new Intl.NumberFormat(locale, {
+      style: 'unit',
+      unit: 'kilometer',
+      maximumFractionDigits: 1,
+    });
     this.time = new Intl.DateTimeFormat(locale, {
       hour: '2-digit',
       minute: '2-digit',
@@ -67,6 +75,15 @@ export class Formats {
     }
     const [low, high] = from <= to ? [from, to] : [to, from];
     return `km ${this.km.format(low)}–${this.km.format(high)}`;
+  }
+
+  /** "350 m", "2,4 km", "18 km": no more precise than a position from a phone is. */
+  distance(metres: number): string {
+    if (metres < 950) {
+      return this.metres.format(Math.max(50, Math.round(metres / 50) * 50));
+    }
+    const km = metres / 1000;
+    return this.kilometres.format(km < 10 ? Math.round(km * 10) / 10 : Math.round(km));
   }
 
   number(value: number): string {

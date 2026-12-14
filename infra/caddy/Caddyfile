@@ -13,7 +13,8 @@
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
-		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		# Geolocation for "near me", on the site itself only: never for anything it embeds.
+		Permissions-Policy "camera=(), microphone=(), geolocation=(self), payment=(), usb=()"
 		-Server
 	}
 

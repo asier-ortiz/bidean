@@ -117,6 +117,16 @@ final class KilometrePoints implements KilometreIndex {
                 : Optional.of(WGS84.createMultiLineString(lines.toArray(LineString[]::new)));
     }
 
+    @Override
+    public List<KilometreLocation> points() {
+        return roads.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey())
+                .flatMap(road -> road.getValue().entrySet().stream()
+                        .map(point -> new KilometreLocation(
+                                road.getKey(), point.getKey(), point.getValue().x, point.getValue().y)))
+                .toList();
+    }
+
     private static void addLine(List<LineString> lines, List<Coordinate> line) {
         if (line.size() >= 2) {
             lines.add(WGS84.createLineString(line.toArray(Coordinate[]::new)));

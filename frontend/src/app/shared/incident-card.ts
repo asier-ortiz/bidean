@@ -44,6 +44,9 @@ import { RoadBadge } from './road-badge';
         }
       </p>
       <p class="where">
+        @if (distance(); as distance) {
+          <span class="distance">{{ distance }}</span>
+        }
         @if (direction(); as direction) {
           <span>{{ direction }}</span>
         }
@@ -72,6 +75,8 @@ export class IncidentCard {
   readonly incident = input.required<Incident>();
   /** Off on a road's own page, where the road is obvious. */
   readonly showRoad = input(true);
+  /** How far it is from the visitor, already written: "a 2,4 km". */
+  readonly distance = input<string | null>(null);
 
   private readonly now = inject(Now);
   private readonly lang = currentLang();

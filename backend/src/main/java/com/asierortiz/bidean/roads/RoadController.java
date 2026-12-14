@@ -5,9 +5,12 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.Duration;
 import java.util.List;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -29,6 +32,22 @@ class RoadController {
     @Operation(summary = "Every known road", description = "In natural order: A-1, A-8, A-15, AP-1…")
     List<Road> roads() {
         return catalog.all();
+    }
+
+    /**
+     * The index changes only when the history is imported, and then hardly at all: an hour in a cache
+     * costs nothing, and the browser asks again at most once an hour.
+     */
+    @GetMapping(path = "/kilometre-points", version = "v1")
+    @Operation(
+            summary = "Where each road's kilometre points are",
+            description = "Learnt from the history: the median position of the incidents published at each"
+                    + " kilometre. Enough for a browser to find the roads near the visitor, and at which"
+                    + " kilometre, without sending their position anywhere.")
+    ResponseEntity<List<RoadKilometres>> kilometrePoints() {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePublic())
+                .body(catalog.kilometres());
     }
 
     @GetMapping(path = "/{code}", version = "v1")

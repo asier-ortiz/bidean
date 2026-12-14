@@ -13,7 +13,14 @@
         </span>
         <span class="caption">
           <span class="name">{{ camera.properties.name }}</span>
-          @if (camera.properties.km !== null) {
+          @if (showRoad() && camera.properties.road) {
+            <span class="km"
+              >{{ camera.properties.road }}
+              @if (camera.properties.km !== null) {
+                · km {{ formats.number(camera.properties.km) }}
+              }
+            </span>
+          } @else if (camera.properties.km !== null) {
             <span class="km">km {{ formats.number(camera.properties.km) }}</span>
           }
         </span>

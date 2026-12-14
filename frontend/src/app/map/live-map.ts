@@ -35,6 +35,7 @@ import {
 import { Api } from '../api/api';
 import { road as roadDetail } from '../api/fn/roads/road';
 import { Formats } from '../core/format';
+import { LonLat, circle } from '../core/geo';
 import { INCIDENT_TYPES, IncidentType, directionLabel, incidentDetail } from '../core/incidents';
 import { currentLang, pagePath } from '../core/locale';
 import { roadEnds } from '../core/road-finder';
@@ -134,6 +135,8 @@ export class LiveMap {
   readonly trace = input<MultiLineStringGeometry | null>(null);
   /** The road catalogue: roads in it can be pointed at on the map, and opened. */
   readonly roads = input<readonly Road[]>([]);
+  /** The visitor, and how far around them the page looks: a dot in a dashed circle. */
+  readonly here = input<{ at: LonLat; radius: number } | null>(null);
   readonly label = input.required<string>();
 
   private readonly container = viewChild.required<ElementRef<HTMLElement>>('container');
@@ -213,6 +216,13 @@ export class LiveMap {
       const trace = this.drawnTrace();
       if (this.ready()) {
         this.applyRoads(drawn, trace);
+      }
+    });
+
+    effect(() => {
+      const here = this.here();
+      if (this.ready()) {
+        this.applyHere(here);
       }
     });
 
@@ -416,6 +426,16 @@ export class LiveMap {
     );
     this.applyRoads(this.drawn(), this.drawnTrace());
 
+    const here = this.theme.dark() ? ROAD_COLORS.dark : ROAD_COLORS.light;
+    map.addSource('here', { type: 'geojson', data: empty });
+    map.addLayer({
+      id: 'here-radius',
+      type: 'line',
+      source: 'here',
+      filter: ['==', ['geometry-type'], 'LineString'],
+      paint: { 'line-color': here, 'line-width': 1.5, 'line-dasharray': [3, 2] },
+    });
+
     map.addLayer({
       id: 'cameras',
       type: 'circle',
@@ -476,6 +496,43 @@ export class LiveMap {
         'circle-stroke-color': ['case', ESTIMATED, color, halo] as never,
         'circle-stroke-width': ['case', ESTIMATED, 3, 2] as never,
       },
+    });
+    // On top of everything: where the visitor is matters more than what is under them.
+    map.addLayer({
+      id: 'here',
+      type: 'circle',
+      source: 'here',
+      filter: ['==', ['geometry-type'], 'Point'],
+      paint: {
+        'circle-radius': 7,
+        'circle-color': here,
+        'circle-stroke-color': halo,
+        'circle-stroke-width': 2.5,
+      },
+    });
+    this.applyHere(this.here());
+  }
+
+  private applyHere(here: { at: LonLat; radius: number } | null): void {
+    this.map?.getSource<GeoJSONSource>('here')?.setData({
+      type: 'FeatureCollection',
+      features: here
+        ? [
+            {
+              type: 'Feature',
+              geometry: { type: 'Point', coordinates: [...here.at] },
+              properties: {},
+            },
+            {
+              type: 'Feature',
+              geometry: {
+                type: 'LineString',
+                coordinates: circle(here.at, here.radius).map((position) => [...position]),
+              },
+              properties: {},
+            },
+          ]
+        : [],
     });
   }
 

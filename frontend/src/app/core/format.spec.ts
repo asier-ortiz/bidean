@@ -11,6 +11,14 @@ describe('Formats', () => {
     expect(formats.kmRange(null, null)).toBeNull();
   });
 
+  it('writes distances no more precisely than a phone knows them', () => {
+    expect(formats.distance(12)).toBe('50 m');
+    expect(formats.distance(324)).toBe('300 m');
+    expect(formats.distance(960)).toBe('1 km');
+    expect(formats.distance(2_449)).toBe('2,4 km');
+    expect(formats.distance(18_400)).toBe('18 km');
+  });
+
   it('says how long ago something happened', () => {
     expect(formats.relativeTime('2026-12-13T09:55:00Z', now)).toBe('hace 5 min');
     expect(formats.relativeTime('2026-12-13T07:00:00Z', now)).toBe('hace 3 h');

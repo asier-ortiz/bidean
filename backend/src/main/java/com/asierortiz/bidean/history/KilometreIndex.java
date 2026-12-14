@@ -1,6 +1,7 @@
 package com.asierortiz.bidean.history;
 
 import com.asierortiz.bidean.shared.RoadCode;
+import java.util.List;
 import java.util.Optional;
 import org.locationtech.jts.geom.Envelope;
 import org.locationtech.jts.geom.LineString;
@@ -28,4 +29,7 @@ public interface KilometreIndex {
      * to be joined; empty when no two points can be.
      */
     Optional<MultiLineString> outline(RoadCode road);
+
+    /** Every known kilometre point: road by road in natural order, and by kilometre within each road. */
+    List<KilometreLocation> points();
 }
