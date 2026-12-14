@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/asier-ortiz/bidean/compare/v0.2.0...v0.3.0) (2026-12-14)
+
+### Features
+
+* **backend:** name the towns along each road and fix two outdated road codes ([2a43c2b](https://github.com/asier-ortiz/bidean/commit/2a43c2b13884878393ec90a78a1e5f9600f76b79))
+* **frontend:** find roads by town and list every road by network ([7038d43](https://github.com/asier-ortiz/bidean/commit/7038d43386bf18d90bd4eca2330fc728e1a641df))
+
 ## [0.2.0](https://github.com/asier-ortiz/bidean/compare/v0.1.0...v0.2.0) (2026-12-14)
 
 ### Features
