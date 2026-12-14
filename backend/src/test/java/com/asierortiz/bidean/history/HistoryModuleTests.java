@@ -18,6 +18,7 @@ import com.asierortiz.bidean.shared.KilometrePoint;
 import com.asierortiz.bidean.shared.RoadCode;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -165,6 +166,27 @@ class HistoryModuleTests {
     }
 
     @Test
+    void ordersTheTownsOfARoadByTheirKilometresAndLeavesStrayRecordsOut() throws Exception {
+        List<FeedIncidence> incidences = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            incidences.add(inTown("z" + i, 74 + i * 0.1, "Zambrana"));
+            incidences.add(inTown("b" + i, 1 + i * 0.1, "Bilbao"));
+            incidences.add(inTown("o" + i, 18 + i * 0.1, "Orozko"));
+        }
+        // Two incidents filed in a town the AP-68 does not run through.
+        incidences.add(inTown("v1", 38, "Vitoria-Gasteiz"));
+        incidences.add(inTown("v2", 38, "Vitoria-Gasteiz"));
+        given(feed.page(any(), anyInt())).willReturn(page(1));
+        given(feed.page(DAY_1, 1)).willReturn(page(1, incidences.toArray(FeedIncidence[]::new)));
+
+        imports.range(DAY_1, DAY_1);
+
+        assertThat(byRoad.summarize())
+                .singleElement()
+                .satisfies(road -> assertThat(road.towns()).containsExactly("Bilbao", "Orozko", "Zambrana"));
+    }
+
+    @Test
     void rebuildsTheIndexFromTwoImportsAtOnce() throws Exception {
         given(feed.page(any(), anyInt())).willReturn(page(1));
         given(feed.page(DAY_1, 1))
@@ -237,6 +259,25 @@ class HistoryModuleTests {
                 "ARABA",
                 Instant.parse(startedAt),
                 new FeedPosition(lon, lat, FeedPosition.WGS84));
+    }
+
+    private static FeedIncidence inTown(String id, double km, String municipality) {
+        return new FeedIncidence(
+                "1",
+                id,
+                IncidentType.ACCIDENT,
+                "Accidente",
+                null,
+                null,
+                false,
+                RoadCode.valueOf("AP-68"),
+                new KilometrePoint(km),
+                null,
+                null,
+                municipality,
+                null,
+                Instant.parse("2026-12-11T08:15:00Z"),
+                null);
     }
 
     private static FeedIncidence incidence(

@@ -1,6 +1,7 @@
 package com.asierortiz.bidean.history;
 
 import com.asierortiz.bidean.shared.RoadCode;
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -8,9 +9,17 @@ import org.jspecify.annotations.Nullable;
  * @param kmMin first kilometre point of the road in the kilometre index
  * @param kmMax last kilometre point in the index; from the index rather than the raw records, so that
  *     a single mistyped kilometre does not stretch the road
+ * @param towns the municipalities the road runs through, in the order of its kilometres: the first and
+ *     the last are its ends, as far as the history knows. Empty when no incident on it says where it was
  */
 public record RoadHistorySummary(
         RoadCode road,
         long incidents,
         @Nullable Double kmMin,
-        @Nullable Double kmMax) {}
+        @Nullable Double kmMax,
+        List<String> towns) {
+
+    public RoadHistorySummary {
+        towns = List.copyOf(towns);
+    }
+}

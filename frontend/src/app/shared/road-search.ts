@@ -1,18 +1,35 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import {
   MatAutocompleteModule,
   MatAutocompleteSelectedEvent,
+  MatAutocompleteTrigger,
 } from '@angular/material/autocomplete';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Road } from '../api/models';
 import { currentLang, pagePath } from '../core/locale';
-import { parseRoadCode, roadQuery, roadSlug } from '../core/road-code';
+import { RoadMatch, matchRoads, roadEnds } from '../core/road-finder';
+import { parseRoadCode, roadSlug } from '../core/road-code';
 import { Icon } from './icon';
 import { RoadBadge } from './road-badge';
 
-/** Finds a road by code, in any spelling: "ap68", "n 1", "N-I". */
+/** Suggestions shown at once: enough to choose from without scrolling the list on a phone. */
+const MAX_MATCHES = 12;
+const BUSIEST = 8;
+
+/**
+ * Finds a road by code, in any spelling ("ap68", "n 1", "N-I"), or by a town it runs through
+ * ("mungia", "donosti"). Each suggestion names the towns at the road's ends.
+ */
 @Component({
   selector: 'bd-road-search',
   imports: [MatAutocompleteModule, MatFormFieldModule, MatInputModule, Icon, RoadBadge],
@@ -26,32 +43,43 @@ import { RoadBadge } from './road-badge';
           matInput
           type="search"
           autocomplete="off"
-          autocapitalize="characters"
           spellcheck="false"
           [value]="query()"
-          (input)="query.set($any($event.target).value)"
+          (input)="type($any($event.target).value)"
           [matAutocomplete]="auto"
           i18n-placeholder="@@search.placeholder"
-          placeholder="AP-8, N-1, BI-30…"
+          placeholder="AP-8, BI-631 o un municipio"
         />
         <mat-autocomplete
           #auto="matAutocomplete"
           (optionSelected)="select($event)"
           [hideSingleSelectionIndicator]="true"
         >
-          @for (road of matches(); track road.code) {
-            <mat-option [value]="road.code">
+          @for (match of matches(); track match.road.code) {
+            <mat-option [value]="match.road.code">
               <span class="option">
-                <bd-road-badge [code]="road.code" />
-                <span class="count">
-                  @if (road.activeIncidents === 0) {
-                    <ng-container i18n="@@search.none">sin incidencias</ng-container>
-                  } @else {
-                    <ng-container i18n="@@search.count">{road.activeIncidents, plural,
-                      =1 {1 incidencia}
-                      other {{{road.activeIncidents}} incidencias}
-                    }</ng-container>
+                <bd-road-badge [code]="match.road.code" />
+                <span class="text">
+                  @if (ends(match.road); as ends) {
+                    <span class="ends">{{ ends }}</span>
                   }
+                  <span class="meta">
+                    @if (match.town) {
+                      <span class="town">
+                        <bd-icon name="location-on" />
+                        <span class="visually-hidden" i18n="@@search.through">pasa por</span>
+                        {{ match.town }}
+                      </span>
+                    }
+                    @if (match.road.activeIncidents === 0) {
+                      <ng-container i18n="@@search.none">sin incidencias</ng-container>
+                    } @else {
+                      <ng-container i18n="@@search.count">{match.road.activeIncidents, plural,
+                        =1 {1 incidencia}
+                        other {{{match.road.activeIncidents}} incidencias}
+                      }</ng-container>
+                    }
+                  </span>
                 </span>
               </span>
             </mat-option>
@@ -61,7 +89,7 @@ import { RoadBadge } from './road-badge';
     </form>
     @if (notFound()) {
       <p class="hint" role="status" i18n="@@search.invalid">
-        Escribe un código de carretera, como AP-8 o GI-20.
+        Escribe un código de carretera, como AP-8 o GI-20, o el nombre de un municipio.
       </p>
     }
   `,
@@ -80,9 +108,31 @@ import { RoadBadge } from './road-badge';
       display: flex;
       align-items: center;
       gap: 0.75rem;
+      padding: 0.35rem 0;
     }
-    .count {
+    .text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .ends {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0 0.6rem;
       color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-body-small);
+    }
+    .town {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.15rem;
+      color: var(--mat-sys-on-surface);
     }
     .hint {
       margin: 0.5rem 0 0;
@@ -95,30 +145,48 @@ export class RoadSearch {
 
   private readonly router = inject(Router);
   private readonly lang = currentLang();
+  private readonly trigger = viewChild.required(MatAutocompleteTrigger);
 
   protected readonly query = signal('');
   protected readonly notFound = signal(false);
 
-  /** Roads whose code starts with what has been typed; busiest first when nothing is typed. */
-  protected readonly matches = computed(() => {
-    const typed = roadQuery(this.query());
-    const roads = this.roads();
-    if (typed.length === 0) {
-      return [...roads].sort((a, b) => b.activeIncidents - a.activeIncidents).slice(0, 8);
+  /** What was typed matches; before anything is typed, the roads with most incidents now. */
+  protected readonly matches = computed<RoadMatch[]>(() => {
+    if (this.query().trim() === '') {
+      return [...this.roads()]
+        .sort((a, b) => b.activeIncidents - a.activeIncidents)
+        .slice(0, BUSIEST)
+        .map((road) => ({ road, town: null }));
     }
-    const exact = parseRoadCode(this.query());
-    return roads.filter((road) => road.code.startsWith(typed) || road.code === exact).slice(0, 12);
+    return matchRoads(this.roads(), this.query()).slice(0, MAX_MATCHES);
   });
+
+  protected readonly ends = roadEnds;
+
+  protected type(value: string): void {
+    this.query.set(value);
+    this.notFound.set(false);
+  }
 
   protected select(event: MatAutocompleteSelectedEvent): void {
     this.go(event.option.value as string);
   }
 
+  /**
+   * Enter opens the road typed, or the first whose code starts with it. A town is not a road: with
+   * several roads through it, the suggestions stay open to choose one.
+   */
   protected submit(event: Event): void {
     event.preventDefault();
-    const code = parseRoadCode(this.query()) ?? this.matches()[0]?.code ?? null;
+    const matches = matchRoads(this.roads(), this.query());
+    const first = matches[0];
+    const code =
+      parseRoadCode(this.query()) ??
+      (first && (first.town === null || matches.length === 1) ? first.road.code : null);
     if (code) {
       this.go(code);
+    } else if (matches.length > 0) {
+      this.trigger().openPanel();
     } else {
       this.notFound.set(true);
     }

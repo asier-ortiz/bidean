@@ -65,8 +65,9 @@ class RoadsModuleTests {
                         new RoadCameras(RoadCode.valueOf("A-8"), 87, 0.0, 139.0)));
         given(history.summarize())
                 .willReturn(List.of(
-                        new RoadHistorySummary(RoadCode.valueOf("AP-68"), 1250, 0.0, 76.0),
-                        new RoadHistorySummary(RoadCode.valueOf("BI-3513"), 3, null, null)));
+                        new RoadHistorySummary(
+                                RoadCode.valueOf("AP-68"), 1250, 0.0, 76.0, List.of("Bilbao", "Orozko", "Zambrana")),
+                        new RoadHistorySummary(RoadCode.valueOf("BI-3513"), 3, null, null, List.of())));
     }
 
     @Test
@@ -83,8 +84,17 @@ class RoadsModuleTests {
         assertThat(mvc.get().uri("/api/v1/roads/ap68")).hasStatusOk().bodyJson().isEqualTo("""
                         {"code": "AP-68", "slug": "ap-68", "kmFrom": 0.0, "kmTo": 76.0,
                          "activeIncidents": 2, "upcomingIncidents": 1, "cameras": 20, "pastIncidents": 1250,
-                         "bounds": null, "trace": null}
+                         "towns": ["Bilbao", "Orozko", "Zambrana"], "bounds": null, "trace": null}
                         """);
+    }
+
+    @Test
+    void namesTheTownsAlongEachRoadWhereTheHistoryKnowsThem() {
+        assertThat(mvc.get().uri("/api/v1/roads")).hasStatusOk().bodyJson().satisfies(json -> {
+            json.assertThat().extractingPath("$[2].towns").isEqualTo(List.of("Bilbao", "Orozko", "Zambrana"));
+            // The A-8 only has cameras.
+            json.assertThat().extractingPath("$[0].towns").isEqualTo(List.of());
+        });
     }
 
     @Test

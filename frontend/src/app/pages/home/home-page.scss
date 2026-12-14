@@ -96,6 +96,21 @@ h1 {
   }
 }
 
+.quick-all {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.25rem 0.2rem 0.55rem;
+  border-radius: 0.55rem;
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-label-large);
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--mat-sys-surface-container-high);
+  }
+}
+
 .road-count {
   font-family: var(--bd-font-condensed);
   font-weight: 700;

@@ -11,6 +11,7 @@ import {
 import { Road } from '../../api/models';
 import { MAX_LEGS, MAX_NAME, Leg, Trip, normaliseLeg } from '../../core/trips';
 import { parseRoadCode } from '../../core/road-code';
+import { roadEnds } from '../../core/road-finder';
 import { Icon } from '../../shared/icon';
 
 interface Row {
@@ -48,6 +49,9 @@ export class TripEditor {
   protected readonly name = signal('');
   protected readonly rows = signal<Row[]>([{ road: '', from: '', to: '' }]);
   protected readonly editing = computed(() => !!this.initial()?.id);
+
+  /** Shown beside each code in the suggestions, to tell the roads apart. */
+  protected readonly ends = roadEnds;
 
   private readonly byCode = computed(() => new Map(this.roads().map((road) => [road.code, road])));
 

@@ -9,5 +9,6 @@ export interface Road {
   kmTo: (number | null);
   pastIncidents: number;
   slug: string;
+  towns: Array<string>;
   upcomingIncidents: number;
 }

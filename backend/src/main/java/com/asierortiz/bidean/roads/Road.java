@@ -1,6 +1,7 @@
 package com.asierortiz.bidean.roads;
 
 import com.asierortiz.bidean.shared.RoadCode;
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -12,6 +13,8 @@ import org.jspecify.annotations.Nullable;
  * @param upcomingIncidents planned works and events announced but not started yet
  * @param cameras traffic cameras on the road
  * @param pastIncidents incidents in the history, since 2021
+ * @param towns the municipalities the road runs through, in the order of its kilometres, so the first
+ *     and the last are its ends; empty when the history does not say where it runs
  */
 record Road(
         String code,
@@ -21,7 +24,8 @@ record Road(
         int activeIncidents,
         int upcomingIncidents,
         int cameras,
-        long pastIncidents) {
+        long pastIncidents,
+        List<String> towns) {
 
     static Road of(
             RoadCode code,
@@ -30,7 +34,8 @@ record Road(
             int active,
             int upcoming,
             int cameras,
-            long past) {
+            long past,
+            List<String> towns) {
         return new Road(
                 code.value(),
                 code.slug(),
@@ -39,6 +44,7 @@ record Road(
                 active,
                 upcoming,
                 cameras,
-                past);
+                past,
+                List.copyOf(towns));
     }
 }

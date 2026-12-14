@@ -8,6 +8,7 @@ const pages = [
   { path: '/en/', lang: 'en', heading: /Basque roads/ },
   { path: '/es/carretera/ap-68', lang: 'es', heading: 'Estado de la AP-68 ahora' },
   { path: '/en/road/gi-20', lang: 'en', heading: /GI-20/ },
+  { path: '/es/carreteras', lang: 'es', heading: 'Todas las carreteras' },
   { path: '/es/trayectos', lang: 'es', heading: 'Mis trayectos' },
   { path: '/es/datos', lang: 'es', heading: 'Datos' },
   { path: '/es/acerca', lang: 'es', heading: 'Acerca de Bidean' },
@@ -37,6 +38,16 @@ test('the home page sends a visitor to the road they look for', async ({ page })
   await search.press('Enter');
   await expect(page).toHaveURL(/\/es\/carretera\/ap-68$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Estado de la AP-68 ahora');
+});
+
+test('the list of all roads leads to each road and back', async ({ page }) => {
+  await page.goto('/es/carreteras');
+  await page.getByRole('searchbox', { name: 'Filtrar por código o municipio' }).fill('ap68');
+  await page.getByRole('link', { name: /AP-68/ }).click();
+  await expect(page).toHaveURL(/\/es\/carretera\/ap-68$/);
+
+  await page.getByRole('link', { name: 'Todas las carreteras' }).click();
+  await expect(page).toHaveURL(/\/es\/carreteras$/);
 });
 
 test('a road page shows its cameras', async ({ page }) => {

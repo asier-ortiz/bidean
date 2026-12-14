@@ -1,4 +1,4 @@
-import { parseRoadCode, roadCodeSpellings, roadNetwork, roadQuery } from './road-code';
+import { parseRoadCode, roadCodeSpellings, roadGroup, roadNetwork, roadQuery } from './road-code';
 
 describe('road codes', () => {
   it.each([
@@ -37,5 +37,14 @@ describe('road codes', () => {
     expect(roadNetwork('A-2124')).toBe('regional');
     expect(roadNetwork('N-622')).toBe('national');
     expect(roadNetwork('BI-30')).toBe('regional');
+  });
+
+  it('lists motorways and national roads together, and the rest by province', () => {
+    expect(roadGroup('A-15')).toBe('motorway');
+    expect(roadGroup('N-634')).toBe('national');
+    expect(roadGroup('A-2124')).toBe('araba');
+    expect(roadGroup('BI-30')).toBe('bizkaia');
+    expect(roadGroup('GI-20')).toBe('gipuzkoa');
+    expect(roadGroup('NA-1')).toBe('other');
   });
 });

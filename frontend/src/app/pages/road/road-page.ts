@@ -21,6 +21,7 @@ import { reloadOnLiveRevision } from '../../core/live';
 import { currentLang, pagePath } from '../../core/locale';
 import { Seo } from '../../core/seo';
 import { parseRoadCode, roadSlug } from '../../core/road-code';
+import { roadEnds } from '../../core/road-finder';
 import { IncidentCard } from '../../shared/incident-card';
 import { Icon } from '../../shared/icon';
 import { RoadBadge } from '../../shared/road-badge';
@@ -112,8 +113,12 @@ export class RoadPage {
     return worst ? INCIDENT_TYPES[worst.properties.type] : null;
   });
 
+  /** The municipalities along the road, from one end to the other. */
+  protected readonly towns = computed(() => (this.road.hasValue() ? this.road.value().towns : []));
+
   /** Starts a trip with this road, on the trips page. */
   protected readonly tripsPath = '/' + pagePath('trips', currentLang());
+  protected readonly roadsPath = '/' + pagePath('roads', currentLang());
 
   constructor() {
     reloadOnLiveRevision(() => {
@@ -130,11 +135,14 @@ export class RoadPage {
         }
         return;
       }
+      const ends = roadEnds({ towns: this.towns() });
       this.seo.update({
         page: 'road',
         param: roadSlug(code),
         title: $localize`:@@road.title:${code}:road: ahora: incidencias, obras y cámaras`,
-        description: $localize`:@@road.description:Estado de la ${code}:road: en tiempo real: accidentes, obras, cortes y cámaras de tráfico, con datos oficiales de la Dirección de Tráfico del Gobierno Vasco.`,
+        description: ends
+          ? $localize`:@@road.descriptionEnds:Estado de la ${code}:road: (${ends}:ends:) en tiempo real: accidentes, obras, cortes y cámaras de tráfico, con datos oficiales de la Dirección de Tráfico del Gobierno Vasco.`
+          : $localize`:@@road.description:Estado de la ${code}:road: en tiempo real: accidentes, obras, cortes y cámaras de tráfico, con datos oficiales de la Dirección de Tráfico del Gobierno Vasco.`,
       });
     });
   }

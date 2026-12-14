@@ -1,4 +1,4 @@
-<a class="back" routerLink="/">
+<a class="back" [routerLink]="roadsPath">
   <bd-icon name="arrow-back" />
   <span i18n="@@road.back">Todas las carreteras</span>
 </a>
@@ -18,6 +18,13 @@
     <bd-road-badge [code]="roadCode()" size="large" />
     <div>
       <h1 i18n="@@road.heading">Estado de la {{ roadCode() }} ahora</h1>
+      @if (towns().length > 0) {
+        <p class="towns">
+          <bd-icon name="location-on" />
+          <span class="visually-hidden" i18n="@@road.towns">Municipios por los que pasa:</span>
+          {{ towns().join(' · ') }}
+        </p>
+      }
       @if (incidentCollection()) {
         <p class="status" [attr.data-type]="worst()?.properties?.type ?? null">
           @if (worstType(); as type) {

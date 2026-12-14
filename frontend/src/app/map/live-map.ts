@@ -37,6 +37,7 @@ import { road as roadDetail } from '../api/fn/roads/road';
 import { Formats } from '../core/format';
 import { INCIDENT_TYPES, IncidentType, directionLabel, incidentDetail } from '../core/incidents';
 import { currentLang, pagePath } from '../core/locale';
+import { roadEnds } from '../core/road-finder';
 import { parseRoadCode, roadCodeSpellings, roadNetwork, roadSlug } from '../core/road-code';
 import { Theme } from '../core/theme';
 import { Icon } from '../shared/icon';
@@ -629,6 +630,10 @@ export class LiveMap {
     const root = this.element('div', 'popup');
     const line = this.element('span', 'popup-road');
     line.append(this.element('span', `road-badge ${roadNetwork(road.code)}`, road.code));
+    const ends = roadEnds(road);
+    if (ends) {
+      line.append(this.element('span', 'popup-ends', ends));
+    }
     root.append(line);
     const count = road.activeIncidents;
     root.append(

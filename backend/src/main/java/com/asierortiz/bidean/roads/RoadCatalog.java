@@ -105,7 +105,8 @@ class RoadCatalog {
                 incidents == null ? 0 : incidents.active(),
                 incidents == null ? 0 : incidents.upcoming(),
                 cameras == null ? 0 : cameras.cameras(),
-                history == null ? 0 : history.incidents());
+                history == null ? 0 : history.incidents(),
+                history == null ? List.of() : history.towns());
     }
 
     private static @Nullable Double min(@Nullable Double a, @Nullable Double b) {

@@ -2,6 +2,7 @@ package com.asierortiz.bidean.roads;
 
 import com.asierortiz.bidean.shared.BoundingBox;
 import com.asierortiz.bidean.shared.GeoJson.MultiLineStringGeometry;
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -23,6 +24,7 @@ record RoadDetail(
         int upcomingIncidents,
         int cameras,
         long pastIncidents,
+        List<String> towns,
         @Nullable BoundingBox bounds,
         @Nullable MultiLineStringGeometry trace) {
 
@@ -36,6 +38,7 @@ record RoadDetail(
                 road.upcomingIncidents(),
                 road.cameras(),
                 road.pastIncidents(),
+                road.towns(),
                 bounds,
                 trace);
     }

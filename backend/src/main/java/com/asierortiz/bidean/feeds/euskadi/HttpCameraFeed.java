@@ -9,7 +9,6 @@ import com.asierortiz.bidean.feeds.euskadi.EuskadiTrafficClient.CameraPage;
 import com.asierortiz.bidean.feeds.status.FeedName;
 import com.asierortiz.bidean.feeds.status.FeedStatusRecorder;
 import com.asierortiz.bidean.shared.KilometrePoint;
-import com.asierortiz.bidean.shared.RoadCode;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
@@ -56,12 +55,13 @@ class HttpCameraFeed implements CameraFeed {
         String name = item.cameraName() == null || item.cameraName().isBlank()
                 ? "Camera " + item.cameraId()
                 : item.cameraName().strip();
+        KilometrePoint km = KilometrePoint.parse(item.kilometer()).orElse(null);
         return new FeedCamera(
                 item.sourceId() + ":" + item.cameraId(),
                 item.sourceId(),
                 name,
-                RoadCode.parse(item.road()).orElse(null),
-                KilometrePoint.parse(item.kilometer()).orElse(null),
+                EuskadiNames.road(item.road(), km),
+                km,
                 blankToNull(item.address()),
                 imageUrl(item.urlImage()),
                 position(item.latitude(), item.longitude()));
