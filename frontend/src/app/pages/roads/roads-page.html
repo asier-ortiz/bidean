@@ -1,0 +1,70 @@
+<header class="page-header">
+  <h1 i18n="@@roads.heading">Todas las carreteras</h1>
+  @if (roads().length > 0) {
+    <p class="lead" i18n="@@roads.lead">
+      Las {{ roads().length }} carreteras en las que Bidean ha visto incidencias o tiene cámaras,
+      por red, con los municipios de sus extremos.
+    </p>
+  }
+</header>
+
+@if (roadList.hasValue()) {
+  <mat-form-field class="filter" appearance="outline" subscriptSizing="dynamic">
+    <mat-label i18n="@@roads.filter">Filtrar por código o municipio</mat-label>
+    <bd-icon matPrefix name="search" class="prefix" />
+    <input
+      matInput
+      type="search"
+      autocomplete="off"
+      spellcheck="false"
+      [value]="query()"
+      (input)="query.set($any($event.target).value)"
+    />
+  </mat-form-field>
+
+  @for (group of groups(); track group.id) {
+    <details class="group" [open]="filtering() || group.open">
+      <summary>
+        <h2>{{ group.name }}</h2>
+        <span class="count">{{ group.matches.length }}</span>
+      </summary>
+      <ul class="road-list">
+        @for (match of group.matches; track match.road.code) {
+          <li>
+            <a class="row" [routerLink]="roadPath(match.road.code)">
+              <bd-road-badge [code]="match.road.code" />
+              <span class="text">
+                @if (ends(match.road); as ends) {
+                  <span class="ends">{{ ends }}</span>
+                }
+                @if (match.town) {
+                  <span class="town">
+                    <bd-icon name="location-on" />
+                    <span class="visually-hidden" i18n="@@search.through">pasa por</span>
+                    {{ match.town }}
+                  </span>
+                }
+              </span>
+              @if (match.road.activeIncidents > 0) {
+                <span class="active" i18n="@@roads.active">{match.road.activeIncidents, plural,
+                  =1 {1 incidencia}
+                  other {{{match.road.activeIncidents}} incidencias}
+                }</span>
+              }
+              <bd-icon name="chevron-right" class="chevron" />
+            </a>
+          </li>
+        }
+      </ul>
+    </details>
+  } @empty {
+    <p class="empty" role="status" i18n="@@roads.none">
+      Ninguna carretera coincide con lo escrito. Prueba con el código, como BI-631, o con un
+      municipio por el que pase.
+    </p>
+  }
+} @else if (roadList.error()) {
+  <p class="empty" i18n="@@roads.loadError">No se ha podido cargar la lista de carreteras.</p>
+} @else {
+  <p class="empty" i18n="@@common.loading">Cargando…</p>
+}

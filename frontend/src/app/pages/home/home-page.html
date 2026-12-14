@@ -5,26 +5,24 @@
       Accidentes, obras y cámaras de Euskadi, con los datos oficiales de tráfico al minuto.
     </p>
     <bd-road-search [roads]="roads()" />
-    @if (mainRoads().length > 0) {
-      <nav class="quick" i18n-aria-label="@@home.mainRoads" aria-label="Carreteras principales">
-        @for (road of mainRoads(); track road.code) {
-          <a [routerLink]="roadPath(road.code)" class="quick-road">
-            <bd-road-badge [code]="road.code" />
-            @if (road.activeIncidents > 0) {
-              <span class="road-count" aria-hidden="true">{{ road.activeIncidents }}</span>
-              <span
-                class="visually-hidden"
-                i18n="@@home.mainRoadCount"
-                >{road.activeIncidents, plural,
-                  =1 {1 incidencia}
-                  other {{{road.activeIncidents}} incidencias}
-                }</span
-              >
-            }
-          </a>
-        }
-      </nav>
-    }
+    <nav class="quick" i18n-aria-label="@@home.mainRoads" aria-label="Carreteras principales">
+      @for (road of mainRoads(); track road.code) {
+        <a [routerLink]="roadPath(road.code)" class="quick-road">
+          <bd-road-badge [code]="road.code" />
+          @if (road.activeIncidents > 0) {
+            <span class="road-count" aria-hidden="true">{{ road.activeIncidents }}</span>
+            <span class="visually-hidden" i18n="@@home.mainRoadCount">{road.activeIncidents, plural,
+              =1 {1 incidencia}
+              other {{{road.activeIncidents}} incidencias}
+            }</span>
+          }
+        </a>
+      }
+      <a [routerLink]="roadsPath" class="quick-all">
+        <span i18n="@@home.allRoads">Todas las carreteras</span>
+        <bd-icon name="chevron-right" />
+      </a>
+    </nav>
   </section>
 
   @if (trips.loaded()) {

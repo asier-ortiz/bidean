@@ -50,6 +50,7 @@ export class HomePage {
   protected readonly store = inject(IncidentStore);
   protected readonly trips = inject(Trips);
   protected readonly tripsPath = '/' + pagePath('trips', this.lang);
+  protected readonly roadsPath = '/' + pagePath('roads', this.lang);
 
   private readonly roadList = rxResource({ stream: () => this.api.invoke(roads) });
   /** Only the map uses cameras, and the map only exists in the browser. */

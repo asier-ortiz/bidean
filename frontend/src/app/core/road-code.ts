@@ -60,3 +60,24 @@ export function roadQuery(raw: string): string {
   }
   return match[2] ? `${match[1]}-${match[2]}` : match[1];
 }
+
+/**
+ * Where a road is listed among all roads: the motorways and national roads together, as their signs
+ * show, and every other road with its province's network, which its prefix tells.
+ */
+export type RoadGroup = 'motorway' | 'national' | 'araba' | 'bizkaia' | 'gipuzkoa' | 'other';
+
+export function roadGroup(code: string): RoadGroup {
+  const network = roadNetwork(code);
+  if (network !== 'regional') {
+    return network;
+  }
+  const prefix = code.split('-')[0];
+  return prefix === 'A'
+    ? 'araba'
+    : prefix === 'BI'
+      ? 'bizkaia'
+      : prefix === 'GI'
+        ? 'gipuzkoa'
+        : 'other';
+}

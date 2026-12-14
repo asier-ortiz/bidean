@@ -18,6 +18,7 @@ export function currentLang(): Lang {
 /** First path segment of each page, per language, so that URLs read naturally in each one. */
 export const PAGE_SLUGS = {
   road: { es: 'carretera', eu: 'errepidea', en: 'road' },
+  roads: { es: 'carreteras', eu: 'errepideak', en: 'roads' },
   about: { es: 'acerca', eu: 'honi-buruz', en: 'about' },
   trips: { es: 'trayectos', eu: 'ibilbideak', en: 'trips' },
   data: { es: 'datos', eu: 'datuak', en: 'data' },

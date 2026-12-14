@@ -12,6 +12,7 @@ export interface RoadDetail {
   kmTo: (number | null);
   pastIncidents: number;
   slug: string;
+  towns: Array<string>;
   trace: (MultiLineStringGeometry | null);
   upcomingIncidents: number;
 }

@@ -76,7 +76,7 @@
     }
     <datalist id="bd-road-codes">
       @for (road of roads(); track road.code) {
-        <option [value]="road.code"></option>
+        <option [value]="road.code">{{ ends(road) }}</option>
       }
     </datalist>
     @if (rows().length < maxLegs) {

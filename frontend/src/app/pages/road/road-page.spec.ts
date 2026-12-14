@@ -63,6 +63,7 @@ describe('RoadPage', () => {
       upcomingIncidents: 1,
       cameras: 0,
       pastIncidents: 0,
+      towns: ['Bilbao', 'Orozko', 'Zambrana'],
       bounds: { minLon: -3.0, minLat: 42.6, maxLon: -2.8, maxLat: 43.3 },
       trace: null,
     });
@@ -72,7 +73,11 @@ describe('RoadPage', () => {
     const page = fixture.nativeElement as HTMLElement;
 
     expect(page.querySelector('h1')?.textContent).toContain('Estado de la AP-68 ahora');
+    expect(page.querySelector('.towns')?.textContent).toContain('Bilbao · Orozko · Zambrana');
     expect(page.querySelector('.status')?.textContent).toContain('1 incidencia en vigor');
+    expect(
+      document.head.querySelector('meta[name="description"]')?.getAttribute('content'),
+    ).toContain('AP-68 (Bilbao – Zambrana)');
     expect(page.querySelectorAll('bd-incident-card')).toHaveLength(2);
     expect(page.querySelector('#upcoming-title')).not.toBeNull();
     expect(page.querySelectorAll('bd-road-strip .marker')).toHaveLength(1);
