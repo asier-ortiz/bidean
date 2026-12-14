@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/asier-ortiz/bidean/compare/v0.1.0...v0.2.0) (2026-12-14)
+
+### Features
+
+* **backend:** give a road's extent and trace with its detail ([6d45f9d](https://github.com/asier-ortiz/bidean/commit/6d45f9d61cbf419ce0ad553046370351de94b58c))
+* **frontend:** draw the road on the map and open roads from it ([435774a](https://github.com/asier-ortiz/bidean/commit/435774a7b0f1444921a587d4944faf17d488b77d))
+
 ## [0.1.0](https://github.com/asier-ortiz/bidean/compare/v0.0.0...v0.1.0) (2026-12-13)
 
 ### Features
