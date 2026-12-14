@@ -1,6 +1,7 @@
 package com.asierortiz.bidean.live;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 import com.asierortiz.bidean.live.LiveMessage.IncidentUpdatedMessage;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -45,13 +46,36 @@ class LiveBroadcasterTests {
     }
 
     @Test
+    void keepsGoingWhenAFailedStreamCannotBeClosedEither() {
+        List<RecordingSubscriber> healthy = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            healthy.add(new RecordingSubscriber());
+            broadcaster.subscribe(healthy.getLast());
+        }
+        RecordingSubscriber errored = new RecordingSubscriber();
+        errored.broken = true;
+        errored.closeFails = true;
+        broadcaster.subscribe(errored);
+
+        assertThatCode(broadcaster::heartbeat).doesNotThrowAnyException();
+
+        assertThat(healthy)
+                .allSatisfy(subscriber -> assertThat(subscriber.heartbeats).isEqualTo(1));
+        assertThat(broadcaster.size()).isEqualTo(5);
+    }
+
+    @Test
     void endsEveryStreamWhenTheApplicationShutsDown() {
         RecordingSubscriber first = new RecordingSubscriber();
         RecordingSubscriber second = new RecordingSubscriber();
         broadcaster.subscribe(first);
         broadcaster.subscribe(second);
 
-        broadcaster.closeAll();
+        RecordingSubscriber errored = new RecordingSubscriber();
+        errored.closeFails = true;
+        broadcaster.subscribe(errored);
+
+        assertThatCode(broadcaster::closeAll).doesNotThrowAnyException();
 
         assertThat(first.closed).isTrue();
         assertThat(second.closed).isTrue();
@@ -76,6 +100,7 @@ class LiveBroadcasterTests {
         final List<String> received = new ArrayList<>();
         int heartbeats;
         boolean broken;
+        boolean closeFails;
         boolean closed;
 
         @Override
@@ -96,6 +121,9 @@ class LiveBroadcasterTests {
 
         @Override
         public void close() {
+            if (closeFails) {
+                throw new IllegalStateException("The async context has already errored");
+            }
             closed = true;
         }
     }

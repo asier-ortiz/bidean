@@ -78,7 +78,7 @@ class LiveBroadcaster implements LiveStreams {
     void closeAll() {
         for (Subscriber subscriber : subscribers) {
             subscribers.remove(subscriber);
-            subscriber.close();
+            closeQuietly(subscriber);
         }
     }
 
@@ -95,8 +95,21 @@ class LiveBroadcaster implements LiveStreams {
                 // The page went away; its stream is dropped and the browser reconnects if it comes back.
                 log.debug("Dropping a live stream: {}", e.getMessage());
                 subscribers.remove(subscriber);
-                subscriber.close();
+                closeQuietly(subscriber);
             }
+        }
+    }
+
+    /**
+     * A stream that failed has often been closed already by the servlet container, which then refuses
+     * to close it again (Tomcat throws once the request's async context has errored). Letting that
+     * escape would stop the loop, and every stream after this one would miss the message.
+     */
+    private static void closeQuietly(Subscriber subscriber) {
+        try {
+            subscriber.close();
+        } catch (RuntimeException e) {
+            log.debug("A live stream was already closed: {}", e.getMessage());
         }
     }
 
