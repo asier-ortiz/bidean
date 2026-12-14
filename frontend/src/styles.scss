@@ -166,6 +166,20 @@ a {
   border: 0;
   cursor: pointer;
 
+  // Secondary: for what is offered next to the page's main content, not as its main action.
+  &.tonal {
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
+  }
+
+  // A state layer in the text colour, as Material draws it, for either colour of button.
+  &:hover:not(:disabled) {
+    background-image: linear-gradient(
+      color-mix(in srgb, currentColor 8%, transparent),
+      color-mix(in srgb, currentColor 8%, transparent)
+    );
+  }
+
   &:disabled {
     opacity: 0.45;
     cursor: default;
