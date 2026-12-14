@@ -16,7 +16,7 @@
 } @else {
   <header class="road-header">
     <bd-road-badge [code]="roadCode()" size="large" />
-    <div>
+    <div class="road-title">
       <h1 i18n="@@road.heading">Estado de la {{ roadCode() }} ahora</h1>
       @if (towns().length > 0) {
         <p class="towns">
@@ -47,10 +47,13 @@
         <p class="status loading" i18n="@@common.loading">Cargando…</p>
       }
     </div>
-    <a class="follow" [routerLink]="tripsPath" [queryParams]="{ add: roadCode() }">
-      <bd-icon name="route" />
-      <span i18n="@@road.follow">Añadir a mis trayectos</span>
-    </a>
+    <div class="road-actions">
+      <bd-follow-button [road]="roadCode()" />
+      <a class="add-to-trip" [routerLink]="tripsPath" [queryParams]="{ add: roadCode() }">
+        <bd-icon name="route" />
+        <span i18n="@@road.addToTrip">Añadir a un trayecto</span>
+      </a>
+    </div>
   </header>
 
   @if (road.hasValue() && road.value().kmFrom !== null && road.value().kmTo !== null) {

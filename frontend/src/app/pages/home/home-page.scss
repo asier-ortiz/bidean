@@ -3,14 +3,14 @@
 .layout {
   display: grid;
   gap: 1.5rem;
-  grid-template-areas: 'intro' 'trips' 'summary' 'map' 'notable' 'works';
+  grid-template-areas: 'intro' 'mine' 'summary' 'map' 'notable' 'works';
 
   @media (min-width: 960px) {
     grid-template-columns: minmax(20rem, 30rem) minmax(0, 1fr);
     grid-template-rows: auto auto auto auto 1fr;
     grid-template-areas:
       'intro map'
-      'trips map'
+      'mine map'
       'summary map'
       'notable map'
       'works map';
@@ -21,8 +21,10 @@
 .intro {
   grid-area: intro;
 }
-.trips {
-  grid-area: trips;
+.mine {
+  grid-area: mine;
+  display: grid;
+  gap: 1.25rem;
 }
 .summary {
   grid-area: summary;
@@ -237,7 +239,7 @@ h2 {
   list-style: none;
 }
 
-.trips-invite {
+.invite {
   display: flex;
   align-items: center;
   gap: 0.75rem;

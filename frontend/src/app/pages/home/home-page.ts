@@ -12,6 +12,7 @@ import { reloadOnLiveRevision } from '../../core/live';
 import { currentLang, pagePath } from '../../core/locale';
 import { roadSlug } from '../../core/road-code';
 import { Seo } from '../../core/seo';
+import { FollowedRoads } from '../../core/followed-roads';
 import { Trips } from '../../core/trips';
 import { LiveMap } from '../../map/live-map';
 import { Icon } from '../../shared/icon';
@@ -19,6 +20,7 @@ import { IncidentCard } from '../../shared/incident-card';
 import { RoadBadge } from '../../shared/road-badge';
 import { RoadSearch } from '../../shared/road-search';
 import { TripCard } from '../../shared/trip-card';
+import { FollowedRoadsPanel } from './followed-roads-panel';
 
 /** The main corridors, offered as shortcuts under the search box when they have data. */
 const MAIN_ROADS = [
@@ -37,7 +39,16 @@ const MAIN_ROADS = [
 /** Home: search, what is happening across the Basque Country now, and the live map. */
 @Component({
   selector: 'bd-home-page',
-  imports: [Icon, IncidentCard, LiveMap, RoadBadge, RoadSearch, RouterLink, TripCard],
+  imports: [
+    FollowedRoadsPanel,
+    Icon,
+    IncidentCard,
+    LiveMap,
+    RoadBadge,
+    RoadSearch,
+    RouterLink,
+    TripCard,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
@@ -49,6 +60,7 @@ export class HomePage {
 
   protected readonly store = inject(IncidentStore);
   protected readonly trips = inject(Trips);
+  protected readonly followed = inject(FollowedRoads);
   protected readonly tripsPath = '/' + pagePath('trips', this.lang);
   protected readonly roadsPath = '/' + pagePath('roads', this.lang);
 
