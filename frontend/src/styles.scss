@@ -23,6 +23,26 @@ html {
     )
   );
 
+  // Light mode is warm paper rather than Material's bluish white, which glares on a long look: each
+  // surface keeps the lightness of Material's step, a touch lower, tinted towards yellow (OKLCH hue
+  // 85). Text keeps its contrast (on-surface 15.7:1, on-surface-variant 8.5:1). Dark mode is
+  // Material's own.
+  @include mat.theme-overrides(
+    (
+      background: light-dark(#f9f4e9, #121316),
+      surface: light-dark(#f9f4e9, #121316),
+      surface-bright: light-dark(#f9f4e9, #38393c),
+      surface-dim: light-dark(#dad4c9, #121316),
+      surface-container-lowest: light-dark(#faf7f0, #0d0e11),
+      surface-container-low: light-dark(#f3eee3, #1a1b1f),
+      surface-container: light-dark(#eee8dd, #1f2022),
+      surface-container-high: light-dark(#e8e2d7, #292a2c),
+      surface-container-highest: light-dark(#e2ddd2, #343537),
+      surface-variant: light-dark(#e2ddd2, #44474e),
+      outline-variant: light-dark(#cbc6bb, #44474e),
+    )
+  );
+
   &[data-theme='light'] {
     color-scheme: light;
   }
@@ -37,9 +57,10 @@ html {
   --bd-sign-red: #c62828;
   --bd-sign-amber: #f6b400;
 
-  --bd-ok: light-dark(#1b7f3b, #6fd08c);
-  --bd-slow: light-dark(#b45309, #fbbf24);
-  --bd-stopped: light-dark(#c62828, #ff8a80);
+  // Traffic states as text: dark enough for 4.5:1 on the warm cards, up to surface-container-high.
+  --bd-ok: light-dark(#18733a, #6fd08c);
+  --bd-slow: light-dark(#a54b08, #fbbf24);
+  --bd-stopped: light-dark(#b42323, #ff8a80);
 
   // Incident types: the same values as map/type-colors.ts.
   --bd-type-accident: #e53935;
