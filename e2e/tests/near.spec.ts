@@ -12,11 +12,9 @@ test('what is near is worked out on the device, which never sends the position',
   page.on('request', (request) => requests.push(request.url()));
 
   await page.goto('/es/cerca');
-  await page.getByRole('button', { name: 'Usar mi ubicación' }).click();
-  await expect(page.getByText('No tienes permitido el uso de tu ubicación')).toBeVisible();
-
   await context.grantPermissions(['geolocation']);
-  await page.getByRole('button', { name: 'Usar mi ubicación' }).click();
+  // "Usar mi ubicación", or "Actualizar ubicación" if the page saw the permission first.
+  await page.getByRole('button', { name: /ubicación$/ }).click();
 
   await expect(page.getByRole('heading', { name: 'Incidencias a menos de 10 km' })).toBeVisible();
   const roads = page.getByRole('region', { name: 'Carreteras cerca' });
@@ -29,6 +27,25 @@ test('what is near is worked out on the device, which never sends the position',
 
   // Not in the API's requests, nor in any other.
   expect(requests.filter((url) => /43\.31|2\.97/.test(url))).toEqual([]);
+});
+
+test('a refused position says how to allow it', async ({ page }) => {
+  await page.goto('/es/cerca');
+  await page.getByRole('button', { name: 'Usar mi ubicación' }).click();
+
+  await expect(page.getByText('No tienes permitido el uso de tu ubicación')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Incidencias a menos/ })).toHaveCount(0);
+});
+
+test('a visitor who allowed it before sees what is near without asking', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['geolocation']);
+  await page.goto('/es/cerca');
+
+  await expect(page.getByRole('heading', { name: 'Incidencias a menos de 10 km' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Actualizar ubicación' })).toBeVisible();
 });
 
 test('the home page leads to what is near', async ({ page }) => {
