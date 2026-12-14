@@ -49,4 +49,20 @@ class CameraRoadSummary implements CamerasByRoad {
                         rs.getDouble("max_lat")))
                 .optional();
     }
+
+    @Override
+    public List<CameraPosition> positions() {
+        return jdbc.sql("""
+                        SELECT road, km, ST_X(location) AS lon, ST_Y(location) AS lat
+                        FROM camera
+                        WHERE road IS NOT NULL AND km IS NOT NULL AND location IS NOT NULL
+                        ORDER BY road, km
+                        """)
+                .query((rs, row) -> new CameraPosition(
+                        new RoadCode(rs.getString("road")),
+                        rs.getDouble("km"),
+                        rs.getDouble("lon"),
+                        rs.getDouble("lat")))
+                .list();
+    }
 }

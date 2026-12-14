@@ -5,6 +5,7 @@ import static com.asierortiz.bidean.incidents.Situations.snapshot;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.asierortiz.bidean.incidents.IncidentReconciler.Reconciliation;
+import com.asierortiz.bidean.shared.TravelDirection;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -37,7 +38,7 @@ class IncidentReconcilerTests {
         Incident incident = result.opened().getFirst();
         assertThat(incident.status()).isEqualTo(IncidentStatus.ACTIVE);
         assertThat(incident.firstSeenAt()).isEqualTo(T0);
-        assertThat(incident.openedEvent().road()).hasToString("AP-68");
+        assertThat(incident.openedEvent(TravelDirection.UNKNOWN).road()).hasToString("AP-68");
     }
 
     @Test

@@ -757,9 +757,13 @@
             "format" : "double",
             "maximum" : 1000,
             "minimum" : 0
+          },
+          "direction" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "INCREASING", "DECREASING", "BOTH", "UNKNOWN" ]
           }
         },
-        "required" : [ "from", "road", "to" ]
+        "required" : [ "direction", "from", "road", "to" ]
       },
       "SubscriptionUpdate" : {
         "type" : "object",
@@ -1119,12 +1123,16 @@
           "direction" : {
             "type" : [ "string", "null" ]
           },
+          "travelDirection" : {
+            "type" : "string",
+            "enum" : [ "INCREASING", "DECREASING", "BOTH", "UNKNOWN" ]
+          },
           "validFrom" : {
             "type" : "string",
             "format" : "date-time"
           }
         },
-        "required" : [ "direction", "id", "kind", "kmFrom", "kmTo", "road", "type", "validFrom" ]
+        "required" : [ "direction", "id", "kind", "kmFrom", "kmTo", "road", "travelDirection", "type", "validFrom" ]
       },
       "IncidentUpdatedMessage" : {
         "type" : "object",
@@ -1236,6 +1244,10 @@
           "direction" : {
             "type" : [ "string", "null" ]
           },
+          "travelDirection" : {
+            "type" : "string",
+            "enum" : [ "INCREASING", "DECREASING", "BOTH", "UNKNOWN" ]
+          },
           "municipality" : {
             "type" : [ "string", "null" ]
           },
@@ -1277,7 +1289,7 @@
             "enum" : [ "PUBLISHED", "TRACED", "ESTIMATED" ]
           }
         },
-        "required" : [ "clearedAt", "detail", "direction", "firstSeenAt", "kmFrom", "kmTo", "lastSeenAt", "municipality", "position", "province", "road", "status", "trafficImpact", "type", "upcoming", "validFrom", "validUntil" ]
+        "required" : [ "clearedAt", "detail", "direction", "firstSeenAt", "kmFrom", "kmTo", "lastSeenAt", "municipality", "position", "province", "road", "status", "trafficImpact", "travelDirection", "type", "upcoming", "validFrom", "validUntil" ]
       },
       "LineStringGeometry" : {
         "type" : "object",

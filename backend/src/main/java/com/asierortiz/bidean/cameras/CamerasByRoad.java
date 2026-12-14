@@ -13,4 +13,7 @@ public interface CamerasByRoad {
 
     /** The rectangle around the cameras of a road; empty when it has none with a position. */
     Optional<Envelope> extent(RoadCode road);
+
+    /** Every camera with a road, a kilometre point and a position, by road and kilometre. */
+    List<CameraPosition> positions();
 }

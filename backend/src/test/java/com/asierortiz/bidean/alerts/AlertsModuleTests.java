@@ -12,6 +12,7 @@ import com.asierortiz.bidean.incidents.IncidentCleared;
 import com.asierortiz.bidean.incidents.IncidentOpened;
 import com.asierortiz.bidean.shared.IncidentType;
 import com.asierortiz.bidean.shared.RoadCode;
+import com.asierortiz.bidean.shared.TravelDirection;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.verification.LoggedRequest;
 import java.nio.charset.StandardCharsets;
@@ -129,7 +130,7 @@ class AlertsModuleTests {
         LocalTime now = LocalTime.now(ZoneId.of("Europe/Madrid"));
         subscribe(new Alert(
                 "Casa → trabajo",
-                List.of(new Alert.Leg("AP-68", 0.0, 40.0)),
+                List.of(new Alert.Leg("AP-68", 0.0, 40.0, null)),
                 List.of(1, 2, 3, 4, 5, 6, 7),
                 now.plusHours(2),
                 now.plusHours(3),
@@ -142,9 +143,34 @@ class AlertsModuleTests {
 
         subscribe(allDay());
         publish(new IncidentOpened(
-                "GUID_3", IncidentType.ROADWORKS, RoadCode.valueOf("AP-68"), 30.0, null, null, Instant.now()));
+                "GUID_3",
+                IncidentType.ROADWORKS,
+                RoadCode.valueOf("AP-68"),
+                30.0,
+                null,
+                null,
+                TravelDirection.UNKNOWN,
+                Instant.now()));
         Thread.sleep(500);
         assertThat(requests()).isEmpty();
+    }
+
+    @Test
+    void staysQuietAboutTheOtherWayOfAStretchTakenOneWay() throws Exception {
+        subscribe(new Alert(
+                "Bilbao → Gasteiz",
+                List.of(new Alert.Leg("AP-68", 0.0, 40.0, TravelDirection.INCREASING)),
+                List.of(1, 2, 3, 4, 5, 6, 7),
+                LocalTime.MIN,
+                LocalTime.MAX,
+                true));
+
+        publish(accident("GUID_8", TravelDirection.DECREASING));
+        Thread.sleep(500);
+        assertThat(requests()).isEmpty();
+
+        publish(accident("GUID_9", TravelDirection.BOTH));
+        await(() -> requests().size() == 1);
     }
 
     @Test
@@ -278,7 +304,7 @@ class AlertsModuleTests {
     private static Alert allDay() {
         return new Alert(
                 "Casa → trabajo",
-                List.of(new Alert.Leg("AP-68", 0.0, 40.0)),
+                List.of(new Alert.Leg("AP-68", 0.0, 40.0, null)),
                 List.of(1, 2, 3, 4, 5, 6, 7),
                 LocalTime.MIN,
                 LocalTime.MAX,
@@ -286,8 +312,12 @@ class AlertsModuleTests {
     }
 
     private static IncidentOpened accident(String id) {
+        return accident(id, TravelDirection.DECREASING);
+    }
+
+    private static IncidentOpened accident(String id, TravelDirection direction) {
         return new IncidentOpened(
-                id, IncidentType.ACCIDENT, RoadCode.valueOf("AP-68"), 30.0, null, "BILBAO", Instant.now());
+                id, IncidentType.ACCIDENT, RoadCode.valueOf("AP-68"), 30.0, null, "BILBAO", direction, Instant.now());
     }
 
     private void publish(Object event) {

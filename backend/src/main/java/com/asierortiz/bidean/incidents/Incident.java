@@ -4,6 +4,7 @@ import com.asierortiz.bidean.feeds.DatexSituation;
 import com.asierortiz.bidean.shared.IncidentType;
 import com.asierortiz.bidean.shared.KilometrePoint;
 import com.asierortiz.bidean.shared.RoadCode;
+import com.asierortiz.bidean.shared.TravelDirection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -138,8 +139,8 @@ class Incident {
         return point == null ? null : point.km();
     }
 
-    IncidentOpened openedEvent() {
-        return new IncidentOpened(id, type, road, kmFrom, kmTo, direction, validFrom);
+    IncidentOpened openedEvent(TravelDirection travelDirection) {
+        return new IncidentOpened(id, type, road, kmFrom, kmTo, direction, travelDirection, validFrom);
     }
 
     IncidentCleared clearedEvent() {

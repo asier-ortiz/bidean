@@ -7,6 +7,7 @@ import com.asierortiz.bidean.incidents.IncidentOpened;
 import com.asierortiz.bidean.incidents.PublicationApplied;
 import com.asierortiz.bidean.shared.IncidentType;
 import com.asierortiz.bidean.shared.RoadCode;
+import com.asierortiz.bidean.shared.TravelDirection;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -74,6 +75,7 @@ class LiveStreamTests {
                     30.0,
                     null,
                     "BILBAO",
+                    TravelDirection.DECREASING,
                     Instant.parse("2026-12-13T08:00:00Z")));
             events.publishEvent(new PublicationApplied(Instant.parse("2026-12-13T08:05:00Z"), 1, 0, 0, 42));
         });
@@ -89,6 +91,7 @@ class LiveStreamTests {
                         .startsWith("data:")
                         .contains("\"id\":\"GUID_1\"")
                         .contains("\"road\":\"AP-68\"")
+                        .contains("\"travelDirection\":\"DECREASING\"")
                         .contains("\"kind\":\"incident-opened\""));
     }
 

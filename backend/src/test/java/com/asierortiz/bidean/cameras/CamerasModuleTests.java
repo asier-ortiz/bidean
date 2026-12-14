@@ -6,6 +6,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.within;
 import static org.mockito.BDDMockito.given;
 
@@ -146,6 +147,9 @@ class CamerasModuleTests {
                 .containsExactlyInAnyOrder(
                         new RoadCameras(RoadCode.valueOf("BI-637"), 1, 8.5, 8.5),
                         new RoadCameras(RoadCode.valueOf("A-1"), 1, 341.5, 341.5));
+        assertThat(byRoad.positions())
+                .extracting(CameraPosition::road, CameraPosition::km)
+                .containsExactly(tuple(RoadCode.valueOf("A-1"), 341.5), tuple(RoadCode.valueOf("BI-637"), 8.5));
     }
 
     @Test
