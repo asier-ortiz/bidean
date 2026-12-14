@@ -40,3 +40,24 @@ test('a shared link offers the trip to save', async ({ page }) => {
   await shared.getByRole('button', { name: 'Guardar en mis trayectos' }).click();
   await expect(page.getByRole('listitem').filter({ hasText: 'Al puerto' })).toBeVisible();
 });
+
+test('a road taken one way leaves out what only concerns the other way', async ({ page }) => {
+  await page.goto('/es/carretera/ap-68');
+  const ways = page.getByRole('group', { name: 'Sentido' });
+  await expect(ways.getByRole('radio', { name: 'Los dos sentidos' })).toBeChecked();
+  // Works towards Zaragoza, which the AP-68 heads for as its kilometres grow.
+  const towardsZaragoza = page.locator('bd-incident-card').filter({ hasText: 'Sentido Zaragoza' });
+  await expect(towardsZaragoza.first()).toBeVisible();
+
+  await ways.getByRole('radio', { name: 'Km decrecientes' }).check();
+  await expect(towardsZaragoza).toHaveCount(0);
+  await expectAccessible(page);
+
+  await page.getByRole('link', { name: 'Añadir a un trayecto' }).click();
+  await expect(page.getByLabel('Sentido')).toHaveValue('DECREASING');
+  await page.getByLabel('Nombre').fill('Vuelta a casa');
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Vuelta a casa' })).toContainText(
+    'Km decrecientes',
+  );
+});
