@@ -50,6 +50,18 @@ test('the list of all roads leads to each road and back', async ({ page }) => {
   await expect(page).toHaveURL(/\/es\/carreteras$/);
 });
 
+test('pages fit phones as narrow as 320 px, without scrolling sideways', async ({ page }) => {
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 740 });
+    for (const path of ['/es/', '/es/carretera/ap-68', '/es/carreteras']) {
+      await page.goto(path);
+      await page.waitForLoadState('networkidle');
+      const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(scrollWidth, `${path} at ${width} px`).toBe(width);
+    }
+  }
+});
+
 test('a road page shows its cameras', async ({ page }) => {
   await page.goto('/es/carretera/gi-20');
   const cameras = page.getByRole('region', { name: /^Cámaras/ });
