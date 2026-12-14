@@ -92,5 +92,6 @@ test('security headers come with every page', async ({ request }) => {
   expect(headers['x-content-type-options']).toBe('nosniff');
   expect(headers['x-frame-options']).toBe('DENY');
   expect(headers['permissions-policy']).toContain('camera=()');
+  expect(headers['permissions-policy']).toContain('geolocation=(self)');
   expect((await request.get('/actuator/health')).status()).toBe(404);
 });
