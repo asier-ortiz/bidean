@@ -1,0 +1,239 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Road } from '../../api/models';
+import { alertSummary } from '../../core/alerts';
+import { FollowedRoads, wholeRoads } from '../../core/followed-roads';
+import { Formats } from '../../core/format';
+import { weekdayNames } from '../../core/history-charts';
+import { INCIDENT_TYPES, Incident, incidentDetail } from '../../core/incidents';
+import { IncidentStore } from '../../core/incident-store';
+import { currentLang, pagePath } from '../../core/locale';
+import { roadEnds } from '../../core/road-finder';
+import { roadSlug } from '../../core/road-code';
+import { tripStatus } from '../../core/trips';
+import { AlertEditor } from '../../shared/alert-editor';
+import { Icon } from '../../shared/icon';
+import { RoadBadge } from '../../shared/road-badge';
+
+interface FollowedRoad {
+  road: string;
+  ends: string | null;
+  /** In force on the road, most important first. */
+  inForce: Incident[];
+}
+
+/** The roads the visitor follows, each with what is in force on it now, and their alerts. */
+@Component({
+  selector: 'bd-followed-roads-panel',
+  imports: [AlertEditor, Icon, RoadBadge, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="head">
+      <h2 id="followed-title" i18n="@@home.roadsTitle">Tus carreteras</h2>
+      <button
+        type="button"
+        class="alerts-button"
+        [attr.aria-expanded]="editing()"
+        aria-controls="followed-alerts"
+        (click)="editing.set(!editing())"
+      >
+        <bd-icon [name]="summary() ? 'notifications-active' : 'notifications'" />
+        @if (summary(); as summary) {
+          <span class="visually-hidden" i18n="@@home.roadsAlertsOn">Avisos:</span>
+          <span>{{ summary }}</span>
+        } @else {
+          <span i18n="@@home.roadsAlerts">Avisos</span>
+        }
+      </button>
+    </div>
+    @if (editing()) {
+      <div id="followed-alerts">
+        <bd-alert-editor target="roads" (closed)="editing.set(false)" />
+      </div>
+    }
+    <ul class="list">
+      @for (entry of entries(); track entry.road) {
+        <li [attr.data-type]="entry.inForce[0]?.properties?.type ?? null">
+          <a class="row" [routerLink]="roadPath(entry.road)">
+            <bd-road-badge [code]="entry.road" />
+            <span class="text">
+              @if (entry.ends) {
+                <span class="ends">{{ entry.ends }}</span>
+              }
+              @if (!store.loaded()) {
+                <span class="state" i18n="@@common.loading">Cargando…</span>
+              } @else if (entry.inForce[0]; as worst) {
+                <span class="state busy">
+                  <bd-icon [name]="icon(worst)" />
+                  <span>{{ label(worst) }}</span>
+                  @if (km(worst); as km) {
+                    <span class="km">{{ km }}</span>
+                  }
+                  @if (entry.inForce.length > 1) {
+                    <span class="more" i18n="@@home.roadMore"
+                      >y {{ entry.inForce.length - 1 }} más</span
+                    >
+                  }
+                </span>
+              } @else {
+                <span class="state clear">
+                  <bd-icon name="check-circle" />
+                  <span i18n="@@map.road.none">Sin incidencias en vigor</span>
+                </span>
+              }
+            </span>
+            <bd-icon name="chevron-right" class="chevron" />
+          </a>
+        </li>
+      }
+    </ul>
+  `,
+  styles: `
+    :host {
+      display: grid;
+      gap: 0.5rem;
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    h2 {
+      margin: 0;
+      font-family: var(--bd-font-condensed);
+      font-weight: 600;
+      font-size: 1.35rem;
+    }
+    .alerts-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      min-height: 2.5rem;
+      padding: 0 0.75rem;
+      border: 0;
+      border-radius: 999px;
+      background: none;
+      color: var(--mat-sys-primary);
+      font: var(--mat-sys-label-large);
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
+        background: var(--mat-sys-surface-container-high);
+      }
+    }
+    .list {
+      display: grid;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      border-radius: 0.875rem;
+      background: var(--mat-sys-surface-container-low);
+      overflow: hidden;
+    }
+    li + li {
+      border-top: 1px solid var(--mat-sys-outline-variant);
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.6rem 0.75rem;
+      color: inherit;
+      text-decoration: none;
+
+      &:hover,
+      &:focus-visible {
+        background: var(--mat-sys-surface-container-high);
+      }
+    }
+    .text {
+      display: grid;
+      flex: 1;
+      min-width: 0;
+    }
+    .ends {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font: var(--mat-sys-title-small);
+    }
+    .state {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0 0.4rem;
+      color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-body-medium);
+
+      bd-icon {
+        font-size: 1.05rem;
+      }
+    }
+    .busy bd-icon {
+      color: var(--bd-type-color);
+    }
+    .clear bd-icon {
+      color: var(--bd-ok);
+    }
+    .km,
+    .more {
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .chevron {
+      color: var(--mat-sys-on-surface-variant);
+    }
+  `,
+})
+export class FollowedRoadsPanel {
+  /** The catalogue, for the towns at each road's ends. */
+  readonly roads = input<readonly Road[]>([]);
+
+  private readonly followed = inject(FollowedRoads);
+  protected readonly store = inject(IncidentStore);
+  private readonly lang = currentLang();
+  private readonly formats = new Formats(this.lang);
+  private readonly weekdays = weekdayNames(this.lang);
+
+  protected readonly editing = signal(false);
+
+  protected readonly summary = computed(() => {
+    const alert = this.followed.alert();
+    return alert ? alertSummary(alert, this.weekdays) : null;
+  });
+
+  protected readonly entries = computed<FollowedRoad[]>(() => {
+    const byCode = new Map(this.roads().map((road) => [road.code, road]));
+    return this.followed.list().map((road) => {
+      const known = byCode.get(road);
+      return {
+        road,
+        ends: known ? roadEnds(known) : null,
+        inForce: tripStatus(
+          { id: road, name: road, legs: wholeRoads([road]) },
+          this.store.inForce(),
+          [],
+        ).inForce,
+      };
+    });
+  });
+
+  protected roadPath(road: string): string {
+    return '/' + pagePath('road', this.lang, roadSlug(road));
+  }
+
+  protected icon(incident: Incident) {
+    return INCIDENT_TYPES[incident.properties.type].icon;
+  }
+
+  protected label(incident: Incident): string {
+    return (
+      incidentDetail(incident.properties.detail) ?? INCIDENT_TYPES[incident.properties.type].one
+    );
+  }
+
+  protected km(incident: Incident): string | null {
+    return this.formats.kmRange(incident.properties.kmFrom, incident.properties.kmTo);
+  }
+}

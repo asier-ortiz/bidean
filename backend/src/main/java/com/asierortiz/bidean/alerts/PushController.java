@@ -160,6 +160,12 @@ class PushController {
 
     record ServerKey(String publicKey) {}
 
+    /**
+     * Alerts one browser may hold: twenty trips, and the followed roads, which go eight to an alert
+     * (forty roads at most).
+     */
+    static final int MAX_ALERTS = 30;
+
     record Keys(
             @NotBlank @Size(max = 200) String p256dh,
             @NotBlank @Size(max = 100) String auth) {}
@@ -169,11 +175,11 @@ class PushController {
             @NotBlank @Size(max = 1000) String endpoint,
             @NotNull @Valid Keys keys,
             @NotNull @Pattern(regexp = "es|eu|en") String lang,
-            @NotNull @Size(max = 20) List<@Valid Alert> alerts) {}
+            @NotNull @Size(max = MAX_ALERTS) List<@Valid Alert> alerts) {}
 
     record SubscriptionUpdate(
             @NotNull @Pattern(regexp = "es|eu|en") String lang,
-            @NotNull @Size(max = 20) List<@Valid Alert> alerts) {}
+            @NotNull @Size(max = MAX_ALERTS) List<@Valid Alert> alerts) {}
 
     /** @param token manages the subscription; shown only here */
     record Subscribed(UUID id, String token) {}

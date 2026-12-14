@@ -102,7 +102,7 @@
             }
           </div>
           @if (alerting() === trip.id) {
-            <bd-trip-alert-editor actions [trip]="trip" (closed)="alerting.set(null)" />
+            <bd-alert-editor actions [target]="trip" (closed)="alerting.set(null)" />
           }
         </bd-trip-card>
       </li>

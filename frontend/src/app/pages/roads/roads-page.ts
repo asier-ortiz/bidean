@@ -9,6 +9,7 @@ import { currentLang, pagePath } from '../../core/locale';
 import { RoadMatch, matchRoads, roadEnds } from '../../core/road-finder';
 import { RoadGroup, roadGroup, roadSlug } from '../../core/road-code';
 import { Seo } from '../../core/seo';
+import { FollowButton } from '../../shared/follow-button';
 import { Icon } from '../../shared/icon';
 import { RoadBadge } from '../../shared/road-badge';
 
@@ -39,7 +40,7 @@ const GROUPS: readonly Omit<Group, 'matches'>[] = [
  */
 @Component({
   selector: 'bd-roads-page',
-  imports: [Icon, MatFormFieldModule, MatInputModule, RoadBadge, RouterLink],
+  imports: [FollowButton, Icon, MatFormFieldModule, MatInputModule, RoadBadge, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './roads-page.html',
   styleUrl: './roads-page.scss',

@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
+import { SwPush } from '@angular/service-worker';
 import { provideApiConfiguration } from '../../api/api-configuration';
 import { FeatureCollectionIncidentProperties } from '../../api/models';
 import { LiveMap } from '../../map/live-map';
@@ -35,6 +36,8 @@ describe('RoadPage', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideApiConfiguration(''),
+        // The follow star talks to the alerts, which need a service worker the tests do not have.
+        { provide: SwPush, useValue: { isEnabled: false } },
         { provide: RESPONSE_INIT, useValue: response },
       ],
     }).overrideComponent(RoadPage, {

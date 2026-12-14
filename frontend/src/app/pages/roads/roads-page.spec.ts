@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { SwPush } from '@angular/service-worker';
 import { provideApiConfiguration } from '../../api/api-configuration';
 import { Road } from '../../api/models';
 import { RoadsPage } from './roads-page';
@@ -25,6 +26,8 @@ describe('RoadsPage', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideApiConfiguration(''),
+        // The follow star talks to the alerts, which need a service worker the tests do not have.
+        { provide: SwPush, useValue: { isEnabled: false } },
       ],
     });
     const fixture = TestBed.createComponent(RoadsPage);

@@ -45,14 +45,28 @@
   }
 }
 
-.follow {
+// Takes the room left, so that a long list of towns wraps beside the actions instead of pushing them
+// onto a line of their own.
+.road-title {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+// Beside the title when there is room, which the title's growth pushes to the right edge; under it,
+// from the left, on a phone.
+.road-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.add-to-trip {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  margin-left: auto;
-  padding: 0.45rem 0.9rem;
+  padding: 0.45rem 0.75rem;
   border-radius: 999px;
-  border: 1px solid var(--mat-sys-outline-variant);
   color: var(--mat-sys-primary);
   font: var(--mat-sys-label-large);
   text-decoration: none;

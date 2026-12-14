@@ -20,10 +20,10 @@ import { currentLang, pagePath } from '../../core/locale';
 import { Seo } from '../../core/seo';
 import { TripAlerts } from '../../core/alerts';
 import { Trip, Trips, decodeLeg, sameLegs, shareParams, tripFromParams } from '../../core/trips';
+import { AlertEditor } from '../../shared/alert-editor';
 import { Icon } from '../../shared/icon';
 import { QrCode } from '../../shared/qr-code';
 import { TripCard } from '../../shared/trip-card';
-import { TripAlertEditor } from './trip-alert-editor';
 import { TripDraft, TripEditor } from './trip-editor';
 
 /**
@@ -33,7 +33,7 @@ import { TripDraft, TripEditor } from './trip-editor';
  */
 @Component({
   selector: 'bd-trips-page',
-  imports: [Icon, QrCode, TripAlertEditor, TripCard, TripEditor],
+  imports: [AlertEditor, Icon, QrCode, TripCard, TripEditor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './trips-page.html',
   styleUrl: './trips-page.scss',

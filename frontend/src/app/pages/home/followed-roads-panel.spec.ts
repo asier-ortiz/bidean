@@ -1,0 +1,91 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { SwPush } from '@angular/service-worker';
+import { provideApiConfiguration } from '../../api/api-configuration';
+import { Road } from '../../api/models';
+import { Incident } from '../../core/incidents';
+import { IncidentStore } from '../../core/incident-store';
+import { FollowedRoadsPanel } from './followed-roads-panel';
+
+describe('FollowedRoadsPanel', () => {
+  const roads = [road('AP-68', ['Bilbao', 'Orozko', 'Zambrana']), road('BI-631', [])];
+
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideApiConfiguration(''),
+        { provide: SwPush, useValue: { isEnabled: false } },
+        {
+          provide: IncidentStore,
+          useValue: { loaded: () => true, inForce: () => [accident('AP-68', 12), works('AP-68')] },
+        },
+      ],
+    });
+    // Read from storage after the first render, as in the browser.
+    localStorage.setItem(
+      'bidean.roads',
+      JSON.stringify({ version: 1, roads: ['AP-68', 'BI-631'] }),
+    );
+  });
+
+  it('shows each followed road with its ends and what is in force on it', async () => {
+    const fixture = TestBed.createComponent(FollowedRoadsPanel);
+    fixture.componentRef.setInput('roads', roads);
+    await fixture.whenStable();
+    const rows = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.row')].map((row) =>
+      row.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+
+    expect(rows[0]).toContain('AP-68');
+    expect(rows[0]).toContain('Bilbao – Zambrana');
+    expect(rows[0]).toContain('Accidente');
+    expect(rows[0]).toContain('y 1 más');
+    expect(rows[1]).toContain('Sin incidencias en vigor');
+    expect(rows[0]).not.toContain('Cargando');
+  });
+});
+
+function road(code: string, towns: string[]): Road {
+  return {
+    code,
+    slug: code.toLowerCase(),
+    kmFrom: 0,
+    kmTo: 80,
+    activeIncidents: 0,
+    upcomingIncidents: 0,
+    cameras: 0,
+    pastIncidents: 0,
+    towns,
+  };
+}
+
+function accident(road: string, km: number): Incident {
+  return incident('a', road, 'ACCIDENT', km);
+}
+
+function works(road: string): Incident {
+  return incident('w', road, 'ROADWORKS', null);
+}
+
+function incident(id: string, road: string, type: string, km: number | null): Incident {
+  return {
+    type: 'Feature',
+    id,
+    geometry: null,
+    properties: {
+      type,
+      detail: 'unknown',
+      road,
+      kmFrom: km,
+      kmTo: null,
+      validFrom: '2026-12-14T08:00:00Z',
+      upcoming: false,
+    },
+  } as unknown as Incident;
+}

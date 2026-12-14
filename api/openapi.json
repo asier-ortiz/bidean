@@ -750,7 +750,7 @@
             "items" : {
               "$ref" : "#/components/schemas/Alert"
             },
-            "maxItems" : 20,
+            "maxItems" : 30,
             "minItems" : 0
           }
         },
@@ -792,7 +792,7 @@
             "items" : {
               "$ref" : "#/components/schemas/Alert"
             },
-            "maxItems" : 20,
+            "maxItems" : 30,
             "minItems" : 0
           }
         },
