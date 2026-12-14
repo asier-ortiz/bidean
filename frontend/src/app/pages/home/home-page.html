@@ -44,7 +44,7 @@
           </div>
           <ul class="trip-list">
             @for (trip of trips.list(); track trip.id) {
-              <li><bd-trip-card [trip]="trip" [compact]="true" /></li>
+              <li><bd-trip-card [trip]="trip" [compact]="true" [roads]="roads()" /></li>
             }
           </ul>
         </section>

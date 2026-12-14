@@ -1,5 +1,6 @@
 package com.asierortiz.bidean.alerts;
 
+import com.asierortiz.bidean.shared.TravelDirection;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -26,9 +27,15 @@ record Alert(
         @NotNull LocalTime to,
         boolean cleared) {
 
-    /** A stretch of road; without kilometres, the whole road. */
+    /**
+     * A stretch of road; without kilometres, the whole road.
+     *
+     * @param direction the way the trip goes along it, by kilometre points: incidents that only
+     *     concern the other way are left out; without one, or with {@code BOTH}, every incident counts
+     */
     record Leg(
             @NotBlank @Size(max = 12) String road,
             @Nullable @Min(0) @Max(1000) Double from,
-            @Nullable @Min(0) @Max(1000) Double to) {}
+            @Nullable @Min(0) @Max(1000) Double to,
+            @Nullable TravelDirection direction) {}
 }

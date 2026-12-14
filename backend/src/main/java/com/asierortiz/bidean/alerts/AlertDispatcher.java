@@ -3,6 +3,7 @@ package com.asierortiz.bidean.alerts;
 import com.asierortiz.bidean.incidents.IncidentCleared;
 import com.asierortiz.bidean.incidents.IncidentOpened;
 import com.asierortiz.bidean.shared.IncidentType;
+import com.asierortiz.bidean.shared.TravelDirection;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
@@ -69,7 +70,13 @@ class AlertDispatcher {
         }
         LocalDateTime local = LocalDateTime.ofInstant(now, BASQUE_TIME);
         for (PushSubscription subscription : subscriptions.all()) {
-            AlertMatcher.match(subscription.alerts(), event.road(), event.kmFrom(), event.kmTo(), local)
+            AlertMatcher.match(
+                            subscription.alerts(),
+                            event.road(),
+                            event.kmFrom(),
+                            event.kmTo(),
+                            event.travelDirection(),
+                            local)
                     .filter(alert -> subscriptions.recordDelivery(subscription.id(), event.incidentId(), "OPENED"))
                     .ifPresent(alert -> deliver(
                             subscription,
@@ -97,7 +104,7 @@ class AlertDispatcher {
             }
             subscription.alerts().stream()
                     .filter(Alert::cleared)
-                    .filter(alert -> AlertMatcher.onStretches(alert, event.road(), null, null))
+                    .filter(alert -> AlertMatcher.onStretches(alert, event.road(), null, null, TravelDirection.UNKNOWN))
                     .findFirst()
                     .filter(alert -> subscriptions.recordDelivery(subscription.id(), event.incidentId(), "CLEARED"))
                     .ifPresent(alert -> deliver(

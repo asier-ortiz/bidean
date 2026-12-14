@@ -54,8 +54,8 @@ describe('RoadPage', () => {
     return fixture;
   }
 
-  it('shows what is in force now and what is planned', async () => {
-    const fixture = await open('ap-68');
+  /** The AP-68 from Bilbao to Zambrana: an accident towards Bilbao, a race planned towards Zaragoza. */
+  function flushAp68() {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('/api/v1/roads/AP-68').flush({
       code: 'AP-68',
@@ -72,6 +72,11 @@ describe('RoadPage', () => {
     });
     http.expectOne('/api/v1/incidents/active?road=AP-68&includeUpcoming=true').flush(incidents());
     http.expectOne('/api/v1/cameras?road=AP-68').flush({ type: 'FeatureCollection', features: [] });
+  }
+
+  it('shows what is in force now and what is planned', async () => {
+    const fixture = await open('ap-68');
+    flushAp68();
     await fixture.whenStable();
     const page = fixture.nativeElement as HTMLElement;
 
@@ -90,6 +95,33 @@ describe('RoadPage', () => {
       .componentInstance as LiveMapStub;
     expect(map.road()).toBe('AP-68');
     expect(map.bounds()).toEqual({ minLon: -3.0, minLat: 42.6, maxLon: -2.8, maxLat: 43.3 });
+  });
+
+  it('leaves out what only concerns the other way, once the visitor picks one', async () => {
+    const fixture = await open('ap-68');
+    flushAp68();
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    const ways = [...page.querySelectorAll<HTMLInputElement>('.ways input')];
+
+    expect(ways.map((input) => input.parentElement?.textContent?.trim())).toEqual([
+      'Los dos sentidos',
+      'Hacia Zambrana',
+      'Hacia Bilbao',
+    ]);
+    expect(ways[0].checked).toBe(true);
+
+    ways[1].click();
+    await fixture.whenStable();
+    // The accident is towards Bilbao; the race, planned towards Zaragoza, stays.
+    expect(page.querySelectorAll('bd-incident-card')).toHaveLength(1);
+    expect(page.querySelector('.status')?.textContent).toContain('Sin incidencias en vigor');
+    expect(page.querySelector('.add-to-trip')?.getAttribute('href')).toContain('add=AP-68::up');
+
+    ways[2].click();
+    await fixture.whenStable();
+    expect(page.querySelector('.status')?.textContent).toContain('1 incidencia en vigor');
+    expect(page.querySelector('#upcoming-title')).toBeNull();
   });
 
   it('answers 404 for a road nothing has been seen on', async () => {
@@ -116,6 +148,7 @@ function incidents(): FeatureCollectionIncidentProperties {
     road: 'AP-68',
     kmTo: null,
     direction: 'BILBAO',
+    travelDirection: 'DECREASING' as const,
     municipality: 'Zuia',
     province: 'ARABA',
     trafficImpact: 'congested',
@@ -149,6 +182,8 @@ function incidents(): FeatureCollectionIncidentProperties {
           ...base,
           type: 'EVENT',
           detail: 'cyclingRace',
+          direction: 'ZARAGOZA',
+          travelDirection: 'INCREASING' as const,
           kmFrom: 12,
           validFrom: '2026-12-20T08:00:00Z',
           upcoming: true,

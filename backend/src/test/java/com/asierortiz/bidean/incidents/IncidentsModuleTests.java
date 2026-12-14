@@ -7,12 +7,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
 import com.asierortiz.bidean.TestcontainersConfiguration;
+import com.asierortiz.bidean.cameras.CamerasByRoad;
 import com.asierortiz.bidean.feeds.DatexFeed;
 import com.asierortiz.bidean.history.KilometreIndex;
+import com.asierortiz.bidean.history.KilometreLocation;
+import com.asierortiz.bidean.history.TownLocation;
+import com.asierortiz.bidean.history.Towns;
 import com.asierortiz.bidean.shared.IncidentType;
 import com.asierortiz.bidean.shared.RoadCode;
+import com.asierortiz.bidean.shared.TravelDirection;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.BeforeEach;
@@ -48,6 +54,15 @@ class IncidentsModuleTests {
     @MockitoBean
     KilometreIndex kilometres;
 
+    @MockitoBean
+    CamerasByRoad cameras;
+
+    @MockitoBean
+    Towns towns;
+
+    @Autowired
+    TravelDirections directions;
+
     @Autowired
     LiveIncidentIngestion ingestion;
 
@@ -63,6 +78,7 @@ class IncidentsModuleTests {
     @BeforeEach
     void startEmpty() {
         incidents.deleteAll();
+        directions.forget();
     }
 
     @Test
@@ -222,6 +238,36 @@ class IncidentsModuleTests {
                 .bodyJson()
                 .extractingPath("$.properties.position")
                 .isEqualTo("PUBLISHED");
+    }
+
+    @Test
+    void tellsWhichWayAlongTheRoadEachIncidentConcerns(Scenario scenario) {
+        RoadCode ap68 = RoadCode.valueOf("AP-68");
+        given(kilometres.points())
+                .willReturn(List.of(
+                        new KilometreLocation(ap68, 0, -2.930, 43.250),
+                        new KilometreLocation(ap68, 10, -2.920, 43.160),
+                        new KilometreLocation(ap68, 20, -2.910, 43.080),
+                        new KilometreLocation(ap68, 30, -2.900, 43.009),
+                        new KilometreLocation(ap68, 40, -2.880, 42.930)));
+        given(towns.locations()).willReturn(List.of(new TownLocation("Bilbao", -2.935, 43.257)));
+        given(feed.fetch())
+                .willReturn(snapshot(nextPublication(), accident("GUID_16"), roadworksWithoutPosition("GUID_17")));
+
+        // The accident at km 30 is towards Bilbao, which the AP-68 leaves from at km 0.
+        scenario.stimulate(() -> ingestion.ingest())
+                .andWaitForEventOfType(IncidentOpened.class)
+                .matching(event -> event.incidentId().equals("GUID_16"))
+                .toArriveAndVerify(event -> assertThat(event.travelDirection()).isEqualTo(TravelDirection.DECREASING));
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_16"))
+                .bodyJson()
+                .extractingPath("$.properties.travelDirection")
+                .isEqualTo("DECREASING");
+        // Nothing is known of the A-1 here, so the works towards Madrid may concern either way.
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_17"))
+                .bodyJson()
+                .extractingPath("$.properties.travelDirection")
+                .isEqualTo("UNKNOWN");
     }
 
     @Test

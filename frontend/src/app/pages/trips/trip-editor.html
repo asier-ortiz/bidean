@@ -67,6 +67,19 @@
         >
           <bd-icon name="close" />
         </button>
+        <label class="field way">
+          <span i18n="@@editor.way">Sentido</span>
+          <select (change)="update($index, 'direction', $any($event.target).value)">
+            <option value="" [selected]="row.direction === ''" i18n="@@editor.bothWays">
+              Los dos sentidos
+            </option>
+            @for (way of ways; track way) {
+              <option [value]="way" [selected]="row.direction === way">
+                {{ wayName(row, way) }}
+              </option>
+            }
+          </select>
+        </label>
       </div>
       @if (legs()[$index] === null) {
         <p class="error" i18n="@@editor.invalidRoad">
@@ -89,7 +102,8 @@
 
   <p class="hint" i18n="@@editor.hint">
     Deja los kilómetros vacíos para seguir toda la carretera. Una incidencia que no indica kilómetro
-    cuenta en cualquier tramo de su carretera.
+    cuenta en cualquier tramo de su carretera. Con un sentido, se dejan fuera las que solo afectan
+    al contrario.
   </p>
 
   <div class="actions">

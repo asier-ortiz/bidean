@@ -6,6 +6,7 @@ import com.asierortiz.bidean.shared.GeoJson.Feature;
 import com.asierortiz.bidean.shared.GeoJson.FeatureCollection;
 import com.asierortiz.bidean.shared.IncidentType;
 import com.asierortiz.bidean.shared.RoadCode;
+import com.asierortiz.bidean.shared.TravelDirection;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -33,13 +34,19 @@ class IncidentController {
     private final IncidentRepository incidents;
     private final KilometreIndex kilometres;
     private final IncidentDurations durations;
+    private final TravelDirections directions;
     private final Clock clock;
 
     IncidentController(
-            IncidentRepository incidents, KilometreIndex kilometres, IncidentDurations durations, Clock clock) {
+            IncidentRepository incidents,
+            KilometreIndex kilometres,
+            IncidentDurations durations,
+            TravelDirections directions,
+            Clock clock) {
         this.incidents = incidents;
         this.kilometres = kilometres;
         this.durations = durations;
+        this.directions = directions;
         this.clock = clock;
     }
 
@@ -142,7 +149,8 @@ class IncidentController {
                 }
             }
         }
-        return Feature.of(incident.id(), geometry, IncidentProperties.of(incident, now, position));
+        return Feature.of(
+                incident.id(), geometry, IncidentProperties.of(incident, now, position, directions.of(incident)));
     }
 
     /** Where an incident's geometry comes from. */
@@ -166,6 +174,7 @@ class IncidentController {
      * @param kmFrom kilometre point, or start of the stretch
      * @param kmTo end of the stretch, null for a single point
      * @param direction named direction of travel, e.g. {@code BILBAO}
+     * @param travelDirection which way along the road that is, by kilometre points
      * @param validUntil planned end, for works and events
      * @param upcoming planned to start later: works or an event announced in advance
      * @param clearedAt when the incident left the feed, for cleared ones
@@ -178,6 +187,7 @@ class IncidentController {
             @Nullable Double kmFrom,
             @Nullable Double kmTo,
             @Nullable String direction,
+            TravelDirection travelDirection,
             @Nullable String municipality,
             @Nullable String province,
             @Nullable String trafficImpact,
@@ -190,7 +200,8 @@ class IncidentController {
             @Nullable Instant clearedAt,
             @Nullable PositionSource position) {
 
-        static IncidentProperties of(Incident incident, Instant now, @Nullable PositionSource position) {
+        static IncidentProperties of(
+                Incident incident, Instant now, @Nullable PositionSource position, TravelDirection travelDirection) {
             return new IncidentProperties(
                     incident.type(),
                     incident.detail(),
@@ -198,6 +209,7 @@ class IncidentController {
                     incident.kmFrom(),
                     incident.kmTo(),
                     incident.direction(),
+                    travelDirection,
                     incident.municipality(),
                     incident.province(),
                     incident.trafficImpact(),

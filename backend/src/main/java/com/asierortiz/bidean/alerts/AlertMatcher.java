@@ -1,6 +1,7 @@
 package com.asierortiz.bidean.alerts;
 
 import com.asierortiz.bidean.shared.RoadCode;
+import com.asierortiz.bidean.shared.TravelDirection;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Optional;
@@ -17,20 +18,10 @@ final class AlertMatcher {
             @Nullable RoadCode road,
             @Nullable Double kmFrom,
             @Nullable Double kmTo,
+            TravelDirection direction,
             LocalDateTime now) {
         for (Alert alert : alerts) {
-            if (onStretches(alert, road, kmFrom, kmTo) && inWindow(alert, now)) {
-                return Optional.of(alert);
-            }
-        }
-        return Optional.empty();
-    }
-
-    /** The first alert whose stretches include the incident, whatever the time. */
-    static Optional<Alert> onTrip(
-            Iterable<Alert> alerts, @Nullable RoadCode road, @Nullable Double kmFrom, @Nullable Double kmTo) {
-        for (Alert alert : alerts) {
-            if (onStretches(alert, road, kmFrom, kmTo)) {
+            if (onStretches(alert, road, kmFrom, kmTo, direction) && inWindow(alert, now)) {
                 return Optional.of(alert);
             }
         }
@@ -38,14 +29,23 @@ final class AlertMatcher {
     }
 
     /**
-     * An incident without a kilometre could be anywhere on its road, so it counts, as on the trips page.
+     * An incident without a kilometre could be anywhere on its road, so it counts, as on the trips page;
+     * so does one whose direction is unknown. Only one known to concern the other way is left out.
      */
-    static boolean onStretches(Alert alert, @Nullable RoadCode road, @Nullable Double kmFrom, @Nullable Double kmTo) {
+    static boolean onStretches(
+            Alert alert,
+            @Nullable RoadCode road,
+            @Nullable Double kmFrom,
+            @Nullable Double kmTo,
+            TravelDirection direction) {
         if (road == null) {
             return false;
         }
         for (Alert.Leg leg : alert.legs()) {
             if (!RoadCode.parse(leg.road()).map(road::equals).orElse(false)) {
+                continue;
+            }
+            if (leg.direction() != null && leg.direction().isOpposite(direction)) {
                 continue;
             }
             if (kmFrom == null) {

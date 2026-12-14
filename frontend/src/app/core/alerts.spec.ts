@@ -24,7 +24,7 @@ describe('TripAlerts', () => {
   const trip: Trip = {
     id: 't',
     name: 'Casa → trabajo',
-    legs: [{ road: 'AP-68', from: 0, to: 20 }],
+    legs: [{ road: 'AP-68', from: 0, to: 20, direction: 'DECREASING' }],
   };
 
   beforeEach(() => {
@@ -62,7 +62,7 @@ describe('TripAlerts', () => {
     expect(request.request.body.alerts).toEqual([
       {
         name: 'Casa → trabajo',
-        legs: [{ road: 'AP-68', from: 0, to: 20 }],
+        legs: [{ road: 'AP-68', from: 0, to: 20, direction: 'DECREASING' }],
         days: [1, 2, 3, 4, 5],
         from: '07:00',
         to: '09:30',
@@ -113,7 +113,7 @@ describe('TripAlerts', () => {
     expect(sent.map((alert) => alert.legs.length)).toEqual([8, 1]);
     expect(sent[1]).toEqual({
       name: 'Tus carreteras',
-      legs: [{ road: 'BI-639', from: null, to: null }],
+      legs: [{ road: 'BI-639', from: null, to: null, direction: null }],
       days: [6, 7],
       from: '10:00',
       to: '12:00',

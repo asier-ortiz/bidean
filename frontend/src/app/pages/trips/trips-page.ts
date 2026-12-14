@@ -75,9 +75,13 @@ export class TripsPage {
   protected readonly alerting = signal<string | null>(null);
   private removedTimer?: ReturnType<typeof setTimeout>;
 
-  /** The catalogue is only needed while editing. */
+  /** Some stretch is taken one way, and is named after the town it heads for. */
+  private readonly oneWay = computed(() =>
+    [...this.trips.list(), this.shared()].some((trip) => trip?.legs.some((leg) => leg.direction)),
+  );
+  /** The catalogue is only needed while editing, and to name the way of a stretch. */
   protected readonly roads = rxResource({
-    params: () => (this.editing() ? true : undefined),
+    params: () => (this.editing() || this.oneWay() ? true : undefined),
     stream: () => this.api.invoke(roads),
   });
   protected readonly roadList = computed(() => (this.roads.hasValue() ? this.roads.value() : []));

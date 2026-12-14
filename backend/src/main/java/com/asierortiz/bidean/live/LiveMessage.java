@@ -6,6 +6,7 @@ import com.asierortiz.bidean.incidents.IncidentUpdated;
 import com.asierortiz.bidean.incidents.PublicationApplied;
 import com.asierortiz.bidean.shared.IncidentType;
 import com.asierortiz.bidean.shared.RoadCode;
+import com.asierortiz.bidean.shared.TravelDirection;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
@@ -35,6 +36,7 @@ sealed interface LiveMessage {
             @Nullable Double kmFrom,
             @Nullable Double kmTo,
             @Nullable String direction,
+            TravelDirection travelDirection,
             Instant validFrom)
             implements LiveMessage {
 
@@ -47,6 +49,7 @@ sealed interface LiveMessage {
                     event.kmFrom(),
                     event.kmTo(),
                     event.direction(),
+                    event.travelDirection(),
                     event.validFrom());
         }
     }

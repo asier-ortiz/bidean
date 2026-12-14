@@ -23,8 +23,10 @@ A mobile-first web app that answers one question in two seconds: *how is my road
 - **A live map** of the whole Basque Country, and a road search that understands `ap68`, `n 1` or `N-I`.
 - **Live**: pages update by themselves when the traffic feed changes (server-sent events), and a notice
   appears when something happens on one of your trips.
-- **My trips** (`/es/trayectos`): save the stretches you drive often and see at a glance what is on
-  them. They stay in your browser, no accounts; share one by link or QR code.
+- **My trips** (`/es/trayectos`): save the stretches you drive often, one way or both, and see at a
+  glance what is on them. They stay in your browser, no accounts; share one by link or QR code. The
+  feed names a destination for each incident (`BILBAO`, `Irun`, `AMBOS`); Bidean places it to tell
+  which way along the road that is, so works on the other carriageway stay out of your way.
 - **Alerts** (optional): turn them on for a trip and Bidean sends a Web Push notification when an
   accident, breakdown or closure appears on it, only on the days and hours you choose, and again when
   it clears. No account: the subscription is anonymous and managed with a token only your browser

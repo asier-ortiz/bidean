@@ -2,12 +2,15 @@ import { DOCUMENT, Injectable, PLATFORM_ID, afterNextRender, inject, signal } fr
 import { isPlatformBrowser } from '@angular/common';
 import { Incident, byImportance } from './incidents';
 import { parseRoadCode } from './road-code';
+import { Way, concernsWay, decodeWay, encodeWay } from './ways';
 
 /** A stretch of one road; without kilometres it is the whole road. */
 export interface Leg {
   road: string;
   from: number | null;
   to: number | null;
+  /** The way the trip goes along it; without one, both. */
+  direction?: Way;
 }
 
 /**
@@ -39,12 +42,12 @@ export interface TripStatus {
 }
 
 /**
- * Incidents on a stretch: on its road and within its kilometres. One published without a kilometre
- * could be anywhere on the road, so it counts.
+ * Incidents on a stretch: on its road, within its kilometres and in its way. One published without a
+ * kilometre could be anywhere on the road, so it counts; so does one whose way is not known.
  */
 export function onLeg(leg: Leg, incident: Incident): boolean {
   const p = incident.properties;
-  if (p.road !== leg.road) {
+  if (p.road !== leg.road || !concernsWay(incident, leg.direction)) {
     return false;
   }
   if (p.kmFrom === null) {
@@ -67,7 +70,12 @@ export function tripStatus(trip: Trip, inForce: Incident[], upcoming: Incident[]
 }
 
 /** A stretch with its kilometres in order; null when the road is not a road code. */
-export function normaliseLeg(road: string, from: number | null, to: number | null): Leg | null {
+export function normaliseLeg(
+  road: string,
+  from: number | null,
+  to: number | null,
+  direction?: Way,
+): Leg | null {
   const code = parseRoadCode(road);
   if (!code) {
     return null;
@@ -77,22 +85,28 @@ export function normaliseLeg(road: string, from: number | null, to: number | nul
   if (low !== null && high !== null && low > high) {
     [low, high] = [high, low];
   }
-  return { road: code, from: low, to: high };
+  return direction
+    ? { road: code, from: low, to: high, direction }
+    : { road: code, from: low, to: high };
 }
 
-/** "AP-68:0-20", or "A-8" for a whole road: the form used in shared links. */
+/**
+ * "AP-68:0-20", "A-8" for a whole road, and "AP-68:0-20:down" or "A-8::up" one way: the form used in
+ * shared links.
+ */
 export function encodeLeg(leg: Leg): string {
-  if (leg.from === null && leg.to === null) {
-    return leg.road;
+  const range = leg.from === null && leg.to === null ? '' : `${leg.from ?? ''}-${leg.to ?? ''}`;
+  if (leg.direction) {
+    return `${leg.road}:${range}:${encodeWay(leg.direction)}`;
   }
-  return `${leg.road}:${leg.from ?? ''}-${leg.to ?? ''}`;
+  return range ? `${leg.road}:${range}` : leg.road;
 }
 
 export function decodeLeg(value: string): Leg | null {
-  const [road, range = ''] = value.split(':');
+  const [road, range = '', way] = value.split(':');
   const [from = '', to = ''] = range.split('-');
   const number = (text: string) => (text.trim() === '' ? null : Number(text));
-  return normaliseLeg(road, number(from), number(to));
+  return normaliseLeg(road, number(from), number(to), decodeWay(way));
 }
 
 /** Query parameters of a shared trip: `n` its name, one `r` per stretch. */

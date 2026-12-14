@@ -115,7 +115,12 @@ export class LiveNotices {
       return;
     }
     const incident = {
-      properties: { road: message.road, kmFrom: message.kmFrom, kmTo: message.kmTo },
+      properties: {
+        road: message.road,
+        kmFrom: message.kmFrom,
+        kmTo: message.kmTo,
+        travelDirection: message.travelDirection,
+      },
     } as Parameters<typeof onLeg>[1];
     const trip = this.trips
       .list()

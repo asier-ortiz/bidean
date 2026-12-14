@@ -1,6 +1,7 @@
 package com.asierortiz.bidean.history;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.BDDMockito.given;
@@ -58,6 +59,9 @@ class HistoryModuleTests {
 
     @Autowired
     HistoryByRoad byRoad;
+
+    @Autowired
+    Towns towns;
 
     @Autowired
     JdbcClient jdbc;
@@ -137,6 +141,12 @@ class HistoryModuleTests {
 
         assertThat(kilometres.size()).isEqualTo(2);
         assertThat(kilometres.locate(RoadCode.valueOf("AP-68"), 30.5)).isPresent();
+        // All four in Zuia: the town lies at their median position, to place destinations named after it.
+        assertThat(towns.locations()).singleElement().satisfies(town -> {
+            assertThat(town.name()).isEqualTo("Zuia");
+            assertThat(town.longitude()).isCloseTo(-2.896, within(1e-9));
+            assertThat(town.latitude()).isCloseTo(43.006, within(1e-9));
+        });
 
         assertThat(mvc.get().uri("/api/v1/history/roads/ap68?from=2026-12-01&to=2026-12-31"))
                 .hasStatusOk()

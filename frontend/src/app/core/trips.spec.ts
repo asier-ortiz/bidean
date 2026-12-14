@@ -29,6 +29,18 @@ describe('trips', () => {
     expect(decodeLeg('nonsense:1-2')).toBeNull();
   });
 
+  it('carries the way of a stretch taken one way in shared links', () => {
+    const down = { road: 'AP-68', from: 0, to: 20, direction: 'DECREASING' as const };
+    const up = { road: 'A-8', from: null, to: null, direction: 'INCREASING' as const };
+
+    expect(encodeLeg(down)).toBe('AP-68:0-20:down');
+    expect(encodeLeg(up)).toBe('A-8::up');
+    expect(decodeLeg('AP-68:0-20:down')).toEqual(down);
+    expect(decodeLeg('A-8::up')).toEqual(up);
+    // A way it does not know is both ways, as in links shared before ways existed.
+    expect(decodeLeg('A-8::sideways')).toEqual({ road: 'A-8', from: null, to: null });
+  });
+
   it('opens a shared trip from its link, ignoring what is not a road', () => {
     const trip: Trip = {
       id: 'x',
@@ -60,6 +72,24 @@ describe('trips', () => {
     expect(onLeg({ road: 'AP-68', from: null, to: null }, incident('AP-68', 300))).toBe(true);
   });
 
+  it('leaves out what only concerns the other way of a stretch taken one way', () => {
+    const towardsBilbao = { road: 'AP-68', from: 0, to: 20, direction: 'DECREASING' as const };
+    const on = (direction: Incident['properties']['travelDirection']) =>
+      onLeg(towardsBilbao, incident('AP-68', 15, null, 'ACCIDENT', direction));
+
+    expect(on('DECREASING')).toBe(true);
+    expect(on('INCREASING')).toBe(false);
+    expect(on('BOTH')).toBe(true);
+    // Nobody could tell its way: it may well be in the way.
+    expect(on('UNKNOWN')).toBe(true);
+    expect(
+      onLeg(
+        { road: 'AP-68', from: 0, to: 20 },
+        incident('AP-68', 15, null, 'ACCIDENT', 'INCREASING'),
+      ),
+    ).toBe(true);
+  });
+
   it('gathers what is in force and what is coming on any stretch of a trip', () => {
     const trip: Trip = {
       id: 'x',
@@ -88,6 +118,7 @@ function incident(
   kmFrom: number | null,
   kmTo: number | null = null,
   type: Incident['properties']['type'] = 'ROADWORKS',
+  travelDirection: Incident['properties']['travelDirection'] = 'UNKNOWN',
 ): Incident {
   return {
     type: 'Feature',
@@ -100,6 +131,7 @@ function incident(
       kmFrom,
       kmTo,
       direction: null,
+      travelDirection,
       municipality: null,
       province: null,
       trafficImpact: null,

@@ -22,7 +22,13 @@ describe('LiveNotices', () => {
       'bidean.trips',
       JSON.stringify({
         version: 1,
-        trips: [{ id: 't', name: 'Casa → trabajo', legs: [{ road: 'AP-8', from: 70, to: 105 }] }],
+        trips: [
+          {
+            id: 't',
+            name: 'Casa → trabajo',
+            legs: [{ road: 'AP-8', from: 70, to: 105, direction: 'INCREASING' }],
+          },
+        ],
       }),
     );
     const fixture = TestBed.createComponent(LiveNotices);
@@ -40,6 +46,7 @@ describe('LiveNotices', () => {
         kmFrom: 82,
         kmTo: null,
         direction: null,
+        travelDirection: 'UNKNOWN',
         validFrom: new Date().toISOString(),
         ...message,
       });
@@ -60,10 +67,11 @@ describe('LiveNotices', () => {
     expect(await notices()).toEqual(['Accidente en AP-8 km 82 · Casa → trabajo']);
   });
 
-  it('stays quiet about what is off the trip, roadworks, old news and announcements', async () => {
+  it('stays quiet about what is off the trip or its way, roadworks, old news and announcements', async () => {
     const { send, notices } = await create();
 
     send({ kmFrom: 20 });
+    send({ travelDirection: 'DECREASING' });
     send({ type: 'ROADWORKS' });
     send({ validFrom: new Date(Date.now() - 3 * 3600_000).toISOString() });
     send({ type: 'EVENT', validFrom: new Date(Date.now() + 7 * 86400_000).toISOString() });

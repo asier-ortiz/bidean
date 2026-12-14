@@ -7,6 +7,7 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   viewChild,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -22,6 +23,8 @@ import { currentLang, pagePath } from '../../core/locale';
 import { Seo } from '../../core/seo';
 import { parseRoadCode, roadSlug } from '../../core/road-code';
 import { roadEnds } from '../../core/road-finder';
+import { encodeLeg } from '../../core/trips';
+import { WAYS, Way, concernsWay, wayLabel } from '../../core/ways';
 import { IncidentCard } from '../../shared/incident-card';
 import { FollowButton } from '../../shared/follow-button';
 import { Icon } from '../../shared/icon';
@@ -85,13 +88,36 @@ export class RoadPage {
   protected readonly incidentCollection = computed(() =>
     this.incidents.hasValue() ? this.incidents.value() : null,
   );
+
+  protected readonly ways = WAYS;
+  /** The way the visitor goes along the road, to leave out what only concerns the other; null for both. */
+  protected readonly way = linkedSignal<string, Way | null>({
+    source: this.roadCode,
+    computation: () => null,
+  });
+  /** Offered when some incident concerns one way alone: otherwise there would be nothing to leave out. */
+  protected readonly showWays = computed(
+    () =>
+      this.way() !== null ||
+      (this.incidentCollection()?.features ?? []).some(
+        (incident) =>
+          incident.properties.travelDirection === 'INCREASING' ||
+          incident.properties.travelDirection === 'DECREASING',
+      ),
+  );
+  private readonly inWay = computed(() =>
+    (this.incidentCollection()?.features ?? []).filter((incident) =>
+      concernsWay(incident, this.way()),
+    ),
+  );
+
   protected readonly inForce = computed(() =>
-    (this.incidentCollection()?.features ?? [])
+    this.inWay()
       .filter((incident) => !incident.properties.upcoming)
       .sort(byImportance),
   );
   protected readonly upcoming = computed(() =>
-    (this.incidentCollection()?.features ?? [])
+    this.inWay()
       .filter((incident) => incident.properties.upcoming)
       .sort((a, b) => a.properties.validFrom.localeCompare(b.properties.validFrom)),
   );
@@ -127,8 +153,16 @@ export class RoadPage {
   /** The municipalities along the road, from one end to the other. */
   protected readonly towns = computed(() => (this.road.hasValue() ? this.road.value().towns : []));
 
-  /** Starts a trip with this road, on the trips page. */
+  /** Starts a trip with this road, on the trips page; one way when the visitor chose one. */
   protected readonly tripsPath = '/' + pagePath('trips', currentLang());
+  protected readonly newLeg = computed(() =>
+    encodeLeg({
+      road: this.roadCode(),
+      from: null,
+      to: null,
+      ...(this.way() ? { direction: this.way()! } : {}),
+    }),
+  );
   protected readonly roadsPath = '/' + pagePath('roads', currentLang());
 
   constructor() {
@@ -156,6 +190,11 @@ export class RoadPage {
           : $localize`:@@road.description:Estado de la ${code}:road: en tiempo real: accidentes, obras, cortes y cámaras de tráfico, con datos oficiales de la Dirección de Tráfico del Gobierno Vasco.`,
       });
     });
+  }
+
+  /** "Hacia Irun", after the town at that end of the road. */
+  protected wayName(way: Way): string {
+    return wayLabel(way, this.towns());
   }
 
   /** Scrolls to the incidents behind a strip marker and outlines them for a moment. */

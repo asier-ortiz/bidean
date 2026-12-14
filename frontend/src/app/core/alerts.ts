@@ -9,10 +9,10 @@ import { subscribe } from '../api/fn/alerts/subscribe';
 import { test } from '../api/fn/alerts/test';
 import { unsubscribe } from '../api/fn/alerts/unsubscribe';
 import { update } from '../api/fn/alerts/update';
-import { Alert } from '../api/models';
+import { Alert, Leg as ApiLeg } from '../api/models';
 import { currentLang } from './locale';
 import { FollowedRoads, wholeRoads } from './followed-roads';
-import { MAX_LEGS, Trip, TripAlert, Trips } from './trips';
+import { Leg, MAX_LEGS, Trip, TripAlert, Trips } from './trips';
 
 const STORAGE_KEY = 'bidean.push';
 
@@ -195,7 +195,7 @@ export class TripAlerts {
       .filter((trip) => trip.alert)
       .map((trip) => ({
         name: trip.name,
-        legs: trip.legs,
+        legs: trip.legs.map(apiLeg),
         days: trip.alert!.days,
         from: trip.alert!.from,
         to: trip.alert!.to,
@@ -207,7 +207,7 @@ export class TripAlerts {
       for (let start = 0; start < roads.length; start += MAX_LEGS) {
         alerts.push({
           name: ROADS_ALERT_NAME,
-          legs: wholeRoads(roads.slice(start, start + MAX_LEGS)),
+          legs: wholeRoads(roads.slice(start, start + MAX_LEGS)).map(apiLeg),
           ...schedule,
         });
       }
@@ -235,6 +235,11 @@ export class TripAlerts {
       localStorage.removeItem(STORAGE_KEY);
     }
   }
+}
+
+/** A stretch as the server takes it: without a way, it says so. */
+function apiLeg(leg: Leg): ApiLeg {
+  return { road: leg.road, from: leg.from, to: leg.to, direction: leg.direction ?? null };
 }
 
 /** Mondays to Fridays, morning rush hour: the commute most trips are. */

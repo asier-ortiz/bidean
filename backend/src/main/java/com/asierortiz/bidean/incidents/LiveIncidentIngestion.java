@@ -25,6 +25,7 @@ class LiveIncidentIngestion {
     private final ApplicationEventPublisher events;
     private final TransactionTemplate transaction;
     private final IncidentMetrics metrics;
+    private final TravelDirections directions;
     private final IncidentReconciler reconciler = new IncidentReconciler();
     private final AtomicReference<@Nullable Instant> lastPublication = new AtomicReference<>();
 
@@ -33,12 +34,14 @@ class LiveIncidentIngestion {
             IncidentRepository incidents,
             ApplicationEventPublisher events,
             PlatformTransactionManager transactions,
-            IncidentMetrics metrics) {
+            IncidentMetrics metrics,
+            TravelDirections directions) {
         this.feed = feed;
         this.incidents = incidents;
         this.events = events;
         this.transaction = new TransactionTemplate(transactions);
         this.metrics = metrics;
+        this.directions = directions;
     }
 
     /**
@@ -66,7 +69,7 @@ class LiveIncidentIngestion {
 
         // Published inside the transaction: Spring Modulith stores them with it, so a listener that
         // fails or a crash before delivery does not lose an event.
-        result.opened().forEach(incident -> events.publishEvent(incident.openedEvent()));
+        result.opened().forEach(incident -> events.publishEvent(incident.openedEvent(directions.of(incident))));
         result.updated()
                 .forEach(incident -> events.publishEvent(new IncidentUpdated(incident.id(), incident.version())));
         result.cleared().forEach(incident -> events.publishEvent(incident.clearedEvent()));

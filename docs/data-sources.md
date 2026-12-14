@@ -42,6 +42,24 @@ change.
 in the future (a cycling race on 26 December was listed on the 13th). The API leaves them out of the
 live view unless asked for, and marks them as `upcoming`.
 
+**Direction of travel: the named destination, not the relative direction.** Every record names a
+destination (`directionNamed`), typed freely: `BILBAO`, `Bilbao` and `BILBO`; `IRÚN`, `Irun` and
+`IRUN`; `EIBAR (POR MALTZAGA)`; `AMBOS` for both ways (48 of the 133 records in a snapshot of 14 Dec
+2026); `ASCENDENTE-DONOSTIA`; or nothing. Its `directionRelative` (`positive`, `negative`, `both`)
+looks more useful but only repeats the order in which the two kilometre points were typed (primary
+before secondary: `positive`; the other way round: `negative`; the same: `both`), and that order
+contradicts the destination often: N-1 km 434 to 435 is published `positive` towards `MADRID` and
+km 452 to 453 `positive` towards `IRÚN`, although Madrid and Irun lie at opposite ends. Bidean reads
+the destination instead and places it: the municipalities of the history (the median position of
+their incidents), the junctions the cameras are named after (Kukularra, Asua, Altube…), and the
+cities beyond the Basque Country that signs point to (Madrid, Zaragoza, Santander…). A destination by
+the road lies at the kilometre the road passes closest to it; one far off lies beyond the road's
+nearer end. Comparing that with the incident's own kilometres gives *increasing* or *decreasing*
+kilometre points. A destination that cannot be placed (`ENLACE`, `BY-PASS`, `MUGA NAVARRA`, a
+district such as Martutene), or one at the incident itself, leaves the direction unknown, which
+concerns both ways: on 14 Dec 2026, 52 of 134 live incidents had one direction, 48 both and 34
+an unknown one.
+
 **The DATEX feed covers more than the REST API**: a broken-down vehicle and an accident on the BI-30
 (the Provincial Council of Bizkaia's network) appear in DATEX and not in the REST history.
 

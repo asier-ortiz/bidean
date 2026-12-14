@@ -45,6 +45,7 @@ function incident(id: string, type: Incident['properties']['type'], validFrom: s
       kmFrom: 10,
       kmTo: null,
       direction: null,
+      travelDirection: 'UNKNOWN',
       municipality: null,
       province: null,
       trafficImpact: null,
