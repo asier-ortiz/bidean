@@ -102,7 +102,7 @@
   }
 }
 
-// Narrow screens keep the dot and the icons only.
+// Narrow screens keep the dot and the icons only, closer together.
 @media (max-width: 30rem) {
   .live-text,
   .action-text {
@@ -115,6 +115,21 @@
   .live {
     padding: 0.4rem;
   }
+  .shell-header {
+    gap: 0.5rem;
+  }
+}
+
+// The smallest phones (360 px and under) keep the logo, which still says "Bidean, inicio" to screen
+// readers, without the name beside it.
+@media (max-width: 23rem) {
+  .wordmark {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 
 .actions {
@@ -124,6 +139,8 @@
 }
 
 .action {
+  // The links would otherwise add their padding to the minimum width, where the buttons do not.
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
