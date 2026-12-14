@@ -21,6 +21,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.AfterAll;
@@ -208,6 +209,25 @@ class AlertsModuleTests {
                         .query(Integer.class)
                         .single())
                 .isZero();
+    }
+
+    @Test
+    void takesTheAlertsOfTwentyTripsAndFortyFollowedRoadsButNoMore() throws Exception {
+        Subscribed subscribed = subscribe(allDay());
+
+        assertThat(update(subscribed, PushController.MAX_ALERTS)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(update(subscribed, PushController.MAX_ALERTS + 1)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    private org.springframework.test.web.servlet.assertj.MvcTestResult update(Subscribed subscribed, int alerts)
+            throws Exception {
+        return mvc.put()
+                .uri("/api/v1/push/subscriptions/{id}", subscribed.id())
+                .header(PushController.TOKEN_HEADER, subscribed.token())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(
+                        new PushController.SubscriptionUpdate("es", Collections.nCopies(alerts, allDay()))))
+                .exchange();
     }
 
     @Test
