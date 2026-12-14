@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/asier-ortiz/bidean/compare/v0.4.0...v0.5.0) (2026-12-14)
+
+### Features
+
+* **backend:** take up to 30 alerts per browser ([ab225e1](https://github.com/asier-ortiz/bidean/commit/ab225e1ed49160a5b5a01987b4d65539402aa113))
+* **frontend:** follow roads with a star and see them on the home page ([b08d8cb](https://github.com/asier-ortiz/bidean/commit/b08d8cb854ea7f80ea6ca71626f4d86dade05b5b))
+
 ## [0.4.0](https://github.com/asier-ortiz/bidean/compare/v0.3.0...v0.4.0) (2026-12-14)
 
 ### Features
