@@ -50,6 +50,19 @@ class RoadController {
                 .body(catalog.kilometres());
     }
 
+    /** Drawn from the same index as the kilometre points, so it changes as seldom and is cached as long. */
+    @GetMapping(path = "/outlines", version = "v1")
+    @Operation(
+            summary = "Every road drawn through its kilometre points",
+            description = "GeoJSON, one MultiLineString per road the kilometre index knows, broken where its"
+                    + " known points are too far apart: rough, but there at any zoom, where the base map only"
+                    + " names the main roads until zoomed in close.")
+    ResponseEntity<RoadOutlines> outlines() {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePublic())
+                .body(catalog.outlines());
+    }
+
     @GetMapping(path = "/{code}", version = "v1")
     @Operation(summary = "One road", description = "With the rectangle it lies in, to frame it on a map")
     RoadDetail road(
