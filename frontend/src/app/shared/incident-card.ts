@@ -1,5 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  PLATFORM_ID,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { NearCamera } from '../core/nearby';
 import {
   INCIDENT_TYPES,
   Incident,
@@ -16,28 +27,46 @@ import { roadSlug } from '../core/road-code';
 import { Icon } from './icon';
 import { RoadBadge } from './road-badge';
 
-/** One incident: what, where, since when, and how traffic is affected. */
+/**
+ * One incident: what, where, since when, and how traffic is affected. The whole card opens it on its
+ * road's page, where it is shown in place: on the strip, on the map and through the nearest camera.
+ */
 @Component({
   selector: 'bd-incident-card',
-  imports: [Icon, RoadBadge, RouterLink],
+  imports: [Icon, NgTemplateOutlet, RoadBadge, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '[id]': '"incident-" + incident().id',
+    '[id]': 'anchor()',
     '[attr.data-type]': 'p().type',
+    '[class.focused]': 'focused()',
     class: 'incident-card',
   },
   template: `
     <span class="type-icon" aria-hidden="true"><bd-icon [name]="type().icon" /></span>
     <div class="body">
       <p class="headline">
-        <strong>{{ detail() ?? type().one }}</strong>
-        @if (showRoad() && p().road; as road) {
-          <a class="road" [routerLink]="'/' + roadPath(road)">
+        <ng-template #title>
+          <strong>{{ detail() ?? type().one }}</strong>
+          @if (showRoad() && p().road; as road) {
             <bd-road-badge [code]="road" />
+          }
+          @if (km(); as km) {
+            <span class="km">{{ km }}</span>
+          }
+        </ng-template>
+        @if (path(); as path) {
+          <!-- On the road's own page only the fragment changes, and the page brings the card into view. -->
+          <a
+            class="title open"
+            [routerLink]="path"
+            [fragment]="anchor()"
+            [scroll]="showRoad() ? undefined : 'manual'"
+            [attr.aria-current]="focused() ? 'true' : null"
+          >
+            <ng-container *ngTemplateOutlet="title" />
           </a>
-        }
-        @if (km(); as km) {
-          <span class="km">{{ km }}</span>
+        } @else {
+          <span class="title"><ng-container *ngTemplateOutlet="title" /></span>
         }
         @if (fresh()) {
           <span class="fresh" i18n="@@incident.new">Nueva</span>
@@ -67,6 +96,27 @@ import { RoadBadge } from './road-badge';
           <span class="impact" [attr.data-level]="impactLevel()">{{ impact }}</span>
         }
       </p>
+      @if (camera(); as near) {
+        <button
+          type="button"
+          class="camera"
+          [attr.aria-label]="cameraLabel(near)"
+          (click)="cameraOpened.emit(near.camera.id)"
+        >
+          @if (cameraImage(near); as src) {
+            @if (brokenCamera() !== near.camera.id) {
+              <img [src]="src" alt="" decoding="async" (error)="brokenCamera.set(near.camera.id)" />
+            } @else {
+              <span class="missing" i18n="@@cameras.unavailable">Imagen no disponible</span>
+            }
+          }
+          <span class="camera-caption">
+            <bd-icon name="videocam" />
+            <span>{{ near.camera.properties.name }}</span>
+            <span class="camera-distance">{{ cameraDistance(near) }}</span>
+          </span>
+        </button>
+      }
     </div>
   `,
   styleUrl: './incident-card.scss',
@@ -77,8 +127,16 @@ export class IncidentCard {
   readonly showRoad = input(true);
   /** How far it is from the visitor, already written: "a 2,4 km". */
   readonly distance = input<string | null>(null);
+  /** The one the road's page shows in place, as its URL says. */
+  readonly focused = input(false);
+  /** The nearest camera, shown in the card while it is focused. */
+  readonly camera = input<NearCamera | null>(null);
+
+  /** The camera in the card was pressed, to see it larger. */
+  readonly cameraOpened = output<string>();
 
   private readonly now = inject(Now);
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly lang = currentLang();
   protected readonly formats = new Formats(this.lang);
 
@@ -107,7 +165,33 @@ export class IncidentCard {
   });
   protected readonly impactLevel = computed(() => impactLevel(this.p().trafficImpact));
 
-  protected roadPath(road: string): string {
-    return pagePath('road', this.lang, roadSlug(road));
+  /** Its fragment on the road's page, and the card's id there. */
+  protected readonly anchor = computed(() => `incident-${this.incident().id}`);
+  /** Its road's page; none for the few incidents the feed gives no road. */
+  protected readonly path = computed(() => {
+    const road = this.p().road;
+    return road ? '/' + pagePath('road', this.lang, roadSlug(road)) : null;
+  });
+
+  protected readonly brokenCamera = signal<string | null>(null);
+
+  /** A fresh snapshot every minute; none on the server, where it would be stale when read. */
+  protected cameraImage(near: NearCamera): string | null {
+    if (!this.browser) {
+      return null;
+    }
+    const minute = Math.floor(this.now.value() / 60_000);
+    return `/api/v1/cameras/${encodeURIComponent(near.camera.id)}/image?t=${minute}`;
+  }
+
+  protected cameraLabel(near: NearCamera): string {
+    const name = near.camera.properties.name;
+    return $localize`:@@incident.camera.open:Ampliar la cámara ${name}:name:, ${this.cameraDistance(near)}:distance:`;
+  }
+
+  protected cameraDistance(near: NearCamera): string {
+    return near.distance < 100
+      ? $localize`:@@incident.camera.here:en el mismo punto`
+      : $localize`:@@incident.camera.distance:a ${this.formats.distance(near.distance)}:distance:`;
   }
 }

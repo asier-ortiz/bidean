@@ -3,6 +3,7 @@ import {
   Component,
   DOCUMENT,
   RESPONSE_INIT,
+  afterRenderEffect,
   computed,
   effect,
   inject,
@@ -11,8 +12,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { rxResource } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { cameras } from '../../api/fn/cameras/cameras';
 import { activeIncidents } from '../../api/fn/incidents/active-incidents';
@@ -23,6 +24,7 @@ import { currentLang, pagePath } from '../../core/locale';
 import { Seo } from '../../core/seo';
 import { parseRoadCode, roadSlug } from '../../core/road-code';
 import { roadEnds } from '../../core/road-finder';
+import { nearestCamera } from '../../core/nearby';
 import { encodeLeg } from '../../core/trips';
 import { WAYS, Way, concernsWay, wayLabel } from '../../core/ways';
 import { IncidentCard } from '../../shared/incident-card';
@@ -60,6 +62,8 @@ export class RoadPage {
   private readonly seo = inject(Seo);
   private readonly document = inject(DOCUMENT);
   private readonly response = inject(RESPONSE_INIT, { optional: true });
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly grid = viewChild(CameraGrid);
 
   /** Null when the URL holds something that is not a road code at all. */
@@ -131,6 +135,27 @@ export class RoadPage {
     this.cameraList.hasValue() ? this.cameraList.value() : null,
   );
   protected readonly cameraFeatures = computed(() => this.cameraCollection()?.features ?? []);
+  /**
+   * The incident the URL points at (`#incident-…`), shown in place: its card stands out with the
+   * nearest camera, its marker on the strip too, and the map goes to it. None if it has cleared.
+   */
+  private readonly fragment = toSignal(this.route.fragment, { initialValue: null });
+  protected readonly focused = computed(() => {
+    const fragment = this.fragment();
+    if (!fragment?.startsWith('incident-')) {
+      return null;
+    }
+    const id = fragment.slice('incident-'.length);
+    return [...this.inForce(), ...this.upcoming()].find((incident) => incident.id === id) ?? null;
+  });
+  protected readonly focusedId = computed(() => this.focused()?.id ?? null);
+  protected readonly focusedCamera = computed(() => {
+    const focused = this.focused();
+    return focused ? nearestCamera(focused, this.cameraFeatures()) : null;
+  });
+  /** The incident last brought into view, so that a live update does not scroll the page again. */
+  private shownFocus: string | null = null;
+
   /** Undefined until the road has been read, for the map to frame it only once. */
   protected readonly roadBounds = computed(() =>
     this.road.hasValue() ? this.road.value().bounds : this.road.isLoading() ? undefined : null,
@@ -166,6 +191,16 @@ export class RoadPage {
   protected readonly roadsPath = '/' + pagePath('roads', currentLang());
 
   constructor() {
+    afterRenderEffect(() => {
+      const id = this.focusedId();
+      if (id !== this.shownFocus) {
+        this.shownFocus = id;
+        if (id !== null) {
+          this.bringIntoView(id);
+        }
+      }
+    });
+
     reloadOnLiveRevision(() => {
       this.road.reload();
       this.incidents.reload();
@@ -197,12 +232,48 @@ export class RoadPage {
     return wayLabel(way, this.towns());
   }
 
-  /** Scrolls to the incidents behind a strip marker and outlines them for a moment. */
-  protected highlight(ids: string[]): void {
+  /**
+   * A strip marker was pressed. One incident is focused, as a card pressed would; the cards behind a
+   * marker of several are scrolled to and outlined for a moment.
+   */
+  protected select(ids: string[]): void {
+    if (ids.length === 1 && ids[0] === this.focusedId()) {
+      // The URL already says so, and would not change: only the card is brought back into view.
+      this.bringIntoView(ids[0]);
+      return;
+    }
+    if (ids.length === 1) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        fragment: `incident-${ids[0]}`,
+        scroll: 'manual',
+      });
+      return;
+    }
     const cards = ids
       .map((id) => this.document.getElementById(`incident-${id}`))
       .filter((card) => card !== null);
     cards[0]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    this.flash(cards);
+  }
+
+  /** Scrolls to the focused card, unless it is in sight already (pressed, say), and outlines it. */
+  private bringIntoView(id: string): void {
+    const card = this.document.getElementById(`incident-${id}`);
+    if (!card) {
+      return;
+    }
+    const { top, bottom } = card.getBoundingClientRect();
+    const view = this.document.defaultView;
+    // The sticky header covers the top of the page; cards keep that much clear (scroll-margin-top).
+    const clear = parseFloat(view?.getComputedStyle(card).scrollMarginTop ?? '0') || 0;
+    if (view && (top < clear || bottom > view.innerHeight)) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    this.flash([card]);
+  }
+
+  private flash(cards: HTMLElement[]): void {
     for (const card of cards) {
       card.classList.add('highlight');
       setTimeout(() => card.classList.remove('highlight'), 2500);

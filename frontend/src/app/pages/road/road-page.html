@@ -92,7 +92,8 @@
         [kmTo]="road.value().kmTo!"
         [incidents]="inForce()"
         [cameras]="cameraFeatures()"
-        (incidentsSelected)="highlight($event)"
+        [focused]="focusedId()"
+        (incidentsSelected)="select($event)"
         (cameraSelected)="openCamera($event)"
       />
     </section>
@@ -109,7 +110,15 @@
         }
         <ul class="cards">
           @for (incident of inForce(); track incident.id) {
-            <li><bd-incident-card [incident]="incident" [showRoad]="false" /></li>
+            <li>
+              <bd-incident-card
+                [incident]="incident"
+                [showRoad]="false"
+                [focused]="incident.id === focusedId()"
+                [camera]="incident.id === focusedId() ? focusedCamera() : null"
+                (cameraOpened)="openCamera($event)"
+              />
+            </li>
           }
         </ul>
       </section>
@@ -119,7 +128,15 @@
           <h2 id="upcoming-title" i18n="@@road.upcomingTitle">Programado</h2>
           <ul class="cards">
             @for (incident of upcoming(); track incident.id) {
-              <li><bd-incident-card [incident]="incident" [showRoad]="false" /></li>
+              <li>
+                <bd-incident-card
+                  [incident]="incident"
+                  [showRoad]="false"
+                  [focused]="incident.id === focusedId()"
+                  [camera]="incident.id === focusedId() ? focusedCamera() : null"
+                  (cameraOpened)="openCamera($event)"
+                />
+              </li>
             }
           </ul>
         </section>
@@ -135,6 +152,7 @@
       [trace]="road.hasValue() ? road.value().trace : null"
       [incidents]="mapIncidents()"
       [cameras]="cameraCollection()"
+      [focus]="focusedId()"
       i18n-label="@@road.mapLabel"
       label="Mapa de la carretera"
     />
