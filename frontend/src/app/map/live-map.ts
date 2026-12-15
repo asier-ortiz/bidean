@@ -52,8 +52,6 @@ const STYLES = {
 
 type Layer = 'incidents' | 'roadworks' | 'cameras';
 
-const ESTIMATED = ['==', ['get', 'position'], 'ESTIMATED'];
-
 /**
  * The base map's road names, each with its code as `ref`, written the way Bidean writes them (AP-68,
  * BI-631, N-634): the tiles themselves can draw a road.
@@ -87,13 +85,13 @@ function roadFilter(code: string | null): ExpressionSpecification {
 }
 
 /**
- * What each incident layer draws, before the visitor's toggles. Positions estimated from the kilometre
- * index are drawn apart, hollow or dashed, so they never pass for a published position.
+ * What each incident layer draws, before the visitor's toggles. An incident placed at its kilometre is
+ * drawn as one the feed gives coordinates for: the feed's own coordinates come from the kilometre, and
+ * agree with it to a few metres (docs/data-sources.md); the popup says how it was placed.
  */
 const INCIDENT_LAYERS: Record<string, unknown[]> = {
   'incident-lines-casing': ['==', ['geometry-type'], 'LineString'],
-  'incident-lines': ['all', ['==', ['geometry-type'], 'LineString'], ['!', ESTIMATED]],
-  'incident-lines-estimated': ['all', ['==', ['geometry-type'], 'LineString'], ESTIMATED],
+  'incident-lines': ['==', ['geometry-type'], 'LineString'],
   'incident-points': ['==', ['geometry-type'], 'Point'],
 };
 
@@ -332,7 +330,7 @@ export class LiveMap {
 
   /** The incident or camera at a point of the map. */
   private featureAt(map: MapLibreMap, point: PointLike): MapGeoJSONFeature | undefined {
-    const layers = ['incident-points', 'incident-lines', 'incident-lines-estimated', 'cameras'];
+    const layers = ['incident-points', 'incident-lines', 'cameras'];
     return map.queryRenderedFeatures(point, { layers: layers.filter((id) => map.getLayer(id)) })[0];
   }
 
@@ -435,18 +433,6 @@ export class LiveMap {
       },
     });
     map.addLayer({
-      id: 'incident-lines-estimated',
-      type: 'line',
-      source: 'incidents',
-      filter: INCIDENT_LAYERS['incident-lines-estimated'] as never,
-      layout: { 'line-join': 'round' },
-      paint: {
-        'line-color': color,
-        'line-width': ['interpolate', ['linear'], ['zoom'], 7, 3, 14, 7],
-        'line-dasharray': [1.2, 1],
-      },
-    });
-    map.addLayer({
       id: 'incident-points',
       type: 'circle',
       source: 'incidents',
@@ -454,10 +440,9 @@ export class LiveMap {
       layout: { 'circle-sort-key': ['-', 10, ['get', 'rank']] },
       paint: {
         'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 5, 14, 10],
-        // An estimated position is a ring in the type's colour; a published one is filled.
-        'circle-color': ['case', ESTIMATED, halo, color] as never,
-        'circle-stroke-color': ['case', ESTIMATED, color, halo] as never,
-        'circle-stroke-width': ['case', ESTIMATED, 3, 2] as never,
+        'circle-color': color,
+        'circle-stroke-color': halo,
+        'circle-stroke-width': 2,
       },
     });
     // On top of everything: where the visitor is matters more than what is under them.
@@ -686,7 +671,7 @@ export class LiveMap {
           ? $localize`:@@map.since:Desde ${this.formats.dateTime(props['validFrom'])}:time:`
           : null,
         props['position'] === 'ESTIMATED'
-          ? $localize`:@@map.estimated:Posición aproximada, por su kilómetro`
+          ? $localize`:@@map.estimated:Situada por su punto kilométrico`
           : null,
       ].filter((fact) => fact !== null);
       for (const fact of facts) {

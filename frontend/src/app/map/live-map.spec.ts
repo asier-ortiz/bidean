@@ -84,12 +84,7 @@ describe('LiveMap legend', () => {
     await fixture.whenStable();
     expect(legend.hidden).toBe(false);
     // The breakdown has no position, so it is not on the map; there are no cameras nor a road.
-    expect(items()).toEqual([
-      'Accidentes',
-      'Obras',
-      'Posición exacta',
-      'Posición aproximada, por su kilómetro',
-    ]);
+    expect(items()).toEqual(['Accidentes', 'Obras', 'Tramo afectado']);
 
     [...host.querySelectorAll<HTMLButtonElement>('.layer')]
       .find((button) => button.textContent!.includes('Obras'))!
