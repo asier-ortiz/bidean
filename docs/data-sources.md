@@ -114,12 +114,38 @@ The API serves them (`/api/v1/history/coverage`) and every page that shows histo
 
 **Some roads are not in it.** The AP-8 and GI-20 appear live in the DATEX feed but not in the
 Traffic Directorate's history (they belong to the Provincial Council of Gipuzkoa's network), so their
-pages have no history and their live incidents cannot be placed by kilometre.
+pages have no history; their kilometres are learnt from the live feed instead (below).
 
-**Kilometre-point index.** From the incidents published at a single kilometre, the median position
-of each kilometre trusted from two samples: 3,034 points on 480 roads. With it the API traced 25 of
-the live stretches along the road and placed 16 live incidents published without coordinates (13 Dec
-2026); 29 remain without a position.
+**Kilometre-point index.** Two sources place a road's kilometres:
+
+- **The live feed.** When DATEX gives an incident's coordinates with a whole kilometre, that is where
+  the Traffic Directorate puts that kilometre: a point at its kilometre, a stretch at both ends
+  (published stretches run from their first kilometre to their last: all 46 checked did, ends within
+  4 m of the index). These anchors are preferred, and one is enough. In its first two days the feed
+  gave 328 anchors on 78 roads, 97 of them on kilometres the history does not have.
+- **The history.** The median position of the incidents published at a single kilometre, trusted
+  from two samples.
+
+A history kilometre more than 2 km from both its neighbours, which lie within 2.5 km of each other,
+is left out (km 2 of the GI-2638 lay 11 km off). Together, on 15 Dec 2026: 3,117 points on 498 roads,
+against 3,034 on 482 from the history alone; the A-15, GI-20, GI-41, BI-30 and N-637 joined, and km
+19 of the AP-8 moved 3.3 km to the branch the feed puts it on.
+
+**How precise is a position placed by kilometre?** Measured on the 22 live incidents published with
+coordinates on a kilometre the history knew (15 Dec 2026), the history's position lies from the
+published one: median 6 m, 75 % within 125 m, 90 % within 270 m. Kilometres are whole numbers in the
+history, and where the feed's is whole too the two agree to a few metres: the feed's coordinates
+come from the kilometre as well. The larger gaps are on Gipuzkoa roads published with decimals
+(GI-3392 km 0.6: 486 m), where the source's kilometre and its coordinates disagree. So the map draws
+an incident placed by kilometre as one published with coordinates, and only its popup says how it
+was placed.
+
+Placing those incidents along the road's real course, from OpenStreetMap, instead of straight between
+two kilometre points, barely changed that (251 m instead of 254, 144 instead of 156): the error is
+the source's, not the straight line's. OpenStreetMap would still draw each road exactly at every
+zoom; its kilometre posts are too few to help (58 usable in the Basque Country, most in Navarre).
+Spain's ALERT-C location table, which would decode the codes some records carry instead of
+coordinates, is not published.
 
 ### Mountain passes
 
@@ -182,5 +208,7 @@ JDK's roots plus the Izenpe.com root (SHA-256 `25:30:CC:8E:…:53:1F`, pinned by
   points (GI-2634 km 0–38 crosses the hills). The API traces them through the kilometre-point index
   when it can; the map draws the rest, if longer than 3 km, as their two ends.
 - **Kilometre-point index**: the history holds hundreds of thousands of incidents with a road, a
-  kilometre and coordinates. The median position per road and kilometre gives an index that places
-  coordinate-less records (DATEX ALERT-C only, winter sections) on the map.
+  kilometre and coordinates, and the live feed adds where it places each kilometre it gives
+  coordinates for. The median position per road and kilometre gives an index that places
+  coordinate-less records (DATEX ALERT-C only, winter sections) on the map, about as precisely as the
+  feed's own coordinates.

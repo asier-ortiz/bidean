@@ -69,6 +69,27 @@ final class Situations {
                 GEOMETRIES.createPoint(new Coordinate(-2.87, 43.14)));
     }
 
+    /** Works on the GI-20 from km 10 to km 12, published as a stretch from its first kilometre to its last. */
+    static DatexSituation worksAlongTheGi20(String id) {
+        return new DatexSituation(
+                id,
+                1,
+                STARTED,
+                STARTED,
+                Instant.parse("2027-01-15T00:00:00Z"),
+                IncidentType.ROADWORKS,
+                "roadworks",
+                RoadCode.valueOf("GI-20"),
+                new KilometrePoint(10),
+                new KilometrePoint(12),
+                "DONOSTIA",
+                "Donostia-San Sebastián",
+                "GIPUZKOA",
+                null,
+                GEOMETRIES.createLineString(
+                        new Coordinate[] {new Coordinate(-1.98, 43.29), new Coordinate(-1.96, 43.30)}));
+    }
+
     /** Works on the A-1 near Vitoria-Gasteiz, km 350 to 352, with no coordinates. */
     static DatexSituation roadworksWithoutPosition(String id) {
         return new DatexSituation(
