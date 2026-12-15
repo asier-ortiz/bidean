@@ -5,6 +5,7 @@
       <button
         type="button"
         class="marker"
+        [class.focused]="holdsFocus(cluster)"
         [attr.data-type]="lead.type"
         [style.left.%]="cluster.left"
         [attr.aria-label]="describe(cluster)"

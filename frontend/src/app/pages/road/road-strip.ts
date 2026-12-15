@@ -55,6 +55,8 @@ export class RoadStrip {
   readonly kmTo = input.required<number>();
   readonly incidents = input<Incident[]>([]);
   readonly cameras = input<FeatureCameraProperties[]>([]);
+  /** The incident the page shows in place: its marker stands out. */
+  readonly focused = input<string | null>(null);
 
   /** The incidents behind the marker that was pressed. */
   readonly incidentsSelected = output<string[]>();
@@ -126,6 +128,11 @@ export class RoadStrip {
     return cluster.items.length > 1
       ? $localize`:@@strip.cluster:${cluster.items.length}:count: en este punto: ${labels}:labels:`
       : labels;
+  }
+
+  protected holdsFocus(cluster: Cluster<IncidentItem>): boolean {
+    const focused = this.focused();
+    return focused !== null && cluster.items.some((item) => item.id === focused);
   }
 
   protected ids(cluster: Cluster<IncidentItem>): string[] {

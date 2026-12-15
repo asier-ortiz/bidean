@@ -1,7 +1,7 @@
 import { FeatureCameraProperties, Geometry, RoadKilometres } from '../api/models';
 import { LonLat, boundsAround, circle, distanceBetween } from './geo';
 import { Incident } from './incidents';
-import { nearbyCameras, nearbyIncidents, nearbyRoads } from './nearby';
+import { nearbyCameras, nearbyIncidents, nearbyRoads, nearestCamera } from './nearby';
 
 // Around 43° N a degree of longitude is about 81.4 km, and one of latitude about 111.2 km.
 const HERE: LonLat = [-2.9, 43.0];
@@ -116,6 +116,38 @@ describe('nearbyCameras', () => {
     );
 
     expect(near.map((entry) => entry.camera.properties.km)).toEqual([2, 1]);
+  });
+});
+
+describe('nearestCamera', () => {
+  it('measures on the map when the incident has a position', () => {
+    const accident = incident('1', 'AP-68', 10, { type: 'Point', coordinates: [...HERE] });
+    const near = nearestCamera(accident, [
+      // Its kilometre says right there, but it is 1.1 km away: the position wins.
+      camera('AP-68', 10, [-2.9, NORTH]),
+      camera('AP-68', 12, [-2.9, 43.005]),
+    ]);
+
+    expect(near?.camera.id).toBe('AP-68:12');
+    expect(near?.distance).toBeCloseTo(556, -1);
+  });
+
+  it('measures along the road when the incident has only kilometres', () => {
+    const works = incident('1', 'AP-68', 20, null, 24);
+    const near = nearestCamera(works, [
+      camera('AP-68', 17, HERE),
+      camera('AP-68', 22.5, HERE),
+      camera('AP-68', 26, HERE),
+    ]);
+
+    expect(near).toEqual({ camera: expect.objectContaining({ id: 'AP-68:22.5' }), distance: 0 });
+  });
+
+  it('finds none beyond reach', () => {
+    const works = incident('1', 'AP-68', 20, null);
+
+    expect(nearestCamera(works, [camera('AP-68', 26, HERE)])).toBeNull();
+    expect(nearestCamera(works, [camera('AP-68', 26, HERE)], 7000)?.distance).toBe(6000);
   });
 });
 

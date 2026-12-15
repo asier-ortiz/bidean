@@ -42,6 +42,20 @@ test('the home page sends a visitor to the road they look for', async ({ page })
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Estado de la AP-68 ahora');
 });
 
+test('an incident on the home page opens on its road, shown in place', async ({ page }) => {
+  await page.goto('/es/');
+  const notable = page.getByRole('region', { name: 'Lo importante' });
+  // The whole card is the link; its name says what and where.
+  await notable.getByRole('link', { name: /Accidente.*AP-68.*km 30/ }).click();
+  await expect(page).toHaveURL(/\/es\/carretera\/ap-68#incident-GUID_823563$/);
+
+  const now = page.getByRole('region', { name: 'Ahora' });
+  const focused = now.getByRole('link', { name: /Accidente/ });
+  await expect(focused).toHaveAttribute('aria-current', 'true');
+  await expect(focused).toBeInViewport();
+  await expectAccessible(page);
+});
+
 test('the list of all roads leads to each road and back', async ({ page }) => {
   await page.goto('/es/carreteras');
   await page.getByRole('searchbox', { name: 'Filtrar por código o municipio' }).fill('ap68');

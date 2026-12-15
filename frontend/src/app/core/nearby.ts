@@ -201,3 +201,37 @@ function distanceTo(
       return null;
   }
 }
+
+/** How far a camera may be from an incident and still show what traffic is like there. */
+export const CAMERA_REACH_METRES = 5000;
+
+/**
+ * The camera of a road nearest to one of its incidents, within reach. Measured on the map when both
+ * have a position, else along the road between their kilometres.
+ */
+export function nearestCamera(
+  incident: Incident,
+  cameras: readonly FeatureCameraProperties[],
+  reach = CAMERA_REACH_METRES,
+): NearCamera | null {
+  const { kmFrom, kmTo } = incident.properties;
+  let nearest: NearCamera | null = null;
+  for (const camera of cameras) {
+    let distance: number | null = null;
+    if (incident.geometry && camera.geometry?.type === 'Point') {
+      distance = distanceTo(incident.geometry, flatten(lonLat(camera.geometry.coordinates)));
+    } else if (kmFrom !== null && camera.properties.km !== null) {
+      const low = Math.min(kmFrom, kmTo ?? kmFrom);
+      const high = Math.max(kmFrom, kmTo ?? kmFrom);
+      distance = Math.max(0, low - camera.properties.km, camera.properties.km - high) * 1000;
+    }
+    if (
+      distance !== null &&
+      distance <= reach &&
+      (nearest === null || distance < nearest.distance)
+    ) {
+      nearest = { camera, distance };
+    }
+  }
+  return nearest;
+}

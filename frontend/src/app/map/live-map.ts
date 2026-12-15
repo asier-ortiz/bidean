@@ -153,6 +153,8 @@ export class LiveMap {
   readonly trace = input<MultiLineStringGeometry | null>(null);
   /** The road catalogue: roads in it can be pointed at on the map, and opened. */
   readonly roads = input<readonly Road[]>([]);
+  /** An incident to go to, with its popup open: the one a road's page shows in place. */
+  readonly focus = input<string | null>(null);
   /** The visitor, and how far around them the page looks: a dot in a dashed circle. */
   readonly here = input<{ at: LonLat; radius: number } | null>(null);
   readonly label = input.required<string>();
@@ -170,6 +172,11 @@ export class LiveMap {
   private style = '';
   /** Key of the last fit; undefined until the first one. */
   private fittedKey?: string | null;
+  /** The same, for what waits for the fit: going to an incident before it would be undone. */
+  private readonly framedKey = signal<string | null | undefined>(undefined);
+  /** The incident last gone to, and whether the open popup is its. */
+  private focusShown: string | null = null;
+  private focusPopup = false;
   private destroyed = false;
 
   protected readonly ready = signal(false);
@@ -234,6 +241,15 @@ export class LiveMap {
       const bounds = this.bounds();
       if (this.ready()) {
         this.frame(incidents, cameras, bounds);
+      }
+    });
+
+    effect(() => {
+      const focus = this.focus();
+      const incidents = this.incidents();
+      const framed = this.fit() === 'region' || this.framedKey() === this.fitKey();
+      if (this.ready() && framed) {
+        this.applyFocus(focus, incidents);
       }
     });
 
@@ -344,12 +360,19 @@ export class LiveMap {
       map.getCanvas().style.cursor = feature || road ? 'pointer' : '';
     });
     map.on('mouseout', () => this.hovered.set(null));
-    this.popup.on('close', () => this.picked.set(null));
+    this.popup.on('close', () => {
+      this.picked.set(null);
+      this.focusPopup = false;
+    });
 
     map.on('click', (event) => {
       const feature = this.featureAt(map, event.point);
       if (feature) {
-        this.popup?.setLngLat(event.lngLat).setDOMContent(this.describe(feature)).addTo(map);
+        const kind = feature.layer.id === 'cameras' ? 'camera' : 'incident';
+        this.popup
+          ?.setLngLat(event.lngLat)
+          .setDOMContent(this.describe(kind, feature.properties))
+          .addTo(map);
         return;
       }
       const road = this.roadAt(map, event.point);
@@ -688,6 +711,49 @@ export class LiveMap {
     if (positions.length > 0) {
       this.fittedKey = this.fitKey();
       map.fitBounds(bounds(positions), { padding: 40, maxZoom: 12, animate: false });
+      this.framedKey.set(this.fittedKey);
+    }
+  }
+
+  /** Goes to an incident and opens its popup; once, so that live updates do not undo a pan. */
+  private applyFocus(
+    id: string | null,
+    incidents: FeatureCollectionIncidentProperties | null,
+  ): void {
+    const map = this.map;
+    if (!map || id === this.focusShown) {
+      return;
+    }
+    if (id === null) {
+      if (this.focusPopup) {
+        this.popup?.remove();
+      }
+      this.focusShown = null;
+      return;
+    }
+    const feature = incidents?.features.find((candidate) => candidate.id === id);
+    if (!feature) {
+      // Not on the map yet, or not at all (upcoming works are left out): tried again with new data.
+      return;
+    }
+    this.focusShown = id;
+    const positions = drawable(feature.geometry).flatMap(positionsOf);
+    if (positions.length === 0) {
+      return;
+    }
+    map.fitBounds(bounds(positions), { padding: 80, maxZoom: 13, duration: 600 });
+    const at = positions[Math.floor(positions.length / 2)];
+    const popup = this.popup;
+    if (popup) {
+      // Without focusing its link: the browser would scroll the page down to the map, away from the
+      // card being read.
+      popup.options.focusAfterOpen = false;
+      popup
+        .setLngLat([at[0], at[1]])
+        .setDOMContent(this.describe('incident', { ...feature.properties }))
+        .addTo(map);
+      popup.options.focusAfterOpen = true;
+      this.focusPopup = true;
     }
   }
 
@@ -743,12 +809,12 @@ export class LiveMap {
   }
 
   /** Popup content, built as DOM nodes: feed text is never parsed as HTML. */
-  private describe(feature: MapGeoJSONFeature): HTMLElement {
-    const props = feature.properties as Record<string, string | number | boolean | null>;
+  private describe(kind: 'incident' | 'camera', properties: object): HTMLElement {
+    const props = properties as Record<string, string | number | boolean | null>;
     const root = this.element('div', 'popup');
     const road = typeof props['road'] === 'string' ? props['road'] : null;
 
-    if (feature.layer.id === 'cameras') {
+    if (kind === 'camera') {
       const image = this.element('img', 'popup-image') as HTMLImageElement;
       image.src = `/api/v1/cameras/${encodeURIComponent(String(props['id']))}/image`;
       image.alt = String(props['name']);
@@ -781,7 +847,11 @@ export class LiveMap {
       if (km) {
         line.append(this.element('span', '', km));
       }
-      root.append(line, this.roadLink(road));
+      root.append(line);
+      // On the road's own page, a link to it would lead nowhere.
+      if (road !== this.road()) {
+        root.append(this.roadLink(road));
+      }
     }
     return root;
   }

@@ -19,7 +19,8 @@ A mobile-first web app that answers one question in two seconds: *how is my road
 
 - **A page per road** (`/es/carretera/ap-68`, `/eu/errepidea/ap-68`, `/en/road/ap-68`): live incidents
   on a strip of its kilometres, the road's cameras, and (coming) its black spots, critical hours and
-  how long each kind of incident usually lasts.
+  how long each kind of incident usually lasts. Any incident, tapped anywhere in the app, opens there in
+  place: on the strip, on the map and through the camera nearest to it.
 - **A live map** of the whole Basque Country, where pointing at any road draws it whole and a tap opens
   it, and a road search that understands `ap68`, `n 1` or `N-I`.
 - **Live**: pages update by themselves when the traffic feed changes (server-sent events), and a notice

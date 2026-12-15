@@ -3,10 +3,13 @@ import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { By } from '@angular/platform-browser';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { SwPush } from '@angular/service-worker';
 import { provideApiConfiguration } from '../../api/api-configuration';
-import { FeatureCollectionIncidentProperties } from '../../api/models';
+import {
+  FeatureCollectionCameraProperties,
+  FeatureCollectionIncidentProperties,
+} from '../../api/models';
 import { LiveMap } from '../../map/live-map';
 import { RoadPage } from './road-page';
 
@@ -20,6 +23,7 @@ class LiveMapStub {
   readonly road = input<string | null>();
   readonly bounds = input<unknown>();
   readonly trace = input<unknown>();
+  readonly focus = input<string | null>();
   readonly label = input<string>();
 }
 
@@ -55,7 +59,7 @@ describe('RoadPage', () => {
   }
 
   /** The AP-68 from Bilbao to Zambrana: an accident towards Bilbao, a race planned towards Zaragoza. */
-  function flushAp68() {
+  function flushAp68(cameras: FeatureCollectionCameraProperties['features'] = []) {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('/api/v1/roads/AP-68').flush({
       code: 'AP-68',
@@ -71,7 +75,9 @@ describe('RoadPage', () => {
       trace: null,
     });
     http.expectOne('/api/v1/incidents/active?road=AP-68&includeUpcoming=true').flush(incidents());
-    http.expectOne('/api/v1/cameras?road=AP-68').flush({ type: 'FeatureCollection', features: [] });
+    http
+      .expectOne('/api/v1/cameras?road=AP-68')
+      .flush({ type: 'FeatureCollection', features: cameras });
   }
 
   it('shows what is in force now and what is planned', async () => {
@@ -122,6 +128,36 @@ describe('RoadPage', () => {
     await fixture.whenStable();
     expect(page.querySelector('.status')?.textContent).toContain('1 incidencia en vigor');
     expect(page.querySelector('#upcoming-title')).toBeNull();
+  });
+
+  it('shows the incident the URL points at in place, with the nearest camera', async () => {
+    const fixture = await open('ap-68');
+    flushAp68([camera('Zuia', 31, [-2.8997, 43.0185]), camera('Altube', 40, [-2.88, 42.97])]);
+    await TestBed.inject(Router).navigate([], { fragment: 'incident-GUID_1' });
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    const map = fixture.debugElement.query(By.directive(LiveMapStub))
+      .componentInstance as LiveMapStub;
+
+    const focused = page.querySelectorAll('bd-incident-card.focused');
+    expect([...focused].map((card) => card.id)).toEqual(['incident-GUID_1']);
+    expect(focused[0].querySelector('.camera')?.getAttribute('aria-label')).toBe(
+      'Ampliar la cámara Zuia, a 1,1 km',
+    );
+    expect(page.querySelectorAll('bd-road-strip .marker.focused')).toHaveLength(1);
+    expect(map.focus()).toBe('GUID_1');
+
+    // A planned incident is shown in place too, though the map leaves it out; it has no camera near.
+    await TestBed.inject(Router).navigate([], { fragment: 'incident-GUID_2' });
+    await fixture.whenStable();
+    expect(page.querySelector('bd-incident-card.focused')?.id).toBe('incident-GUID_2');
+    expect(page.querySelector('bd-incident-card .camera')).toBeNull();
+
+    // One that has cleared since the link was shared: the page simply opens.
+    await TestBed.inject(Router).navigate([], { fragment: 'incident-GUID_9' });
+    await fixture.whenStable();
+    expect(page.querySelector('bd-incident-card.focused')).toBeNull();
+    expect(map.focus()).toBeNull();
   });
 
   it('answers 404 for a road nothing has been seen on', async () => {
@@ -190,5 +226,25 @@ function incidents(): FeatureCollectionIncidentProperties {
         },
       },
     ],
+  };
+}
+
+function camera(
+  name: string,
+  km: number,
+  at: [number, number],
+): FeatureCollectionCameraProperties['features'][number] {
+  return {
+    type: 'Feature',
+    id: `1:${km}`,
+    geometry: { type: 'Point', coordinates: at },
+    properties: {
+      name,
+      road: 'AP-68',
+      km,
+      address: null,
+      sourceId: '1',
+      updatedAt: '2026-12-13T08:00:00Z',
+    },
   };
 }
