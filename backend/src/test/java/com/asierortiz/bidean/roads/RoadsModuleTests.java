@@ -157,30 +157,6 @@ class RoadsModuleTests {
     }
 
     @Test
-    void drawsEveryRoadTheIndexKnowsForTheMapToPointAt() {
-        var factory = new GeometryFactory(new PrecisionModel(), 4326);
-        RoadCode ap68 = RoadCode.valueOf("AP-68");
-        RoadCode a8 = RoadCode.valueOf("A-8");
-        given(kilometres.points())
-                .willReturn(List.of(
-                        new KilometreLocation(a8, 100, -2.9, 43.3),
-                        new KilometreLocation(ap68, 3, -2.9, 43.2),
-                        new KilometreLocation(ap68, 4, -2.89, 43.19)));
-        // A single point cannot be drawn: the A-8 has no outline and is left out.
-        given(kilometres.outline(ap68)).willReturn(Optional.of(factory.createMultiLineString(new LineString[] {
-            factory.createLineString(new Coordinate[] {new Coordinate(-2.9, 43.2), new Coordinate(-2.89, 43.19)})
-        })));
-
-        var response = assertThat(mvc.get().uri("/api/v1/roads/outlines")).hasStatusOk();
-        response.headers().hasValue("Cache-Control", "max-age=3600, public");
-        response.bodyJson().isEqualTo("""
-                {"type": "FeatureCollection", "features": [
-                  {"type": "Feature", "id": "AP-68", "properties": {"road": "AP-68"},
-                   "geometry": {"type": "MultiLineString", "coordinates": [[[-2.9, 43.2], [-2.89, 43.19]]]}}]}
-                """);
-    }
-
-    @Test
     void leavesTheFrameOutWhenNothingOnTheRoadHasAPosition() {
         assertThat(mvc.get().uri("/api/v1/roads/GI-2132"))
                 .hasStatusOk()

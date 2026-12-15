@@ -23,8 +23,6 @@ export type { Roads$Params as Roads$Params } from './fn/roads/roads';
 export { roads as roads } from './fn/roads/roads';
 export type { Road$Params as Road$Params } from './fn/roads/road';
 export { road as road } from './fn/roads/road';
-export type { Outlines$Params as Outlines$Params } from './fn/roads/outlines';
-export { outlines as outlines } from './fn/roads/outlines';
 export type { KilometrePoints$Params as KilometrePoints$Params } from './fn/roads/kilometre-points';
 export { kilometrePoints as kilometrePoints } from './fn/roads/kilometre-points';
 export type { Freshness$Params as Freshness$Params } from './fn/meta/freshness';

@@ -13,7 +13,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
 import type {
   ExpressionSpecification,
   GeoJSONSource,
@@ -30,20 +29,14 @@ import {
   FeatureCollectionIncidentProperties,
   Geometry,
   MultiLineStringGeometry,
-  Road,
-  RoadOutlines,
 } from '../api/models';
-import { Api } from '../api/api';
-import { outlines as roadOutlines } from '../api/fn/roads/outlines';
 import { Formats } from '../core/format';
 import { LonLat, circle } from '../core/geo';
 import { INCIDENT_TYPES, IncidentType, directionLabel, incidentDetail } from '../core/incidents';
 import { currentLang, pagePath } from '../core/locale';
-import { roadEnds } from '../core/road-finder';
-import { parseRoadCode, roadCodeSpellings, roadNetwork, roadSlug } from '../core/road-code';
+import { roadCodeSpellings, roadNetwork, roadSlug } from '../core/road-code';
 import { Theme } from '../core/theme';
 import { Icon } from '../shared/icon';
-import { distanceInPixels } from './pointing';
 import { TYPE_COLORS } from './type-colors';
 
 /** The Basque Country, with a little margin. */
@@ -63,11 +56,11 @@ const ESTIMATED = ['==', ['get', 'position'], 'ESTIMATED'];
 
 /**
  * The base map's road names, each with its code as `ref`, written the way Bidean writes them (AP-68,
- * BI-631, N-634): the tiles themselves can draw a road, and tell which one is under a finger.
+ * BI-631, N-634): the tiles themselves can draw a road.
  */
 const ROAD_NAMES = { source: 'openmaptiles', 'source-layer': 'transportation_name' } as const;
 
-/** The theme's primary colour, light and dark: a road picked out, not an incident. */
+/** The theme's primary colour, light and dark: the page's road, not an incident. */
 const ROAD_COLORS = { light: '#005cbb', dark: '#abc7ff' };
 
 /**
@@ -76,22 +69,6 @@ const ROAD_COLORS = { light: '#005cbb', dark: '#abc7ff' };
  * when Bidean knows them; from then on the tiles have it whole, and the rough trace would stray from it.
  */
 const TRACE_UNTIL_ZOOM = 14;
-
-/**
- * How wide, in pixels, the invisible lines a pointer hits are. Zoomed out, roads crowd together and a
- * narrower target keeps the one under the pointer apart from its neighbours.
- */
-const TARGET_WIDTH: ExpressionSpecification = [
-  'interpolate',
-  ['linear'],
-  ['zoom'],
-  7,
-  8,
-  10,
-  12,
-  13,
-  16,
-];
 
 /**
  * Whether a tile's road is the one with that code, in any spelling. A `ref` may name several roads
@@ -154,8 +131,6 @@ export class LiveMap {
   readonly bounds = input<BoundingBox | null | undefined>(null);
   /** That road through its kilometre points, drawn when zoomed out. */
   readonly trace = input<MultiLineStringGeometry | null>(null);
-  /** The road catalogue: roads in it can be pointed at on the map, and opened. */
-  readonly roads = input<readonly Road[]>([]);
   /** An incident to go to, with its popup open: the one a road's page shows in place. */
   readonly focus = input<string | null>(null);
   /** The visitor, and how far around them the page looks: a dot in a dashed circle. */
@@ -165,7 +140,6 @@ export class LiveMap {
   private readonly container = viewChild.required<ElementRef<HTMLElement>>('container');
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
-  private readonly api = inject(Api);
   private readonly theme = inject(Theme);
   private readonly lang = currentLang();
   private readonly formats = new Formats(this.lang);
@@ -223,34 +197,6 @@ export class LiveMap {
     };
   });
 
-  /** The road under the mouse, and the one whose popup is open. */
-  private readonly hovered = signal<string | null>(null);
-  private readonly picked = signal<string | null>(null);
-  private readonly drawn = computed(() => this.hovered() ?? this.picked() ?? this.road());
-  /**
-   * Every road drawn through its kilometre points, fetched once for a map with a catalogue: what the
-   * pointer finds roads with at any zoom, and how a road under it is drawn whole.
-   */
-  private readonly outlines = signal<RoadOutlines | null>(null);
-  private outlinesRequested = false;
-  private readonly outlinesByCode = computed(
-    () =>
-      new Map(
-        (this.outlines()?.features ?? []).map((feature) => [feature.id, feature.geometry] as const),
-      ),
-  );
-  /** The trace of the road drawn, if it has one. */
-  private readonly drawnTrace = computed(() => {
-    const drawn = this.drawn();
-    if (drawn === null) {
-      return null;
-    }
-    return drawn === this.road() ? this.trace() : (this.outlinesByCode().get(drawn) ?? null);
-  });
-  private readonly roadsByCode = computed(
-    () => new Map(this.roads().map((road) => [road.code, road])),
-  );
-
   constructor() {
     afterNextRender(() => {
       this.create().catch(() => this.failed.set(true));
@@ -290,10 +236,10 @@ export class LiveMap {
     });
 
     effect(() => {
-      const drawn = this.drawn();
-      const trace = this.drawnTrace();
+      const road = this.road();
+      const trace = this.trace();
       if (this.ready()) {
-        this.applyRoads(drawn, trace);
+        this.applyRoad(road, trace);
       }
     });
 
@@ -301,27 +247,6 @@ export class LiveMap {
       const here = this.here();
       if (this.ready()) {
         this.applyHere(here);
-      }
-    });
-
-    effect(() => {
-      const pickable = this.roads().length > 0;
-      if (this.ready()) {
-        for (const layer of ['road-targets', 'road-outline-targets']) {
-          this.map?.setLayoutProperty(layer, 'visibility', pickable ? 'visible' : 'none');
-        }
-        if (pickable) {
-          void this.loadOutlines();
-        }
-      }
-    });
-
-    effect(() => {
-      const outlines = this.outlines();
-      if (this.ready()) {
-        this.map
-          ?.getSource<GeoJSONSource>('road-outlines')
-          ?.setData(outlines ?? { type: 'FeatureCollection', features: [] });
       }
     });
 
@@ -387,19 +312,11 @@ export class LiveMap {
       }
     });
 
-    // What a click would open is what the pointer shows: an incident or camera first, else a road,
-    // found with the same leeway.
+    // What a click would open: an incident or a camera.
     map.on('mousemove', (event) => {
-      const feature = this.featureAt(map, event.point);
-      const road = feature ? null : this.roadAt(map, event.point);
-      this.hovered.set(road?.code ?? null);
-      map.getCanvas().style.cursor = feature || road ? 'pointer' : '';
+      map.getCanvas().style.cursor = this.featureAt(map, event.point) ? 'pointer' : '';
     });
-    map.on('mouseout', () => this.hovered.set(null));
-    this.popup.on('close', () => {
-      this.picked.set(null);
-      this.focusPopup = false;
-    });
+    this.popup.on('close', () => (this.focusPopup = false));
 
     map.on('click', (event) => {
       const feature = this.featureAt(map, event.point);
@@ -409,97 +326,14 @@ export class LiveMap {
           ?.setLngLat(event.lngLat)
           .setDOMContent(this.describe(kind, feature.properties))
           .addTo(map);
-        return;
-      }
-      const road = this.roadAt(map, event.point);
-      if (road) {
-        // Opening the popup closes the one before, which forgets its road: pick this one after.
-        this.popup?.setLngLat(event.lngLat).setDOMContent(this.describeRoad(road)).addTo(map);
-        this.picked.set(road.code);
       }
     });
-  }
-
-  private async loadOutlines(): Promise<void> {
-    if (this.outlinesRequested) {
-      return;
-    }
-    this.outlinesRequested = true;
-    try {
-      this.outlines.set(await firstValueFrom(this.api.invoke(roadOutlines)));
-    } catch {
-      // Without them, roads are found and drawn from the tiles alone, as when zoomed in.
-      this.outlinesRequested = false;
-    }
   }
 
   /** The incident or camera at a point of the map. */
   private featureAt(map: MapLibreMap, point: PointLike): MapGeoJSONFeature | undefined {
     const layers = ['incident-points', 'incident-lines', 'incident-lines-estimated', 'cameras'];
     return map.queryRenderedFeatures(point, { layers: layers.filter((id) => map.getLayer(id)) })[0];
-  }
-
-  /**
-   * The road of the catalogue nearest to a point of the map, within a little leeway for fingers. The
-   * base map's own roads are exact; the outlines, drawn through kilometre points, also have the roads
-   * the tiles do not name at this zoom. Zoomed out, several roads fall within the leeway: the nearest
-   * wins, and a tile's road wins a tie, being exact.
-   */
-  private roadAt(map: MapLibreMap, point: { x: number; y: number }): Road | null {
-    const box: [PointLike, PointLike] = [
-      [point.x - 6, point.y - 6],
-      [point.x + 6, point.y + 6],
-    ];
-    const found = (layer: string, codes: (feature: MapGeoJSONFeature) => string[]) =>
-      (map.getLayer(layer) ? map.queryRenderedFeatures(box, { layers: [layer] }) : []).flatMap(
-        (feature) => {
-          const road = this.likeliest(map, point, codes(feature));
-          return road
-            ? [
-                {
-                  road,
-                  pixels: distanceInPixels(
-                    (position) => map.project(position),
-                    point,
-                    feature.geometry,
-                  ),
-                },
-              ]
-            : [];
-        },
-      );
-    const nearest = [
-      ...found('road-targets', (feature) => String(feature.properties['ref']).split(';')),
-      ...found('road-outline-targets', (feature) => [String(feature.properties['road'])]),
-    ].reduce<{ road: Road; pixels: number } | null>(
-      (best, candidate) => (best && best.pixels <= candidate.pixels ? best : candidate),
-      null,
-    );
-    return nearest?.road ?? null;
-  }
-
-  /**
-   * Of the roads a line of the map carries, the one the pointer is on. A tile may name several
-   * (`AP-1;AP-8` runs from Vitoria-Gasteiz to Irun): the one whose outline passes nearest is meant.
-   */
-  private likeliest(
-    map: MapLibreMap,
-    point: { x: number; y: number },
-    codes: string[],
-  ): Road | null {
-    const roads = codes
-      .map((code) => this.roadsByCode().get(parseRoadCode(code) ?? ''))
-      .filter((road) => road !== undefined);
-    if (roads.length < 2) {
-      return roads[0] ?? null;
-    }
-    const away = (road: Road) => {
-      const outline = this.outlinesByCode().get(road.code);
-      return outline
-        ? distanceInPixels((position) => map.project(position), point, outline)
-        : Infinity;
-    };
-    return roads.reduce((best, road) => (away(road) < away(best) ? road : best));
   }
 
   private loadStylesheet(): void {
@@ -553,25 +387,7 @@ export class LiveMap {
       { id: 'road', type: 'line', ...ROAD_NAMES, filter: roadFilter(null), ...road },
       labels,
     );
-    // Invisible and wide: what a pointer or a finger hits when it points at a road. Only where there is
-    // a catalogue to open roads from.
-    const targets = {
-      layout: { visibility: this.roads().length > 0 ? ('visible' as const) : ('none' as const) },
-      paint: { 'line-color': halo, 'line-opacity': 0, 'line-width': TARGET_WIDTH },
-    };
-    map.addSource('road-outlines', {
-      type: 'geojson',
-      data: this.outlines() ?? empty,
-    });
-    map.addLayer(
-      { id: 'road-outline-targets', type: 'line', source: 'road-outlines', ...targets },
-      labels,
-    );
-    map.addLayer(
-      { id: 'road-targets', type: 'line', ...ROAD_NAMES, filter: ['has', 'ref'], ...targets },
-      labels,
-    );
-    this.applyRoads(this.drawn(), this.drawnTrace());
+    this.applyRoad(this.road(), this.trace());
 
     const here = this.theme.dark() ? ROAD_COLORS.dark : ROAD_COLORS.light;
     map.addSource('here', { type: 'geojson', data: empty });
@@ -603,7 +419,7 @@ export class LiveMap {
       filter: ['==', ['geometry-type'], 'LineString'],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: {
-        'line-color': this.casing(this.drawn()),
+        'line-color': this.casing(this.road()),
         'line-width': ['interpolate', ['linear'], ['zoom'], 7, 5, 14, 11],
       },
     });
@@ -793,8 +609,8 @@ export class LiveMap {
     }
   }
 
-  /** Draws one road, with its trace when it has one. */
-  private applyRoads(drawn: string | null, trace: MultiLineStringGeometry | null): void {
+  /** Draws the page's road, with its trace when it has one. */
+  private applyRoad(road: string | null, trace: MultiLineStringGeometry | null): void {
     const map = this.map;
     if (!map?.getLayer('road')) {
       return;
@@ -806,23 +622,23 @@ export class LiveMap {
           ? { type: 'Feature', geometry: trace, properties: {} }
           : { type: 'FeatureCollection', features: [] },
       );
-    map.setFilter('road', roadFilter(drawn));
+    map.setFilter('road', roadFilter(road));
     if (map.getLayer('incident-lines-casing')) {
-      map.setPaintProperty('incident-lines-casing', 'line-color', this.casing(drawn));
+      map.setPaintProperty('incident-lines-casing', 'line-color', this.casing(road));
     }
   }
 
   /**
    * Incident lines are edged in the background's colour, to stand out from the road under them; on
-   * the road drawn, in the road's own colour, or the road would look broken wherever works lie on it.
+   * the page's road, in the road's own colour, or the road would look broken wherever works lie on it.
    */
-  private casing(drawn: string | null): ExpressionSpecification | string {
+  private casing(road: string | null): ExpressionSpecification | string {
     const halo = this.theme.dark() ? '#1d1d1f' : '#ffffff';
-    if (drawn === null) {
+    if (road === null) {
       return halo;
     }
-    const road = this.theme.dark() ? ROAD_COLORS.dark : ROAD_COLORS.light;
-    return ['case', ['==', ['get', 'road'], drawn], road, halo];
+    const color = this.theme.dark() ? ROAD_COLORS.dark : ROAD_COLORS.light;
+    return ['case', ['==', ['get', 'road'], road], color, halo];
   }
 
   private applyVisibility(visible: Record<Layer, boolean>): void {
@@ -889,32 +705,6 @@ export class LiveMap {
         root.append(this.roadLink(road));
       }
     }
-    return root;
-  }
-
-  /** A road pointed at on the map: how it is now, and the way to its page. */
-  private describeRoad(road: Road): HTMLElement {
-    const root = this.element('div', 'popup');
-    const line = this.element('span', 'popup-road');
-    line.append(this.element('span', `road-badge ${roadNetwork(road.code)}`, road.code));
-    const ends = roadEnds(road);
-    if (ends) {
-      line.append(this.element('span', 'popup-ends', ends));
-    }
-    root.append(line);
-    const count = road.activeIncidents;
-    root.append(
-      this.element(
-        'span',
-        '',
-        count === 0
-          ? $localize`:@@map.road.none:Sin incidencias en vigor`
-          : count === 1
-            ? $localize`:@@map.road.one:1 incidencia en vigor`
-            : $localize`:@@map.road.many:${count}:count: incidencias en vigor`,
-      ),
-      this.roadLink(road.code),
-    );
     return root;
   }
 
