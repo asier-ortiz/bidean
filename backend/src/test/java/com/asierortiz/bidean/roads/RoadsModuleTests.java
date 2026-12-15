@@ -7,6 +7,7 @@ import static org.mockito.BDDMockito.given;
 import com.asierortiz.bidean.TestcontainersConfiguration;
 import com.asierortiz.bidean.cameras.CamerasByRoad;
 import com.asierortiz.bidean.cameras.RoadCameras;
+import com.asierortiz.bidean.courses.RoadCourses;
 import com.asierortiz.bidean.history.HistoryByRoad;
 import com.asierortiz.bidean.history.KilometreIndex;
 import com.asierortiz.bidean.history.KilometreLocation;
@@ -50,6 +51,10 @@ class RoadsModuleTests {
     @MockitoBean
     KilometreIndex kilometres;
 
+    /** Knows no road's course unless a test says so. */
+    @MockitoBean
+    RoadCourses courses;
+
     @Autowired
     MockMvcTester mvc;
 
@@ -85,7 +90,8 @@ class RoadsModuleTests {
         assertThat(mvc.get().uri("/api/v1/roads/ap68")).hasStatusOk().bodyJson().isEqualTo("""
                         {"code": "AP-68", "slug": "ap-68", "kmFrom": 0.0, "kmTo": 76.0,
                          "activeIncidents": 2, "upcomingIncidents": 1, "cameras": 20, "pastIncidents": 1250,
-                         "towns": ["Bilbao", "Orozko", "Zambrana"], "bounds": null, "trace": null}
+                         "towns": ["Bilbao", "Orozko", "Zambrana"], "bounds": null, "trace": null,
+                         "traceSource": null}
                         """);
     }
 
@@ -135,6 +141,35 @@ class RoadsModuleTests {
                     json.assertThat()
                             .extractingPath("$.trace.coordinates")
                             .isEqualTo(List.of(List.of(List.of(-2.9, 43.0), List.of(-2.89, 43.01))));
+                    json.assertThat().extractingPath("$.traceSource").isEqualTo("KILOMETRE_POINTS");
+                });
+    }
+
+    @Test
+    void drawsARoadAlongItsCourseWhenOpenStreetMapHasIt() {
+        var factory = new GeometryFactory(new PrecisionModel(), 4326);
+        LineString[] carriageways = {
+            factory.createLineString(new Coordinate[] {new Coordinate(-2.9, 43.0), new Coordinate(-2.85, 43.05)}),
+            factory.createLineString(new Coordinate[] {new Coordinate(-2.9, 42.999), new Coordinate(-2.85, 43.049)})
+        };
+        given(courses.course(RoadCode.valueOf("AP-68")))
+                .willReturn(Optional.of(factory.createMultiLineString(carriageways)));
+        given(kilometres.outline(RoadCode.valueOf("AP-68")))
+                .willReturn(Optional.of(factory.createMultiLineString(new LineString[] {
+                    factory.createLineString(
+                            new Coordinate[] {new Coordinate(-2.9, 43.0), new Coordinate(-2.89, 43.01)})
+                })));
+
+        assertThat(mvc.get().uri("/api/v1/roads/AP-68"))
+                .hasStatusOk()
+                .bodyJson()
+                .satisfies(json -> {
+                    json.assertThat().extractingPath("$.traceSource").isEqualTo("OPENSTREETMAP");
+                    json.assertThat()
+                            .extractingPath("$.trace.coordinates.length()")
+                            .isEqualTo(2);
+                    // Framed around the whole course.
+                    json.assertThat().extractingPath("$.bounds.maxLat").isEqualTo(43.055);
                 });
     }
 

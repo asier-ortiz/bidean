@@ -23,6 +23,7 @@ services:
     environment:
       SPRING_HTTP_SERVICECLIENT_DATEX_BASEURL: http://wiremock:8080/datex2/dt-gv
       SPRING_HTTP_SERVICECLIENT_EUSKADI_BASEURL: http://wiremock:8080/traffic/v1.0
+      SPRING_HTTP_SERVICECLIENT_OVERPASS_BASEURL: http://wiremock:8080/overpass/api
       # Fast enough for a test to watch an incident open and clear.
       BIDEAN_INCIDENTS_POLLINTERVAL: 3s
       BIDEAN_INCIDENTS_INITIALDELAY: 1s

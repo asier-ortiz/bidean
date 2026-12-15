@@ -1,0 +1,71 @@
+package com.asierortiz.bidean.feeds.osm;
+
+import com.asierortiz.bidean.feeds.FeedRoadWay;
+import com.asierortiz.bidean.feeds.FeedUnavailableException;
+import com.asierortiz.bidean.feeds.RoadCourseFeed;
+import com.asierortiz.bidean.feeds.osm.OverpassClient.Element;
+import com.asierortiz.bidean.feeds.osm.OverpassClient.OverpassResult;
+import com.asierortiz.bidean.feeds.osm.OverpassClient.Position;
+import com.asierortiz.bidean.shared.RoadCode;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.PrecisionModel;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClientException;
+
+/**
+ * Reads from OpenStreetMap, through Overpass, every way of a road with a code in the Basque Country:
+ * the carriageways of motorways down to local roads, without slip roads (which carry no road's code)
+ * nor paths. A way's {@code ref} may name several roads that share it ({@code N-1;A-15}).
+ */
+@Component
+class OverpassRoadCourseFeed implements RoadCourseFeed {
+
+    /** The Basque Country by its ISO 3166-2 code, and the classes of road that carry road codes. */
+    static final String QUERY = """
+            [out:json][timeout:300];
+            area["ISO3166-2"="ES-PV"]->.euskadi;
+            way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|road)$"]["ref"](area.euskadi);
+            out tags geom;
+            """;
+
+    private static final GeometryFactory WGS84 = new GeometryFactory(new PrecisionModel(), 4326);
+
+    private final OverpassDownloader downloader;
+
+    OverpassRoadCourseFeed(OverpassDownloader downloader) {
+        this.downloader = downloader;
+    }
+
+    @Override
+    public List<FeedRoadWay> ways() {
+        OverpassResult result;
+        try {
+            result = downloader.query(QUERY);
+        } catch (RestClientException e) {
+            throw new FeedUnavailableException("OpenStreetMap (Overpass) unavailable", e);
+        }
+        List<FeedRoadWay> ways = new ArrayList<>();
+        for (Element element : result.elements()) {
+            Map<String, String> tags = element.tags();
+            List<Position> positions = element.geometry();
+            if (!"way".equals(element.type()) || tags == null || positions == null || positions.size() < 2) {
+                continue;
+            }
+            Coordinate[] coordinates = positions.stream()
+                    .map(position -> new Coordinate(position.lon(), position.lat()))
+                    .toArray(Coordinate[]::new);
+            var line = WGS84.createLineString(coordinates);
+            Arrays.stream(tags.getOrDefault("ref", "").split(";"))
+                    .map(RoadCode::parse)
+                    .flatMap(java.util.Optional::stream)
+                    .distinct()
+                    .forEach(road -> ways.add(new FeedRoadWay(road, element.id(), line)));
+        }
+        return ways;
+    }
+}

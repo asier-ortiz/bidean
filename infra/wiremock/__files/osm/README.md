@@ -1,0 +1,7 @@
+# OpenStreetMap fixture
+
+`roads.json` is an Overpass API answer, cut down to the roads the end-to-end tests use (AP-68, GI-20,
+BI-637, GI-631, BI-30, N-636 and BI-3602), taken on 15 December 2026.
+
+© OpenStreetMap contributors. The data is available under the Open Database Licence (ODbL 1.0):
+https://www.openstreetmap.org/copyright

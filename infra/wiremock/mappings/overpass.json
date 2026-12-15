@@ -1,0 +1,18 @@
+{
+  "mappings": [
+    {
+      "name": "Road courses (Overpass API)",
+      "request": {
+        "method": "GET",
+        "urlPath": "/overpass/api/interpreter"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "bodyFileName": "osm/roads.json"
+      }
+    }
+  ]
+}

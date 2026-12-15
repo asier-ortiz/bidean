@@ -50,6 +50,8 @@ class FeedsIntegrationTests {
     static void pointClientsAtWireMock(DynamicPropertyRegistry registry) {
         registry.add("spring.http.serviceclient.datex.base-url", () -> feeds.baseUrl() + "/datex2/dt-gv");
         registry.add("spring.http.serviceclient.euskadi.base-url", () -> feeds.baseUrl() + "/traffic/v1.0");
+        registry.add("spring.http.serviceclient.overpass.base-url", () -> feeds.baseUrl() + "/api");
+        registry.add("bidean.feeds.overpass.retry-delay", () -> "10ms");
     }
 
     @Autowired
@@ -60,6 +62,9 @@ class FeedsIntegrationTests {
 
     @Autowired
     IncidenceFeed incidences;
+
+    @Autowired
+    RoadCourseFeed courses;
 
     @Autowired
     JdbcClient jdbc;
@@ -83,6 +88,36 @@ class FeedsIntegrationTests {
         assertThat(publishedAt("DATEX_SITUATIONS")).isEqualTo(Instant.parse("2026-12-12T23:48:38.633Z"));
         feeds.verify(getRequestedFor(urlPathEqualTo("/datex2/dt-gv/SituationPublication/all/content.xml"))
                 .withHeader("User-Agent", equalTo("Bidean")));
+    }
+
+    @Test
+    void readsEveryWayOfARoadFromOpenStreetMap() throws IOException {
+        feeds.stubFor(get(urlPathEqualTo("/api/interpreter"))
+                .inScenario("overpass")
+                .whenScenarioStateIs(STARTED)
+                .willReturn(aResponse().withStatus(504).withBody("The server is probably too busy"))
+                .willSetStateTo("rested"));
+        feeds.stubFor(get(urlPathEqualTo("/api/interpreter"))
+                .inScenario("overpass")
+                .whenScenarioStateIs("rested")
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody(fixture("osm/overpass-roads.json"))));
+
+        List<FeedRoadWay> ways = courses.ways();
+
+        // Spellings normalised, a way shared by two roads given to both, a way without geometry and a
+        // milestone left out; the busy server asked again.
+        assertThat(ways)
+                .extracting(way -> way.road().value() + "/" + way.way())
+                .containsExactly("AP-68/101", "AP-68/102", "N-1/103", "A-15/103");
+        assertThat(ways.getFirst().line().getSRID()).isEqualTo(4326);
+        assertThat(ways.getFirst().line().getCoordinateN(0).x).isEqualTo(-2.9);
+        feeds.verify(
+                2,
+                getRequestedFor(urlPathEqualTo("/api/interpreter"))
+                        .withQueryParam("data", com.github.tomakehurst.wiremock.client.WireMock.containing("ES-PV"))
+                        .withHeader("User-Agent", equalTo("Bidean")));
     }
 
     @Test

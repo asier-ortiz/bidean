@@ -5,6 +5,7 @@ import static com.asierortiz.bidean.incidents.Situations.roadworksWithoutPositio
 import static com.asierortiz.bidean.incidents.Situations.snapshot;
 import static com.asierortiz.bidean.incidents.Situations.worksAlongTheGi20;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
@@ -13,6 +14,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import com.asierortiz.bidean.TestcontainersConfiguration;
 import com.asierortiz.bidean.cameras.CamerasByRoad;
+import com.asierortiz.bidean.courses.RoadCourses;
 import com.asierortiz.bidean.feeds.DatexFeed;
 import com.asierortiz.bidean.history.KilometreAnchors;
 import com.asierortiz.bidean.history.KilometreIndex;
@@ -31,6 +33,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.LineString;
 import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -62,6 +65,10 @@ class IncidentsModuleTests {
 
     @MockitoBean
     KilometreAnchors anchors;
+
+    /** Knows no road's course unless a test says so. */
+    @MockitoBean
+    RoadCourses courses;
 
     @MockitoBean
     CamerasByRoad cameras;
@@ -247,6 +254,77 @@ class IncidentsModuleTests {
                 .bodyJson()
                 .extractingPath("$.properties.position")
                 .isEqualTo("PUBLISHED");
+    }
+
+    @Test
+    void laysAStretchAlongTheRoadsCourse() {
+        GeometryFactory wgs84 = new GeometryFactory(new PrecisionModel(), 4326);
+        RoadCode gi20 = RoadCode.valueOf("GI-20");
+        given(courses.between(eq(gi20), any(), any())).willReturn(Optional.of(wgs84.createLineString(new Coordinate[] {
+            new Coordinate(-1.98, 43.29), new Coordinate(-1.975, 43.297), new Coordinate(-1.96, 43.30)
+        })));
+        given(feed.fetch()).willReturn(snapshot(nextPublication(), worksAlongTheGi20("GUID_18")));
+        ingestion.ingest();
+
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_18")).bodyJson().satisfies(json -> {
+            json.assertThat().extractingPath("$.geometry.coordinates.length()").isEqualTo(3);
+            json.assertThat().extractingPath("$.properties.position").isEqualTo("TRACED");
+        });
+    }
+
+    @Test
+    void followsTheRoadsCourseBetweenKilometrePointsAndCrossesItsGapsStraight() {
+        GeometryFactory wgs84 = new GeometryFactory(new PrecisionModel(), 4326);
+        RoadCode a1 = RoadCode.valueOf("A-1");
+        given(courses.course(a1)).willReturn(Optional.of(wgs84.createMultiLineString(new LineString[] {
+            wgs84.createLineString(new Coordinate[] {new Coordinate(-2.70, 42.85), new Coordinate(-2.69, 42.86)})
+        })));
+        given(courses.onto(eq(a1), any())).willAnswer(call -> Optional.of(call.getArgument(1)));
+        given(kilometres.locate(a1, 350.0)).willReturn(Optional.of(wgs84.createPoint(new Coordinate(-2.70, 42.85))));
+        given(kilometres.locate(a1, 352.0)).willReturn(Optional.of(wgs84.createPoint(new Coordinate(-2.68, 42.87))));
+        given(kilometres.trace(a1, 350.0, 352.0)).willReturn(Optional.of(wgs84.createLineString(new Coordinate[] {
+            new Coordinate(-2.70, 42.85), new Coordinate(-2.69, 42.86), new Coordinate(-2.68, 42.87)
+        })));
+        // From km 350 to km 351 the course is known; from km 351 on, OpenStreetMap leaves a gap.
+        given(courses.between(eq(a1), argThat(point -> point.getX() == -2.70), argThat(point -> point.getX() == -2.69)))
+                .willReturn(Optional.of(wgs84.createLineString(new Coordinate[] {
+                    new Coordinate(-2.70, 42.85), new Coordinate(-2.695, 42.857), new Coordinate(-2.69, 42.86)
+                })));
+        given(feed.fetch()).willReturn(snapshot(nextPublication(), roadworksWithoutPosition("GUID_20")));
+        ingestion.ingest();
+
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_20")).bodyJson().satisfies(json -> {
+            json.assertThat()
+                    .extractingPath("$.geometry.coordinates")
+                    .isEqualTo(List.of(
+                            List.of(-2.70, 42.85),
+                            List.of(-2.695, 42.857),
+                            List.of(-2.69, 42.86),
+                            List.of(-2.68, 42.87)));
+            json.assertThat().extractingPath("$.properties.position").isEqualTo("ESTIMATED");
+        });
+    }
+
+    @Test
+    void leavesOffTheMapWhatItsKilometreWouldPlaceAwayFromTheRoad() {
+        GeometryFactory wgs84 = new GeometryFactory(new PrecisionModel(), 4326);
+        RoadCode a1 = RoadCode.valueOf("A-1");
+        // The road's course is known, and the kilometres are nowhere near it.
+        given(courses.course(a1)).willReturn(Optional.of(wgs84.createMultiLineString(new LineString[] {
+            wgs84.createLineString(new Coordinate[] {new Coordinate(-2.60, 42.80), new Coordinate(-2.50, 42.90)})
+        })));
+        given(kilometres.locate(eq(a1), org.mockito.ArgumentMatchers.anyDouble()))
+                .willReturn(Optional.of(wgs84.createPoint(new Coordinate(-2.70, 42.85))));
+        given(kilometres.trace(a1, 350.0, 352.0)).willReturn(Optional.of(wgs84.createLineString(new Coordinate[] {
+            new Coordinate(-2.70, 42.85), new Coordinate(-2.68, 42.87)
+        })));
+        given(feed.fetch()).willReturn(snapshot(nextPublication(), roadworksWithoutPosition("GUID_19")));
+        ingestion.ingest();
+
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_19")).bodyJson().satisfies(json -> {
+            json.assertThat().extractingPath("$.geometry").isNull();
+            json.assertThat().extractingPath("$.properties.position").isNull();
+        });
     }
 
     @Test
