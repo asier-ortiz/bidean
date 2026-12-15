@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/asier-ortiz/bidean/compare/v0.10.0...v0.11.0) (2026-12-15)
+
+### Features
+
+* **backend:** learn kilometre points from the live feed ([0be93fd](https://github.com/asier-ortiz/bidean/commit/0be93fd05a018a317f4b0f11822b3605bb8b9237))
+* **frontend:** draw incidents placed by kilometre like published ones ([8815e64](https://github.com/asier-ortiz/bidean/commit/8815e64bb8306c5374c9864fa9cc92ac42128ebf))
+
 ## [0.10.0](https://github.com/asier-ortiz/bidean/compare/v0.9.0...v0.10.0) (2026-12-15)
 
 ### Features
