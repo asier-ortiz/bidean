@@ -65,8 +65,8 @@ const ROAD_COLORS = { light: '#005cbb', dark: '#abc7ff' };
 
 /**
  * Below their most detailed zoom, the base map's tiles leave pieces of a road out: stretches of a long
- * one, and minor roads altogether. Until then the road is also drawn through its kilometre points,
- * when Bidean knows them; from then on the tiles have it whole, and the rough trace would stray from it.
+ * one, and minor roads altogether. Until then the road is drawn through its kilometre points, when
+ * Bidean knows them; from then on the tiles have it whole, and the rough trace would stray from it.
  */
 const TRACE_UNTIL_ZOOM = 14;
 
@@ -623,6 +623,11 @@ export class LiveMap {
           : { type: 'FeatureCollection', features: [] },
       );
     map.setFilter('road', roadFilter(road));
+    // An unbroken trace alone draws the road until the tiles have it whole: their pieces, exact, over
+    // the trace, straight, looked like a broken road. Where the trace has gaps or there is none (a
+    // road with too little history), the tiles fill in at every zoom.
+    const unbroken = trace !== null && trace.coordinates.length === 1;
+    map.setLayerZoomRange('road', unbroken ? TRACE_UNTIL_ZOOM : 0, 24);
     if (map.getLayer('incident-lines-casing')) {
       map.setPaintProperty('incident-lines-casing', 'line-color', this.casing(road));
     }
