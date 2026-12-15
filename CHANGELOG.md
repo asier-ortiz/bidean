@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/asier-ortiz/bidean/compare/v0.7.0...v0.8.0) (2026-12-15)
+
+### Features
+
+* **backend:** serve every road drawn through its kilometre points ([0ce86b2](https://github.com/asier-ortiz/bidean/commit/0ce86b234808acaaf7f64a17ef06f925ac038e49))
+* **frontend:** point at any road on the map, at any zoom ([cb5d386](https://github.com/asier-ortiz/bidean/commit/cb5d386ea2e1387e63e37a02c840bf7280eb7c45))
+
 ## [0.7.0](https://github.com/asier-ortiz/bidean/compare/v0.6.0...v0.7.0) (2026-12-14)
 
 ### Features
