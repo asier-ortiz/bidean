@@ -98,11 +98,13 @@
         @if (calendar(); as options) {
           <bd-chart
             class="calendar"
+            [style.height.px]="calendarHeight()"
             [options]="options"
             [refreshing]="overview.isLoading()"
             i18n-label="@@data.calendarChart"
             label="Incidencias por día"
           />
+          <bd-heat-scale />
         } @else {
           <bd-chart
             [options]="months()"
@@ -146,11 +148,13 @@
         <p class="note" i18n="@@data.hoursNote">Hora local de inicio.</p>
         <bd-chart
           class="heatmap"
+          [class.vertical]="narrow()"
           [options]="hours()"
           [refreshing]="overview.isLoading()"
           i18n-label="@@history.hourChart"
           label="Incidencias por día de la semana y hora"
         />
+        <bd-heat-scale />
       </section>
     }
   </div>

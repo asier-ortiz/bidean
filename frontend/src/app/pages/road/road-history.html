@@ -93,16 +93,13 @@
         </p>
         <bd-chart
           class="heatmap"
+          [class.vertical]="narrow()"
           [options]="hourOptions()"
           [refreshing]="history.isLoading()"
           i18n-label="@@history.hourChart"
           label="Incidencias por día de la semana y hora"
         />
-        <div class="scale" aria-hidden="true">
-          <span i18n="@@history.fewer">Menos</span>
-          <span class="gradient"></span>
-          <span i18n="@@history.more">Más</span>
-        </div>
+        <bd-heat-scale />
         <details>
           <summary i18n="@@history.busiest">Las horas con más incidencias</summary>
           <table>

@@ -119,48 +119,58 @@ export function weekdayNames(lang: Lang): string[] {
   return Array.from({ length: 7 }, (_, day) => format.format(Date.UTC(2024, 0, 1 + day)));
 }
 
-/** When incidents start: a heatmap of weekdays by hour, one blue for "how many". */
+/** How the heatmaps lie: across a wide screen, or down a narrow one, where marks across would be slivers. */
+export interface HeatmapLayout {
+  vertical?: boolean;
+}
+
+/**
+ * When incidents start: a heatmap of weekdays by hour, one blue for "how many". Hours run across a
+ * wide screen; down a narrow one, a row each, with the weekdays as columns.
+ */
 export function hourChart(
   hours: HourCount[],
   colors: ChartColors,
   lang: Lang,
   unit: string,
+  { vertical = false }: HeatmapLayout = {},
 ): EChartsCoreOption {
   const days = weekdayNames(lang);
+  const pad = (value: number) => String(value).padStart(2, '0');
   const max = Math.max(1, ...hours.map((hour) => hour.count));
   const counts = new Map(hours.map((hour) => [`${hour.weekday}-${hour.hour}`, hour.count]));
   const data: [number, number, number][] = [];
   for (let weekday = 1; weekday <= 7; weekday++) {
     for (let hour = 0; hour < 24; hour++) {
-      data.push([hour, weekday - 1, counts.get(`${weekday}-${hour}`) ?? 0]);
+      const count = counts.get(`${weekday}-${hour}`) ?? 0;
+      data.push(vertical ? [weekday - 1, hour, count] : [hour, weekday - 1, count]);
     }
   }
+  const axis = {
+    type: 'category',
+    ...axisStyle(colors),
+    axisLine: { show: false },
+    splitLine: { show: false },
+  };
+  const dayAxis = { ...axis, data: days };
+  const hourAxis = {
+    ...axis,
+    data: Array.from({ length: 24 }, (_, hour) => (vertical ? `${pad(hour)}:00` : String(hour))),
+  };
   return {
     animation: false,
     grid: { left: 8, right: 8, top: 8, bottom: 8, containLabel: true },
     tooltip: {
       ...tooltip(colors),
       formatter: (params: { value: [number, number, number] }) => {
-        const [hour, day, count] = params.value;
-        const pad = (value: number) => String(value).padStart(2, '0');
+        const [first, second, count] = params.value;
+        const [hour, day] = vertical ? [second, first] : [first, second];
         return `<strong>${count} ${unit}</strong><br>${days[day]} ${pad(hour)}:00–${pad(hour + 1)}:00`;
       },
     },
-    xAxis: {
-      type: 'category',
-      data: Array.from({ length: 24 }, (_, hour) => String(hour)),
-      ...axisStyle(colors),
-      axisLine: { show: false },
-      splitLine: { show: false },
-    },
-    yAxis: {
-      type: 'category',
-      data: days,
-      inverse: true,
-      ...axisStyle(colors),
-      axisLine: { show: false },
-      splitLine: { show: false },
-    },
+    // Read from the top: Monday first across, midnight first down.
+    xAxis: vertical ? { ...dayAxis, position: 'top' } : hourAxis,
+    yAxis: { ...(vertical ? hourAxis : dayAxis), inverse: true },
     visualMap: {
       show: false,
       min: 0,
@@ -249,7 +259,25 @@ export function monthChart(
   };
 }
 
-/** A year of days as a calendar heatmap; for longer periods the months chart reads better. */
+/** Height of a week's row in the calendar laid down a narrow screen, in pixels. */
+export const CALENDAR_ROW = 14;
+/** Room above the calendar's rows for the weekday names, and below them. */
+const CALENDAR_HEAD = 28;
+const CALENDAR_FOOT = 4;
+
+/** How tall the calendar laid down a narrow screen is: a row for every week it touches, Monday first. */
+export function calendarHeight(from: string, to: string): number {
+  const start = Date.parse(from);
+  const days = Math.round((Date.parse(to) - start) / 86_400_000) + 1;
+  // 1970-01-01 was a Thursday: 0 for Monday, 6 for Sunday.
+  const offset = (Math.floor(start / 86_400_000) + 3) % 7;
+  return CALENDAR_HEAD + Math.ceil((offset + days) / 7) * CALENDAR_ROW + CALENDAR_FOOT;
+}
+
+/**
+ * A year of days as a calendar heatmap; for longer periods the months chart reads better. Weeks run
+ * across a wide screen; down a narrow one, a row each, as tall as `calendarHeight` says.
+ */
 export function calendarChart(
   days: DayCount[],
   from: string,
@@ -257,6 +285,7 @@ export function calendarChart(
   colors: ChartColors,
   lang: Lang,
   unit: string,
+  { vertical = false }: HeatmapLayout = {},
 ): EChartsCoreOption {
   const max = Math.max(1, ...days.map((day) => day.count));
   const names = weekdayNames(lang);
@@ -280,11 +309,12 @@ export function calendarChart(
     visualMap: { show: false, min: 0, max, inRange: { color: colors.ramp } },
     calendar: {
       range: [from, to],
-      top: 24,
-      left: 32,
+      orient: vertical ? 'vertical' : 'horizontal',
+      top: vertical ? CALENDAR_HEAD : 24,
+      left: vertical ? 44 : 32,
       right: 8,
-      bottom: 4,
-      cellSize: ['auto', 'auto'],
+      bottom: vertical ? CALENDAR_FOOT : 4,
+      cellSize: vertical ? ['auto', CALENDAR_ROW] : ['auto', 'auto'],
       splitLine: { show: false },
       itemStyle: { color: colors.surface, borderColor: colors.surface, borderWidth: 2 },
       dayLabel: {

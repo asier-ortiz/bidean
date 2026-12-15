@@ -126,6 +126,10 @@
 
 .heatmap {
   height: 15rem;
+
+  &.vertical {
+    height: 30rem;
+  }
 }
 
 .columns {

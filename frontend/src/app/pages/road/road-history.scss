@@ -137,27 +137,10 @@ h3 {
 
 .heatmap {
   height: 14rem;
-}
 
-.scale {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  justify-content: flex-end;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-label-small);
-}
-
-.gradient {
-  width: 8rem;
-  height: 0.5rem;
-  border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    light-dark(#cce3fd, #0e3d7e),
-    light-dark(#338ced, #338ced),
-    light-dark(#0e3d7e, #cce3fd)
-  );
+  &.vertical {
+    height: 30rem;
+  }
 }
 
 details {
