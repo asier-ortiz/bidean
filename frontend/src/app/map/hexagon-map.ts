@@ -111,10 +111,15 @@ export class HexagonMap {
     return [...new Set(breaks)];
   });
 
+  /** The colour classes, for the legend and the fill; none until there are hexagons to colour. */
   protected readonly steps = computed(() => {
+    const features = this.hexagons()?.features ?? [];
+    if (features.length === 0) {
+      return [];
+    }
     const breaks = this.breaks();
     const ramp = this.ramp();
-    const max = Math.max(...(this.hexagons()?.features ?? []).map((f) => f.properties.count), 0);
+    const max = Math.max(...features.map((f) => f.properties.count));
     const bounds = [...breaks, max];
     return bounds.map((upper, i) => ({
       color: ramp[Math.round((i / Math.max(1, bounds.length - 1)) * (ramp.length - 1))],
@@ -222,14 +227,32 @@ export class HexagonMap {
       }) as never,
     );
     const steps = this.steps();
-    const breaks = this.breaks();
     if (steps.length === 0) {
       return;
     }
-    const color: unknown[] = ['step', ['get', 'count'], steps[0].color];
-    breaks.forEach((upper, i) =>
-      color.push(upper + 1, steps[i + 1]?.color ?? steps[steps.length - 1].color),
+    map.setPaintProperty(
+      'hexagons',
+      'fill-color',
+      fillColor(
+        this.breaks(),
+        steps.map((step) => step.color),
+      ) as never,
     );
-    map.setPaintProperty('hexagons', 'fill-color', color as never);
   }
+}
+
+/**
+ * The hexagons' fill: a step expression over the class breaks, or a single colour when there is one
+ * class (every hexagon with the same count), as a step needs at least one stop.
+ */
+export function fillColor(
+  breaks: readonly number[],
+  colors: readonly string[],
+): string | unknown[] {
+  if (breaks.length === 0) {
+    return colors[0];
+  }
+  const expression: unknown[] = ['step', ['get', 'count'], colors[0]];
+  breaks.forEach((upper, i) => expression.push(upper + 1, colors[i + 1] ?? colors.at(-1)));
+  return expression;
 }
