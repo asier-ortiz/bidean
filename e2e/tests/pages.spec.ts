@@ -67,7 +67,7 @@ test('the map explains its marks on demand', async ({ page }) => {
   await toggle.click();
   await expect(legend).toBeVisible();
   await expect(legend).toContainText('Accidentes');
-  await expect(legend).toContainText('Posición aproximada, por su kilómetro');
+  await expect(legend).toContainText('Tramo afectado');
   await expectAccessible(page);
 
   await toggle.press('Escape');

@@ -23,6 +23,10 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.Point;
+import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.batch.core.BatchStatus;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -58,6 +62,9 @@ class HistoryModuleTests {
     JdbcKilometreIndex kilometres;
 
     @Autowired
+    KilometreAnchors anchors;
+
+    @Autowired
     HistoryByRoad byRoad;
 
     @Autowired
@@ -76,6 +83,7 @@ class HistoryModuleTests {
     void startEmpty() {
         jdbc.sql("DELETE FROM historical_incident").update();
         jdbc.sql("DELETE FROM kilometre_point").update();
+        jdbc.sql("DELETE FROM kilometre_anchor").update();
         caches.getCacheNames().forEach(name -> caches.getCache(name).clear());
     }
 
@@ -197,6 +205,61 @@ class HistoryModuleTests {
     }
 
     @Test
+    void placesKilometresWhereTheLiveFeedDoesFirst() {
+        Instant seen = Instant.parse("2026-12-15T10:00:00Z");
+        RoadCode ap68 = RoadCode.valueOf("AP-68");
+        RoadCode gi20 = RoadCode.valueOf("GI-20");
+        RoadCode bi10 = RoadCode.valueOf("BI-10");
+        // The history puts km 30 of the AP-68 in one place, twice...
+        historical("1", ap68, 30, -2.900, 43.000);
+        historical("2", ap68, 30, -2.900, 43.000);
+        // ...the feed in another, once: where the Traffic Directorate puts it now.
+        anchors.record("GUID_1", ap68, 30, point(-2.950, 43.050), seen);
+        // A road the history does not cover at all.
+        anchors.record("GUID_2", gi20, 10, point(-1.980, 43.290), seen);
+        // A kilometre with decimals stands for no kilometre point.
+        anchors.record("GUID_3", gi20, 11.3, point(-1.970, 43.295), seen);
+        // Km 2 of the BI-10 lies some 20 km from km 1 and km 3, which lie together: misplaced.
+        for (String id : List.of("a", "b")) {
+            historical("1" + id, bi10, 1, -2.900, 43.000);
+            historical("2" + id, bi10, 2, -2.700, 43.100);
+            historical("3" + id, bi10, 3, -2.890, 43.008);
+        }
+
+        kilometres.rebuild();
+        kilometres.load();
+
+        assertThat(kilometres.locate(ap68, 30)).hasValueSatisfying(at -> {
+            assertThat(at.getX()).isCloseTo(-2.950, within(1e-9));
+            assertThat(at.getY()).isCloseTo(43.050, within(1e-9));
+        });
+        assertThat(kilometres.points())
+                .filteredOn(point -> point.road().equals(gi20))
+                .extracting(KilometreLocation::km)
+                .containsExactly(10);
+        assertThat(kilometres.points())
+                .filteredOn(point -> point.road().equals(bi10))
+                .extracting(KilometreLocation::km)
+                .containsExactly(1, 3);
+    }
+
+    @Test
+    void keepsOneFeedPointPerIncidentAndKilometre() {
+        RoadCode gi20 = RoadCode.valueOf("GI-20");
+        anchors.record("GUID_1", gi20, 10, point(-1.980, 43.290), Instant.parse("2026-12-15T10:00:00Z"));
+        anchors.record("GUID_1", gi20, 10, point(-1.981, 43.291), Instant.parse("2026-12-15T10:05:00Z"));
+
+        assertThat(jdbc.sql("SELECT count(*) FROM kilometre_anchor")
+                        .query(Integer.class)
+                        .single())
+                .isEqualTo(1);
+        assertThat(jdbc.sql("SELECT ST_X(location) FROM kilometre_anchor")
+                        .query(Double.class)
+                        .single())
+                .isCloseTo(-1.981, within(1e-9));
+    }
+
+    @Test
     void rebuildsTheIndexFromTwoImportsAtOnce() throws Exception {
         given(feed.page(any(), anyInt())).willReturn(page(1));
         given(feed.page(DAY_1, 1))
@@ -308,5 +371,26 @@ class HistoryModuleTests {
                 null,
                 startedAt == null ? null : Instant.parse(startedAt),
                 null);
+    }
+
+    private static final GeometryFactory WGS84 = new GeometryFactory(new PrecisionModel(), 4326);
+
+    private static Point point(double lon, double lat) {
+        return WGS84.createPoint(new Coordinate(lon, lat));
+    }
+
+    /** An incident of the history at one kilometre, stored as the import would. */
+    private void historical(String id, RoadCode road, int km, double lon, double lat) {
+        jdbc.sql("""
+                        INSERT INTO historical_incident (source_id, incidence_id, type, road, km_from, started_at,
+                                                         location, imported_at)
+                        VALUES (1, :id, 'ACCIDENT', :road, :km, now(), ST_SetSRID(ST_MakePoint(:lon, :lat), 4326), now())
+                        """)
+                .param("id", id)
+                .param("road", road.value())
+                .param("km", km)
+                .param("lon", lon)
+                .param("lat", lat)
+                .update();
     }
 }

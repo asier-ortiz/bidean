@@ -3,12 +3,18 @@ package com.asierortiz.bidean.incidents;
 import static com.asierortiz.bidean.incidents.Situations.accident;
 import static com.asierortiz.bidean.incidents.Situations.roadworksWithoutPosition;
 import static com.asierortiz.bidean.incidents.Situations.snapshot;
+import static com.asierortiz.bidean.incidents.Situations.worksAlongTheGi20;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import com.asierortiz.bidean.TestcontainersConfiguration;
 import com.asierortiz.bidean.cameras.CamerasByRoad;
 import com.asierortiz.bidean.feeds.DatexFeed;
+import com.asierortiz.bidean.history.KilometreAnchors;
 import com.asierortiz.bidean.history.KilometreIndex;
 import com.asierortiz.bidean.history.KilometreLocation;
 import com.asierortiz.bidean.history.TownLocation;
@@ -53,6 +59,9 @@ class IncidentsModuleTests {
     /** Knows nothing unless a test says so. */
     @MockitoBean
     KilometreIndex kilometres;
+
+    @MockitoBean
+    KilometreAnchors anchors;
 
     @MockitoBean
     CamerasByRoad cameras;
@@ -238,6 +247,43 @@ class IncidentsModuleTests {
                 .bodyJson()
                 .extractingPath("$.properties.position")
                 .isEqualTo("PUBLISHED");
+    }
+
+    @Test
+    void tellsTheKilometreIndexWhereTheFeedPlacesItsKilometres() {
+        Instant published = nextPublication();
+        given(feed.fetch())
+                .willReturn(snapshot(
+                        published,
+                        accident("GUID_15"),
+                        worksAlongTheGi20("GUID_16"),
+                        roadworksWithoutPosition("GUID_17")));
+        ingestion.ingest();
+
+        RoadCode gi20 = RoadCode.valueOf("GI-20");
+        // A point at its kilometre; a stretch at both ends; works without coordinates place nothing.
+        verify(anchors)
+                .record(
+                        eq("GUID_15"),
+                        eq(RoadCode.valueOf("AP-68")),
+                        eq(30.0),
+                        argThat(point -> point.getX() == -2.8997 && point.getY() == 43.0085),
+                        eq(published));
+        verify(anchors)
+                .record(
+                        eq("GUID_16"),
+                        eq(gi20),
+                        eq(10.0),
+                        argThat(point -> point.getX() == -1.98 && point.getY() == 43.29),
+                        eq(published));
+        verify(anchors)
+                .record(
+                        eq("GUID_16"),
+                        eq(gi20),
+                        eq(12.0),
+                        argThat(point -> point.getX() == -1.96 && point.getY() == 43.30),
+                        eq(published));
+        verifyNoMoreInteractions(anchors);
     }
 
     @Test
