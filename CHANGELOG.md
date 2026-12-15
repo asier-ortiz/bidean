@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.9.0](https://github.com/asier-ortiz/bidean/compare/v0.8.0...v0.9.0) (2026-12-15)
+
+### Features
+
+* **frontend:** open any incident on its road, shown in place ([7d42b28](https://github.com/asier-ortiz/bidean/commit/7d42b2849e3e2ee7145b733d98abcf1d1c51d302))
+
+### Bug Fixes
+
+* **frontend:** colour the hexagon map with a single class too ([0eac4bf](https://github.com/asier-ortiz/bidean/commit/0eac4bf348d8f36cfe94833a028571074f682fd4))
+
 ## [0.8.0](https://github.com/asier-ortiz/bidean/compare/v0.7.0...v0.8.0) (2026-12-15)
 
 ### Features
