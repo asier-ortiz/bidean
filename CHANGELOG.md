@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.10.0](https://github.com/asier-ortiz/bidean/compare/v0.9.0...v0.10.0) (2026-12-15)
+
+### Features
+
+* **frontend:** explain the map's marks in a legend ([5c52ba8](https://github.com/asier-ortiz/bidean/commit/5c52ba864ceb18c1b29902e927588c4b52425732))
+* **frontend:** lay the heatmaps down a phone's screen ([d24dd8c](https://github.com/asier-ortiz/bidean/commit/d24dd8c72bfb03396ce033967dfe157ee159d4ab))
+
+### Bug Fixes
+
+* **frontend:** stop the road page's road looking broken at mid zooms ([e327990](https://github.com/asier-ortiz/bidean/commit/e327990fe265aa144ee8266674affdb4738a7e36))
+
 ## [0.9.0](https://github.com/asier-ortiz/bidean/compare/v0.8.0...v0.9.0) (2026-12-15)
 
 ### Features
