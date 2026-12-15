@@ -22,7 +22,8 @@ A mobile-first web app that answers one question in two seconds: *how is my road
   how long each kind of incident usually lasts. Any incident, tapped anywhere in the app, opens there in
   place: on the strip, on the map and through the camera nearest to it.
 - **A live map** of the whole Basque Country, where pointing at any road draws it whole and a tap opens
-  it, and a road search that understands `ap68`, `n 1` or `N-I`.
+  it, with a legend of what is on it (and which positions are only approximate), and a road search
+  that understands `ap68`, `n 1` or `N-I`.
 - **Live**: pages update by themselves when the traffic feed changes (server-sent events), and a notice
   appears when something happens on one of your trips.
 - **My trips** (`/es/trayectos`): save the stretches you drive often, one way or both, and see at a

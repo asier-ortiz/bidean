@@ -11,36 +11,160 @@
     </div>
   }
 
-  <fieldset class="layers">
-    <legend class="visually-hidden" i18n="@@map.layers">Capas del mapa</legend>
+  <div class="controls">
+    <fieldset class="layers">
+      <legend class="visually-hidden" i18n="@@map.layers">Capas del mapa</legend>
+      <button
+        type="button"
+        class="layer"
+        data-type="ACCIDENT"
+        [attr.aria-pressed]="visible().incidents"
+        (click)="toggle('incidents')"
+      >
+        <bd-icon name="car-crash" />
+        <span i18n="@@map.layer.incidents">Incidencias</span>
+      </button>
+      <button
+        type="button"
+        class="layer"
+        data-type="ROADWORKS"
+        [attr.aria-pressed]="visible().roadworks"
+        (click)="toggle('roadworks')"
+      >
+        <bd-icon name="construction" />
+        <span i18n="@@map.layer.roadworks">Obras</span>
+      </button>
+      <button
+        type="button"
+        class="layer camera"
+        [attr.aria-pressed]="visible().cameras"
+        (click)="toggle('cameras')"
+      >
+        <bd-icon name="videocam" />
+        <span i18n="@@map.layer.cameras">Cámaras</span>
+      </button>
+    </fieldset>
     <button
       type="button"
-      class="layer"
-      data-type="ACCIDENT"
-      [attr.aria-pressed]="visible().incidents"
-      (click)="toggle('incidents')"
+      class="layer legend-toggle"
+      [attr.aria-expanded]="legendOpen()"
+      [attr.aria-controls]="legendId"
+      (click)="legendOpen.set(!legendOpen())"
+      (keydown.escape)="legendOpen.set(false)"
     >
-      <bd-icon name="car-crash" />
-      <span i18n="@@map.layer.incidents">Incidencias</span>
+      <bd-icon name="info" />
+      <span i18n="@@map.legend.toggle">Leyenda</span>
     </button>
-    <button
-      type="button"
-      class="layer"
-      data-type="ROADWORKS"
-      [attr.aria-pressed]="visible().roadworks"
-      (click)="toggle('roadworks')"
-    >
-      <bd-icon name="construction" />
-      <span i18n="@@map.layer.roadworks">Obras</span>
-    </button>
-    <button
-      type="button"
-      class="layer camera"
-      [attr.aria-pressed]="visible().cameras"
-      (click)="toggle('cameras')"
-    >
-      <bd-icon name="videocam" />
-      <span i18n="@@map.layer.cameras">Cámaras</span>
-    </button>
-  </fieldset>
+
+    <div class="legend" [id]="legendId" [hidden]="!legendOpen()">
+      @let colors = palette();
+      <ul i18n-aria-label="@@map.legend.title" aria-label="Leyenda del mapa">
+        @for (entry of legendTypes(); track entry.type) {
+          <li>
+            <svg viewBox="0 0 32 16" aria-hidden="true">
+              <circle
+                cx="25"
+                cy="8"
+                r="5.5"
+                [attr.fill]="entry.color"
+                [attr.stroke]="colors.halo"
+                stroke-width="2"
+              />
+            </svg>
+            {{ entry.label }}
+          </li>
+        }
+        <li>
+          <svg viewBox="0 0 32 16" aria-hidden="true">
+            <line
+              x1="2"
+              y1="8"
+              x2="14"
+              y2="8"
+              stroke="currentColor"
+              stroke-width="3.5"
+              stroke-linecap="round"
+            />
+            <circle
+              cx="25"
+              cy="8"
+              r="5.5"
+              fill="currentColor"
+              [attr.stroke]="colors.halo"
+              stroke-width="2"
+            />
+          </svg>
+          <span i18n="@@map.legend.exact">Posición exacta</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 32 16" aria-hidden="true">
+            <line
+              x1="2"
+              y1="8"
+              x2="14"
+              y2="8"
+              stroke="currentColor"
+              stroke-width="3.5"
+              stroke-dasharray="3 2.5"
+            />
+            <circle
+              cx="25"
+              cy="8"
+              r="5"
+              [attr.fill]="colors.halo"
+              stroke="currentColor"
+              stroke-width="2.5"
+            />
+          </svg>
+          <span i18n="@@map.legend.approximate">Posición aproximada, por su kilómetro</span>
+        </li>
+        @if (legendCameras()) {
+          <li>
+            <svg viewBox="0 0 32 16" aria-hidden="true">
+              <circle
+                cx="25"
+                cy="8"
+                r="4"
+                [attr.fill]="colors.camera"
+                [attr.stroke]="colors.halo"
+                stroke-width="1.5"
+              />
+            </svg>
+            <span i18n="@@map.legend.camera">Cámara</span>
+          </li>
+        }
+        @if (road()) {
+          <li>
+            <svg viewBox="0 0 32 16" aria-hidden="true">
+              <line
+                x1="2"
+                y1="8"
+                x2="30"
+                y2="8"
+                [attr.stroke]="colors.road"
+                stroke-width="4"
+                stroke-linecap="round"
+              />
+            </svg>
+            <span i18n="@@map.legend.road">Trazado de la carretera</span>
+          </li>
+        }
+        @if (here()) {
+          <li>
+            <svg viewBox="0 0 32 16" aria-hidden="true">
+              <circle
+                cx="25"
+                cy="8"
+                r="5"
+                [attr.fill]="colors.road"
+                [attr.stroke]="colors.halo"
+                stroke-width="2.5"
+              />
+            </svg>
+            <span i18n="@@map.legend.here">Tu posición</span>
+          </li>
+        }
+      </ul>
+    </div>
+  </div>
 </div>

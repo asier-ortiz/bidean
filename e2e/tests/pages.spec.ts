@@ -56,6 +56,24 @@ test('an incident on the home page opens on its road, shown in place', async ({ 
   await expectAccessible(page);
 });
 
+test('the map explains its marks on demand', async ({ page }) => {
+  await page.goto('/es/');
+  await page.waitForLoadState('networkidle');
+  const map = page.locator('bd-live-map');
+  const toggle = map.getByRole('button', { name: 'Leyenda' });
+  const legend = map.getByRole('list', { name: 'Leyenda del mapa' });
+  await expect(legend).toBeHidden();
+
+  await toggle.click();
+  await expect(legend).toBeVisible();
+  await expect(legend).toContainText('Accidentes');
+  await expect(legend).toContainText('Posición aproximada, por su kilómetro');
+  await expectAccessible(page);
+
+  await toggle.press('Escape');
+  await expect(legend).toBeHidden();
+});
+
 test('the list of all roads leads to each road and back', async ({ page }) => {
   await page.goto('/es/carreteras');
   await page.getByRole('searchbox', { name: 'Filtrar por código o municipio' }).fill('ap68');

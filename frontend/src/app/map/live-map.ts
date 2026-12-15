@@ -120,6 +120,9 @@ const INCIDENT_LAYERS: Record<string, unknown[]> = {
   'incident-points': ['==', ['geometry-type'], 'Point'],
 };
 
+/** Each map's legend panel gets its own id, for its toggle to point at. */
+let legends = 0;
+
 /**
  * Live incidents and cameras on a MapLibre map with OpenFreeMap tiles (no API key, no tracking).
  * MapLibre needs a browser, so the map is created after the first render and only there; the server
@@ -185,6 +188,39 @@ export class LiveMap {
     incidents: true,
     roadworks: true,
     cameras: true,
+  });
+
+  /** Closed at first: open, on a phone, it would cover much of the map. */
+  protected readonly legendOpen = signal(false);
+  protected readonly legendId = `map-legend-${legends++}`;
+  /** The kinds of incident on the map now, as the layer toggles leave it, most serious first. */
+  protected readonly legendTypes = computed(() => {
+    const visible = this.visible();
+    const types = new Set<IncidentType>();
+    for (const feature of this.incidents()?.features ?? []) {
+      const type = feature.properties.type;
+      const shown = type === 'ROADWORKS' ? visible.roadworks : visible.incidents;
+      if (shown && drawable(feature.geometry).length > 0) {
+        types.add(type);
+      }
+    }
+    return [...types]
+      .sort((a, b) => INCIDENT_TYPES[a].rank - INCIDENT_TYPES[b].rank)
+      .map((type) => ({ type, color: TYPE_COLORS[type], label: INCIDENT_TYPES[type].many }));
+  });
+  protected readonly legendCameras = computed(
+    () =>
+      this.visible().cameras &&
+      (this.cameras()?.features ?? []).some((feature) => feature.geometry !== null),
+  );
+  /** The map's own colours, for the legend to draw its marks with. */
+  protected readonly palette = computed(() => {
+    const dark = this.theme.dark();
+    return {
+      halo: dark ? '#1d1d1f' : '#ffffff',
+      camera: dark ? '#b0bec5' : '#37474f',
+      road: dark ? ROAD_COLORS.dark : ROAD_COLORS.light,
+    };
   });
 
   /** The road under the mouse, and the one whose popup is open. */
