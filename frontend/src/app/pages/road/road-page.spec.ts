@@ -23,6 +23,7 @@ class LiveMapStub {
   readonly road = input<string | null>();
   readonly bounds = input<unknown>();
   readonly trace = input<unknown>();
+  readonly traceExact = input<boolean>();
   readonly focus = input<string | null>();
   readonly label = input<string>();
 }

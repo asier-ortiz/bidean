@@ -56,6 +56,17 @@ test('an incident on the home page opens on its road, shown in place', async ({ 
   await expectAccessible(page);
 });
 
+test('a road is drawn along its course, read from OpenStreetMap at startup', async ({
+  request,
+}) => {
+  // The course comes from the stubbed Overpass API, imported in the background as the backend starts.
+  await expect
+    .poll(async () => (await (await request.get('/api/v1/roads/ap-68')).json()).traceSource, {
+      timeout: 30_000,
+    })
+    .toBe('OPENSTREETMAP');
+});
+
 test('the map explains its marks on demand', async ({ page }) => {
   await page.goto('/es/');
   await page.waitForLoadState('networkidle');

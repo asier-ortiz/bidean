@@ -127,8 +127,10 @@ export class LiveMap {
    * that the map does not frame the road twice; null when nothing on the road has a position.
    */
   readonly bounds = input<BoundingBox | null | undefined>(null);
-  /** That road through its kilometre points, drawn when zoomed out. */
+  /** That road's trace: through its kilometre points, drawn when zoomed out; or its exact course. */
   readonly trace = input<MultiLineStringGeometry | null>(null);
+  /** Whether the trace is the road's exact course (OpenStreetMap's), to be drawn alone at every zoom. */
+  readonly traceExact = input(false);
   /** An incident to go to, with its popup open: the one a road's page shows in place. */
   readonly focus = input<string | null>(null);
   /** The visitor, and how far around them the page looks: a dot in a dashed circle. */
@@ -236,8 +238,9 @@ export class LiveMap {
     effect(() => {
       const road = this.road();
       const trace = this.trace();
+      const exact = this.traceExact();
       if (this.ready()) {
-        this.applyRoad(road, trace);
+        this.applyRoad(road, trace, exact);
       }
     });
 
@@ -385,7 +388,7 @@ export class LiveMap {
       { id: 'road', type: 'line', ...ROAD_NAMES, filter: roadFilter(null), ...road },
       labels,
     );
-    this.applyRoad(this.road(), this.trace());
+    this.applyRoad(this.road(), this.trace(), this.traceExact());
 
     const here = this.theme.dark() ? ROAD_COLORS.dark : ROAD_COLORS.light;
     map.addSource('here', { type: 'geojson', data: empty });
@@ -595,7 +598,11 @@ export class LiveMap {
   }
 
   /** Draws the page's road, with its trace when it has one. */
-  private applyRoad(road: string | null, trace: MultiLineStringGeometry | null): void {
+  private applyRoad(
+    road: string | null,
+    trace: MultiLineStringGeometry | null,
+    exact: boolean,
+  ): void {
     const map = this.map;
     if (!map?.getLayer('road')) {
       return;
@@ -608,11 +615,19 @@ export class LiveMap {
           : { type: 'FeatureCollection', features: [] },
       );
     map.setFilter('road', roadFilter(road));
-    // An unbroken trace alone draws the road until the tiles have it whole: their pieces, exact, over
-    // the trace, straight, looked like a broken road. Where the trace has gaps or there is none (a
-    // road with too little history), the tiles fill in at every zoom.
-    const unbroken = trace !== null && trace.coordinates.length === 1;
-    map.setLayerZoomRange('road', unbroken ? TRACE_UNTIL_ZOOM : 0, 24);
+    if (exact) {
+      // The road's own course, exact at every zoom: the tiles' pieces would only double it.
+      map.setLayerZoomRange('road-trace', 0, 24);
+      map.setLayoutProperty('road', 'visibility', 'none');
+    } else {
+      // An unbroken trace alone draws the road until the tiles have it whole: their pieces, exact,
+      // over the trace, straight, looked like a broken road. Where the trace has gaps or there is none
+      // (a road with too little history), the tiles fill in at every zoom.
+      const unbroken = trace !== null && trace.coordinates.length === 1;
+      map.setLayerZoomRange('road-trace', 0, TRACE_UNTIL_ZOOM);
+      map.setLayerZoomRange('road', unbroken ? TRACE_UNTIL_ZOOM : 0, 24);
+      map.setLayoutProperty('road', 'visibility', 'visible');
+    }
     if (map.getLayer('incident-lines-casing')) {
       map.setPaintProperty('incident-lines-casing', 'line-color', this.casing(road));
     }

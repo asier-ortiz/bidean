@@ -73,7 +73,7 @@
     "about.sourcesTitle": "Nondik datoz datuak",
     "about.sourcesIncidents": " Gorabeherak Eusko Jaurlaritzako Trafiko Zuzendaritzak argitaratzen ditu DATEX II formatuan, DGTren Sarbide Puntu Nazionalaren bidez. Bideanek bost minuturo irakurtzen du argitalpen hori, eta gorabehera bat amaitutzat ematen du jarraian bi argitalpenetan agertzen ez denean. ",
     "about.sourcesCameras": " Kamerak Open Data Euskadiko trafiko-APItik datoz, erakunde bakoitzak argitaratzen duen irudiarekin. Irudia oraindik eskuragarri duten errepideko kamerak baino ez dira erakusten. ",
-    "about.sourcesMap": " Oinarrizko mapa OpenFreeMap-ena da, OpenStreetMap-en eta haren laguntzaileen datuekin. ",
+    "about.sourcesMap": " Oinarrizko mapa OpenFreeMap-ena da, OpenStreetMap-en eta haren laguntzaileen datuekin. Errepide bakoitzaren trazadura ere, gorabeherak gainean marrazten direna, OpenStreetMap-etik dator (© OpenStreetMap-en laguntzaileak, ODbL lizentzia) eta hilero eguneratzen da. ",
     "about.privacyTitle": "Pribatutasuna",
     "about.privacyBody": " Konturik, cookierik eta analitikarik gabe: Bideanek ez daki nor zaren. Zure ibilbideak, jarraitzen dituzun errepideak eta gai argia edo iluna zure nabigatzailean bakarrik gordetzen dira. Ibilbide bat partekatzen baduzu, haren errepideak eta izena estekan doaz, edozein web-helbidetan bezala. ",
     "about.privacyLocation": " «Zure inguruan» atalak zure nabigatzailean bakarrik erabiltzen du zure kokapena: Bideanek datu berak deskargatzen ditu guztientzat eta bertan kalkulatzen du zer duzun gertu, zure kokapena jaso edo gorde gabe. Mapak zure inguruko irudiak eskatzen dizkio OpenFreeMap-i, eskuz mugitzen duzunean bezala. ",

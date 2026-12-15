@@ -150,6 +150,7 @@
       [road]="roadCode()"
       [bounds]="roadBounds()"
       [trace]="road.hasValue() ? road.value().trace : null"
+      [traceExact]="road.hasValue() && road.value().traceSource === 'OPENSTREETMAP'"
       [incidents]="mapIncidents()"
       [cameras]="cameraCollection()"
       [focus]="focusedId()"
