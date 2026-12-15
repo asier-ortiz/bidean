@@ -167,7 +167,10 @@ export class LiveMap {
   /** Closed at first: open, on a phone, it would cover much of the map. */
   protected readonly legendOpen = signal(false);
   protected readonly legendId = `map-legend-${legends++}`;
-  /** The kinds of incident on the map now, as the layer toggles leave it, most serious first. */
+  /**
+   * The kinds of incident on the map now, as the layer toggles leave it, most serious first; those that
+   * share a colour on one line: "Accidentes, averías y retenciones".
+   */
   protected readonly legendTypes = computed(() => {
     const visible = this.visible();
     const types = new Set<IncidentType>();
@@ -178,9 +181,19 @@ export class LiveMap {
         types.add(type);
       }
     }
-    return [...types]
-      .sort((a, b) => INCIDENT_TYPES[a].rank - INCIDENT_TYPES[b].rank)
-      .map((type) => ({ type, color: TYPE_COLORS[type], label: INCIDENT_TYPES[type].many }));
+    const byColor = new Map<string, string[]>();
+    for (const type of [...types].sort((a, b) => INCIDENT_TYPES[a].rank - INCIDENT_TYPES[b].rank)) {
+      const labels = byColor.get(TYPE_COLORS[type]) ?? [];
+      // Lower case after the first: they read as one phrase.
+      labels.push(
+        labels.length === 0
+          ? INCIDENT_TYPES[type].many
+          : INCIDENT_TYPES[type].many.toLocaleLowerCase(this.lang),
+      );
+      byColor.set(TYPE_COLORS[type], labels);
+    }
+    const list = new Intl.ListFormat(this.lang, { type: 'conjunction' });
+    return [...byColor].map(([color, labels]) => ({ color, label: list.format(labels) }));
   });
   protected readonly legendCameras = computed(
     () =>

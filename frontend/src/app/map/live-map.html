@@ -59,7 +59,7 @@
     <div class="legend" [id]="legendId" [hidden]="!legendOpen()">
       @let colors = palette();
       <ul i18n-aria-label="@@map.legend.title" aria-label="Leyenda del mapa">
-        @for (entry of legendTypes(); track entry.type) {
+        @for (entry of legendTypes(); track entry.color) {
           <li>
             <svg viewBox="0 0 32 16" aria-hidden="true">
               <circle

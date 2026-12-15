@@ -62,16 +62,18 @@ html {
   --bd-slow: light-dark(#a54b08, #fbbf24);
   --bd-stopped: light-dark(#b42323, #ff8a80);
 
-  // Incident types: the same values as map/type-colors.ts.
-  --bd-type-accident: #e53935;
-  --bd-type-closure: #b71c1c;
-  --bd-type-breakdown: #fb8c00;
-  --bd-type-obstruction: #f4511e;
-  --bd-type-congestion: #d81b60;
-  --bd-type-weather: #039be5;
+  // Incident types: the same values as map/type-colors.ts, which says why there are four.
+  --bd-type-accident: #d32f2f;
+  --bd-type-closure: #d32f2f;
+  --bd-type-breakdown: #d32f2f;
+  --bd-type-obstruction: #d32f2f;
+  --bd-type-congestion: #d32f2f;
+  --bd-type-weather: #1e88e5;
   --bd-type-event: #8e24aa;
-  --bd-type-roadworks: #f9a825;
+  --bd-type-roadworks: #c98a00;
   --bd-type-other: #757575;
+  // An icon on a type's colour: white, but dark on the light amber of roadworks (3:1 at least).
+  --bd-type-ink: #fff;
 }
 
 body {
@@ -110,6 +112,7 @@ a {
 }
 [data-type='ROADWORKS'] {
   --bd-type-color: var(--bd-type-roadworks);
+  --bd-type-ink: #1d1d1f;
 }
 [data-type='OTHER'] {
   --bd-type-color: var(--bd-type-other);
