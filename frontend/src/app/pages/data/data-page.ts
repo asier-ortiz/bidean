@@ -9,15 +9,23 @@ import { historyOverview } from '../../api/fn/history/history-overview';
 import { MonthCount } from '../../api/models';
 import { DARK_CHARTS, LIGHT_CHARTS } from '../../core/chart-colors';
 import { Formats } from '../../core/format';
-import { calendarChart, hourChart, monthChart, weekdayNames } from '../../core/history-charts';
+import {
+  calendarChart,
+  calendarHeight,
+  hourChart,
+  monthChart,
+  weekdayNames,
+} from '../../core/history-charts';
 import { INCIDENT_TYPES, IncidentType } from '../../core/incidents';
 import { currentLang, pagePath } from '../../core/locale';
+import { narrowScreen } from '../../core/narrow';
 import { roadSlug } from '../../core/road-code';
 import { Seo } from '../../core/seo';
 import { Theme } from '../../core/theme';
 import { HexagonMap } from '../../map/hexagon-map';
 import { Chart } from '../../shared/chart';
 import { CoverageNote } from '../../shared/coverage-note';
+import { HeatScale } from '../../shared/heat-scale';
 import { RoadBadge } from '../../shared/road-badge';
 
 /** The types a reader filters by; the rest are rare in the history. */
@@ -29,7 +37,7 @@ const TYPES: IncidentType[] = ['ACCIDENT', 'BREAKDOWN', 'OBSTRUCTION', 'ROADWORK
  */
 @Component({
   selector: 'bd-data-page',
-  imports: [Chart, CoverageNote, HexagonMap, RoadBadge, RouterLink],
+  imports: [Chart, CoverageNote, HeatScale, HexagonMap, RoadBadge, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './data-page.html',
   styleUrl: './data-page.scss',
@@ -93,6 +101,8 @@ export class DataPage {
     this.overview.hasValue() ? this.overview.value() : null,
   );
   private readonly colors = computed(() => (this.theme.dark() ? DARK_CHARTS : LIGHT_CHARTS));
+  /** On a phone the heatmaps run down the screen, where their marks have room. */
+  protected readonly narrow = narrowScreen();
 
   protected readonly total = computed(() =>
     (this.data()?.days ?? []).reduce((sum, day) => sum + day.count, 0),
@@ -114,8 +124,15 @@ export class DataPage {
     }
     const days = (Date.parse(data.to) - Date.parse(data.from)) / 86_400_000;
     return days <= 370
-      ? calendarChart(data.days, data.from, data.to, this.colors(), this.lang, UNIT())
+      ? calendarChart(data.days, data.from, data.to, this.colors(), this.lang, UNIT(), {
+          vertical: this.narrow(),
+        })
       : null;
+  });
+  /** Down a narrow screen the calendar is as tall as its weeks; across a wide one, as its CSS says. */
+  protected readonly calendarHeight = computed(() => {
+    const data = this.data();
+    return data && this.narrow() ? calendarHeight(data.from, data.to) : null;
   });
   protected readonly months = computed(() => {
     const byMonth = new Map<string, number>();
@@ -129,7 +146,9 @@ export class DataPage {
     return monthChart(months, this.colors(), this.lang, UNIT(), NO_DATA());
   });
   protected readonly hours = computed(() =>
-    hourChart(this.data()?.hours ?? [], this.colors(), this.lang, UNIT()),
+    hourChart(this.data()?.hours ?? [], this.colors(), this.lang, UNIT(), {
+      vertical: this.narrow(),
+    }),
   );
 
   constructor() {

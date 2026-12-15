@@ -198,9 +198,6 @@ export class NearPage {
     const position = this.here.position();
     return position ? `${position.takenAt}:${this.radius()}` : null;
   });
-  protected readonly catalogue = computed<Road[]>(() =>
-    this.roadList.hasValue() ? this.roadList.value() : [],
-  );
 
   constructor() {
     inject(Seo).update({

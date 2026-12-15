@@ -4,7 +4,6 @@ import com.asierortiz.bidean.cameras.CamerasByRoad;
 import com.asierortiz.bidean.cameras.RoadCameras;
 import com.asierortiz.bidean.history.HistoryByRoad;
 import com.asierortiz.bidean.history.KilometreIndex;
-import com.asierortiz.bidean.history.KilometreLocation;
 import com.asierortiz.bidean.history.RoadHistorySummary;
 import com.asierortiz.bidean.incidents.IncidentsByRoad;
 import com.asierortiz.bidean.incidents.RoadIncidents;
@@ -75,18 +74,6 @@ class RoadCatalog {
     /** Where every road's known kilometre points are, road by road. */
     List<RoadKilometres> kilometres() {
         return RoadKilometres.group(kilometres.points());
-    }
-
-    /** Every road the kilometre index can draw, in natural order. */
-    RoadOutlines outlines() {
-        return RoadOutlines.of(kilometres.points().stream()
-                .map(KilometreLocation::road)
-                .distinct()
-                .flatMap(road -> Optional.ofNullable(
-                        MultiLineStringGeometry.from(kilometres.outline(road).orElse(null)))
-                        .map(outline -> RoadOutlines.RoadOutline.of(road.value(), outline))
-                        .stream())
-                .toList());
     }
 
     private @Nullable BoundingBox bounds(RoadCode code) {

@@ -18,8 +18,10 @@ import {
 } from '../../core/history-charts';
 import { INCIDENT_TYPES } from '../../core/incidents';
 import { currentLang } from '../../core/locale';
+import { narrowScreen } from '../../core/narrow';
 import { Theme } from '../../core/theme';
 import { Chart } from '../../shared/chart';
+import { HeatScale } from '../../shared/heat-scale';
 import { CoverageNote } from '../../shared/coverage-note';
 
 /** Durations are only shown from this many measured incidents: fewer say little. */
@@ -31,7 +33,7 @@ export const MIN_SAMPLES = 10;
  */
 @Component({
   selector: 'bd-road-history',
-  imports: [Chart, CoverageNote],
+  imports: [Chart, CoverageNote, HeatScale],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './road-history.html',
   styleUrl: './road-history.scss',
@@ -65,6 +67,8 @@ export class RoadHistory {
 
   protected readonly data = computed(() => (this.history.hasValue() ? this.history.value() : null));
   private readonly colors = computed(() => (this.theme.dark() ? DARK_CHARTS : LIGHT_CHARTS));
+  /** On a phone the hours heatmap runs down the screen, a row an hour. */
+  protected readonly narrow = narrowScreen();
 
   protected readonly total = computed(() =>
     Object.values(this.data()?.byType ?? {}).reduce((sum, count) => sum + count, 0),
@@ -102,7 +106,9 @@ export class RoadHistory {
     ),
   );
   protected readonly hourOptions = computed(() =>
-    hourChart(this.data()?.hours ?? [], this.colors(), this.lang, INCIDENTS()),
+    hourChart(this.data()?.hours ?? [], this.colors(), this.lang, INCIDENTS(), {
+      vertical: this.narrow(),
+    }),
   );
   protected readonly monthOptions = computed(() =>
     monthChart(this.data()?.months ?? [], this.colors(), this.lang, INCIDENTS(), NO_DATA()),

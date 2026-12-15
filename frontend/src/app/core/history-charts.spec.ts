@@ -1,7 +1,9 @@
 import { DayCount, HourCount, KmCount, MonthCount } from '../api/models';
 import { LIGHT_CHARTS } from './chart-colors';
 import {
+  CALENDAR_ROW,
   calendarChart,
+  calendarHeight,
   hourChart,
   kilometreChart,
   kilometreRange,
@@ -87,5 +89,32 @@ describe('history charts', () => {
 
     expect(options.calendar.range).toEqual(['2025-01-01', '2025-12-31']);
     expect(options.series[0].data).toEqual([['2025-03-01', 7]]);
+  });
+
+  it('runs the hours down a narrow screen, a row each, with the weekdays across', () => {
+    const hours: HourCount[] = [{ weekday: 1, hour: 8, count: 4 }];
+    const options = hourChart(hours, LIGHT_CHARTS, 'es', 'x', { vertical: true }) as Options & {
+      xAxis: { data: string[] };
+      yAxis: { data: string[]; inverse: boolean };
+    };
+
+    expect(options.series[0].data).toContainEqual([0, 8, 4]);
+    expect(options.xAxis.data[0]).toBe('lun');
+    expect(options.yAxis.data).toHaveLength(24);
+    expect(options.yAxis.data[8]).toBe('08:00');
+    expect(options.yAxis.inverse).toBe(true);
+  });
+
+  it('runs the weeks down a narrow screen, as tall as the weeks it touches', () => {
+    const options = calendarChart([], '2025-01-01', '2025-12-31', LIGHT_CHARTS, 'es', 'x', {
+      vertical: true,
+    }) as Options & { calendar: { orient: string; cellSize: unknown[] } };
+
+    expect(options.calendar.orient).toBe('vertical');
+    expect(options.calendar.cellSize).toEqual(['auto', CALENDAR_ROW]);
+    // 2025 starts on a Wednesday and ends on a Wednesday: 53 weeks, Monday first.
+    expect(calendarHeight('2025-01-01', '2025-12-31')).toBe(28 + 53 * CALENDAR_ROW + 4);
+    // Monday 2025-12-01 to Sunday 2025-12-28: four whole weeks.
+    expect(calendarHeight('2025-12-01', '2025-12-28')).toBe(28 + 4 * CALENDAR_ROW + 4);
   });
 });

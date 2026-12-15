@@ -3,11 +3,21 @@ name: Docker
 # Build both container images the way a release would, with the layer cache shared through GitHub
 # Actions, and list their known vulnerabilities. A release (release.yml) refuses fixable HIGH and
 # CRITICAL ones; here they are only reported, so that a newly published CVE does not block every PR.
+#
+# Only for what changes an image beyond the code: its recipe and its dependencies. A change of code
+# alone is built into both images by the end-to-end run, and every release builds and scans them, so
+# building them here too would only spend Actions minutes.
 on:
   pull_request:
     paths:
-      - 'backend/**'
-      - 'frontend/**'
+      - 'backend/Dockerfile'
+      - 'backend/.dockerignore'
+      - 'backend/pom.xml'
+      - 'backend/.mvn/**'
+      - 'frontend/Dockerfile'
+      - 'frontend/.dockerignore'
+      - 'frontend/package.json'
+      - 'frontend/package-lock.json'
       - '.github/workflows/docker.yml'
   workflow_dispatch:
 
