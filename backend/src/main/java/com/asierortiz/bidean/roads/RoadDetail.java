@@ -9,11 +9,12 @@ import org.jspecify.annotations.Nullable;
  * One road, as its page needs it: what the catalogue lists, plus where the road is. The extent is left
  * out of the catalogue, where it would weigh more than the rest of each entry.
  *
- * @param bounds the rectangle around the road's known kilometre points and cameras, with a margin; null
- *     when none of them has a position
- * @param trace the road drawn through its known kilometre points, broken where they are too far apart:
- *     rough, but whole, where the base map leaves pieces out when zoomed out; null when the kilometre
- *     index does not know the road
+ * @param bounds the rectangle around the road's course, known kilometre points and cameras, with a
+ *     margin; null when none of them has a position
+ * @param trace the road drawn: its course from OpenStreetMap when known, exact at every zoom; else
+ *     through its known kilometre points, rough and broken where they are too far apart; null when
+ *     neither is known
+ * @param traceSource where the trace comes from; null without a trace
  */
 record RoadDetail(
         String code,
@@ -26,9 +27,22 @@ record RoadDetail(
         long pastIncidents,
         List<String> towns,
         @Nullable BoundingBox bounds,
-        @Nullable MultiLineStringGeometry trace) {
+        @Nullable MultiLineStringGeometry trace,
+        @Nullable TraceSource traceSource) {
 
-    static RoadDetail of(Road road, @Nullable BoundingBox bounds, @Nullable MultiLineStringGeometry trace) {
+    /** Where a road's trace comes from. */
+    enum TraceSource {
+        /** The road's course in OpenStreetMap: exact. */
+        OPENSTREETMAP,
+        /** Straight lines between the road's known kilometre points: rough. */
+        KILOMETRE_POINTS
+    }
+
+    static RoadDetail of(
+            Road road,
+            @Nullable BoundingBox bounds,
+            @Nullable MultiLineStringGeometry trace,
+            @Nullable TraceSource traceSource) {
         return new RoadDetail(
                 road.code(),
                 road.slug(),
@@ -40,6 +54,7 @@ record RoadDetail(
                 road.pastIncidents(),
                 road.towns(),
                 bounds,
-                trace);
+                trace,
+                traceSource);
     }
 }

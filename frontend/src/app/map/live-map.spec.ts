@@ -84,13 +84,14 @@ describe('LiveMap legend', () => {
     await fixture.whenStable();
     expect(legend.hidden).toBe(false);
     // The breakdown has no position, so it is not on the map; there are no cameras nor a road.
-    expect(items()).toEqual(['Accidentes', 'Obras', 'Tramo afectado']);
+    // Accidents and jams share a colour; the breakdown has no position, so it is not on the map.
+    expect(items()).toEqual(['Accidentes y retenciones', 'Obras', 'Tramo afectado']);
 
     [...host.querySelectorAll<HTMLButtonElement>('.layer')]
       .find((button) => button.textContent!.includes('Obras'))!
       .click();
     await fixture.whenStable();
-    expect(items()[0]).toBe('Accidentes');
+    expect(items()[0]).toBe('Accidentes y retenciones');
     expect(items()).not.toContain('Obras');
 
     toggle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -101,7 +102,11 @@ describe('LiveMap legend', () => {
 });
 
 function incidents(): FeatureCollectionIncidentProperties {
-  const feature = (id: string, type: 'ACCIDENT' | 'ROADWORKS' | 'BREAKDOWN', positioned: boolean) =>
+  const feature = (
+    id: string,
+    type: 'ACCIDENT' | 'ROADWORKS' | 'BREAKDOWN' | 'CONGESTION',
+    positioned: boolean,
+  ) =>
     ({
       type: 'Feature',
       id,
@@ -114,6 +119,7 @@ function incidents(): FeatureCollectionIncidentProperties {
       feature('1', 'ROADWORKS', true),
       feature('2', 'ACCIDENT', true),
       feature('3', 'BREAKDOWN', false),
+      feature('4', 'CONGESTION', true),
     ],
   };
 }

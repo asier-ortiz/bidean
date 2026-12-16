@@ -992,9 +992,13 @@
             }, {
               "type" : "null"
             } ]
+          },
+          "traceSource" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "OPENSTREETMAP", "KILOMETRE_POINTS" ]
           }
         },
-        "required" : [ "activeIncidents", "bounds", "cameras", "code", "kmFrom", "kmTo", "pastIncidents", "slug", "towns", "trace", "upcomingIncidents" ]
+        "required" : [ "activeIncidents", "bounds", "cameras", "code", "kmFrom", "kmTo", "pastIncidents", "slug", "towns", "trace", "traceSource", "upcomingIncidents" ]
       },
       "KilometrePosition" : {
         "type" : "object",

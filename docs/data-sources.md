@@ -177,6 +177,40 @@ are out of scope for the road pages.
 | Dead city cameras | Bilbao's images answer 404, Vitoria-Gasteiz's redirect to a "no signal" picture and Donostia's own are paths without a host. None of them has a road either, so only road cameras with an image are kept: **200 of 489** (130 Basque Government, 60 Bizkaia, 10 GI-20). Bizkaia lists 99 more cameras with no image URL at all. |
 | Kilometre | `016+500` format (km 16.5) |
 
+## 3. Road courses: OpenStreetMap
+
+The course of each road comes from OpenStreetMap (© OpenStreetMap contributors, available under the
+[ODbL](https://www.openstreetmap.org/copyright)), read through the Overpass API: every way in the
+Basque Country (`ISO3166-2=ES-PV`) of a class from `motorway` to `residential` that carries a `ref`.
+Slip roads carry no road's code and are left out. A way's `ref` may name several roads that share it
+(`N-I;A-15`), and it counts for each.
+
+- **Size and pace.** On 15 Dec 2026 the query returned 17,148 ways (18 MB of JSON) in 44 s; merged
+  where nothing else meets them and simplified to about 2 m, they make the courses of 793 roads. The
+  backend imports them at startup when it has none, and again a month after the last import, checked
+  every night. A failed import keeps the courses there were. The public Overpass instances turn
+  queries away when busy, so the client retries with a long back-off (30 s, doubling).
+- **Coverage.** 575 of the 621 roads in Bidean's catalogue have a course, including 235 of the 265
+  with no kilometre trace; most of the others are local roads of Álava (A-4xxx), and the N-121A,
+  which OpenStreetMap writes N-121-A.
+- **Gaps.** Where two roads share a carriageway OpenStreetMap may give it only one code: the middle
+  of the GI-2634 is mapped as the GI-631 alone, leaving a 4.6 km gap in its course. Ways whose ends lie
+  within 75 m (roundabouts, junctions, carriageways parting) are joined.
+
+**How Bidean uses them.** A road's page draws its course, exact at every zoom, instead of its rough
+kilometre trace. A stretch the feed publishes as a straight line between its ends is laid along the
+course, junction to junction; when the ends are not on one joined piece of it, the stretch goes
+kilometre point by kilometre point, along the course where both lie on it and straight across a gap.
+A point placed by its kilometre is put on the course.
+
+Of the kilometre index's points on roads with a course, 87 % lie within 25 m of it and 94 % within
+300 m; the rest, up to kilometres away, are not where the road is. So where a road's course is known,
+a point placed by its kilometre more than 300 m from it, or a stretch with fewer than 80 % of its
+kilometre points on it, is left off the map (the incident stays in the road's list and strip): of the
+live incidents on 16 Dec 2026, four went, all of which had been drawn 350 m to 1.3 km from their
+road. Of the 69 others placed by kilometre or traced, 62 now lie wholly on the course and 5 along it
+but for a gap.
+
 ## TLS: the Basque public-sector certificate authority
 
 `api.euskadi.eus`, `www.trafikoa.eus` and `www.vitoria-gasteiz.org` serve certificates that chain up to

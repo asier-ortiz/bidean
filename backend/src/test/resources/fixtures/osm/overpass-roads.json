@@ -1,0 +1,36 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API (fixture written by hand)",
+  "elements": [
+    {
+      "type": "way",
+      "id": 101,
+      "tags": {"highway": "motorway", "ref": "AP-68", "oneway": "yes"},
+      "geometry": [{"lat": 43.0000, "lon": -2.9000}, {"lat": 43.0050, "lon": -2.8950}]
+    },
+    {
+      "type": "way",
+      "id": 102,
+      "tags": {"highway": "motorway", "ref": "AP 68"},
+      "geometry": [{"lat": 43.0050, "lon": -2.8950}, {"lat": 43.0100, "lon": -2.8900}]
+    },
+    {
+      "type": "way",
+      "id": 103,
+      "tags": {"highway": "trunk", "ref": "N-I;A-15"},
+      "geometry": [{"lat": 43.1000, "lon": -2.0000}, {"lat": 43.1100, "lon": -1.9900}]
+    },
+    {
+      "type": "way",
+      "id": 104,
+      "tags": {"highway": "primary", "ref": "BI-631"}
+    },
+    {
+      "type": "node",
+      "id": 105,
+      "lat": 43.2,
+      "lon": -2.8,
+      "tags": {"highway": "milestone", "ref": "BI-631"}
+    }
+  ]
+}

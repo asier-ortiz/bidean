@@ -1,5 +1,6 @@
 package com.asierortiz.bidean.incidents;
 
+import com.asierortiz.bidean.courses.RoadCourses;
 import com.asierortiz.bidean.history.KilometreIndex;
 import com.asierortiz.bidean.shared.BoundingBox;
 import com.asierortiz.bidean.shared.GeoJson.Feature;
@@ -13,10 +14,16 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.Geometry;
+import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.LineString;
+import org.locationtech.jts.geom.Point;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.ErrorResponseException;
@@ -33,6 +40,7 @@ class IncidentController {
 
     private final IncidentRepository incidents;
     private final KilometreIndex kilometres;
+    private final RoadCourses courses;
     private final IncidentDurations durations;
     private final TravelDirections directions;
     private final Clock clock;
@@ -40,11 +48,13 @@ class IncidentController {
     IncidentController(
             IncidentRepository incidents,
             KilometreIndex kilometres,
+            RoadCourses courses,
             IncidentDurations durations,
             TravelDirections directions,
             Clock clock) {
         this.incidents = incidents;
         this.kilometres = kilometres;
+        this.courses = courses;
         this.durations = durations;
         this.directions = directions;
         this.clock = clock;
@@ -121,28 +131,28 @@ class IncidentController {
 
     /**
      * The incident with the best position known: as published; traced along the road when the feed only
-     * gives the two ends of a stretch; or estimated from its kilometre when it gives no coordinates.
+     * gives the two ends of a stretch; or estimated from its kilometre when it gives no coordinates. A
+     * stretch follows the road's course from OpenStreetMap when it can, else the kilometre points; a
+     * point placed by its kilometre is put on the road's course. Where the road's course is known,
+     * nothing placed by kilometre is drawn away from it: a kilometre point hundreds of metres off the
+     * road is not where the incident is, and the incident is better left off the map.
      */
     private Feature<IncidentProperties> feature(Incident incident, Instant now) {
-        org.locationtech.jts.geom.Geometry geometry = incident.geometry();
+        Geometry geometry = incident.geometry();
         PositionSource position = geometry == null ? null : PositionSource.PUBLISHED;
         RoadCode road = incident.road();
         Double from = incident.kmFrom();
         Double to = incident.kmTo();
         if (road != null && from != null) {
             if (geometry instanceof LineString line && line.getNumPoints() == 2 && to != null) {
-                var traced = kilometres.trace(road, from, to);
+                var traced = courses.between(road, line.getStartPoint(), line.getEndPoint())
+                        .or(() -> pieceByPiece(road, from, to));
                 if (traced.isPresent()) {
                     geometry = traced.get();
                     position = PositionSource.TRACED;
                 }
             } else if (geometry == null) {
-                var estimated = to == null
-                        ? kilometres.locate(road, from).map(org.locationtech.jts.geom.Geometry.class::cast)
-                        : kilometres
-                                .trace(road, from, to)
-                                .map(org.locationtech.jts.geom.Geometry.class::cast)
-                                .or(() -> kilometres.locate(road, from));
+                Optional<Geometry> estimated = to == null ? atKilometre(road, from) : alongKilometres(road, from, to);
                 if (estimated.isPresent()) {
                     geometry = estimated.get();
                     position = PositionSource.ESTIMATED;
@@ -151,6 +161,67 @@ class IncidentController {
         }
         return Feature.of(
                 incident.id(), geometry, IncidentProperties.of(incident, now, position, directions.of(incident)));
+    }
+
+    /** A kilometre point: on the road's course when it is known and near it, nowhere when known and far. */
+    private Optional<Geometry> atKilometre(RoadCode road, double km) {
+        return kilometres.locate(road, km).flatMap(point -> {
+            if (courses.course(road).isEmpty()) {
+                return Optional.of(point);
+            }
+            return courses.onto(road, point).map(Geometry.class::cast);
+        });
+    }
+
+    /** From one kilometre to another: along the road's course, else through the kilometre points, else at the first. */
+    private Optional<Geometry> alongKilometres(RoadCode road, double from, double to) {
+        Optional<Point> start = kilometres.locate(road, from);
+        Optional<Point> end = kilometres.locate(road, to);
+        if (start.isPresent() && end.isPresent()) {
+            var along = courses.between(road, start.get(), end.get());
+            if (along.isPresent()) {
+                return along.map(Geometry.class::cast);
+            }
+        }
+        return pieceByPiece(road, from, to).map(Geometry.class::cast).or(() -> atKilometre(road, from));
+    }
+
+    /** Below this share of its kilometre points on the road, a stretch is not where the road is. */
+    static final double ON_THE_ROAD = 0.8;
+
+    /**
+     * A stretch through the kilometre points between two kilometres, each piece between two of them
+     * along the road's course where both lie on it, straight where they do not: where OpenStreetMap
+     * leaves a piece of the road without its code (two roads sharing a carriageway under one code, for
+     * one). Empty when too few of the points lie on the road: the kilometre index is then elsewhere.
+     */
+    private Optional<LineString> pieceByPiece(RoadCode road, double from, double to) {
+        Optional<LineString> trace = kilometres.trace(road, from, to);
+        if (trace.isEmpty() || courses.course(road).isEmpty()) {
+            return trace;
+        }
+        GeometryFactory factory = trace.get().getFactory();
+        Coordinate[] points = trace.get().getCoordinates();
+        List<Coordinate> path = new ArrayList<>(List.of(points[0]));
+        int onTheRoad = courses.onto(road, factory.createPoint(points[0])).isPresent() ? 1 : 0;
+        for (int i = 1; i < points.length; i++) {
+            Point point = factory.createPoint(points[i]);
+            if (courses.onto(road, point).isPresent()) {
+                onTheRoad++;
+            }
+            Coordinate[] piece = courses.between(road, factory.createPoint(points[i - 1]), point)
+                    .map(LineString::getCoordinates)
+                    .orElse(new Coordinate[] {points[i - 1], points[i]});
+            for (Coordinate coordinate : piece) {
+                if (!path.getLast().equals2D(coordinate)) {
+                    path.add(coordinate);
+                }
+            }
+        }
+        if (onTheRoad < ON_THE_ROAD * points.length || path.size() < 2) {
+            return Optional.empty();
+        }
+        return Optional.of(factory.createLineString(path.toArray(Coordinate[]::new)));
     }
 
     /** Where an incident's geometry comes from. */
