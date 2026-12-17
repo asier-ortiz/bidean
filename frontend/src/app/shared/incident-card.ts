@@ -110,9 +110,11 @@ import { RoadBadge } from './road-badge';
               <span class="missing" i18n="@@cameras.unavailable">Imagen no disponible</span>
             }
           }
+          <!-- The camera of the road nearest to the incident, within a few kilometres: said so. -->
           <span class="camera-caption">
             <bd-icon name="videocam" />
-            <span>{{ near.camera.properties.name }}</span>
+            <span i18n="@@incident.camera.nearest">Cámara más cercana:</span>
+            <strong>{{ near.camera.properties.name }}</strong>
             <span class="camera-distance">{{ cameraDistance(near) }}</span>
           </span>
         </button>

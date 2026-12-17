@@ -337,6 +337,7 @@
     "incident.starts": "Hasiko da: {$INTERPOLATION}",
     "incident.since": "Hasiera: {$INTERPOLATION}",
     "incident.until": "{$INTERPOLATION} arte",
+    "incident.camera.nearest": "Kamerarik hurbilena:",
     "incident.camera.open": "Handitu kamera: {$name}, {$distance}",
     "incident.camera.here": "puntu berean",
     "incident.camera.distance": "{$distance}-ra",

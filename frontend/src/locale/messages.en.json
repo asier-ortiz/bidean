@@ -337,6 +337,7 @@
     "incident.starts": "Starts {$INTERPOLATION}",
     "incident.since": "Started {$INTERPOLATION}",
     "incident.until": "until {$INTERPOLATION}",
+    "incident.camera.nearest": "Nearest camera:",
     "incident.camera.open": "Enlarge camera {$name}, {$distance}",
     "incident.camera.here": "at the same spot",
     "incident.camera.distance": "{$distance} away",

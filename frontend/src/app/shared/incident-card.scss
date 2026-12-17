@@ -143,6 +143,11 @@ p {
   }
 }
 
+.camera-caption strong {
+  color: var(--mat-sys-on-surface);
+  font-weight: 600;
+}
+
 .camera-distance {
   white-space: nowrap;
 }
