@@ -1,4 +1,4 @@
-import { Incident } from './incidents';
+import { INCIDENT_TYPES, Incident, IncidentType, closesRoad, impactLevel } from './incidents';
 
 /** One way along a road, by its kilometre points. */
 export type Way = 'INCREASING' | 'DECREASING';
@@ -16,6 +16,37 @@ export function concernsWay(incident: Incident, way: Way | null | undefined): bo
   return (
     incident.properties.travelDirection !== (way === 'INCREASING' ? 'DECREASING' : 'INCREASING')
   );
+}
+
+/** What whoever goes one way along a road has ahead. */
+export interface WaySummary {
+  way: Way;
+  /** How many incidents of each kind, the most serious kind first; none when the way is clear. */
+  counts: { type: IncidentType; count: number }[];
+  /** The incident that holds that way up the most: one that closes it, else one that slows it. */
+  worst: Incident | null;
+}
+
+/**
+ * The incidents in force that concern one way, counted by kind: what tells at a glance which way
+ * is in trouble, before choosing one to see only its incidents.
+ */
+export function waySummary(inForce: readonly Incident[], way: Way): WaySummary {
+  const concerned = inForce.filter((incident) => concernsWay(incident, way));
+  const counts = new Map<IncidentType, number>();
+  for (const incident of concerned) {
+    counts.set(incident.properties.type, (counts.get(incident.properties.type) ?? 0) + 1);
+  }
+  return {
+    way,
+    counts: [...counts.entries()]
+      .map(([type, count]) => ({ type, count }))
+      .sort((a, b) => INCIDENT_TYPES[a.type].rank - INCIDENT_TYPES[b.type].rank),
+    worst:
+      concerned.find(closesRoad) ??
+      concerned.find((incident) => impactLevel(incident.properties.trafficImpact) === 'slow') ??
+      null,
+  };
 }
 
 /**

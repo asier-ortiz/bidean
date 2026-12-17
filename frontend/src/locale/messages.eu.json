@@ -326,6 +326,7 @@
     "road.loadError": "Ezin izan dira gorabeherak kargatu.",
     "road.ways": "Noranzkoa",
     "road.bothWays": "Bi noranzkoak",
+    "road.wayClear": "gorabeherarik gabe",
     "road.stripTitle": "Ibilbidea",
     "road.nowTitle": "Orain",
     "road.linkCleared": "Esteka honetako gorabehera {$INTERPOLATION} amaitu zen: {$INTERPOLATION_1}.",
@@ -419,6 +420,15 @@
     "search.count": "{VAR_PLURAL, plural, =1 {gorabehera 1} other {{INTERPOLATION} gorabehera}}",
     "search.invalid": " Idatzi errepide-kode bat, adibidez AP-8 edo GI-20, edo herri baten izena. ",
     "share.button": "Partekatu",
-    "share.copied": "Esteka kopiatuta"
+    "share.copied": "Esteka kopiatuta",
+    "count.accident": "{VAR_PLURAL, plural, =1 {istripu 1} other {{INTERPOLATION} istripu}}",
+    "count.closure": "{VAR_PLURAL, plural, =1 {murrizketa 1} other {{INTERPOLATION} murrizketa}}",
+    "count.breakdown": "{VAR_PLURAL, plural, =1 {matxura 1} other {{INTERPOLATION} matxura}}",
+    "count.obstruction": "{VAR_PLURAL, plural, =1 {oztopo 1} other {{INTERPOLATION} oztopo}}",
+    "count.congestion": "{VAR_PLURAL, plural, =1 {auto-ilara 1} other {{INTERPOLATION} auto-ilara}}",
+    "count.weather": "{VAR_PLURAL, plural, =1 {eguraldi-abisu 1} other {{INTERPOLATION} eguraldi-abisu}}",
+    "count.event": "{VAR_PLURAL, plural, =1 {ekitaldi 1} other {{INTERPOLATION} ekitaldi}}",
+    "count.roadworks": "{VAR_PLURAL, plural, =1 {obra 1} other {{INTERPOLATION} obra}}",
+    "count.other": "{VAR_PLURAL, plural, =1 {gorabehera 1} other {{INTERPOLATION} gorabehera}}"
   }
 }

@@ -26,10 +26,12 @@ import {
   INCIDENT_TYPES,
   Incident,
   byImportance,
+  impactLevel,
   incidentDetail,
   isNews,
   mergeBothWays,
   shownFolded,
+  trafficImpact,
 } from '../../core/incidents';
 import { reloadOnLiveRevision } from '../../core/live';
 import { Formats } from '../../core/format';
@@ -40,7 +42,7 @@ import { roadEnds } from '../../core/road-finder';
 import { nearestCamera } from '../../core/nearby';
 import { Now } from '../../core/now';
 import { restricted } from '../../core/passes';
-import { WAYS, Way, concernsWay, wayLabel } from '../../core/ways';
+import { WAYS, Way, concernsWay, wayLabel, waySummary } from '../../core/ways';
 import { IncidentCard } from '../../shared/incident-card';
 import { FollowButton } from '../../shared/follow-button';
 import { Icon } from '../../shared/icon';
@@ -49,6 +51,7 @@ import { LiveMap } from '../../map/live-map';
 import { CameraGrid } from '../../shared/camera-grid';
 import { PassList } from '../../shared/pass-list';
 import { ShareButton } from '../../shared/share-button';
+import { TypeCount } from '../../shared/type-count';
 import { RoadHistory } from './road-history';
 import { RoadStrip } from './road-strip';
 
@@ -67,6 +70,7 @@ import { RoadStrip } from './road-strip';
     RoadStrip,
     RouterLink,
     ShareButton,
+    TypeCount,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './road-page.html',
@@ -146,6 +150,23 @@ export class RoadPage {
       .filter((incident) => incident.properties.upcoming)
       .sort((a, b) => a.properties.validFrom.localeCompare(b.properties.validFrom)),
   );
+  /**
+   * What each way has ahead, said next to the choice of way while none is chosen: which of the two is
+   * in trouble, before picking one.
+   */
+  protected readonly waySummaries = computed(() =>
+    this.showWays() && this.way() === null
+      ? WAYS.map((way) => {
+          const summary = waySummary(this.inForce(), way);
+          return {
+            ...summary,
+            impact: summary.worst ? trafficImpact(summary.worst) : null,
+            level: summary.worst ? impactLevel(summary.worst.properties.trafficImpact) : null,
+          };
+        })
+      : null,
+  );
+
   /**
    * A long road has twenty works in force. Past the first six cards, those that let traffic through
    * wait folded: what is news (an accident, a closed road…) always shows.

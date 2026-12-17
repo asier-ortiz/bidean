@@ -326,6 +326,7 @@
     "road.loadError": "No se han podido cargar las incidencias.",
     "road.ways": "Sentido",
     "road.bothWays": "Los dos sentidos",
+    "road.wayClear": "sin incidencias",
     "road.stripTitle": "Recorrido",
     "road.nowTitle": "Ahora",
     "road.linkCleared": "La incidencia de este enlace terminó {$INTERPOLATION}: {$INTERPOLATION_1}.",
@@ -419,6 +420,15 @@
     "search.count": "{VAR_PLURAL, plural, =1 {1 incidencia} other {{INTERPOLATION} incidencias}}",
     "search.invalid": " Escribe un código de carretera, como AP-8 o GI-20, o el nombre de una localidad. ",
     "share.button": "Compartir",
-    "share.copied": "Enlace copiado"
+    "share.copied": "Enlace copiado",
+    "count.accident": "{VAR_PLURAL, plural, =1 {1 accidente} other {{INTERPOLATION} accidentes}}",
+    "count.closure": "{VAR_PLURAL, plural, =1 {1 restricción} other {{INTERPOLATION} restricciones}}",
+    "count.breakdown": "{VAR_PLURAL, plural, =1 {1 avería} other {{INTERPOLATION} averías}}",
+    "count.obstruction": "{VAR_PLURAL, plural, =1 {1 obstáculo} other {{INTERPOLATION} obstáculos}}",
+    "count.congestion": "{VAR_PLURAL, plural, =1 {1 retención} other {{INTERPOLATION} retenciones}}",
+    "count.weather": "{VAR_PLURAL, plural, =1 {1 aviso meteorológico} other {{INTERPOLATION} avisos meteorológicos}}",
+    "count.event": "{VAR_PLURAL, plural, =1 {1 evento} other {{INTERPOLATION} eventos}}",
+    "count.roadworks": "{VAR_PLURAL, plural, =1 {1 obra} other {{INTERPOLATION} obras}}",
+    "count.other": "{VAR_PLURAL, plural, =1 {1 incidencia} other {{INTERPOLATION} incidencias}}"
   }
 }

@@ -326,6 +326,7 @@
     "road.loadError": "The incidents could not be loaded.",
     "road.ways": "Direction",
     "road.bothWays": "Both directions",
+    "road.wayClear": "no incidents",
     "road.stripTitle": "Route",
     "road.nowTitle": "Now",
     "road.linkCleared": "The incident in this link ended {$INTERPOLATION}: {$INTERPOLATION_1}.",
@@ -419,6 +420,15 @@
     "search.count": "{VAR_PLURAL, plural, =1 {1 incident} other {{INTERPOLATION} incidents}}",
     "search.invalid": " Type a road code, such as AP-8 or GI-20, or the name of a town. ",
     "share.button": "Share",
-    "share.copied": "Link copied"
+    "share.copied": "Link copied",
+    "count.accident": "{VAR_PLURAL, plural, =1 {1 accident} other {{INTERPOLATION} accidents}}",
+    "count.closure": "{VAR_PLURAL, plural, =1 {1 restriction} other {{INTERPOLATION} restrictions}}",
+    "count.breakdown": "{VAR_PLURAL, plural, =1 {1 breakdown} other {{INTERPOLATION} breakdowns}}",
+    "count.obstruction": "{VAR_PLURAL, plural, =1 {1 obstruction} other {{INTERPOLATION} obstructions}}",
+    "count.congestion": "{VAR_PLURAL, plural, =1 {1 queue} other {{INTERPOLATION} queues}}",
+    "count.weather": "{VAR_PLURAL, plural, =1 {1 weather warning} other {{INTERPOLATION} weather warnings}}",
+    "count.event": "{VAR_PLURAL, plural, =1 {1 event} other {{INTERPOLATION} events}}",
+    "count.roadworks": "{VAR_PLURAL, plural, =1 {1 work site} other {{INTERPOLATION} work sites}}",
+    "count.other": "{VAR_PLURAL, plural, =1 {1 incident} other {{INTERPOLATION} incidents}}"
   }
 }

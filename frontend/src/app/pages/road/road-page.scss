@@ -123,6 +123,44 @@
   margin-bottom: 0.75rem;
 }
 
+/* What each way has ahead, under the choice of way. */
+.way-summaries {
+  display: grid;
+  gap: 0.15rem;
+  margin: -0.25rem 0 1rem;
+  padding: 0;
+  list-style: none;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.35rem;
+  }
+
+  .way-name {
+    color: var(--mat-sys-on-surface);
+    font-weight: 600;
+  }
+
+  .way-clear {
+    color: var(--bd-ok);
+  }
+
+  .impact {
+    margin-left: 0.25rem;
+    font-weight: 600;
+
+    &[data-level='slow'] {
+      color: var(--bd-slow);
+    }
+    &[data-level='stopped'] {
+      color: var(--bd-stopped);
+    }
+  }
+}
+
 .strip-panel {
   padding: 1rem 0 0.75rem;
   margin-bottom: 1.5rem;

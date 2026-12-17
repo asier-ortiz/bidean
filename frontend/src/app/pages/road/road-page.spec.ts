@@ -138,9 +138,19 @@ describe('RoadPage', () => {
       'Hacia Bilbao',
     ]);
     expect(ways[0].checked).toBe(true);
+    // While no way is chosen, each says what it has ahead: the accident is towards Bilbao.
+    const summaries = () =>
+      [...page.querySelectorAll('.way-summaries li')].map((line) =>
+        line.textContent?.replace(/\s+/g, ' ').trim(),
+      );
+    expect(summaries()).toEqual([
+      'Hacia Zambrana: sin incidencias',
+      'Hacia Bilbao: 1 accidente Retenciones',
+    ]);
 
     ways[1].click();
     await fixture.whenStable();
+    expect(summaries()).toEqual([]);
     // The accident is towards Bilbao; the race, planned towards Zaragoza, stays.
     expect(page.querySelectorAll('bd-incident-card')).toHaveLength(1);
     expect(page.querySelector('.status')?.textContent).toContain('Sin incidencias en vigor');

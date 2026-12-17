@@ -106,6 +106,28 @@
         </label>
       }
     </fieldset>
+    @if (waySummaries(); as summaries) {
+      <ul class="way-summaries">
+        @for (summary of summaries; track summary.way) {
+          <!-- The spaces are kept (&ngsp;) for whoever hears the line read out: nothing draws them. -->
+          <li>
+            <span class="way-name">{{ wayName(summary.way) }}:</span>&ngsp;
+            @for (entry of summary.counts; track entry.type; let last = $last) {
+              <span class="way-count"
+                ><bd-type-count [type]="entry.type" [count]="entry.count" />{{
+                  last ? '' : ','
+                }}</span
+              >&ngsp;
+            } @empty {
+              <span class="way-clear" i18n="@@road.wayClear">sin incidencias</span>
+            }
+            @if (summary.impact; as impact) {
+              &ngsp;<span class="impact" [attr.data-level]="summary.level">{{ impact }}</span>
+            }
+          </li>
+        }
+      </ul>
+    }
   }
 
   @if (road.hasValue() && road.value().kmFrom !== null && road.value().kmTo !== null) {
