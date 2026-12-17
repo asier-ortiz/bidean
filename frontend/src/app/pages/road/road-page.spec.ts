@@ -33,8 +33,13 @@ class LiveMapStub {
 
 describe('RoadPage', () => {
   const response: ResponseInit = {};
+  // The test DOM lays nothing out and cannot scroll. Every card measures there as hidden under the
+  // header, so the page scrolls to the one in focus: these tests watch it do so.
+  const scrolled = vi.fn();
 
   beforeEach(async () => {
+    scrolled.mockClear();
+    Element.prototype.scrollIntoView = scrolled;
     TestBed.configureTestingModule({
       imports: [RoadPage],
       // The history is loaded when scrolled to; these tests leave it as its placeholder.
@@ -164,18 +169,28 @@ describe('RoadPage', () => {
     );
     expect(page.querySelectorAll('bd-road-strip .marker.focused')).toHaveLength(1);
     expect(map.focus()).toBe('GUID_1');
+    // Out of sight, the card is scrolled to and outlined for a moment.
+    expect(scrolled.mock.contexts).toHaveLength(1);
+    expect(scrolled.mock.contexts[0]).toBe(focused[0]);
+    expect(focused[0].classList).toContain('highlight');
 
     // A planned incident is shown in place too, though the map leaves it out; it has no camera near.
     await TestBed.inject(Router).navigate([], { fragment: 'incident-GUID_2' });
     await fixture.whenStable();
     expect(page.querySelector('bd-incident-card.focused')?.id).toBe('incident-GUID_2');
     expect(page.querySelector('bd-incident-card .camera')).toBeNull();
+    expect(scrolled).toHaveBeenCalledTimes(2);
+    expect([...page.querySelectorAll('.highlight')].map((card) => card.id)).toEqual([
+      'incident-GUID_2',
+    ]);
 
     // One that has cleared since the link was shared: the page simply opens.
     await TestBed.inject(Router).navigate([], { fragment: 'incident-GUID_9' });
     await fixture.whenStable();
     expect(page.querySelector('bd-incident-card.focused')).toBeNull();
     expect(map.focus()).toBeNull();
+    expect(scrolled).toHaveBeenCalledTimes(2);
+    expect(page.querySelector('.highlight')).toBeNull();
   });
 
   it('leaves out the cameras that have stopped publishing, and says how many', async () => {
