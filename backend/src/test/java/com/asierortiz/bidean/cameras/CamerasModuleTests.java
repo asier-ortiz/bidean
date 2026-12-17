@@ -113,6 +113,24 @@ class CamerasModuleTests {
     }
 
     @Test
+    void showsEachPictureOnceOnARoad() {
+        // Donostia lists the Basque Government's GI-20 cameras again, one of them twice. Bizkaia
+        // gives one picture to a camera on the A-8 and another on the BI-631: one on each road.
+        URI bothMiraflores = URI.create("http://www.bizkaimove.com/camaras/cam60.jpg");
+        given(feed.fetchAll())
+                .willReturn(List.of(
+                        pasaia("7:10", "7"),
+                        pasaia("1:43", "1"),
+                        pasaia("7:5", "7"),
+                        miraflores("2:13", "A-8", bothMiraflores),
+                        miraflores("2:106", "BI-631", bothMiraflores)));
+
+        assertThat(ingestion.refresh()).isEqualTo(3);
+
+        assertThat(storedIds()).containsExactly("1:43", "2:106", "2:13");
+    }
+
+    @Test
     void removesCamerasThePublisherNoLongerLists() {
         given(feed.fetchAll())
                 .willReturn(List.of(kukularra(IMAGE), nanclares()))
@@ -302,6 +320,30 @@ class CamerasModuleTests {
                 null,
                 null,
                 new FeedPosition(503300, 4794700, FeedPosition.ETRS89_UTM_30N));
+    }
+
+    private static FeedCamera pasaia(String id, String source) {
+        return new FeedCamera(
+                id,
+                source,
+                "Pasaia 1",
+                RoadCode.valueOf("GI-20"),
+                new KilometrePoint(5),
+                null,
+                URI.create("https://apps.trafikoa.euskadi.eus/static/files/tr/camaras/804.jpg"),
+                new FeedPosition(-1.9379, 43.31069, FeedPosition.WGS84));
+    }
+
+    private static FeedCamera miraflores(String id, String road, URI image) {
+        return new FeedCamera(
+                id,
+                "2",
+                "Miraflores",
+                RoadCode.valueOf(road),
+                new KilometrePoint(1),
+                null,
+                image,
+                new FeedPosition(-2.92, 43.245, FeedPosition.WGS84));
     }
 
     private static FeedCamera nanclares() {

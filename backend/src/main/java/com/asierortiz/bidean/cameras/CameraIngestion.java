@@ -6,7 +6,10 @@ import com.asierortiz.bidean.feeds.FeedPosition;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -20,6 +23,10 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>Only road cameras with a snapshot are kept. The city publishers (Bilbao, Vitoria-Gasteiz and
  * Donostia's own cameras) give no road at all, and their images are gone: Bilbao answers 404,
  * Vitoria-Gasteiz redirects to a "no signal" picture and Donostia publishes paths without a host.
+ *
+ * <p>A road shows each picture once. Donostia also lists the GI-20 cameras the Basque Government
+ * publishes, some of them twice, and once the feed has moved their images to the new host they are
+ * the same snapshots: the road authority's entry is kept, the publisher with the lowest number.
  */
 @Service
 class CameraIngestion {
@@ -46,6 +53,13 @@ class CameraIngestion {
                 updated_at = EXCLUDED.updated_at
             """;
 
+    /** The road authorities come first: 1 is the Basque Government, 2 to 4 the provinces. */
+    private static final Comparator<FeedCamera> PREFERRED = Comparator.comparing(
+                    (FeedCamera camera) -> camera.sourceId().length())
+            .thenComparing(FeedCamera::sourceId)
+            .thenComparing(camera -> camera.id().length())
+            .thenComparing(FeedCamera::id);
+
     private final CameraFeed feed;
     private final JdbcClient jdbc;
     private final Clock clock;
@@ -64,8 +78,11 @@ class CameraIngestion {
     @Transactional
     int refresh() {
         List<FeedCamera> published = feed.fetchAll();
+        Set<String> pictures = new HashSet<>();
         List<FeedCamera> cameras = published.stream()
                 .filter(camera -> camera.road() != null && camera.imageUrl() != null)
+                .sorted(PREFERRED)
+                .filter(camera -> pictures.add(camera.road().value() + " " + camera.imageUrl()))
                 .toList();
         OffsetDateTime now = OffsetDateTime.ofInstant(clock.instant(), ZoneOffset.UTC);
         for (FeedCamera camera : cameras) {
