@@ -23,4 +23,7 @@ public interface RoadCourses {
 
     /** The ends of the road's course, each named after the town or village nearest to it; empty when unknown. */
     Optional<RoadEnds> ends(RoadCode road);
+
+    /** The town or village a point is named after, as the ends of a course are; empty when none lies near. */
+    Optional<String> placeAt(Point point);
 }

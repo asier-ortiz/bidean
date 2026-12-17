@@ -21,7 +21,7 @@
       @if (towns().length > 0) {
         <p class="towns" id="road-towns" [class.expanded]="townsOpen()">
           <bd-icon name="location-on" />
-          <span class="visually-hidden" i18n="@@road.towns">Municipios por los que pasa:</span>
+          <span class="visually-hidden" i18n="@@road.towns">Localidades por las que pasa:</span>
           <span class="list">{{ towns().join(' · ') }}</span>
         </p>
         @if (towns().length > 4) {
@@ -35,7 +35,7 @@
             @if (townsOpen()) {
               <span i18n="@@road.townsLess">Ver menos</span>
             } @else {
-              <span i18n="@@road.townsAll">Ver los {{ towns().length }} municipios</span>
+              <span i18n="@@road.townsAll">Ver las {{ towns().length }} localidades</span>
             }
           </button>
         }

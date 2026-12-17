@@ -233,6 +233,14 @@ kilometre comes first. Villages rather than municipalities, because many roads o
 of one municipality. Roads without a name went from 175 of 623 to 7 (those without a course), and
 roads named after a single place from 270 to 160.
 
+The history may name the towns of one part of a road only: the A-1's were Armiñón to Vitoria-Gasteiz
+(its kilometres 328 to 353), and the road goes on to kilometre 391, so its page said "Armiñón –
+Vitoria-Gasteiz" and offered to follow it "towards Vitoria-Gasteiz" to someone driving away from it.
+An end more than 8 km past the history's last town is named after the place at the road's last
+kilometre point (Egino), unless that is one of its towns under another spelling. Five roads of the
+178 the history names: A-1, AP-8 (to Ortuella), N-240, A-2622 and A-3226. Not after the end of the
+course, which may leave the Basque Country: the A-1's is by Etxegarate, in Gipuzkoa.
+
 The official alternatives were weighed first. Each Provincial Council publishes its own catalogue, in
 its own format (Álava none that is open), and the IGN's transport networks (IGR-RT), which gather
 every road of Spain, leave the denomination of the provincial roads empty (`Desconocido`).
@@ -263,6 +271,10 @@ carriageways' posts, with the road written as `RoadCode` writes it (`N-121-A` is
   "A-1 km 85" beside the A-1's km 325; one post swapped between the A-625 and the BI-3931 where they
   meet; A-2522 km 20, A-3108 km 362 and BI-3724 km 17). With them the A-1's strip ran from km 85 to
   454, and its ten cameras fell on one mark.
+- **Another numbering.** A road's posts are left out of the index when they count its kilometres
+  from elsewhere than the feeds do, more than 30 km from every kilometre the history knows on it:
+  the A-3100, once the N-1, keeps the N-1's posts (km 363 to 374) and is published from km 12 to 24;
+  the A-4104 likewise.
 - **Agreement.** On the 2,634 kilometres both have, a median of 13 m apart, 75 % within 32 m: the
   index was right, but for a tail (5 % over 560 m) of misplaced points. The IGN's posts lie in line
   with their neighbours, but for the six left out. Live positions the DGT publishes at a whole kilometre lie a median of

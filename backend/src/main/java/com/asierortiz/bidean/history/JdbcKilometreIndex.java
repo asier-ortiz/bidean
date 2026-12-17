@@ -31,6 +31,10 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>A kilometre from the history far from both its neighbours, which lie close together, is left
  * out: a few misplaced incidents would put the road kilometres away.
+ *
+ * <p>A road's posts are left out when they count its kilometres from somewhere else than the feeds
+ * do: the A-3100, once the N-1, keeps the N-1's posts (km 363 to 374) and is published from km 12
+ * to 24. Those posts cannot place what the feeds publish, and they would stretch the road over 360 km.
  */
 @Component
 class JdbcKilometreIndex implements KilometreIndex {
@@ -45,6 +49,11 @@ class JdbcKilometreIndex implements KilometreIndex {
     /** ...when they are no farther apart than this from each other. */
     static final int NEIGHBOURS_TOGETHER_METRES = 2500;
 
+    /** Posts this far from every kilometre the history knows on the road count from another origin... */
+    static final int OTHER_NUMBERING_KM = 30;
+    /** ...when the history has at least this many incidents to go by. */
+    static final int OTHER_NUMBERING_SAMPLES = 3;
+
     private static final String REBUILD = """
             INSERT INTO kilometre_point (road, km, location, samples)
             WITH history AS (
@@ -58,8 +67,17 @@ class JdbcKilometreIndex implements KilometreIndex {
                   AND (km_to IS NULL OR abs(km_to - km_from) <= 1)
                 GROUP BY road, CAST(round(km_from) AS integer)
                 HAVING count(*) >= 2
+            ), other_numbering AS (
+                SELECT o.road
+                FROM (SELECT road, min(km) AS km_min, max(km) AS km_max
+                      FROM official_kilometre_point GROUP BY road) o
+                JOIN (SELECT road, min(km) AS km_min, max(km) AS km_max, sum(samples) AS samples
+                      FROM history GROUP BY road) h ON h.road = o.road
+                WHERE h.samples >= :numberingSamples
+                  AND (h.km_min - o.km_max > :numberingApart OR o.km_min - h.km_max > :numberingApart)
             ), official AS (
                 SELECT road, km, location, 1 AS samples FROM official_kilometre_point
+                WHERE road NOT IN (SELECT road FROM other_numbering)
             ), feed AS (
                 SELECT road, km,
                        ST_SetSRID(ST_MakePoint(percentile_cont(0.5) WITHIN GROUP (ORDER BY ST_X(location)),
@@ -118,6 +136,8 @@ class JdbcKilometreIndex implements KilometreIndex {
         int rows = jdbc.sql(REBUILD)
                 .param("outOfPlace", OUT_OF_PLACE_METRES)
                 .param("together", NEIGHBOURS_TOGETHER_METRES)
+                .param("numberingApart", OTHER_NUMBERING_KM)
+                .param("numberingSamples", OTHER_NUMBERING_SAMPLES)
                 .update();
         log.info("Kilometre index rebuilt: {} kilometre points", rows);
     }

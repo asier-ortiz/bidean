@@ -2,6 +2,7 @@ package com.asierortiz.bidean.roads;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.BDDMockito.given;
 
 import com.asierortiz.bidean.TestcontainersConfiguration;
@@ -73,8 +74,14 @@ class RoadsModuleTests {
         given(history.summarize())
                 .willReturn(List.of(
                         new RoadHistorySummary(
-                                RoadCode.valueOf("AP-68"), 1250, 0.0, 76.0, List.of("Bilbao", "Orozko", "Zambrana")),
-                        new RoadHistorySummary(RoadCode.valueOf("BI-3513"), 3, null, null, List.of())));
+                                RoadCode.valueOf("AP-68"),
+                                1250,
+                                0.0,
+                                76.0,
+                                List.of("Bilbao", "Orozko", "Zambrana"),
+                                4.0,
+                                70.0),
+                        new RoadHistorySummary(RoadCode.valueOf("BI-3513"), 3, null, null, List.of(), null, null)));
     }
 
     @Test
@@ -116,6 +123,37 @@ class RoadsModuleTests {
                 .bodyJson()
                 .extractingPath("$[1].towns")
                 .isEqualTo(List.of("Berastegi", "Astigarraga"));
+    }
+
+    @Test
+    void namesTheEndTheHistorysTownsFallWellShortOfAfterThePlaceThere() {
+        // The history's towns lie between kilometres 4 and 30, and the road goes on to kilometre 80
+        // (the A-1 of Álava: named up to Vitoria-Gasteiz, and going on to Egino).
+        given(history.summarize())
+                .willReturn(List.of(new RoadHistorySummary(
+                        RoadCode.valueOf("AP-68"), 420, 0.0, 80.0, List.of("Bilbao", "Orozko"), 4.0, 30.0)));
+        given(kilometres.points())
+                .willReturn(List.of(
+                        new KilometreLocation(RoadCode.valueOf("AP-68"), 0, -2.92, 43.25),
+                        new KilometreLocation(RoadCode.valueOf("AP-68"), 80, -2.95, 42.68)));
+        given(courses.placeAt(argThat(point -> point != null && point.getY() < 43)))
+                .willReturn(Optional.of("Zambrana"));
+
+        assertThat(mvc.get().uri("/api/v1/roads"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$[2].towns")
+                .isEqualTo(List.of("Bilbao", "Orozko", "Zambrana"));
+    }
+
+    @Test
+    void tellsAPlaceFromATownUnderAnotherSpelling() {
+        assertThat(RoadCatalog.isNew("Moreda de Álava/Moreda Araba", List.of("Moreda de Alava", "Oyón-Oion")))
+                .isFalse();
+        assertThat(RoadCatalog.isNew("Oion", List.of("Moreda de Alava", "Oyón-Oion")))
+                .isFalse();
+        assertThat(RoadCatalog.isNew("Egino", List.of("Armiñón", "Vitoria-Gasteiz")))
+                .isTrue();
     }
 
     @Test

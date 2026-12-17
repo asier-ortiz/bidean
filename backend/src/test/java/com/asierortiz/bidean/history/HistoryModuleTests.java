@@ -270,10 +270,41 @@ class HistoryModuleTests {
     }
 
     @Test
+    void leavesOutTheOfficialPostsThatCountARoadsKilometresFromElsewhere() {
+        // The A-3100 was the N-1 and keeps its posts; the feeds publish it from its own kilometre 0.
+        RoadCode a3100 = RoadCode.valueOf("A-3100");
+        historical("1", a3100, 13, -2.560, 42.850);
+        historical("2", a3100, 13, -2.560, 42.850);
+        historical("3", a3100, 14, -2.550, 42.851);
+        historical("4", a3100, 14, -2.550, 42.851);
+        jdbc.sql("""
+                        INSERT INTO official_kilometre_point (road, km, location)
+                        VALUES ('A-3100', 363, ST_SetSRID(ST_MakePoint(-2.561, 42.850), 4326)),
+                               ('A-3100', 364, ST_SetSRID(ST_MakePoint(-2.551, 42.851), 4326))
+                        """).update();
+
+        kilometres.rebuild();
+        kilometres.load();
+
+        assertThat(kilometres.points())
+                .filteredOn(point -> point.road().equals(a3100))
+                .extracting(KilometreLocation::km)
+                .containsExactly(13, 14);
+    }
+
+    @Test
     void shipsTheOfficialPostsOfTheBasqueCountry() {
         var posts = OfficialKilometrePoints.read();
 
         assertThat(posts).hasSizeGreaterThan(4000);
+        // The A-1 crosses Álava; its Gipuzkoa stretch is the feeds' N-1, and no post stands alone.
+        assertThat(posts)
+                .filteredOn(post -> post.road().equals(RoadCode.valueOf("A-1")))
+                .extracting(OfficialKilometrePoints.Post::km)
+                .allSatisfy(km -> assertThat(km).isBetween(321, 391));
+        assertThat(posts)
+                .filteredOn(post -> post.road().equals(RoadCode.valueOf("N-1")))
+                .hasSizeGreaterThan(40);
         // OpenStreetMap's and the IGN's N-121-A is the feeds' N-121A.
         assertThat(posts).anySatisfy(post -> assertThat(post.road()).isEqualTo(RoadCode.valueOf("N-121A")));
         assertThat(posts).allSatisfy(post -> {

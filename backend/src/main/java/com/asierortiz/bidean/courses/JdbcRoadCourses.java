@@ -34,6 +34,7 @@ class JdbcRoadCourses implements RoadCourses {
     private final JdbcClient jdbc;
     private final AtomicReference<Map<RoadCode, RoadCourse>> courses = new AtomicReference<>(Map.of());
     private final AtomicReference<Map<RoadCode, RoadEnds>> ends = new AtomicReference<>(Map.of());
+    private final AtomicReference<Places> places = new AtomicReference<>(new Places(List.of()));
 
     JdbcRoadCourses(JdbcClient jdbc) {
         this.jdbc = jdbc;
@@ -57,6 +58,11 @@ class JdbcRoadCourses implements RoadCourses {
     @Override
     public Optional<RoadEnds> ends(RoadCode road) {
         return Optional.ofNullable(ends.get().get(road));
+    }
+
+    @Override
+    public Optional<String> placeAt(Point point) {
+        return Optional.ofNullable(places.get().nameAt(point.getCoordinate()));
     }
 
     /** Replaces every place with a new import's. */
@@ -137,6 +143,7 @@ class JdbcRoadCourses implements RoadCourses {
             }
         });
         ends.set(Map.copyOf(named));
+        this.places.set(places);
         log.info("Road courses loaded: {} roads", loaded.size());
     }
 }
