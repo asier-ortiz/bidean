@@ -1,5 +1,47 @@
 # Changelog
 
+## [0.13.0](https://github.com/asier-ortiz/bidean/compare/v0.12.1...v0.13.0) (2026-12-17)
+
+### Features
+
+* alert when a followed road is closed, whatever closes it, and when the announced begins ([81e9ded](https://github.com/asier-ortiz/bidean/commit/81e9ded2f26c014b12d196a49e043d26c68c5cb6))
+* follow a road one way or both, and drop trips ([18e7129](https://github.com/asier-ortiz/bidean/commit/18e7129f29d2007780c23f8ff64a8bde13be8581))
+* **frontend:** dim the maps outside the Basque Country ([3d6832e](https://github.com/asier-ortiz/bidean/commit/3d6832eaf8616bd109d791e7439734c3da552cc8))
+* **frontend:** keep "Your roads" short, with the roads that need a look first ([e30e126](https://github.com/asier-ortiz/bidean/commit/e30e126be0cd32e5b889963cfef66affbbb83de0))
+* **frontend:** pick one incident from a strip marker of several ([b5073aa](https://github.com/asier-ortiz/bidean/commit/b5073aaa911fcb4bd56de781ba7b4a6580e15745))
+* **frontend:** say that a card's camera is the nearest one ([d314670](https://github.com/asier-ortiz/bidean/commit/d3146705d9e0237f575d1e2339e94f2b7a12ff15))
+* **frontend:** share a road's page, with a picture in the link's preview ([a8fdc1f](https://github.com/asier-ortiz/bidean/commit/a8fdc1f94b3ac5ffa2f8f7edc6b5ebf8de6cecd9))
+* **frontend:** tell search engines where every page is, with a sitemap and robots.txt ([def4576](https://github.com/asier-ortiz/bidean/commit/def4576f744496c1af9854a0bbe4cbb1b9275085))
+* name every road after the places at the ends of its course ([4ca9a6e](https://github.com/asier-ortiz/bidean/commit/4ca9a6e9a0705f760eb6e541c65e41be66260f65))
+* place kilometres at the DGT's official posts, from the IGN ([060d9f7](https://github.com/asier-ortiz/bidean/commit/060d9f70ff87b6765e9ccdbe21d12c86d7e681e9))
+* show how old each camera snapshot is, and leave out cameras that stopped ([5ebba2a](https://github.com/asier-ortiz/bidean/commit/5ebba2a179d3c0eb763e6a26cc4544c49431f505))
+* show the state of the mountain passes, from the Traffic Directorate's bulletin ([d3c676f](https://github.com/asier-ortiz/bidean/commit/d3c676f85d96a950ba690c825e6ba74d16696500))
+
+### Bug Fixes
+
+* **backend:** name a camera as a driver would know it ([6a33649](https://github.com/asier-ortiz/bidean/commit/6a33649f1c7766b573bc832dd786cb822092b9cc))
+* **backend:** show each camera's picture once on a road ([35e20f3](https://github.com/asier-ortiz/bidean/commit/35e20f318114593c3ca6c276fb628e1cd9e2bde7))
+* do not pass a road's few records in the history for its past ([066175f](https://github.com/asier-ortiz/bidean/commit/066175f244246ef5b1f3c77246fff04b825b994f))
+* **frontend:** change the theme with every press of its button ([2beca2e](https://github.com/asier-ortiz/bidean/commit/2beca2e37286840c7dd4fae8215b39304f42fc7c))
+* **frontend:** count roadworks apart on the home page's main roads ([0d82c8c](https://github.com/asier-ortiz/bidean/commit/0d82c8cbb306a0dd09a179593adc4098480f74f0))
+* **frontend:** fit a road's page to a phone, and make its small targets easy to tap ([cc1243b](https://github.com/asier-ortiz/bidean/commit/cc1243b15845791c97436e45307a637fe060be34))
+* **frontend:** fold the map's credits once the map has shown them ([3e35992](https://github.com/asier-ortiz/bidean/commit/3e359925893d0b3c8ae5a3274b5cb11edfe58a45))
+* **frontend:** give the pages one width each kind: the reading ones centred, the map ones full ([9e711fe](https://github.com/asier-ortiz/bidean/commit/9e711feda11ec07e28df74f93c89ee4b6c7de1e8))
+* **frontend:** one sideways row for each of the data page's filters on a phone ([0c55e06](https://github.com/asier-ortiz/bidean/commit/0c55e06906248f600747ec2abe2bbb1e2df0487b))
+* **frontend:** render every page in its own language on the server ([8f61171](https://github.com/asier-ortiz/bidean/commit/8f6117107261a500fd55ad031a33e05269dc606f))
+* **frontend:** show the list of all roads at once on the way back, as it was left ([e3da710](https://github.com/asier-ortiz/bidean/commit/e3da710c50080bd2fce19aa320cfde165dc357e4))
+* **frontend:** show works published once per carriageway as one, in both ways ([9adee58](https://github.com/asier-ortiz/bidean/commit/9adee581f4c5d33b65def1eb9b909b8b7d103236))
+* **frontend:** theme every map popup, and say what a hexagon counts ([97534a5](https://github.com/asier-ortiz/bidean/commit/97534a517f192f71c1a59e048738226bfa88a1df))
+* **frontend:** write Basque dates and times in Basque, in every browser ([2c41da1](https://github.com/asier-ortiz/bidean/commit/2c41da1d77a74fdfd55352401b3b500cc3e74d02))
+* keep the A-8 one road through Bilbao, where it is officially the BI-10 ([9cb6ce8](https://github.com/asier-ortiz/bidean/commit/9cb6ce8b3f4b68905baa34a45af756b04cbb2a45))
+* leave out the kilometre posts that are mistakes, and give the N-1 its own ([631a4ba](https://github.com/asier-ortiz/bidean/commit/631a4ba1f456752162ef63ffbb15099803039fb6))
+* name a road by where it goes, not by where its incidents are ([cff3a11](https://github.com/asier-ortiz/bidean/commit/cff3a1120109dc1876c74281a3922f2dd0469166))
+* put a closed road first, and say no more than the feed does ([6b368b1](https://github.com/asier-ortiz/bidean/commit/6b368b1ecddca827adeceb3a8c059ab0fb764c64))
+* read OpenStreetMap's N-121-A and write Etxebarri by one name ([982a38c](https://github.com/asier-ortiz/bidean/commit/982a38cbcec5cbdd75dc96d55832ec8175e0943e))
+* read the N-637 as the BI-30, the road it has become ([7fadfcc](https://github.com/asier-ortiz/bidean/commit/7fadfcccf99e5dcf8b33a408ad618d1aa7eec205))
+* say what the weather on the road is, and stop calling a spill the weather ([afc5ecb](https://github.com/asier-ortiz/bidean/commit/afc5ecb143648f76f77a4af763f2ac468c4696db))
+* write the three languages as a reader would say them ([bbc5fe3](https://github.com/asier-ortiz/bidean/commit/bbc5fe3d7c8d5bea7a074544fbe000e321ae9156))
+
 ## [0.12.1](https://github.com/asier-ortiz/bidean/compare/v0.12.0...v0.12.1) (2026-12-17)
 
 ### Bug Fixes
