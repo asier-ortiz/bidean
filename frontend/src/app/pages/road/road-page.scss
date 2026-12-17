@@ -1,7 +1,6 @@
 :host {
+  // As wide as the home page and the other pages with a map: the shell sets the limit.
   display: block;
-  max-width: 80rem;
-  margin: 0 auto;
 }
 
 .back {

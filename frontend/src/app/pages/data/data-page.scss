@@ -1,8 +1,7 @@
 :host {
+  // As wide as the home page and the other pages with a map: the shell sets the limit.
   display: grid;
   gap: 1.25rem;
-  max-width: 76rem;
-  margin: 0 auto;
 }
 
 .page-header h1 {
