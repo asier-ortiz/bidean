@@ -215,6 +215,7 @@
     "home.near": "Qué hay cerca de mí",
     "home.mainRoads": "Carreteras principales",
     "home.mainRoadCount": "{VAR_PLURAL, plural, =1 {1 incidencia} other {{INTERPOLATION} incidencias}}",
+    "home.mainRoadWorks": "{VAR_PLURAL, plural, =1 {1 obra} other {{INTERPOLATION} obras}}",
     "home.allRoads": "Todas las carreteras",
     "home.followInvite": "Sigue las carreteras por las que vas: pulsa la estrella en cualquiera de ellas y aquí verás cómo están.",
     "home.summaryTitle": "En Euskadi ahora mismo",

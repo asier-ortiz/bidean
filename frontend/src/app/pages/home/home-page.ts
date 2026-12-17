@@ -96,9 +96,30 @@ export class HomePage {
       : null,
   );
 
+  /**
+   * The main roads, each with what is in force on it: the incidents that are news (accidents,
+   * breakdowns, closures…) apart from the roadworks, which are planned and would make a road with
+   * twenty of them look in trouble.
+   */
   protected readonly mainRoads = computed(() => {
     const byCode = new Map(this.roads().map((road) => [road.code, road]));
-    return MAIN_ROADS.map((code) => byCode.get(code)).filter((road) => road !== undefined);
+    const counts = new Map<string, { incidents: number; works: number }>();
+    for (const incident of this.store.inForce()) {
+      const road = incident.properties.road;
+      if (road) {
+        const count = counts.get(road) ?? { incidents: 0, works: 0 };
+        if (incident.properties.type === 'ROADWORKS') {
+          count.works++;
+        } else {
+          count.incidents++;
+        }
+        counts.set(road, count);
+      }
+    }
+    return MAIN_ROADS.filter((code) => byCode.has(code)).map((code) => ({
+      code,
+      ...(counts.get(code) ?? { incidents: 0, works: 0 }),
+    }));
   });
 
   /** How many incidents of each type are in force, most serious type first. */

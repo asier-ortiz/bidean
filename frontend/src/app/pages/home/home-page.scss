@@ -121,6 +121,14 @@ h1 {
   font-family: var(--bd-font-condensed);
   font-weight: 700;
   color: var(--mat-sys-error);
+
+  // Only roadworks: planned, not news, so not in red.
+  &.works {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.1rem;
+    color: var(--bd-slow);
+  }
 }
 
 h2 {

@@ -215,6 +215,7 @@
     "home.near": "What is near me",
     "home.mainRoads": "Main roads",
     "home.mainRoadCount": "{VAR_PLURAL, plural, =1 {1 incident} other {{INTERPOLATION} incidents}}",
+    "home.mainRoadWorks": "{VAR_PLURAL, plural, =1 {1 work site} other {{INTERPOLATION} work sites}}",
     "home.allRoads": "All roads",
     "home.followInvite": "Follow the roads you drive: tap the star on any of them and see how they are, right here.",
     "home.summaryTitle": "Across the Basque Country right now",

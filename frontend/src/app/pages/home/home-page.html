@@ -13,11 +13,19 @@
       @for (road of mainRoads(); track road.code) {
         <a [routerLink]="roadPath(road.code)" class="quick-road">
           <bd-road-badge [code]="road.code" />
-          @if (road.activeIncidents > 0) {
-            <span class="road-count" aria-hidden="true">{{ road.activeIncidents }}</span>
-            <span class="visually-hidden" i18n="@@home.mainRoadCount">{road.activeIncidents, plural,
+          @if (road.incidents > 0) {
+            <span class="road-count" aria-hidden="true">{{ road.incidents }}</span>
+            <span class="visually-hidden" i18n="@@home.mainRoadCount">{road.incidents, plural,
               =1 {1 incidencia}
-              other {{{road.activeIncidents}} incidencias}
+              other {{{road.incidents}} incidencias}
+            }</span>
+          } @else if (road.works > 0) {
+            <span class="road-count works" aria-hidden="true"
+              ><bd-icon name="construction" />{{ road.works }}</span
+            >
+            <span class="visually-hidden" i18n="@@home.mainRoadWorks">{road.works, plural,
+              =1 {1 obra}
+              other {{{road.works}} obras}
             }</span>
           }
         </a>

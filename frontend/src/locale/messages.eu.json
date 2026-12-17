@@ -215,6 +215,7 @@
     "home.near": "Zer dago nire inguruan",
     "home.mainRoads": "Errepide nagusiak",
     "home.mainRoadCount": "{VAR_PLURAL, plural, =1 {gorabehera 1} other {{INTERPOLATION} gorabehera}}",
+    "home.mainRoadWorks": "{VAR_PLURAL, plural, =1 {obra 1} other {{INTERPOLATION} obra}}",
     "home.allRoads": "Errepide guztiak",
     "home.followInvite": "Jarraitu erabiltzen dituzun errepideei: sakatu izarra edozeinetan, eta hemen ikusiko duzu nola dauden.",
     "home.summaryTitle": "Euskadin oraintxe bertan",
