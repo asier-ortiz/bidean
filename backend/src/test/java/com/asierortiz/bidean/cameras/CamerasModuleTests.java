@@ -9,9 +9,11 @@ import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMoc
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.within;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.BDDMockito.given;
 
 import com.asierortiz.bidean.TestcontainersConfiguration;
+import com.asierortiz.bidean.courses.RoadCourses;
 import com.asierortiz.bidean.feeds.CameraFeed;
 import com.asierortiz.bidean.feeds.FeedCamera;
 import com.asierortiz.bidean.feeds.FeedPosition;
@@ -21,6 +23,7 @@ import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import java.net.URI;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -52,6 +55,10 @@ class CamerasModuleTests {
 
     @MockitoBean
     CameraFeed feed;
+
+    /** Names no place unless a test says so. */
+    @MockitoBean
+    RoadCourses courses;
 
     @Autowired
     CameraIngestion ingestion;
@@ -110,6 +117,27 @@ class CamerasModuleTests {
         assertThat(ingestion.refresh()).isEqualTo(1);
 
         assertThat(storedIds()).containsExactly("2:77");
+    }
+
+    @Test
+    void namesACameraAsADriverWouldKnowIt() {
+        // Bizkaia labels its cameras, and on the AP-8 publishes nothing but the device's code.
+        given(courses.placeAt(argThat(point -> point != null && point.getX() < -2.4)))
+                .willReturn(Optional.of("Zaldibar"));
+        given(feed.fetchAll())
+                .willReturn(List.of(
+                        bizkaia("2:13", "CCTV 105 - Bilbao Oeste (Miraflores)", -2.93, 43.24),
+                        bizkaia("2:20", "CCTV 205 - Cámara DOMO en Nudo Asua", -2.92, 43.29),
+                        bizkaia("2:30", "ZAL_DOM_002A (E2ECME013) PK 78+050", -2.55, 43.17),
+                        bizkaia("2:40", "CCTV 606", -2.30, 43.20),
+                        nanclares()));
+
+        ingestion.refresh();
+
+        assertThat(jdbc.sql("SELECT name FROM camera ORDER BY id")
+                        .query(String.class)
+                        .list())
+                .containsExactly("Nanclares 1", "Bilbao Oeste (Miraflores)", "Nudo Asua", "Zaldibar", "AP-8");
     }
 
     @Test
@@ -344,6 +372,18 @@ class CamerasModuleTests {
                 null,
                 image,
                 new FeedPosition(-2.92, 43.245, FeedPosition.WGS84));
+    }
+
+    private static FeedCamera bizkaia(String id, String name, double lon, double lat) {
+        return new FeedCamera(
+                id,
+                "2",
+                name,
+                RoadCode.valueOf("AP-8"),
+                new KilometrePoint(78),
+                null,
+                URI.create("http://www.bizkaimove.com/camaras/" + id.substring(2) + ".jpg"),
+                new FeedPosition(lon, lat, FeedPosition.WGS84));
     }
 
     private static FeedCamera nanclares() {
