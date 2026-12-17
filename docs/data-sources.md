@@ -213,6 +213,13 @@ The official alternatives were weighed first. Each Provincial Council publishes 
 its own format (Álava none that is open), and the IGN's transport networks (IGR-RT), which gather
 every road of Spain, leave the denomination of the provincial roads empty (`Desconocido`).
 
+**The Basque Country's outline.** Every map dims what lies outside the Basque Country, which no
+feed covers, so that a neighbour's road without incidents is not read as clear. The outline is
+OpenStreetMap's relation 349042 (`ISO3166-2=ES-PV`), from Geofabrik's extract of 14 Dec 2026,
+simplified to within 44 m and shipped with the web app (`frontend/src/app/map/euskadi.ts`, 50 KB,
+8 KB compressed, loaded with the map's library). Its holes are the enclaves of Treviño (Burgos) and
+Villaverde de Trucíos (Cantabria), dimmed too: their roads are not in the feeds either.
+
 ## 4. Official kilometre posts: the IGN's transport networks
 
 The IGN's Reference Geographic Information on Transport Networks (IGR-RT, © Instituto Geográfico

@@ -19,6 +19,7 @@ import { Formats } from '../core/format';
 import { currentLang } from '../core/locale';
 import { Theme } from '../core/theme';
 import { foldAttributionSoon } from './attribution';
+import { addRegion, loadEuskadi } from './region';
 
 /** What a hexagon counts, as the charts beside it say. */
 const UNIT = () => $localize`:@@history.unit.incidents:incidencias`;
@@ -156,7 +157,7 @@ export class HexagonMap {
   }
 
   private async create(destroyRef: DestroyRef): Promise<void> {
-    const maplibre = await import('maplibre-gl');
+    const [maplibre, region] = await Promise.all([import('maplibre-gl'), loadEuskadi()]);
     if (!this.document.getElementById('maplibre-css')) {
       const link = this.document.createElement('link');
       link.id = 'maplibre-css';
@@ -194,6 +195,8 @@ export class HexagonMap {
     });
 
     map.on('style.load', () => {
+      // Outside the Basque Country dimmed: the history covers its roads only.
+      addRegion(map, region, this.theme.dark());
       map.addSource('hexagons', {
         type: 'geojson',
         data: { type: 'FeatureCollection', features: [] },

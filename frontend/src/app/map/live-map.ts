@@ -39,6 +39,7 @@ import { roadCodeSpellings, roadNetwork, roadSlug } from '../core/road-code';
 import { Theme } from '../core/theme';
 import { Icon } from '../shared/icon';
 import { foldAttributionSoon } from './attribution';
+import { Region, addRegion, labelsOver, loadEuskadi } from './region';
 import { TYPE_COLORS } from './type-colors';
 
 /** The Basque Country, with a little margin. */
@@ -148,6 +149,7 @@ export class LiveMap {
 
   private map?: MapLibreMap;
   private popup?: Popup;
+  private region?: Region;
   private style = '';
   /** Key of the last fit; undefined until the first one. */
   private fittedKey?: string | null;
@@ -290,10 +292,11 @@ export class LiveMap {
 
   private async create(): Promise<void> {
     this.loadStylesheet();
-    const maplibre = await import('maplibre-gl');
+    const [maplibre, region] = await Promise.all([import('maplibre-gl'), loadEuskadi()]);
     if (this.destroyed) {
       return;
     }
+    this.region = region;
     maplibre.setWorkerUrl(new URL('maplibre/maplibre-gl-worker.mjs', this.document.baseURI).href);
 
     this.style = this.theme.dark() ? STYLES.dark : STYLES.light;
@@ -378,16 +381,14 @@ export class LiveMap {
     ] as unknown as string;
     const halo = this.theme.dark() ? '#1d1d1f' : '#ffffff';
 
+    // Outside the Basque Country dimmed, under the road and everything else of Bidean's.
+    if (this.region) {
+      addRegion(map, this.region, this.theme.dark());
+    }
+
     // Right above the base map's roads, bridges included, and under its labels, so that town and
     // road names stay readable on top of the road.
-    const layers = map.getStyle().layers;
-    let lastRoad = -1;
-    layers.forEach((layer, index) => {
-      if ('source-layer' in layer && layer['source-layer'] === 'transportation') {
-        lastRoad = index;
-      }
-    });
-    const labels = layers[lastRoad + 1]?.id;
+    const labels = labelsOver(map);
     const road: Pick<LineLayerSpecification, 'layout' | 'paint'> = {
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: {
