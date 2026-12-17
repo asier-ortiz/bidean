@@ -110,19 +110,37 @@ test('pages fit phones as narrow as 320 px, without scrolling sideways', async (
   }
 });
 
-test('a road page shows its cameras', async ({ page }) => {
+test('a road page shows its cameras, how old each snapshot is, and none that has stopped', async ({
+  page,
+  request,
+}) => {
+  // The API asks the publishers when each snapshot was taken, right after reading the cameras.
+  await expect
+    .poll(async () => {
+      const cameras = await (await request.get('/api/v1/cameras?road=GI-20')).json();
+      return cameras.features.every(
+        (camera: { properties: { imageAt: string | null } }) => camera.properties.imageAt !== null,
+      );
+    })
+    .toBe(true);
+
   await page.goto('/es/carretera/gi-20');
   const cameras = page.getByRole('region', { name: /^Cámaras/ });
   // Each snapshot sits in a button named after its camera, so the image itself has no alt text.
-  const snapshot = cameras
-    .getByRole('button', { name: /Loiola/ })
-    .first()
-    .locator('img');
+  const loiola = cameras.getByRole('button', { name: /Loiola/ }).first();
+  const snapshot = loiola.locator('img');
   await snapshot.scrollIntoViewIfNeeded();
-  // It comes through the API's proxy from WireMock.
+  // It comes through the API's proxy from WireMock, which took it a few minutes ago.
   await expect
     .poll(() => snapshot.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
     .toBeGreaterThan(0);
+  await expect(loiola).toContainText(/hace \d+ min/);
+
+  // Añorga's latest picture is from 2020: left out, and said so.
+  await expect(cameras.getByRole('button', { name: /Añorga/ })).toHaveCount(0);
+  await expect(cameras).toContainText(
+    'No se muestra una cámara que lleva más de un día sin publicar imágenes.',
+  );
 });
 
 test('an unknown road answers 404 with a page that says so', async ({ page, request }) => {

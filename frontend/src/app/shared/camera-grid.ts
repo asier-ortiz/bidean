@@ -3,7 +3,6 @@ import {
   Component,
   ElementRef,
   PLATFORM_ID,
-  computed,
   inject,
   input,
   signal,
@@ -11,14 +10,16 @@ import {
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { FeatureCameraProperties } from '../api/models';
+import { oldSnapshot, snapshotUrl } from '../core/camera-snapshots';
 import { Formats } from '../core/format';
 import { currentLang } from '../core/locale';
 import { Now } from '../core/now';
 import { Icon } from './icon';
 
 /**
- * Cameras, with their latest snapshot (proxied by the API, which caches it for a
- * minute). Images reload every minute while the page is open; one opens larger in a dialog.
+ * Cameras, with their latest snapshot (proxied by the API) and how old it is: publishers take one
+ * every few minutes, and an image is fetched again only when there is a new one. One opens larger in
+ * a dialog. Cameras that have stopped publishing are left out by the page, which says how many.
  */
 @Component({
   selector: 'bd-camera-grid',
@@ -31,6 +32,8 @@ export class CameraGrid {
   readonly cameras = input<FeatureCameraProperties[]>([]);
   /** On a page of several roads, which road each camera is on. */
   readonly showRoad = input(false);
+  /** How many more cameras there are that have stopped publishing, and are not shown. */
+  readonly silent = input(0);
 
   private readonly now = inject(Now);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -40,15 +43,22 @@ export class CameraGrid {
   protected readonly broken = signal<ReadonlySet<string>>(new Set());
   protected readonly open = signal<FeatureCameraProperties | null>(null);
 
-  /** Changes once a minute, to ask for a fresh snapshot. */
-  private readonly minute = computed(() => Math.floor(this.now.value() / 60_000));
-
   protected image(camera: FeatureCameraProperties): string | null {
-    // No snapshots in the server-rendered page: they would be a minute old by the time it is read.
+    // No snapshots in the server-rendered page: they could be stale by the time it is read.
     if (!this.browser) {
       return null;
     }
-    return `/api/v1/cameras/${encodeURIComponent(camera.id)}/image?t=${this.minute()}`;
+    return snapshotUrl(camera, this.now.value());
+  }
+
+  /** "hace 3 min", while the snapshot's time is known. */
+  protected age(camera: FeatureCameraProperties): string | null {
+    const at = camera.properties.imageAt;
+    return at && this.browser ? this.formats.relativeTime(at, this.now.value()) : null;
+  }
+
+  protected old(camera: FeatureCameraProperties): boolean {
+    return oldSnapshot(camera, this.now.value());
   }
 
   protected failed(camera: FeatureCameraProperties): void {

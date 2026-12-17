@@ -17,6 +17,7 @@ import {
   FeatureCollectionIncidentProperties,
   Road,
 } from '../../api/models';
+import { publishing, reloadCamerasEveryMinute } from '../../core/camera-snapshots';
 import { CurrentPosition } from '../../core/current-position';
 import { Formats } from '../../core/format';
 import { boundsAround } from '../../core/geo';
@@ -25,6 +26,7 @@ import { IncidentStore } from '../../core/incident-store';
 import { currentLang, pagePath } from '../../core/locale';
 import { NearIncident, nearbyCameras, nearbyIncidents, nearbyRoads } from '../../core/nearby';
 import { roadEnds } from '../../core/road-finder';
+import { Now } from '../../core/now';
 import { roadSlug } from '../../core/road-code';
 import { Seo } from '../../core/seo';
 import { LiveMap } from '../../map/live-map';
@@ -70,6 +72,7 @@ interface NearRoadEntry {
 })
 export class NearPage {
   private readonly api = inject(Api);
+  private readonly now = inject(Now);
   private readonly lang = currentLang();
   protected readonly formats = new Formats(this.lang);
   protected readonly here = inject(CurrentPosition);
@@ -155,13 +158,20 @@ export class NearPage {
     this.allRoads() ? this.roads() : this.roads().slice(0, ROADS_SHOWN),
   );
 
-  private readonly camerasWithin = computed(() => {
+  private readonly everyCameraWithin = computed(() => {
     const position = this.here.position();
     if (!position || !this.cameraList.hasValue()) {
       return [];
     }
     return nearbyCameras(position.at, this.cameraList.value().features, this.metres());
   });
+  /** The cameras within the radius that still publish: the others are only counted. */
+  private readonly camerasWithin = computed(() =>
+    this.everyCameraWithin().filter((near) => publishing(near.camera, this.now.value())),
+  );
+  protected readonly silentCameras = computed(
+    () => this.everyCameraWithin().length - this.camerasWithin().length,
+  );
 
   protected readonly camerasShown = computed(() =>
     this.camerasWithin()
@@ -200,6 +210,7 @@ export class NearPage {
   });
 
   constructor() {
+    reloadCamerasEveryMinute(() => this.cameraList.reload());
     inject(Seo).update({
       page: 'near',
       title: $localize`:@@near.title:Cerca de ti`,

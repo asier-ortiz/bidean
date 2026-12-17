@@ -161,6 +161,30 @@ describe('RoadPage', () => {
     expect(map.focus()).toBeNull();
   });
 
+  it('leaves out the cameras that have stopped publishing, and says how many', async () => {
+    const fixture = await open('ap-68');
+    const recent = new Date(Date.now() - 3 * 60_000).toISOString();
+    flushAp68([
+      camera('Zuia', 31, [-2.8997, 43.0185], '2020-06-01T10:00:00Z'),
+      camera('Altube', 40, [-2.88, 42.97], recent),
+    ]);
+    await TestBed.inject(Router).navigate([], { fragment: 'incident-GUID_1' });
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(page.querySelector('#cameras-title')?.textContent).toContain('Cámaras (1)');
+    expect(
+      [...page.querySelectorAll('bd-camera-grid .name')].map((name) => name.textContent),
+    ).toEqual(['Altube']);
+    expect(page.querySelector('bd-camera-grid .silent')?.textContent).toContain(
+      'No se muestra una cámara que lleva más de un día sin publicar imágenes.',
+    );
+    // Zuia's picture of 2020 is no one's nearest camera.
+    expect(
+      page.querySelector('bd-incident-card.focused .camera')?.getAttribute('aria-label') ?? '',
+    ).not.toContain('Zuia');
+  });
+
   it('answers 404 for a road nothing has been seen on', async () => {
     const fixture = await open('n-240');
     const http = TestBed.inject(HttpTestingController);
@@ -234,6 +258,7 @@ function camera(
   name: string,
   km: number,
   at: [number, number],
+  imageAt: string | null = null,
 ): FeatureCollectionCameraProperties['features'][number] {
   return {
     type: 'Feature',
@@ -245,6 +270,7 @@ function camera(
       km,
       address: null,
       sourceId: '1',
+      imageAt,
       updatedAt: '2026-12-13T08:00:00Z',
     },
   };

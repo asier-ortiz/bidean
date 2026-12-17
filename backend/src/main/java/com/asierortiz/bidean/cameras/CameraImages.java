@@ -3,11 +3,16 @@ package com.asierortiz.bidean.cameras;
 import com.asierortiz.bidean.shared.OutboundTls;
 import java.net.URI;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.Objects;
+import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
 import org.springframework.boot.http.client.HttpClientSettings;
 import org.springframework.boot.http.client.HttpRedirects;
 import org.springframework.boot.ssl.SslBundles;
-import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -20,7 +25,9 @@ import org.springframework.web.client.RestClientException;
 /**
  * Fetches a camera's latest snapshot from its publisher. Only URLs stored from the official feed are
  * ever fetched, looked up by camera id: the endpoint cannot be used to make the server request
- * arbitrary addresses. Snapshots are cached for a minute (see {@code spring.cache.caffeine.spec}).
+ * arbitrary addresses. Snapshots are cached for a minute (see {@code spring.cache.caffeine.spec}), by
+ * camera and by the snapshot the camera is known to have: one newer than the cached image is fetched
+ * as soon as {@link CameraSnapshots} learns of it.
  */
 @Service
 class CameraImages {
@@ -28,11 +35,15 @@ class CameraImages {
     /** Snapshots are 20–300 KB; anything far larger is not a camera image. */
     static final int MAX_BYTES = 2 * 1024 * 1024;
 
+    static final String CACHE = "camera-images";
+
     private final CameraRepository cameras;
+    private final Cache cache;
     private final RestClient http;
 
-    CameraImages(CameraRepository cameras, RestClient.Builder builder, SslBundles sslBundles) {
+    CameraImages(CameraRepository cameras, CacheManager caches, RestClient.Builder builder, SslBundles sslBundles) {
         this.cameras = cameras;
+        this.cache = Objects.requireNonNull(caches.getCache(CACHE), CACHE);
         HttpClientSettings settings = HttpClientSettings.ofSslBundle(sslBundles.getBundle(OutboundTls.BUNDLE))
                 .withTimeouts(Duration.ofSeconds(5), Duration.ofSeconds(8))
                 .withRedirects(HttpRedirects.FOLLOW);
@@ -41,16 +52,45 @@ class CameraImages {
                 .build();
     }
 
-    @Cacheable("camera-images")
-    public CameraImage latest(String cameraId) {
+    CameraImage latest(String cameraId) {
         Camera camera = cameras.findById(cameraId)
                 .orElseThrow(() -> problem(HttpStatus.NOT_FOUND, "Camera not found", "No camera with id " + cameraId));
         if (camera.imageUrl() == null) {
             throw problem(HttpStatus.NOT_FOUND, "No image", "Camera " + cameraId + " publishes no image");
         }
+        String key = cameraId + "@" + camera.imageAt();
+        CameraImage cached = cache.get(key, CameraImage.class);
+        if (cached != null) {
+            return cached;
+        }
+        CameraImage image = fetch(camera.imageUrl(), cameraId);
+        cache.put(key, image);
+        if (image.at() != null) {
+            // Asked for by the time the next check will have learnt.
+            cache.put(cameraId + "@" + image.at(), image);
+        }
+        return image;
+    }
+
+    /** When the publisher's image at this address was last changed, from a HEAD request. */
+    Optional<Instant> lastModified(String imageUrl) {
+        try {
+            long modified = http.head()
+                    .uri(URI.create(imageUrl))
+                    .retrieve()
+                    .toBodilessEntity()
+                    .getHeaders()
+                    .getLastModified();
+            return modified < 0 ? Optional.empty() : Optional.of(Instant.ofEpochMilli(modified));
+        } catch (RestClientException | IllegalArgumentException e) {
+            return Optional.empty();
+        }
+    }
+
+    private CameraImage fetch(String imageUrl, String cameraId) {
         try {
             ResponseEntity<byte[]> response =
-                    http.get().uri(URI.create(camera.imageUrl())).retrieve().toEntity(byte[].class);
+                    http.get().uri(URI.create(imageUrl)).retrieve().toEntity(byte[].class);
             byte[] body = response.getBody();
             MediaType type = response.getHeaders().getContentType();
             if (body == null
@@ -60,7 +100,8 @@ class CameraImages {
                     || !"image".equals(type.getType())) {
                 throw unavailable(cameraId);
             }
-            return new CameraImage(body, type);
+            long modified = response.getHeaders().getLastModified();
+            return new CameraImage(body, type, modified < 0 ? null : Instant.ofEpochMilli(modified));
         } catch (RestClientException e) {
             throw unavailable(cameraId);
         }
@@ -79,5 +120,7 @@ class CameraImages {
         return new ErrorResponseException(status, problem, null);
     }
 
-    record CameraImage(byte[] bytes, MediaType type) {}
+    /** @param at when the publisher took it, if it says */
+    record CameraImage(
+            byte[] bytes, MediaType type, @Nullable Instant at) {}
 }

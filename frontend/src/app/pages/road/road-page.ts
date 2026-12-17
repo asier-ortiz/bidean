@@ -18,6 +18,7 @@ import { Api } from '../../api/api';
 import { cameras } from '../../api/fn/cameras/cameras';
 import { activeIncidents } from '../../api/fn/incidents/active-incidents';
 import { road } from '../../api/fn/roads/road';
+import { publishing, reloadCamerasEveryMinute } from '../../core/camera-snapshots';
 import { INCIDENT_TYPES, Incident, byImportance } from '../../core/incidents';
 import { reloadOnLiveRevision } from '../../core/live';
 import { currentLang, pagePath } from '../../core/locale';
@@ -25,6 +26,7 @@ import { Seo } from '../../core/seo';
 import { parseRoadCode, roadSlug } from '../../core/road-code';
 import { roadEnds } from '../../core/road-finder';
 import { nearestCamera } from '../../core/nearby';
+import { Now } from '../../core/now';
 import { encodeLeg } from '../../core/trips';
 import { WAYS, Way, concernsWay, wayLabel } from '../../core/ways';
 import { IncidentCard } from '../../shared/incident-card';
@@ -64,6 +66,7 @@ export class RoadPage {
   private readonly response = inject(RESPONSE_INIT, { optional: true });
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly now = inject(Now);
   private readonly grid = viewChild(CameraGrid);
 
   /** Null when the URL holds something that is not a road code at all. */
@@ -131,10 +134,21 @@ export class RoadPage {
       ? { type: 'FeatureCollection' as const, features: this.inForce() }
       : null,
   );
-  protected readonly cameraCollection = computed(() =>
-    this.cameraList.hasValue() ? this.cameraList.value() : null,
+  private readonly allCameras = computed(() =>
+    this.cameraList.hasValue() ? this.cameraList.value().features : [],
   );
-  protected readonly cameraFeatures = computed(() => this.cameraCollection()?.features ?? []);
+  /** The cameras that still publish: the strip, the map, the cards and the grid show only these. */
+  protected readonly cameraFeatures = computed(() =>
+    this.allCameras().filter((camera) => publishing(camera, this.now.value())),
+  );
+  protected readonly silentCameras = computed(
+    () => this.allCameras().length - this.cameraFeatures().length,
+  );
+  protected readonly cameraCollection = computed(() =>
+    this.cameraList.hasValue()
+      ? { type: 'FeatureCollection' as const, features: this.cameraFeatures() }
+      : null,
+  );
   /**
    * The incident the URL points at (`#incident-…`), shown in place: its card stands out with the
    * nearest camera, its marker on the strip too, and the map goes to it. None if it has cleared.
@@ -207,6 +221,7 @@ export class RoadPage {
       this.road.reload();
       this.incidents.reload();
     });
+    reloadCamerasEveryMinute(() => this.cameraList.reload());
 
     effect(() => {
       const code = this.roadCode();

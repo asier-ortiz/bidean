@@ -30,6 +30,7 @@ import {
   Geometry,
   MultiLineStringGeometry,
 } from '../api/models';
+import { oldSnapshot, snapshotUrl } from '../core/camera-snapshots';
 import { Formats } from '../core/format';
 import { LonLat, circle } from '../core/geo';
 import { INCIDENT_TYPES, IncidentType, directionLabel, incidentDetail } from '../core/incidents';
@@ -688,11 +689,26 @@ export class LiveMap {
     const road = typeof props['road'] === 'string' ? props['road'] : null;
 
     if (kind === 'camera') {
+      const camera = {
+        id: String(props['id']),
+        properties: { imageAt: typeof props['imageAt'] === 'string' ? props['imageAt'] : null },
+      };
+      const now = Date.now();
       const image = this.element('img', 'popup-image') as HTMLImageElement;
-      image.src = `/api/v1/cameras/${encodeURIComponent(String(props['id']))}/image`;
+      image.src = snapshotUrl(camera, now);
       image.alt = String(props['name']);
       image.loading = 'lazy';
       root.append(image, this.element('strong', '', String(props['name'])));
+      if (camera.properties.imageAt) {
+        const age = this.formats.relativeTime(camera.properties.imageAt, now);
+        root.append(
+          this.element(
+            'span',
+            oldSnapshot(camera, now) ? 'popup-old' : '',
+            $localize`:@@map.cameraAge:Imagen de ${age}:age:`,
+          ),
+        );
+      }
     } else {
       const type = INCIDENT_TYPES[props['type'] as IncidentType];
       root.append(this.element('strong', '', incidentDetail(String(props['detail'])) ?? type.one));

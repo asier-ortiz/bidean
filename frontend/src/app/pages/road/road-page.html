@@ -166,10 +166,10 @@
     <div class="history-placeholder" aria-hidden="true"></div>
   }
 
-  @if (cameraFeatures().length > 0) {
+  @if (cameraFeatures().length > 0 || silentCameras() > 0) {
     <section class="cameras" aria-labelledby="cameras-title">
       <h2 id="cameras-title" i18n="@@road.camerasTitle">Cámaras ({{ cameraFeatures().length }})</h2>
-      <bd-camera-grid [cameras]="cameraFeatures()" />
+      <bd-camera-grid [cameras]="cameraFeatures()" [silent]="silentCameras()" />
     </section>
   }
 }

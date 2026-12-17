@@ -170,10 +170,10 @@
         }
       </section>
 
-      @if (camerasShown().length > 0) {
+      @if (camerasShown().length > 0 || silentCameras() > 0) {
         <section class="cameras" aria-labelledby="near-cameras">
           <h2 id="near-cameras" i18n="@@near.camerasTitle">Cámaras cerca</h2>
-          <bd-camera-grid [cameras]="camerasShown()" [showRoad]="true" />
+          <bd-camera-grid [cameras]="camerasShown()" [showRoad]="true" [silent]="silentCameras()" />
         </section>
       }
     }

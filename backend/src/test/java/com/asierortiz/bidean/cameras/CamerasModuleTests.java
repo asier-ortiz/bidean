@@ -1,6 +1,7 @@
 package com.asierortiz.bidean.cameras;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.any;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
@@ -18,6 +19,7 @@ import com.asierortiz.bidean.shared.KilometrePoint;
 import com.asierortiz.bidean.shared.RoadCode;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import java.net.URI;
+import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -62,6 +64,9 @@ class CamerasModuleTests {
 
     @Autowired
     CacheManager caches;
+
+    @Autowired
+    CameraSnapshots snapshots;
 
     @Autowired
     MockMvcTester mvc;
@@ -180,6 +185,74 @@ class CamerasModuleTests {
     }
 
     @Test
+    void learnsWhenEachCameraLastPublishedASnapshotAndSaysSo() {
+        // Only asked for the headers: no image is downloaded.
+        publisher.stubFor(any(urlPathEqualTo("/camaras/cam1.jpg"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "image/jpeg")
+                        .withHeader("Last-Modified", "Thu, 17 Dec 2026 09:28:08 GMT")));
+        given(feed.fetchAll()).willReturn(List.of(kukularra(URI.create(publisher.baseUrl() + "/camaras/cam1.jpg"))));
+        ingestion.refresh();
+
+        snapshots.check();
+
+        assertThat(mvc.get().uri("/api/v1/cameras?road=bi637"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.features[0].properties.imageAt")
+                .isEqualTo("2026-12-17T09:28:08Z");
+        publisher.verify(0, getRequestedFor(urlPathEqualTo("/camaras/cam1.jpg")));
+    }
+
+    @Test
+    void neverTakesASnapshotTimeBack() {
+        given(feed.fetchAll()).willReturn(List.of(kukularra(IMAGE)));
+        ingestion.refresh();
+
+        snapshots.record("2:77", Instant.parse("2026-12-17T09:28:08Z"));
+        snapshots.record("2:77", Instant.parse("2026-12-17T09:24:08Z"));
+
+        assertThat(imageAt("2:77")).isEqualTo(Instant.parse("2026-12-17T09:28:08Z"));
+    }
+
+    @Test
+    void leavesOutOfTheCatalogueTheCamerasThatStoppedPublishing() {
+        given(feed.fetchAll()).willReturn(List.of(kukularra(IMAGE), nanclares()));
+        ingestion.refresh();
+
+        // The Leioa tunnel cameras' snapshots are from 2020.
+        snapshots.record("2:77", Instant.parse("2020-06-01T10:00:00Z"));
+
+        assertThat(byRoad.summarize())
+                .containsExactlyInAnyOrder(
+                        new RoadCameras(RoadCode.valueOf("BI-637"), 0, 8.5, 8.5),
+                        new RoadCameras(RoadCode.valueOf("A-1"), 1, 341.5, 341.5));
+    }
+
+    @Test
+    void fetchesANewerSnapshotAsSoonAsItIsKnownOf() {
+        publisher.stubFor(get("/camaras/cam1.jpg")
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "image/jpeg")
+                        .withHeader("Last-Modified", "Thu, 17 Dec 2026 09:28:08 GMT")
+                        .withBody(JPEG)));
+        given(feed.fetchAll()).willReturn(List.of(kukularra(URI.create(publisher.baseUrl() + "/camaras/cam1.jpg"))));
+        ingestion.refresh();
+
+        assertThat(mvc.get().uri("/api/v1/cameras/2:77/image"))
+                .hasStatusOk()
+                .hasHeader("Last-Modified", "Thu, 17 Dec 2026 09:28:08 GMT");
+        assertThat(mvc.get().uri("/api/v1/cameras/2:77/image?at=1797499688")).hasStatusOk();
+        publisher.verify(1, getRequestedFor(urlPathEqualTo("/camaras/cam1.jpg")));
+
+        // The camera publishes again, and the next check learns of it: within the minute's cache.
+        snapshots.record("2:77", Instant.parse("2026-12-17T09:32:08Z"));
+
+        assertThat(mvc.get().uri("/api/v1/cameras/2:77/image")).hasStatusOk();
+        publisher.verify(2, getRequestedFor(urlPathEqualTo("/camaras/cam1.jpg")));
+    }
+
+    @Test
     void reportsUnknownCamerasAndPublishersThatFail() {
         publisher.stubFor(get("/camaras/broken.jpg").willReturn(aResponse().withStatus(500)));
         given(feed.fetchAll()).willReturn(List.of(kukularra(URI.create(publisher.baseUrl() + "/camaras/broken.jpg"))));
@@ -187,6 +260,13 @@ class CamerasModuleTests {
 
         assertThat(mvc.get().uri("/api/v1/cameras/2:77/image")).hasStatus(HttpStatus.BAD_GATEWAY);
         assertThat(mvc.get().uri("/api/v1/cameras/9:999/image")).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    private Instant imageAt(String id) {
+        return jdbc.sql("SELECT image_at FROM camera WHERE id = :id")
+                .param("id", id)
+                .query((rs, row) -> rs.getTimestamp(1).toInstant())
+                .single();
     }
 
     private List<String> storedIds() {

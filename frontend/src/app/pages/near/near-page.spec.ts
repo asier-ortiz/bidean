@@ -135,6 +135,7 @@ function cameras(): FeatureCollectionCameraProperties {
           km: 3,
           address: null,
           sourceId: '1',
+          imageAt: null,
           updatedAt: '2026-12-14T08:00:00Z',
         },
       },

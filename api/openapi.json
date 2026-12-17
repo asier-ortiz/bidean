@@ -636,7 +636,7 @@
       "get" : {
         "tags" : [ "Cameras" ],
         "summary" : "The camera's latest snapshot",
-        "description" : "Proxied from the publisher, cached for a minute.",
+        "description" : "Proxied from the publisher, cached for a minute. A client may add any query string, such as the snapshot's time, to tell snapshots apart in its own cache.",
         "operationId" : "cameraImage",
         "parameters" : [ {
           "name" : "id",
@@ -1682,9 +1682,13 @@
           "updatedAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "imageAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
           }
         },
-        "required" : [ "address", "km", "name", "road", "sourceId", "updatedAt" ]
+        "required" : [ "address", "imageAt", "km", "name", "road", "sourceId", "updatedAt" ]
       },
       "FeatureCameraProperties" : {
         "type" : "object",

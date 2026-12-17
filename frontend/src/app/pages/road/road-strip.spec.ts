@@ -113,6 +113,7 @@ function camera(id: string, name: string, km: number): FeatureCameraProperties {
       road: 'BI-631',
       address: null,
       sourceId: '1',
+      imageAt: null,
       updatedAt: '2026-12-17T08:00:00Z',
     },
   };

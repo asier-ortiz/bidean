@@ -188,6 +188,7 @@ function camera(road: string, km: number, at: LonLat): FeatureCameraProperties {
       km,
       address: null,
       sourceId: '1',
+      imageAt: null,
       updatedAt: '2026-12-14T08:00:00Z',
     },
   };

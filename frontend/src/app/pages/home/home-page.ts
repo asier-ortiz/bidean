@@ -6,6 +6,7 @@ import { Api } from '../../api/api';
 import { cameras } from '../../api/fn/cameras/cameras';
 import { roads } from '../../api/fn/roads/roads';
 import { Road } from '../../api/models';
+import { publishing, reloadCamerasEveryMinute } from '../../core/camera-snapshots';
 import { INCIDENT_TYPES, IncidentType } from '../../core/incidents';
 import { IncidentStore } from '../../core/incident-store';
 import { reloadOnLiveRevision } from '../../core/live';
@@ -13,6 +14,7 @@ import { currentLang, pagePath } from '../../core/locale';
 import { roadSlug } from '../../core/road-code';
 import { Seo } from '../../core/seo';
 import { FollowedRoads } from '../../core/followed-roads';
+import { Now } from '../../core/now';
 import { Trips } from '../../core/trips';
 import { LiveMap } from '../../map/live-map';
 import { Icon } from '../../shared/icon';
@@ -55,6 +57,7 @@ const MAIN_ROADS = [
 })
 export class HomePage {
   private readonly api = inject(Api);
+  private readonly now = inject(Now);
   private readonly lang = currentLang();
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
 
@@ -76,8 +79,16 @@ export class HomePage {
     this.roadList.hasValue() ? this.roadList.value() : [],
   );
   protected readonly incidentCollection = this.store.inForceCollection;
+  /** The cameras that still publish. */
   protected readonly cameraCollection = computed(() =>
-    this.cameraList.hasValue() ? this.cameraList.value() : null,
+    this.cameraList.hasValue()
+      ? {
+          type: 'FeatureCollection' as const,
+          features: this.cameraList
+            .value()
+            .features.filter((camera) => publishing(camera, this.now.value())),
+        }
+      : null,
   );
 
   protected readonly mainRoads = computed(() => {
@@ -121,6 +132,7 @@ export class HomePage {
   constructor() {
     // Road counts change with the incidents.
     reloadOnLiveRevision(() => this.roadList.reload());
+    reloadCamerasEveryMinute(() => this.cameraList.reload());
 
     inject(Seo).update({
       page: 'home',

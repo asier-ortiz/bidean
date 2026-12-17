@@ -26,6 +26,27 @@
         "headers": { "Content-Type": "image/jpeg" },
         "bodyFileName": "images/camera.jpg"
       }
+    },
+    {
+      "name": "Camera snapshot's time, taken a few minutes ago",
+      "request": { "method": "HEAD", "urlPath": "/images/camera.jpg" },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "image/jpeg",
+          "Last-Modified": "{{now offset='-3 minutes' timezone='GMT' format='EEE, dd MMM yyyy HH:mm:ss z'}}"
+        },
+        "transformers": ["response-template"]
+      }
+    },
+    {
+      "name": "A camera that stopped publishing in 2020, like Añorga's",
+      "request": { "method": "ANY", "urlPath": "/images/silent.jpg" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "image/jpeg", "Last-Modified": "Mon, 01 Jun 2020 10:00:00 GMT" },
+        "bodyFileName": "images/camera.jpg"
+      }
     }
   ]
 }

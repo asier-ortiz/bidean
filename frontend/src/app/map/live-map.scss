@@ -140,6 +140,10 @@
     flex-direction: column;
     gap: 0.25rem;
   }
+  .popup-old {
+    color: var(--bd-slow);
+    font-weight: 600;
+  }
   .popup-image {
     width: 100%;
     aspect-ratio: 4 / 3;

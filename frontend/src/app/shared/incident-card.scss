@@ -148,8 +148,14 @@ p {
   font-weight: 600;
 }
 
-.camera-distance {
+.camera-distance,
+.camera-age {
   white-space: nowrap;
+}
+
+.camera-age.old {
+  color: var(--bd-slow);
+  font-weight: 600;
 }
 
 .km {

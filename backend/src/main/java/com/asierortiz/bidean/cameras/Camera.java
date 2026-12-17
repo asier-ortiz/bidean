@@ -26,6 +26,7 @@ class Camera {
     private @Nullable String imageUrl;
     private @Nullable Point location;
     private Instant updatedAt;
+    private @Nullable Instant imageAt;
 
     protected Camera() {
         this.id = "";
@@ -68,5 +69,10 @@ class Camera {
 
     Instant updatedAt() {
         return updatedAt;
+    }
+
+    /** When the latest snapshot was taken, as its publisher says; null until known. */
+    @Nullable Instant imageAt() {
+        return imageAt;
     }
 }
