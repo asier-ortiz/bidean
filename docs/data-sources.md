@@ -254,15 +254,22 @@ and `make kilometre-posts DIR=…` turns them into `backend/src/main/resources/k
 ign-kilometre-posts.csv` (128 KB): one row per road and whole kilometre, at the middle of both
 carriageways' posts, with the road written as `RoadCode` writes it (`N-121-A` is the N-121A).
 
-- **Coverage.** 4,250 posts on 676 roads, against the 3,141 on 498 roads Bidean's index had learnt
-  from the history and the feed; 1,616 of them, and 220 roads, it did not have.
+- **Coverage.** 4,244 posts on 677 roads, against the 3,141 on 498 roads Bidean's index had learnt
+  from the history and the feed; about 1,600 of them, and 220 roads, it did not have.
+- **Corrections.** The script names a road as the feeds do where the IGN differs: the IGN calls the
+  whole Madrid–Irun road A-1, and its 50 posts in Gipuzkoa (km 405–454) are the N-1's to the feeds,
+  a median of 30 m from where the history had put those kilometres. It also leaves out a post that
+  stands alone, more than 10 km from every other post of its road: six mistakes in the source (an
+  "A-1 km 85" beside the A-1's km 325; one post swapped between the A-625 and the BI-3931 where they
+  meet; A-2522 km 20, A-3108 km 362 and BI-3724 km 17). With them the A-1's strip ran from km 85 to
+  454, and its ten cameras fell on one mark.
 - **Agreement.** On the 2,634 kilometres both have, a median of 13 m apart, 75 % within 32 m: the
-  index was right, but for a tail (5 % over 560 m) of misplaced points. None of the IGN's posts lies
-  away from its neighbours. Live positions the DGT publishes at a whole kilometre lie a median of
+  index was right, but for a tail (5 % over 560 m) of misplaced points. The IGN's posts lie in line
+  with their neighbours, but for the six left out. Live positions the DGT publishes at a whole kilometre lie a median of
   17 m from the post, but 10 % over 350 m: they are where the incident is, the kilometre rounded.
 - **Use.** The backend loads the CSV at startup and rebuilds the kilometre index, preferring the
   official post to the feed's, and the feed's to the history's median. On 17 Dec 2026 the index grew
-  to 4,756 points on 718 roads, and every live incident with a road and a kilometre got a position
+  to 4,703 points on 719 roads, and every live incident with a road and a kilometre got a position
   (11 had none, 10 of them with no road at all, against 17).
 
 **How Bidean uses them.** A road's page draws its course, exact at every zoom, instead of its rough
