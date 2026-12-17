@@ -29,27 +29,13 @@
     </nav>
   </section>
 
-  @if (trips.loaded() && followed.loaded()) {
+  @if (followed.loaded()) {
     <div class="mine">
       @if (followed.list().length > 0) {
         <section aria-labelledby="followed-title">
           <bd-followed-roads-panel [roads]="roads()" />
         </section>
-      }
-      @if (trips.list().length > 0) {
-        <section class="trips" aria-labelledby="trips-title">
-          <div class="section-head">
-            <h2 id="trips-title" i18n="@@home.tripsTitle">Tus trayectos</h2>
-            <a [routerLink]="tripsPath" i18n="@@home.tripsManage">Gestionar</a>
-          </div>
-          <ul class="trip-list">
-            @for (trip of trips.list(); track trip.id) {
-              <li><bd-trip-card [trip]="trip" [compact]="true" [roads]="roads()" /></li>
-            }
-          </ul>
-        </section>
-      }
-      @if (followed.list().length === 0 && trips.list().length === 0) {
+      } @else {
         <a class="invite" [routerLink]="roadsPath">
           <bd-icon name="star" />
           <span i18n="@@home.followInvite"

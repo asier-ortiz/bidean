@@ -48,11 +48,7 @@
       }
     </div>
     <div class="road-actions">
-      <bd-follow-button [road]="roadCode()" />
-      <a class="add-to-trip" [routerLink]="tripsPath" [queryParams]="{ add: newLeg() }">
-        <bd-icon name="route" />
-        <span i18n="@@road.addToTrip">Añadir a un trayecto</span>
-      </a>
+      <bd-follow-button [road]="roadCode()" [towns]="towns()" [way]="way()" />
     </div>
   </header>
 

@@ -13,7 +13,8 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
- * What one trip wants to hear about: its stretches of road, on which days and between which hours
+ * What a browser wants to hear about, under one name: its stretches of road (the roads its visitor
+ * follows, eight to an alert), on which days and between which hours
  * (Basque local time; a window that ends before it starts runs past midnight), and whether to say so
  * when the incident clears.
  *
@@ -30,7 +31,7 @@ record Alert(
     /**
      * A stretch of road; without kilometres, the whole road.
      *
-     * @param direction the way the trip goes along it, by kilometre points: incidents that only
+     * @param direction the way the visitor goes along it, by kilometre points: incidents that only
      *     concern the other way are left out; without one, or with {@code BOTH}, every incident counts
      */
     record Leg(

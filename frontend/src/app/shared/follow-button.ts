@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { TripAlerts } from '../core/alerts';
+import { RoadAlerts } from '../core/alerts';
 import { FollowedRoads, MAX_FOLLOWED } from '../core/followed-roads';
+import { WAYS, Way, wayLabel } from '../core/ways';
 import { Icon } from './icon';
 
 /**
- * A star that follows a road, so that it shows on the home page. It waits for the stored roads to be
- * read: before that, a tap could not know whether it follows or unfollows.
+ * A star that follows a road, so that it shows on the home page and its alerts tell of it; once
+ * followed, beside it, the way it is followed in: both, or towards one end. It waits for the stored
+ * roads to be read: before that, a tap could not know whether it follows or unfollows.
  */
 @Component({
   selector: 'bd-follow-button',
@@ -30,6 +32,19 @@ import { Icon } from './icon';
         }
       }
     </button>
+    @if (following() && !compact()) {
+      <label class="way">
+        <span class="visually-hidden" i18n="@@follow.way">Sentido que sigues</span>
+        <select (change)="changeWay($any($event.target).value)">
+          <option value="" [selected]="!followedWay()" i18n="@@follow.bothWays">
+            Los dos sentidos
+          </option>
+          @for (way of ways; track way) {
+            <option [value]="way" [selected]="followedWay() === way">{{ wayName(way) }}</option>
+          }
+        </select>
+      </label>
+    }
     @if (full()) {
       <span class="full" role="status">{{ fullText }}</span>
     }
@@ -86,6 +101,15 @@ import { Icon } from './icon';
         background: none;
       }
     }
+    .way select {
+      min-height: 2.3rem;
+      padding: 0 0.6rem;
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: 999px;
+      background: var(--mat-sys-surface);
+      color: var(--mat-sys-on-surface);
+      font: var(--mat-sys-label-large);
+    }
     .full {
       color: var(--mat-sys-error);
       font: var(--mat-sys-body-small);
@@ -94,13 +118,19 @@ import { Icon } from './icon';
 })
 export class FollowButton {
   readonly road = input.required<string>();
-  /** Only the star, for lists. */
+  /** Only the star, for lists: the road is followed both ways. */
   readonly compact = input(false);
+  /** The road's towns from one end to the other, to name its ways after. */
+  readonly towns = input<readonly string[]>([]);
+  /** The way the page shows, which a road followed from it is followed in. */
+  readonly way = input<Way | null>(null);
 
   protected readonly followed = inject(FollowedRoads);
-  private readonly alerts = inject(TripAlerts);
+  private readonly alerts = inject(RoadAlerts);
 
+  protected readonly ways = WAYS;
   protected readonly following = computed(() => this.followed.isFollowed(this.road()));
+  protected readonly followedWay = computed(() => this.followed.wayOf(this.road()));
   protected readonly full = signal(false);
   protected readonly fullText = $localize`:@@follow.full:Ya sigues ${MAX_FOLLOWED}:max: carreteras, el máximo. Deja de seguir alguna para seguir esta.`;
 
@@ -111,6 +141,17 @@ export class FollowButton {
   );
 
   protected async toggle(): Promise<void> {
-    this.full.set(!(await this.alerts.toggleFollow(this.road())));
+    this.full.set(!(await this.alerts.toggleFollow(this.road(), this.way() ?? undefined)));
+  }
+
+  protected wayName(way: Way): string {
+    return wayLabel(way, this.towns());
+  }
+
+  protected async changeWay(value: string): Promise<void> {
+    await this.alerts.setWay(
+      this.road(),
+      WAYS.find((way) => way === value),
+    );
   }
 }

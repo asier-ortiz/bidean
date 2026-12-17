@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { RouterLink } from '@angular/router';
 import { Road } from '../../api/models';
 import { alertSummary } from '../../core/alerts';
-import { FollowedRoads, wholeRoads } from '../../core/followed-roads';
+import { FollowedRoads, followedLegs } from '../../core/followed-roads';
 import { Formats } from '../../core/format';
 import { weekdayNames } from '../../core/history-charts';
 import { INCIDENT_TYPES, Incident, incidentDetail } from '../../core/incidents';
@@ -10,19 +10,24 @@ import { IncidentStore } from '../../core/incident-store';
 import { currentLang, pagePath } from '../../core/locale';
 import { roadEnds } from '../../core/road-finder';
 import { roadSlug } from '../../core/road-code';
-import { tripStatus } from '../../core/trips';
+import { legStatus } from '../../core/legs';
+import { wayLabel } from '../../core/ways';
 import { AlertEditor } from '../../shared/alert-editor';
 import { Icon } from '../../shared/icon';
 import { RoadBadge } from '../../shared/road-badge';
 
 interface FollowedRoad {
   road: string;
+  /** "Bilbao – Zaragoza · Hacia Bilbao": its ends, and the way it is followed in. */
   ends: string | null;
   /** In force on the road, most important first. */
   inForce: Incident[];
 }
 
-/** The roads the visitor follows, each with what is in force on it now, and their alerts. */
+/**
+ * The roads the visitor follows, each with what is in force on it now in the way it is followed, and
+ * their alerts.
+ */
 @Component({
   selector: 'bd-followed-roads-panel',
   imports: [AlertEditor, Icon, RoadBadge, RouterLink],
@@ -48,7 +53,7 @@ interface FollowedRoad {
     </div>
     @if (editing()) {
       <div id="followed-alerts">
-        <bd-alert-editor target="roads" (closed)="editing.set(false)" />
+        <bd-alert-editor (closed)="editing.set(false)" />
       </div>
     }
     <ul class="list">
@@ -205,16 +210,13 @@ export class FollowedRoadsPanel {
 
   protected readonly entries = computed<FollowedRoad[]>(() => {
     const byCode = new Map(this.roads().map((road) => [road.code, road]));
-    return this.followed.list().map((road) => {
-      const known = byCode.get(road);
+    return this.followed.list().map((followed) => {
+      const known = byCode.get(followed.road);
+      const way = followed.way ? wayLabel(followed.way, known?.towns ?? []) : null;
       return {
-        road,
-        ends: known ? roadEnds(known) : null,
-        inForce: tripStatus(
-          { id: road, name: road, legs: wholeRoads([road]) },
-          this.store.inForce(),
-          [],
-        ).inForce,
+        road: followed.road,
+        ends: [known ? roadEnds(known) : null, way].filter((part) => part).join(' · ') || null,
+        inForce: legStatus(followedLegs([followed]), this.store.inForce(), []).inForce,
       };
     });
   });

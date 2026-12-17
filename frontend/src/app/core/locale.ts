@@ -20,7 +20,6 @@ export const PAGE_SLUGS = {
   road: { es: 'carretera', eu: 'errepidea', en: 'road' },
   roads: { es: 'carreteras', eu: 'errepideak', en: 'roads' },
   about: { es: 'acerca', eu: 'honi-buruz', en: 'about' },
-  trips: { es: 'trayectos', eu: 'ibilbideak', en: 'trips' },
   data: { es: 'datos', eu: 'datuak', en: 'data' },
   near: { es: 'cerca', eu: 'inguruan', en: 'near-me' },
 } as const satisfies Record<string, Record<Lang, string>>;

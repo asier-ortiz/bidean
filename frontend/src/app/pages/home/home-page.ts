@@ -17,13 +17,11 @@ import { Seo } from '../../core/seo';
 import { FollowedRoads } from '../../core/followed-roads';
 import { Now } from '../../core/now';
 import { restricted } from '../../core/passes';
-import { Trips } from '../../core/trips';
 import { LiveMap } from '../../map/live-map';
 import { Icon } from '../../shared/icon';
 import { IncidentCard } from '../../shared/incident-card';
 import { RoadBadge } from '../../shared/road-badge';
 import { RoadSearch } from '../../shared/road-search';
-import { TripCard } from '../../shared/trip-card';
 import { FollowedRoadsPanel } from './followed-roads-panel';
 import { RestrictedPassesPanel } from './restricted-passes-panel';
 
@@ -53,7 +51,6 @@ const MAIN_ROADS = [
     RestrictedPassesPanel,
     RoadSearch,
     RouterLink,
-    TripCard,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home-page.html',
@@ -66,9 +63,7 @@ export class HomePage {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
 
   protected readonly store = inject(IncidentStore);
-  protected readonly trips = inject(Trips);
   protected readonly followed = inject(FollowedRoads);
-  protected readonly tripsPath = '/' + pagePath('trips', this.lang);
   protected readonly roadsPath = '/' + pagePath('roads', this.lang);
   protected readonly nearPath = '/' + pagePath('near', this.lang);
 

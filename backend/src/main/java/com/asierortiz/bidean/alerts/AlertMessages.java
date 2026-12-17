@@ -82,21 +82,21 @@ final class AlertMessages {
 
     static String testBody(String lang) {
         return switch (lang) {
-            case "eu" -> "Horrela iritsiko zaizkizu zure ibilbideetako gorabeherak.";
-            case "en" -> "This is how incidents on your trips will reach you.";
-            default -> "Así te llegarán las incidencias de tus trayectos.";
+            case "eu" -> "Horrela iritsiko zaizkizu jarraitzen dituzun errepideetako gorabeherak.";
+            case "en" -> "This is how incidents on the roads you follow will reach you.";
+            default -> "Así te llegarán las incidencias de las carreteras que sigues.";
         };
     }
 
-    /** "km 30 · Casa → trabajo". */
-    static String body(@Nullable Double kmFrom, String trip) {
+    /** "km 30 · Tus carreteras": the kilometre, and the name the alert goes by. */
+    static String body(@Nullable Double kmFrom, String alert) {
         if (kmFrom == null) {
-            return trip;
+            return alert;
         }
         String km = kmFrom == Math.floor(kmFrom)
                 ? Long.toString(kmFrom.longValue())
                 : kmFrom.toString().replace('.', ',');
-        return "km " + km + " · " + trip;
+        return "km " + km + " · " + alert;
     }
 
     /** The road's page in the subscription's language, e.g. /eu/errepidea/ap-68. */
@@ -105,8 +105,8 @@ final class AlertMessages {
                 + road.toLowerCase(java.util.Locale.ROOT);
     }
 
-    static String tripsUrl(String lang) {
-        return "/" + lang + "/"
-                + Map.of("es", "trayectos", "eu", "ibilbideak", "en", "trips").getOrDefault(lang, "trayectos");
+    /** The home page in the subscription's language, where the followed roads are. */
+    static String homeUrl(String lang) {
+        return "/" + lang + "/";
     }
 }

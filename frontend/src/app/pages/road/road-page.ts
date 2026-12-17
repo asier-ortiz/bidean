@@ -29,7 +29,6 @@ import { roadEnds } from '../../core/road-finder';
 import { nearestCamera } from '../../core/nearby';
 import { Now } from '../../core/now';
 import { restricted } from '../../core/passes';
-import { encodeLeg } from '../../core/trips';
 import { WAYS, Way, concernsWay, wayLabel } from '../../core/ways';
 import { IncidentCard } from '../../shared/incident-card';
 import { FollowButton } from '../../shared/follow-button';
@@ -206,16 +205,6 @@ export class RoadPage {
   /** The municipalities along the road, from one end to the other. */
   protected readonly towns = computed(() => (this.road.hasValue() ? this.road.value().towns : []));
 
-  /** Starts a trip with this road, on the trips page; one way when the visitor chose one. */
-  protected readonly tripsPath = '/' + pagePath('trips', currentLang());
-  protected readonly newLeg = computed(() =>
-    encodeLeg({
-      road: this.roadCode(),
-      from: null,
-      to: null,
-      ...(this.way() ? { direction: this.way()! } : {}),
-    }),
-  );
   protected readonly roadsPath = '/' + pagePath('roads', currentLang());
 
   constructor() {

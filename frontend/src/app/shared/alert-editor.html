@@ -29,17 +29,11 @@
       </p>
     }
     @default {
-      @if (subject() === 'roads') {
-        <p class="note" i18n="@@alerts.explainRoads">
-          Te avisamos de accidentes, averías, cortes y otras incidencias en las carreteras que
-          sigues, solo en los días y horas que elijas. Las obras programadas no avisan.
-        </p>
-      } @else {
-        <p class="note" i18n="@@alerts.explain">
-          Te avisamos de accidentes, averías, cortes y otras incidencias en este trayecto, solo en
-          los días y horas que elijas. Las obras programadas no avisan.
-        </p>
-      }
+      <p class="note" i18n="@@alerts.explainRoads">
+        Te avisamos de accidentes, averías, cortes y otras incidencias en las carreteras que sigues,
+        en el sentido que sigues, solo en los días y horas que elijas. Las obras programadas no
+        avisan.
+      </p>
 
       <fieldset class="days">
         <legend i18n="@@alerts.days">Días</legend>

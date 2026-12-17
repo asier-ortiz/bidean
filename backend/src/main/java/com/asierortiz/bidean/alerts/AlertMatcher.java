@@ -29,7 +29,7 @@ final class AlertMatcher {
     }
 
     /**
-     * An incident without a kilometre could be anywhere on its road, so it counts, as on the trips page;
+     * An incident without a kilometre could be anywhere on its road, so it counts, as on the home page;
      * so does one whose direction is unknown. Only one known to concern the other way is left out.
      */
     static boolean onStretches(

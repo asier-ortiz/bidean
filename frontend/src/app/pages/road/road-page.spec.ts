@@ -11,6 +11,7 @@ import {
   MountainPass,
   FeatureCollectionIncidentProperties,
 } from '../../api/models';
+import { FollowedRoads } from '../../core/followed-roads';
 import { LiveMap } from '../../map/live-map';
 import { RoadPage } from './road-page';
 
@@ -129,7 +130,10 @@ describe('RoadPage', () => {
     // The accident is towards Bilbao; the race, planned towards Zaragoza, stays.
     expect(page.querySelectorAll('bd-incident-card')).toHaveLength(1);
     expect(page.querySelector('.status')?.textContent).toContain('Sin incidencias en vigor');
-    expect(page.querySelector('.add-to-trip')?.getAttribute('href')).toContain('add=AP-68::up');
+    // Followed from here, the road is followed in the way shown.
+    (page.querySelector('bd-follow-button button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(TestBed.inject(FollowedRoads).wayOf('AP-68')).toBe('INCREASING');
 
     ways[2].click();
     await fixture.whenStable();

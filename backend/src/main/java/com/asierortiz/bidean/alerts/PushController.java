@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/{version}/push")
-@Tag(name = "Alerts", description = "Anonymous Web Push subscriptions for trips")
+@Tag(name = "Alerts", description = "Anonymous Web Push subscriptions for the roads a visitor follows")
 class PushController {
 
     /** The management token travels in a header, never in the URL, so it stays out of logs. */
@@ -160,11 +160,8 @@ class PushController {
 
     record ServerKey(String publicKey) {}
 
-    /**
-     * Alerts one browser may hold: twenty trips, and the followed roads, which go eight to an alert
-     * (forty roads at most).
-     */
-    static final int MAX_ALERTS = 30;
+    /** Alerts one browser may hold: its followed roads go eight to an alert, forty roads at most. */
+    static final int MAX_ALERTS = 5;
 
     record Keys(
             @NotBlank @Size(max = 200) String p256dh,

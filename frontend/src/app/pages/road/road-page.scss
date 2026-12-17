@@ -61,22 +61,6 @@
   gap: 0.5rem;
 }
 
-.add-to-trip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.45rem 0.75rem;
-  border-radius: 999px;
-  color: var(--mat-sys-primary);
-  font: var(--mat-sys-label-large);
-  text-decoration: none;
-
-  &:hover,
-  &:focus-visible {
-    background: var(--mat-sys-surface-container-high);
-  }
-}
-
 .status {
   display: flex;
   flex-wrap: wrap;

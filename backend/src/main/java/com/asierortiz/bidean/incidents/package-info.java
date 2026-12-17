@@ -9,7 +9,7 @@
  *
  * <p>The feed names the destination of the traffic an incident affects ({@code BILBAO}, {@code AMBOS});
  * placed on the road through the history's kilometre points and towns, it becomes a {@link
- * com.asierortiz.bidean.shared.TravelDirection}, so that a trip taken one way can leave out the other.
+ * com.asierortiz.bidean.shared.TravelDirection}, so that a road followed one way can leave out the other.
  */
 @NullMarked
 package com.asierortiz.bidean.incidents;

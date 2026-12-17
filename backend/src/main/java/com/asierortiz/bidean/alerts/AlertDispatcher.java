@@ -21,7 +21,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Turns incident events into notifications: once per incident and subscription, only for incidents on
- * one of its trips and within that trip's hours, and, when asked for, once more when it clears.
+ * one of its alerts' roads, in their way and within their hours, and, when asked for, once more when
+ * it clears.
  */
 @Component
 class AlertDispatcher {
@@ -130,7 +131,7 @@ class AlertDispatcher {
                         AlertMessages.test(subscription.lang()),
                         AlertMessages.testBody(subscription.lang()),
                         "test",
-                        AlertMessages.tripsUrl(subscription.lang()),
+                        AlertMessages.homeUrl(subscription.lang()),
                         subscription.lang()));
     }
 

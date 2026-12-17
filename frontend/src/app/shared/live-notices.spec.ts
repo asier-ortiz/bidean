@@ -18,18 +18,10 @@ describe('LiveNotices', () => {
         provideApiConfiguration(''),
       ],
     });
+    // The AP-8 followed one way, towards its higher kilometres.
     localStorage.setItem(
-      'bidean.trips',
-      JSON.stringify({
-        version: 1,
-        trips: [
-          {
-            id: 't',
-            name: 'Casa → trabajo',
-            legs: [{ road: 'AP-8', from: 70, to: 105, direction: 'INCREASING' }],
-          },
-        ],
-      }),
+      'bidean.roads',
+      JSON.stringify({ version: 2, roads: [{ road: 'AP-8', way: 'INCREASING' }] }),
     );
     const fixture = TestBed.createComponent(LiveNotices);
     fixture.detectChanges();
@@ -59,18 +51,18 @@ describe('LiveNotices', () => {
     return { send, notices };
   }
 
-  it('announces an accident on a saved trip', async () => {
+  it('announces an accident on a followed road', async () => {
     const { send, notices } = await create();
 
     send({});
 
-    expect(await notices()).toEqual(['Accidente en AP-8 km 82 · Casa → trabajo']);
+    expect(await notices()).toEqual(['Accidente en AP-8 km 82']);
   });
 
-  it('stays quiet about what is off the trip or its way, roadworks, old news and announcements', async () => {
+  it('stays quiet about other roads, the other way, roadworks, old news and announcements', async () => {
     const { send, notices } = await create();
 
-    send({ kmFrom: 20 });
+    send({ road: 'A-8' });
     send({ travelDirection: 'DECREASING' });
     send({ type: 'ROADWORKS' });
     send({ validFrom: new Date(Date.now() - 3 * 3600_000).toISOString() });

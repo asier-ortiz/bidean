@@ -18,7 +18,7 @@ describe('App', () => {
     });
   });
 
-  /** The live notices load the incidents, to know which are on the visitor's trips. */
+  /** The live notices load the incidents, to know which are on the roads the visitor follows. */
   function flushIncidents(http: HttpTestingController): void {
     http
       .expectOne('/api/v1/incidents/active?includeUpcoming=true')

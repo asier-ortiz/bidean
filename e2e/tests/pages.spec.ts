@@ -11,7 +11,6 @@ const pages = [
   { path: '/es/carreteras', lang: 'es', heading: 'Todas las carreteras' },
   { path: '/es/cerca', lang: 'es', heading: 'Cerca de ti' },
   { path: '/eu/inguruan', lang: 'eu', heading: 'Zure inguruan' },
-  { path: '/es/trayectos', lang: 'es', heading: 'Mis trayectos' },
   { path: '/es/datos', lang: 'es', heading: 'Datos' },
   { path: '/es/acerca', lang: 'es', heading: 'Acerca de Bidean' },
 ];

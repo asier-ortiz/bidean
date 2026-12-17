@@ -9,13 +9,14 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { IncidentClearedMessage, IncidentOpenedMessage } from '../api/models';
+import { FollowedRoads } from '../core/followed-roads';
 import { Formats } from '../core/format';
 import { INCIDENT_TYPES, IncidentType } from '../core/incidents';
 import { IncidentStore } from '../core/incident-store';
 import { LiveUpdates } from '../core/live';
 import { currentLang, pagePath } from '../core/locale';
+import { onLeg } from '../core/legs';
 import { roadSlug } from '../core/road-code';
-import { Trip, Trips, onLeg } from '../core/trips';
 import { Icon } from './icon';
 
 interface Notice {
@@ -33,8 +34,9 @@ const SHOWN_FOR_MS = 20_000;
 const MAX_SHOWN = 3;
 
 /**
- * Says so, on whatever page is open, when an incident appears on one of the visitor's trips or one
- * on them clears. Roadworks are left out: they are planned and seldom news.
+ * Says so, on whatever page is open, when an incident appears on one of the roads the visitor follows,
+ * in the way they follow it, or one on them clears. Roadworks are left out: they are planned and
+ * seldom news.
  */
 @Component({
   selector: 'bd-live-notices',
@@ -68,24 +70,23 @@ const MAX_SHOWN = 3;
   styleUrl: './live-notices.scss',
 })
 export class LiveNotices {
-  private readonly trips = inject(Trips);
+  private readonly followed = inject(FollowedRoads);
   private readonly lang = currentLang();
   private readonly formats = new Formats(this.lang);
   private sequence = 0;
 
-  /** Incidents seen on a trip during this visit, so that their clearance can be announced. */
-  private readonly onTrips = new Map<string, Trip>();
+  /** Incidents seen on a followed road during this visit, so that their clearance can be announced. */
+  private readonly onFollowed = new Set<string>();
 
   protected readonly notices = signal<Notice[]>([]);
 
   constructor() {
     const store = inject(IncidentStore);
     effect(() => {
-      for (const trip of this.trips.list()) {
-        for (const incident of store.inForce()) {
-          if (trip.legs.some((leg) => onLeg(leg, incident))) {
-            this.onTrips.set(incident.id, trip);
-          }
+      const legs = this.followed.legs();
+      for (const incident of store.inForce()) {
+        if (legs.some((leg) => onLeg(leg, incident))) {
+          this.onFollowed.add(incident.id);
         }
       }
     });
@@ -122,33 +123,29 @@ export class LiveNotices {
         travelDirection: message.travelDirection,
       },
     } as Parameters<typeof onLeg>[1];
-    const trip = this.trips
-      .list()
-      .find((candidate) => candidate.legs.some((leg) => onLeg(leg, incident)));
-    if (!trip) {
+    if (!this.followed.legs().some((leg) => onLeg(leg, incident))) {
       return;
     }
-    this.onTrips.set(message.id, trip);
+    this.onFollowed.add(message.id);
     const where = [message.road, this.formats.kmRange(message.kmFrom, message.kmTo)]
       .filter((part) => part)
       .join(' ');
     this.show({
       type: message.type,
       road: message.road,
-      text: $localize`:@@notice.opened:${INCIDENT_TYPES[message.type].one}:type: en ${where}:where: · ${trip.name}:trip:`,
+      text: $localize`:@@notice.opened:${INCIDENT_TYPES[message.type].one}:type: en ${where}:where:`,
     });
   }
 
   private cleared(message: IncidentClearedMessage): void {
-    const trip = this.onTrips.get(message.id);
-    if (!trip || message.type === 'ROADWORKS') {
+    if (!this.onFollowed.has(message.id) || message.type === 'ROADWORKS') {
       return;
     }
-    this.onTrips.delete(message.id);
+    this.onFollowed.delete(message.id);
     this.show({
       type: null,
       road: message.road,
-      text: $localize`:@@notice.cleared:Despejado: ${INCIDENT_TYPES[message.type].one}:type: en ${message.road ?? ''}:road: · ${trip.name}:trip:`,
+      text: $localize`:@@notice.cleared:Despejado: ${INCIDENT_TYPES[message.type].one}:type: en ${message.road ?? ''}:road:`,
     });
   }
 

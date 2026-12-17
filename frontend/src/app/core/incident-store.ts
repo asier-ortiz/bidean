@@ -8,7 +8,7 @@ import { reloadOnLiveRevision } from './live';
 
 /**
  * Every active incident in the Basque Country, in force and announced, shared by the pages that show
- * more than one road (home, trips) and reloaded when the live stream says it changed.
+ * more than one road (home, near) and reloaded when the live stream says it changed.
  */
 @Injectable({ providedIn: 'root' })
 export class IncidentStore {

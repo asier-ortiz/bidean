@@ -4,11 +4,10 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { SwPush } from '@angular/service-worker';
 import { of } from 'rxjs';
 import { provideApiConfiguration } from '../api/api-configuration';
-import { TripAlerts } from './alerts';
+import { RoadAlerts } from './alerts';
 import { FollowedRoads } from './followed-roads';
-import { Trip, Trips } from './trips';
 
-describe('TripAlerts', () => {
+describe('RoadAlerts', () => {
   const subscription = {
     toJSON: () => ({
       endpoint: 'https://fcm.googleapis.com/fcm/send/abc',
@@ -21,11 +20,7 @@ describe('TripAlerts', () => {
     requestSubscription: vi.fn().mockResolvedValue(subscription),
     unsubscribe: vi.fn().mockResolvedValue(undefined),
   };
-  const trip: Trip = {
-    id: 't',
-    name: 'Casa → trabajo',
-    legs: [{ road: 'AP-68', from: 0, to: 20, direction: 'DECREASING' }],
-  };
+  const weekend = { days: [6, 7], from: '10:00', to: '12:00', cleared: false };
 
   beforeEach(() => {
     localStorage.clear();
@@ -38,14 +33,25 @@ describe('TripAlerts', () => {
         { provide: SwPush, useValue: swPush },
       ],
     });
-    TestBed.inject(Trips).list.set([trip]);
   });
 
-  it('subscribes the browser when the first alert is turned on', async () => {
-    const alerts = TestBed.inject(TripAlerts);
+  function subscribed(): void {
+    localStorage.setItem(
+      'bidean.push',
+      JSON.stringify({
+        id: 'sub-1',
+        token: 'secret',
+        endpoint: 'https://fcm.googleapis.com/fcm/send/abc',
+      }),
+    );
+  }
+
+  it('subscribes the browser when the alerts are turned on, each road in its way', async () => {
+    TestBed.inject(FollowedRoads).list.set([{ road: 'AP-68', way: 'DECREASING' }, { road: 'A-8' }]);
+    const alerts = TestBed.inject(RoadAlerts);
     const http = TestBed.inject(HttpTestingController);
 
-    const done = alerts.set(trip, {
+    const done = alerts.setRoads({
       days: [1, 2, 3, 4, 5],
       from: '07:00',
       to: '09:30',
@@ -61,8 +67,11 @@ describe('TripAlerts', () => {
     expect(swPush.requestSubscription).toHaveBeenCalledWith({ serverPublicKey: 'server-key' });
     expect(request.request.body.alerts).toEqual([
       {
-        name: 'Casa → trabajo',
-        legs: [{ road: 'AP-68', from: 0, to: 20, direction: 'DECREASING' }],
+        name: 'Tus carreteras',
+        legs: [
+          { road: 'AP-68', from: null, to: null, direction: 'DECREASING' },
+          { road: 'A-8', from: null, to: null, direction: null },
+        ],
         days: [1, 2, 3, 4, 5],
         from: '07:00',
         to: '09:30',
@@ -72,34 +81,28 @@ describe('TripAlerts', () => {
     expect(JSON.parse(localStorage.getItem('bidean.push')!).token).toBe('secret');
   });
 
-  it('leaves the trip as it was when the browser refuses', async () => {
+  it('leaves the alerts as they were when the browser refuses', async () => {
     swPush.requestSubscription.mockRejectedValueOnce(new Error('Permission denied'));
-    const alerts = TestBed.inject(TripAlerts);
+    TestBed.inject(FollowedRoads).list.set([{ road: 'AP-68' }]);
+    const alerts = TestBed.inject(RoadAlerts);
     const http = TestBed.inject(HttpTestingController);
 
-    const done = alerts.set(trip, { days: [6, 7], from: '10:00', to: '12:00', cleared: false });
+    const done = alerts.setRoads(weekend);
     await Promise.resolve();
     http.expectOne('/api/v1/push/key').flush({ publicKey: 'server-key' });
 
     await expect(done).rejects.toThrow('Permission denied');
-    expect(TestBed.inject(Trips).list()[0].alert).toBeUndefined();
+    expect(TestBed.inject(FollowedRoads).alert()).toBeUndefined();
   });
 
-  it('sends the followed roads with one schedule, eight roads to an alert', async () => {
-    localStorage.setItem(
-      'bidean.push',
-      JSON.stringify({
-        id: 'sub-1',
-        token: 'secret',
-        endpoint: 'https://fcm.googleapis.com/fcm/send/abc',
-      }),
-    );
-    const roads = Array.from({ length: 9 }, (_, i) => `BI-${631 + i}`);
+  it('sends eight roads to an alert', async () => {
+    subscribed();
+    const roads = Array.from({ length: 9 }, (_, i) => ({ road: `BI-${631 + i}` }));
     TestBed.inject(FollowedRoads).list.set(roads);
-    const alerts = TestBed.inject(TripAlerts);
+    const alerts = TestBed.inject(RoadAlerts);
     const http = TestBed.inject(HttpTestingController);
 
-    const done = alerts.setRoads({ days: [6, 7], from: '10:00', to: '12:00', cleared: false });
+    const done = alerts.setRoads(weekend);
     await Promise.resolve();
     http.expectOne('/api/v1/push/key').flush({ publicKey: 'server-key' });
     await new Promise((resolve) => setTimeout(resolve));
@@ -109,40 +112,54 @@ describe('TripAlerts', () => {
     await done;
 
     const sent = request.request.body.alerts as { name: string; legs: { road: string }[] }[];
-    expect(sent.map((alert) => alert.name)).toEqual(['Tus carreteras', 'Tus carreteras']);
     expect(sent.map((alert) => alert.legs.length)).toEqual([8, 1]);
     expect(sent[1]).toEqual({
       name: 'Tus carreteras',
       legs: [{ road: 'BI-639', from: null, to: null, direction: null }],
-      days: [6, 7],
-      from: '10:00',
-      to: '12:00',
-      cleared: false,
+      ...weekend,
     });
   });
 
-  it('follows a road without asking the server while the followed roads have no alerts', async () => {
-    const alerts = TestBed.inject(TripAlerts);
+  it('follows a road, one way or both, without asking the server while there are no alerts', async () => {
+    const alerts = TestBed.inject(RoadAlerts);
+    const followed = TestBed.inject(FollowedRoads);
 
-    expect(await alerts.toggleFollow('AP-68')).toBe(true);
+    expect(await alerts.toggleFollow('AP-68', 'INCREASING')).toBe(true);
+    await alerts.setWay('AP-68', undefined);
 
-    expect(TestBed.inject(FollowedRoads).isFollowed('AP-68')).toBe(true);
+    expect(followed.isFollowed('AP-68')).toBe(true);
+    expect(followed.wayOf('AP-68')).toBeUndefined();
     TestBed.inject(HttpTestingController).verify();
   });
 
-  it('unsubscribes when the last alert is turned off', async () => {
-    localStorage.setItem(
-      'bidean.push',
-      JSON.stringify({
-        id: 'sub-1',
-        token: 'secret',
-        endpoint: 'https://fcm.googleapis.com/fcm/send/abc',
-      }),
-    );
-    const alerts = TestBed.inject(TripAlerts);
+  it('tells the server when a road with alerts is followed another way', async () => {
+    subscribed();
+    const followed = TestBed.inject(FollowedRoads);
+    followed.list.set([{ road: 'AP-68' }]);
+    followed.alert.set(weekend);
+    const alerts = TestBed.inject(RoadAlerts);
     const http = TestBed.inject(HttpTestingController);
 
-    const done = alerts.set(trip, null);
+    const done = alerts.setWay('AP-68', 'DECREASING');
+    await Promise.resolve();
+    http.expectOne('/api/v1/push/key').flush({ publicKey: 'server-key' });
+    await new Promise((resolve) => setTimeout(resolve));
+    const request = http.expectOne('/api/v1/push/subscriptions/sub-1');
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await done;
+
+    expect(request.request.body.alerts[0].legs).toEqual([
+      { road: 'AP-68', from: null, to: null, direction: 'DECREASING' },
+    ]);
+  });
+
+  it('unsubscribes when the alerts are turned off', async () => {
+    subscribed();
+    TestBed.inject(FollowedRoads).list.set([{ road: 'AP-68' }]);
+    const alerts = TestBed.inject(RoadAlerts);
+    const http = TestBed.inject(HttpTestingController);
+
+    const done = alerts.setRoads(null);
     await Promise.resolve();
     const request = http.expectOne('/api/v1/push/subscriptions/sub-1');
     expect(request.request.method).toBe('DELETE');

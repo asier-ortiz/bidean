@@ -16,9 +16,6 @@
     "name" : "Live",
     "description" : "Incident changes as server-sent events"
   }, {
-    "name" : "Alerts",
-    "description" : "Anonymous Web Push subscriptions for trips"
-  }, {
     "name" : "Cameras",
     "description" : "Road traffic cameras of the Basque publishers"
   }, {
@@ -27,6 +24,9 @@
   }, {
     "name" : "Roads",
     "description" : "Roads with incidents or cameras, and the stretch they cover"
+  }, {
+    "name" : "Alerts",
+    "description" : "Anonymous Web Push subscriptions for the roads a visitor follows"
   }, {
     "name" : "Admin",
     "description" : "Operations, behind a login"
@@ -813,7 +813,7 @@
             "items" : {
               "$ref" : "#/components/schemas/Alert"
             },
-            "maxItems" : 30,
+            "maxItems" : 5,
             "minItems" : 0
           }
         },
@@ -855,7 +855,7 @@
             "items" : {
               "$ref" : "#/components/schemas/Alert"
             },
-            "maxItems" : 30,
+            "maxItems" : 5,
             "minItems" : 0
           }
         },
