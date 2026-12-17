@@ -5,7 +5,13 @@ import { alertSummary } from '../../core/alerts';
 import { FollowedRoads, followedLegs } from '../../core/followed-roads';
 import { Formats } from '../../core/format';
 import { weekdayNames } from '../../core/history-charts';
-import { INCIDENT_TYPES, Incident, incidentDetail } from '../../core/incidents';
+import {
+  INCIDENT_TYPES,
+  Incident,
+  closesRoad,
+  incidentDetail,
+  trafficImpact,
+} from '../../core/incidents';
 import { IncidentStore } from '../../core/incident-store';
 import { currentLang, pagePath } from '../../core/locale';
 import { roadEnds } from '../../core/road-finder';
@@ -77,6 +83,9 @@ const SHOWN = 5;
                   <span>{{ label(worst) }}</span>
                   @if (km(worst); as km) {
                     <span class="km">{{ km }}</span>
+                  }
+                  @if (closed(worst)) {
+                    <span class="closed">{{ impact(worst) }}</span>
                   }
                   @if (entry.inForce.length > 1) {
                     <span class="more" i18n="@@home.roadMore"
@@ -213,6 +222,10 @@ const SHOWN = 5;
     .more {
       color: var(--mat-sys-on-surface-variant);
     }
+    .closed {
+      color: var(--bd-stopped);
+      font-weight: 600;
+    }
     .chevron {
       color: var(--mat-sys-on-surface-variant);
     }
@@ -294,6 +307,9 @@ export class FollowedRoadsPanel {
       incidentDetail(incident.properties.detail) ?? INCIDENT_TYPES[incident.properties.type].one
     );
   }
+
+  protected readonly closed = closesRoad;
+  protected readonly impact = trafficImpact;
 
   protected km(incident: Incident): string | null {
     return this.formats.kmRange(incident.properties.kmFrom, incident.properties.kmTo);

@@ -69,6 +69,25 @@ describe('FollowedRoadsPanel', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
   });
 
+  it('says so when a followed road is closed, roadworks included', async () => {
+    follow(['BI-631', 'AP-68']);
+    TestBed.overrideProvider(IncidentStore, {
+      useValue: {
+        loaded: () => true,
+        inForce: () => [accident('AP-68', 12), closedByWorks('BI-631')],
+      },
+    });
+    const fixture = TestBed.createComponent(FollowedRoadsPanel);
+    await fixture.whenStable();
+    const rows = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.row')].map((row) =>
+      row.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+
+    expect(rows[0]).toContain('BI-631');
+    expect(rows[0]).toContain('Paso cortado');
+    expect(rows[1]).not.toContain('Paso cortado');
+  });
+
   it('never folds a road with something in force', async () => {
     const codes = ['N-1', 'N-622', 'A-8', 'A-1', 'GI-20', 'BI-631'];
     follow(codes);
@@ -114,6 +133,11 @@ function accident(road: string, km: number): Incident {
 
 function works(road: string): Incident {
   return incident('w', road, 'ROADWORKS', null);
+}
+
+function closedByWorks(road: string): Incident {
+  const closed = incident('c', road, 'ROADWORKS', 2);
+  return { ...closed, properties: { ...closed.properties, trafficImpact: 'impossible' } };
 }
 
 function incident(id: string, road: string, type: string, km: number | null): Incident {

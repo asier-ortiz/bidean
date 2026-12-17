@@ -21,9 +21,11 @@ export const INCIDENT_TYPES: Record<IncidentType, TypeInfo> = {
     icon: 'car-crash',
     rank: 0,
   },
+  // Every traffic-management measure the feed publishes: restrictions as well as closed roads, which
+  // their detail and their impact on traffic tell apart.
   CLOSURE: {
-    one: $localize`:@@type.closure.one:Corte`,
-    many: $localize`:@@type.closure.many:Cortes`,
+    one: $localize`:@@type.closure.one:Restricción`,
+    many: $localize`:@@type.closure.many:Restricciones`,
     icon: 'block',
     rank: 1,
   },
@@ -79,6 +81,11 @@ const DETAILS: Record<string, string> = {
   athleticsMeeting: $localize`:@@detail.athleticsMeeting:Prueba deportiva`,
   cyclingRace: $localize`:@@detail.cyclingRace:Prueba ciclista`,
   motorSportRaceMeeting: $localize`:@@detail.motorSportRaceMeeting:Prueba de motor`,
+  // Traffic that is not flowing as usual, without saying it is queueing.
+  abnormalTraffic: $localize`:@@detail.abnormalTraffic:Circulación irregular`,
+  roadClosed: $localize`:@@detail.roadClosed:Carretera cortada`,
+  carriagewayClosures: $localize`:@@detail.carriagewayClosures:Calzada cortada`,
+  laneClosures: $localize`:@@detail.laneClosures:Carril cortado`,
   constructionWork: $localize`:@@detail.constructionWork:Obras`,
   maintenanceWork: $localize`:@@detail.maintenanceWork:Trabajos de mantenimiento`,
   snowfall: $localize`:@@detail.snowfall:Nevada`,
@@ -142,8 +149,16 @@ const IMPACTS: Record<string, string> = {
   impossible: $localize`:@@impact.impossible:Paso cortado`,
 };
 
-export function trafficImpact(impact: string | null): string | null {
-  return impact ? (IMPACTS[impact] ?? null) : null;
+/**
+ * What the incident does to traffic, in words. A record of traffic not flowing as usual that also
+ * says traffic flows freely contradicts itself (the feed's default value, it seems): nothing is said.
+ */
+export function trafficImpact(incident: Incident): string | null {
+  const { type, trafficImpact: impact } = incident.properties;
+  if (!impact || (type === 'CONGESTION' && impact === 'freeFlow')) {
+    return null;
+  }
+  return IMPACTS[impact] ?? null;
 }
 
 /** Severity of the impact, for colouring the chip. */
@@ -229,9 +244,20 @@ export function mergeBothWays(incidents: readonly Incident[]): MergedIncidents {
   };
 }
 
-/** Puts what matters first: by type, then the most recent. */
+/** Nothing gets through there, whatever the cause: an accident, an event or roadworks. */
+export function closesRoad(incident: Incident): boolean {
+  return incident.properties.trafficImpact === 'impossible';
+}
+
+/** Roadworks are many, planned and rarely news, unless they close the road. */
+export function isNews(incident: Incident): boolean {
+  return incident.properties.type !== 'ROADWORKS' || closesRoad(incident);
+}
+
+/** Puts what matters first: a closed road, then by type, then the most recent. */
 export function byImportance(a: Incident, b: Incident): number {
   return (
+    Number(closesRoad(b)) - Number(closesRoad(a)) ||
     INCIDENT_TYPES[a.properties.type].rank - INCIDENT_TYPES[b.properties.type].rank ||
     b.properties.validFrom.localeCompare(a.properties.validFrom)
   );

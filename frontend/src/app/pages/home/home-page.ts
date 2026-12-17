@@ -6,7 +6,7 @@ import { Api } from '../../api/api';
 import { cameras } from '../../api/fn/cameras/cameras';
 import { passes } from '../../api/fn/mountain-passes/passes';
 import { publishing, reloadCamerasEveryMinute } from '../../core/camera-snapshots';
-import { INCIDENT_TYPES, IncidentType } from '../../core/incidents';
+import { INCIDENT_TYPES, IncidentType, isNews } from '../../core/incidents';
 import { IncidentStore } from '../../core/incident-store';
 import { reloadOnLiveRevision } from '../../core/live';
 import { currentLang, pagePath } from '../../core/locale';
@@ -94,8 +94,8 @@ export class HomePage {
 
   /**
    * The main roads, each with what is in force on it: the incidents that are news (accidents,
-   * breakdowns, closures…) apart from the roadworks, which are planned and would make a road with
-   * twenty of them look in trouble.
+   * breakdowns, a closed road…) apart from the other roadworks, which are planned and would make a
+   * road with twenty of them look in trouble.
    */
   protected readonly mainRoads = computed(() => {
     const byCode = new Map(this.roads().map((road) => [road.code, road]));
@@ -104,10 +104,10 @@ export class HomePage {
       const road = incident.properties.road;
       if (road) {
         const count = counts.get(road) ?? { incidents: 0, works: 0 };
-        if (incident.properties.type === 'ROADWORKS') {
-          count.works++;
-        } else {
+        if (isNews(incident)) {
           count.incidents++;
+        } else {
+          count.works++;
         }
         counts.set(road, count);
       }
@@ -129,11 +129,9 @@ export class HomePage {
       .sort((a, b) => a.info.rank - b.info.rank);
   });
 
-  /** Everything but roadworks, which are many, planned and rarely news. */
+  /** Everything but the roadworks that let traffic through: many, planned and rarely news. */
   protected readonly notable = computed(() =>
-    (this.incidentCollection()?.features ?? []).filter(
-      (incident) => incident.properties.type !== 'ROADWORKS',
-    ),
+    (this.incidentCollection()?.features ?? []).filter(isNews),
   );
 
   /** Roads with the most works in force. */

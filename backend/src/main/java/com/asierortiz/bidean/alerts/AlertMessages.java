@@ -22,7 +22,7 @@ final class AlertMessages {
                     IncidentType.EVENT, "Evento",
                     IncidentType.WEATHER, "Aviso meteorológico",
                     IncidentType.CONGESTION, "Retención",
-                    IncidentType.CLOSURE, "Corte",
+                    IncidentType.CLOSURE, "Restricción",
                     IncidentType.OTHER, "Incidencia"),
             "eu",
             Map.of(
@@ -33,7 +33,7 @@ final class AlertMessages {
                     IncidentType.EVENT, "Ekitaldia",
                     IncidentType.WEATHER, "Eguraldi-abisua",
                     IncidentType.CONGESTION, "Auto-ilara",
-                    IncidentType.CLOSURE, "Itxiera",
+                    IncidentType.CLOSURE, "Murrizketa",
                     IncidentType.OTHER, "Gorabehera"),
             "en",
             Map.of(
@@ -44,7 +44,7 @@ final class AlertMessages {
                     IncidentType.EVENT, "Event",
                     IncidentType.WEATHER, "Weather warning",
                     IncidentType.CONGESTION, "Queue",
-                    IncidentType.CLOSURE, "Closure",
+                    IncidentType.CLOSURE, "Restriction",
                     IncidentType.OTHER, "Incident"));
 
     private static final Map<String, String> ROAD_PATHS = Map.of("es", "carretera", "eu", "errepidea", "en", "road");

@@ -3,6 +3,7 @@ import {
   byImportance,
   directionLabel,
   incidentDetail,
+  isNews,
   mergeBothWays,
   placeName,
   trafficImpact,
@@ -32,8 +33,23 @@ describe('incident presentation', () => {
   });
 
   it('only labels traffic impacts it knows', () => {
-    expect(trafficImpact('impossible')).toBe('Paso cortado');
-    expect(trafficImpact('somethingElse')).toBeNull();
+    expect(trafficImpact(withImpact('ROADWORKS', 'impossible'))).toBe('Paso cortado');
+    expect(trafficImpact(withImpact('ROADWORKS', 'somethingElse'))).toBeNull();
+    expect(trafficImpact(withImpact('ROADWORKS', null))).toBeNull();
+  });
+
+  // The feed publishes records of traffic not flowing as usual that say it flows freely.
+  it('does not say that traffic flows on a record of traffic that does not', () => {
+    expect(trafficImpact(withImpact('CONGESTION', 'freeFlow'))).toBeNull();
+    expect(trafficImpact(withImpact('CONGESTION', 'congested'))).toBe('Retenciones');
+    expect(trafficImpact(withImpact('ACCIDENT', 'freeFlow'))).toBe('Circulación fluida');
+    expect(incidentDetail('abnormalTraffic')).toBe('Circulación irregular');
+  });
+
+  it('takes roadworks for news only when they close the road', () => {
+    expect(isNews(withImpact('ROADWORKS', 'congested'))).toBe(false);
+    expect(isNews(withImpact('ROADWORKS', 'impossible'))).toBe(true);
+    expect(isNews(withImpact('BREAKDOWN', null))).toBe(true);
   });
 
   it('shows works published once per carriageway as one, in both ways', () => {
@@ -117,7 +133,19 @@ describe('incident presentation', () => {
       '1',
     ]);
   });
+
+  it('puts a closed road before everything else, whatever closes it', () => {
+    const accident = incident('1', 'ACCIDENT', '2026-12-13T09:00:00Z');
+    const closedByWorks = withImpact('ROADWORKS', 'impossible');
+
+    expect([accident, closedByWorks].sort(byImportance)[0]).toBe(closedByWorks);
+  });
 });
+
+function withImpact(type: Incident['properties']['type'], impact: string | null): Incident {
+  const base = incident('impact', type, '2026-12-13T08:00:00Z');
+  return { ...base, properties: { ...base.properties, trafficImpact: impact } };
+}
 
 function incident(id: string, type: Incident['properties']['type'], validFrom: string): Incident {
   return {

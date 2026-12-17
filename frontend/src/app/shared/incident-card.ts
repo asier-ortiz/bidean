@@ -161,7 +161,7 @@ export class IncidentCard {
   protected readonly since = computed(() =>
     this.formats.relativeTime(this.p().validFrom, this.now.value()),
   );
-  protected readonly impact = computed(() => trafficImpact(this.p().trafficImpact));
+  protected readonly impact = computed(() => trafficImpact(this.incident()));
   /** Seen for the first time in the last quarter of an hour, and started recently too. */
   protected readonly fresh = computed(() => {
     const now = this.now.value();
