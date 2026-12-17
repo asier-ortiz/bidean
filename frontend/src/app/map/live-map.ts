@@ -37,6 +37,7 @@ import { currentLang, pagePath } from '../core/locale';
 import { roadCodeSpellings, roadNetwork, roadSlug } from '../core/road-code';
 import { Theme } from '../core/theme';
 import { Icon } from '../shared/icon';
+import { foldAttributionSoon } from './attribution';
 import { TYPE_COLORS } from './type-colors';
 
 /** The Basque Country, with a little margin. */
@@ -309,6 +310,8 @@ export class LiveMap {
     map.addControl(new maplibre.NavigationControl({ showCompass: false }), 'top-right');
     map.touchZoomRotate.disableRotation();
     this.map = map;
+    // The credits show as the map loads, then fold into their (i) button.
+    map.once('load', () => foldAttributionSoon(map));
     this.popup = new maplibre.Popup({ closeButton: true, maxWidth: '18rem', offset: 10 });
 
     // Fired for the first style and again after every theme switch, which replaces all layers.

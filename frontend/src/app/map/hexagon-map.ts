@@ -16,6 +16,7 @@ import type { GeoJSONSource, Map as MapLibreMap, Popup } from 'maplibre-gl';
 import { FeatureCollectionHexagonProperties } from '../api/models';
 import { DARK_CHARTS, LIGHT_CHARTS } from '../core/chart-colors';
 import { Theme } from '../core/theme';
+import { foldAttributionSoon } from './attribution';
 
 const STYLES = {
   light: 'https://tiles.openfreemap.org/styles/positron',
@@ -178,6 +179,8 @@ export class HexagonMap {
       }
     });
     this.map = map;
+    // The credits show as the map loads, then fold into their (i) button.
+    map.once('load', () => foldAttributionSoon(map));
     this.popup = new maplibre.Popup({ closeButton: false, offset: 4 });
     destroyRef.onDestroy(() => {
       this.popup?.remove();
