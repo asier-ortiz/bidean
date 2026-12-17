@@ -84,6 +84,7 @@ class HistoryModuleTests {
         jdbc.sql("DELETE FROM historical_incident").update();
         jdbc.sql("DELETE FROM kilometre_point").update();
         jdbc.sql("DELETE FROM kilometre_anchor").update();
+        jdbc.sql("DELETE FROM official_kilometre_point").update();
         caches.getCacheNames().forEach(name -> caches.getCache(name).clear());
     }
 
@@ -241,6 +242,44 @@ class HistoryModuleTests {
                 .filteredOn(point -> point.road().equals(bi10))
                 .extracting(KilometreLocation::km)
                 .containsExactly(1, 3);
+    }
+
+    @Test
+    void prefersTheOfficialPostsToWhatTheFeedAndTheHistorySay() {
+        RoadCode ap68 = RoadCode.valueOf("AP-68");
+        historical("1", ap68, 30, -2.900, 43.000);
+        historical("2", ap68, 30, -2.900, 43.000);
+        anchors.record("GUID_1", ap68, 30, point(-2.950, 43.050), Instant.parse("2026-12-15T10:00:00Z"));
+        jdbc.sql("""
+                        INSERT INTO official_kilometre_point (road, km, location)
+                        VALUES ('AP-68', 30, ST_SetSRID(ST_MakePoint(-2.910, 43.010), 4326)),
+                               ('AP-68', 31, ST_SetSRID(ST_MakePoint(-2.905, 43.018), 4326))
+                        """).update();
+
+        kilometres.rebuild();
+        kilometres.load();
+
+        assertThat(kilometres.locate(ap68, 30)).hasValueSatisfying(at -> {
+            assertThat(at.getX()).isCloseTo(-2.910, within(1e-9));
+            assertThat(at.getY()).isCloseTo(43.010, within(1e-9));
+        });
+        assertThat(kilometres.points())
+                .filteredOn(point -> point.road().equals(ap68))
+                .extracting(KilometreLocation::km)
+                .containsExactly(30, 31);
+    }
+
+    @Test
+    void shipsTheOfficialPostsOfTheBasqueCountry() {
+        var posts = OfficialKilometrePoints.read();
+
+        assertThat(posts).hasSizeGreaterThan(4000);
+        // OpenStreetMap's and the IGN's N-121-A is the feeds' N-121A.
+        assertThat(posts).anySatisfy(post -> assertThat(post.road()).isEqualTo(RoadCode.valueOf("N-121A")));
+        assertThat(posts).allSatisfy(post -> {
+            assertThat(post.longitude()).isBetween(-3.6, -1.6);
+            assertThat(post.latitude()).isBetween(42.3, 43.6);
+        });
     }
 
     @Test

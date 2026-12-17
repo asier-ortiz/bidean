@@ -8,7 +8,7 @@ MVNW := cd backend && ./mvnw -B
 NPM := cd frontend && npm
 
 .DEFAULT_GOAL := help
-.PHONY: help backend frontend test test-backend test-frontend lint format openapi client build i18n clean \
+.PHONY: kilometre-posts help backend frontend test test-backend test-frontend lint format openapi client build i18n clean \
 	up down logs observability e2e e2e-up e2e-test e2e-down
 
 # The end-to-end stack: compose.yaml with WireMock in place of the real feeds, under its own project name.
@@ -49,6 +49,9 @@ client: ## Regenerate the frontend's API client from api/openapi.json
 build: ## Build the backend jar and the localized SSR frontend
 	$(MVNW) -DskipTests package
 	$(NPM) run build
+
+kilometre-posts: ## Rebuild the IGN kilometre posts from the CNIG's RT_*_gpkg.zip files in DIR (default ~/Downloads)
+	python3 -I scripts/kilometre-posts.py $(or $(DIR),$(HOME)/Downloads) backend/src/main/resources/kilometres/ign-kilometre-posts.csv
 
 i18n: ## Extract the source messages to frontend/src/locale/messages.json
 	$(NPM) run extract-i18n

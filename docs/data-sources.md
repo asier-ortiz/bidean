@@ -116,7 +116,8 @@ The API serves them (`/api/v1/history/coverage`) and every page that shows histo
 Traffic Directorate's history (they belong to the Provincial Council of Gipuzkoa's network), so their
 pages have no history; their kilometres are learnt from the live feed instead (below).
 
-**Kilometre-point index.** Two sources place a road's kilometres:
+**Kilometre-point index.** The official posts of the IGN (section 4) come first; where they say
+nothing, two more sources place a road's kilometres:
 
 - **The live feed.** When DATEX gives an incident's coordinates with a whole kilometre, that is where
   the Traffic Directorate puts that kilometre: a point at its kilometre, a stretch at both ends
@@ -209,10 +210,28 @@ roads named after a single place from 270 to 160.
 
 The official alternatives were weighed first. Each Provincial Council publishes its own catalogue, in
 its own format (Álava none that is open), and the IGN's transport networks (IGR-RT), which gather
-every road of Spain, leave the denomination of the provincial roads empty (`Desconocido`). The IGN
-does hold the DGT's official kilometre posts: in Álava 1,438 on 258 roads, a median of 16 m from
-Bidean's index and 601 posts more, which could feed the index later (the CNIG serves them by
-province, downloaded by hand).
+every road of Spain, leave the denomination of the provincial roads empty (`Desconocido`).
+
+## 4. Official kilometre posts: the IGN's transport networks
+
+The IGN's Reference Geographic Information on Transport Networks (IGR-RT, © Instituto Geográfico
+Nacional, CC BY 4.0) holds the kilometre posts of every catalogued road, supplied by the DGT. The CNIG
+serves it by province (GeoPackage, layer `rt_portalpk_p`, posts of type `PK`, edition of July 2026)
+and refuses scripted downloads, so the three Basque files are downloaded by hand, once a year or so,
+and `make kilometre-posts DIR=…` turns them into `backend/src/main/resources/kilometres/
+ign-kilometre-posts.csv` (128 KB): one row per road and whole kilometre, at the middle of both
+carriageways' posts, with the road written as `RoadCode` writes it (`N-121-A` is the N-121A).
+
+- **Coverage.** 4,250 posts on 676 roads, against the 3,141 on 498 roads Bidean's index had learnt
+  from the history and the feed; 1,616 of them, and 220 roads, it did not have.
+- **Agreement.** On the 2,634 kilometres both have, a median of 13 m apart, 75 % within 32 m: the
+  index was right, but for a tail (5 % over 560 m) of misplaced points. None of the IGN's posts lies
+  away from its neighbours. Live positions the DGT publishes at a whole kilometre lie a median of
+  17 m from the post, but 10 % over 350 m: they are where the incident is, the kilometre rounded.
+- **Use.** The backend loads the CSV at startup and rebuilds the kilometre index, preferring the
+  official post to the feed's, and the feed's to the history's median. On 17 Dec 2026 the index grew
+  to 4,756 points on 718 roads, and every live incident with a road and a kilometre got a position
+  (11 had none, 10 of them with no road at all, against 17).
 
 **How Bidean uses them.** A road's page draws its course, exact at every zoom, instead of its rough
 kilometre trace. A stretch the feed publishes as a straight line between its ends is laid along the
@@ -259,8 +278,7 @@ JDK's roots plus the Izenpe.com root (SHA-256 `25:30:CC:8E:…:53:1F`, pinned by
 - **Long stretches** are published as a straight line between their first and last kilometre
   points (GI-2634 km 0–38 crosses the hills). The API traces them through the kilometre-point index
   when it can; the map draws the rest, if longer than 3 km, as their two ends.
-- **Kilometre-point index**: the history holds hundreds of thousands of incidents with a road, a
-  kilometre and coordinates, and the live feed adds where it places each kilometre it gives
-  coordinates for. The median position per road and kilometre gives an index that places
-  coordinate-less records (DATEX ALERT-C only, winter sections) on the map, about as precisely as the
-  feed's own coordinates.
+- **Kilometre-point index**: the official posts of the IGN's transport networks, then where the live
+  feed places each kilometre it gives coordinates for, then the median position of the history's
+  incidents at each kilometre. It places coordinate-less records (DATEX ALERT-C only, winter sections)
+  on the map, at the post itself.
