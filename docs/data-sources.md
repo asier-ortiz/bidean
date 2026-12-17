@@ -190,9 +190,10 @@ Slip roads carry no road's code and are left out. A way's `ref` may name several
   backend imports them at startup when it has none, and again a month after the last import, checked
   every night. A failed import keeps the courses there were. The public Overpass instances turn
   queries away when busy, so the client retries with a long back-off (30 s, doubling).
-- **Coverage.** 575 of the 621 roads in Bidean's catalogue have a course, including 235 of the 265
-  with no kilometre trace; most of the others are local roads of Álava (A-4xxx), and the N-121A,
-  which OpenStreetMap writes N-121-A.
+- **Coverage.** 576 of the 621 roads in Bidean's catalogue have a course, including 235 of the 265
+  with no kilometre trace; most of the others are local roads of Álava (A-4xxx). OpenStreetMap
+  hyphenates the letter of a branch road (`N-121-A` for the N-121A), which `RoadCode` reads as one
+  code with the feeds' spelling (801 roads on 17 Dec 2026).
 - **Gaps.** Where two roads share a carriageway OpenStreetMap may give it only one code: the middle
   of the GI-2634 is mapped as the GI-631 alone, leaving a 4.6 km gap in its course. Ways whose ends lie
   within 75 m (roundabouts, junctions, carriageways parting) are joined.
@@ -226,7 +227,8 @@ JDK's roots plus the Izenpe.com root (SHA-256 `25:30:CC:8E:…:53:1F`, pinned by
 | Ids repeat across publishers | `incidenceId` 1 exists for source 1 and source 5 | Key is `(sourceId, incidenceId)` |
 | Same type, several spellings | `Obras`, `Obra`, `OBRA` | Mapped to one enum |
 | Province spellings | `Bizkaia`/`BIZKAIA`, `Alava-Araba`/`Araba/Álava`/`ARABA` | Mapped to one enum |
-| Road code spellings | `AP-1 ` (trailing space), `A8`/`A-8`, `N - 637`, `N-I`/`N-1` | `RoadCode` normalises them |
+| Road code spellings | `AP-1 ` (trailing space), `A8`/`A-8`, `N - 637`, `N-I`/`N-1`, `N-121-A`/`N-121A` (OpenStreetMap) | `RoadCode` normalises them |
+| Municipality spellings | DATEX and REST at times write Etxebarri (Bizkaia) as `Etxebarri, Ant S. Esteban-Etxebarri D. E.`; Etxebarria, near Markina, is another town | Both feeds' readers write it `Etxebarri` |
 | Unknown position as zero | `latitude: "0.0"` | Treated as missing |
 | Position in the wrong place | Camera `1:128` (A-1, Abetxuko) at latitude `48.87984`, near Paris, instead of 42.88 | Positions outside the Basque Country and its surroundings are stored as unknown |
 | Same event, different classification | DATEX `Accident` ↔ REST `Otras incidencias` / `Otros` (AP-68 km 30, 23:46:31) | DATEX type wins for live incidents |

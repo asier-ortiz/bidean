@@ -1,8 +1,8 @@
 package com.asierortiz.bidean.feeds.euskadi;
 
+import com.asierortiz.bidean.feeds.names.Municipalities;
 import com.asierortiz.bidean.shared.KilometrePoint;
 import com.asierortiz.bidean.shared.RoadCode;
-import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -27,10 +27,6 @@ final class EuskadiNames {
     private static final RoadCode A_8 = new RoadCode("A-8");
     private static final RoadCode AP_8 = new RoadCode("AP-8");
 
-    /** Municipalities published under a name they no longer use. */
-    private static final Map<String, String> MUNICIPALITIES =
-            Map.of("Etxebarri, Ant S. Esteban-Etxebarri D. E.", "Etxebarri");
-
     private EuskadiNames() {}
 
     /** The road's current code; a stretch without a kilometre keeps the code it was published with. */
@@ -49,10 +45,6 @@ final class EuskadiNames {
     }
 
     static @Nullable String municipality(@Nullable String raw) {
-        if (raw == null || raw.isBlank()) {
-            return null;
-        }
-        String name = raw.strip();
-        return MUNICIPALITIES.getOrDefault(name, name);
+        return Municipalities.name(raw);
     }
 }

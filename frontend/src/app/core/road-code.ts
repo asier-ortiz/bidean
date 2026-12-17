@@ -3,7 +3,7 @@
  * type them in every way (`ap68`, `n 1`, `N-I`); this mirrors the backend's RoadCode.parse so that
  * the search box understands the same spellings as the API.
  */
-const PREFIX_AND_NUMBER = /^([A-Z]{1,3})-?(\d{1,4}[A-Z]?)$/;
+const PREFIX_AND_NUMBER = /^([A-Z]{1,3})-?(\d{1,4})-?([A-Z]?)$/;
 const ROMAN_NATIONAL = /^N-?(I|II|III|IV|V|VI)$/;
 const ROMAN: Record<string, string> = { I: '1', II: '2', III: '3', IV: '4', V: '5', VI: '6' };
 
@@ -17,19 +17,24 @@ export function parseRoadCode(raw: string | null | undefined): string | null {
     return `N-${ROMAN[roman[1]]}`;
   }
   const match = PREFIX_AND_NUMBER.exec(compact);
-  return match ? `${match[1]}-${match[2]}` : null;
+  return match ? `${match[1]}-${match[2]}${match[3]}` : null;
 }
 
 /**
  * Every way a canonical code may be written elsewhere: OpenStreetMap, for one, writes the radial
- * national roads in Roman numerals, so `N-1` is also `N-I`.
+ * national roads in Roman numerals, so `N-1` is also `N-I`, and hyphenates the letter of a branch
+ * road, so `N-121A` is also `N-121-A`.
  */
 export function roadCodeSpellings(code: string): string[] {
   const national = /^N-([1-6])$/.exec(code);
   const roman = national
     ? Object.entries(ROMAN).find(([, arabic]) => arabic === national[1])?.[0]
     : undefined;
-  return roman ? [code, `N-${roman}`] : [code];
+  if (roman) {
+    return [code, `N-${roman}`];
+  }
+  const branch = /^([A-Z]{1,3}-\d{1,4})([A-Z])$/.exec(code);
+  return branch ? [code, `${branch[1]}-${branch[2]}`] : [code];
 }
 
 /** Lower-case form used in page URLs: `ap-68`. */

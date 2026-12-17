@@ -25,6 +25,8 @@ class RoadCodeTests {
                 "N-I       | N-1", // DATEX keeps the Roman numerals of the old national roads
                 "N-VI      | N-6",
                 "A-2124    | A-2124",
+                "N-121-A   | N-121A", // OpenStreetMap hyphenates the letter of a branch road
+                "N121A     | N-121A",
             })
     void normalisesEverySpellingFoundInTheFeeds(String raw, String expected) {
         assertThat(RoadCode.parse(raw)).contains(new RoadCode(expected));

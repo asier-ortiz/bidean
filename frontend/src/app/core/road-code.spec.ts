@@ -10,6 +10,8 @@ describe('road codes', () => {
     ['n-vi', 'N-6'],
     ['bi-30', 'BI-30'],
     ['GI2632', 'GI-2632'],
+    ['n-121-a', 'N-121A'],
+    ['N121A', 'N-121A'],
   ])('reads "%s" as %s, like the backend', (typed, code) => {
     expect(parseRoadCode(typed)).toBe(code);
   });
@@ -23,6 +25,7 @@ describe('road codes', () => {
     expect(roadCodeSpellings('N-6')).toEqual(['N-6', 'N-VI']);
     expect(roadCodeSpellings('N-634')).toEqual(['N-634']);
     expect(roadCodeSpellings('AP-1')).toEqual(['AP-1']);
+    expect(roadCodeSpellings('N-121A')).toEqual(['N-121A', 'N-121-A']);
   });
 
   it('turns a partial code into a prefix to match', () => {

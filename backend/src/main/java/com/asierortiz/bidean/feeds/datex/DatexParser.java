@@ -12,6 +12,7 @@ import static com.asierortiz.bidean.shared.IncidentType.WEATHER;
 
 import com.asierortiz.bidean.feeds.DatexSituation;
 import com.asierortiz.bidean.feeds.DatexSnapshot;
+import com.asierortiz.bidean.feeds.names.Municipalities;
 import com.asierortiz.bidean.shared.IncidentType;
 import com.asierortiz.bidean.shared.KilometrePoint;
 import com.asierortiz.bidean.shared.RoadCode;
@@ -126,7 +127,7 @@ final class DatexParser {
                 text(record, "directionNamed")
                         .or(() -> text(record, "alertCDirectionNamed"))
                         .orElse(null),
-                tpegName(record, "townName").orElse(null),
+                tpegName(record, "townName").map(Municipalities::name).orElse(null),
                 firstText(record, "administrativeArea")
                         .or(() -> tpegName(record, "other"))
                         .orElse(null),
