@@ -32,6 +32,22 @@ for (const { path, lang, heading } of pages) {
   });
 }
 
+test('the language menu leads to the same page in another language', async ({ page, request }) => {
+  // The server runs the three languages' builds in one process: the one that rendered last must
+  // not leak into the next page, rendered in another language.
+  await request.get('/en/road/ap-68');
+  const html = await (await request.get('/es/carretera/ap-68')).text();
+  expect(html).toMatch(/<link rel="canonical" href="[^"]*\/es\/carretera\/ap-68"/);
+  expect(html).toMatch(/<a [^>]*aria-current="true"[^>]*>\s*Castellano/);
+
+  await page.goto('/es/carretera/ap-68');
+  await page.getByRole('button', { name: /Idioma/ }).click();
+  await page.getByRole('link', { name: 'Euskara' }).click();
+  await expect(page).toHaveURL(/\/eu\/errepidea\/ap-68$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'eu');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/AP-68/);
+});
+
 test('the home page sends a visitor to the road they look for', async ({ page }) => {
   await page.goto('/es/');
   const search = page.getByRole('search').getByRole('combobox');

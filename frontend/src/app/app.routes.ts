@@ -1,9 +1,9 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, RedirectCommand, Router, Routes } from '@angular/router';
-import { PAGE_SLUGS, currentLang, pagePath } from './core/locale';
+import { PAGE_SLUGS, buildLang, pagePath } from './core/locale';
 import { parseRoadCode, roadSlug } from './core/road-code';
 
-const lang = currentLang();
+const lang = buildLang();
 
 /** `/carretera/AP68` and `/carretera/ap-68` are the same page; the first redirects to the second. */
 const canonicalRoadCode: CanActivateFn = (route) => {

@@ -1,3 +1,5 @@
+import { DOCUMENT, inject } from '@angular/core';
+
 export type Lang = 'es' | 'eu' | 'en';
 
 export const LANGS: readonly Lang[] = ['es', 'eu', 'en'];
@@ -6,13 +8,26 @@ export const LANGS: readonly Lang[] = ['es', 'eu', 'en'];
 export const LANG_NAMES: Record<Lang, string> = { es: 'Castellano', eu: 'Euskara', en: 'English' };
 
 /**
- * Language of this build. Each locale is a separate build, and the CLI replaces `$localize.locale`
- * with its code at build time; outside a localised build (unit tests, plain `ng serve`) it is the
- * source language.
+ * Language of the page being rendered, from `<html lang>`: each locale is a separate build with its
+ * own index.html, so the document always tells. `$localize.locale` cannot be read here, because on
+ * the server the three builds run in one process and share that global, which holds whichever build
+ * loaded last. Outside a localised build (unit tests, plain `ng serve`) it is the source language.
+ * Call it in an injection context.
  */
 export function currentLang(): Lang {
-  const locale = typeof $localize !== 'undefined' && $localize.locale;
-  return LANGS.find((lang) => lang === locale) ?? 'es';
+  return asLang(inject(DOCUMENT).documentElement.lang);
+}
+
+/**
+ * Language of the build whose modules are loading, for module-level code such as the routes: its
+ * polyfills set `$localize.locale` just before its modules run. During a request, use currentLang().
+ */
+export function buildLang(): Lang {
+  return asLang(typeof $localize !== 'undefined' ? $localize.locale : undefined);
+}
+
+function asLang(code: string | undefined): Lang {
+  return LANGS.find((lang) => lang === code) ?? 'es';
 }
 
 /** First path segment of each page, per language, so that URLs read naturally in each one. */

@@ -64,7 +64,7 @@ export class App {
       : $localize`:@@live.off:Sin conexión`,
   );
 
-  /** The same page in another language, keeping its query (a shared trip, for one). */
+  /** The same page in another language, keeping its query (the data page's filters, for one). */
   protected alternate(lang: Lang): string {
     const { page, param } = this.current();
     const query = this.router.url.split('?')[1];
