@@ -19,9 +19,14 @@ A mobile-first web app that answers one question in two seconds: *how is my road
 
 - **A page per road** (`/es/carretera/ap-68`, `/eu/errepidea/ap-68`, `/en/road/ap-68`): the road drawn
   along its real course (from OpenStreetMap), live incidents laid along it and on a strip of its
-  kilometres, the road's cameras, and (coming) its black spots, critical hours and how long each kind
-  of incident usually lasts. Any incident, tapped anywhere in the app, opens there in
-  place: on the strip, on the map and through the camera nearest to it.
+  kilometres, the road's cameras, and its black spots, critical hours and how long each kind of
+  incident usually lasts. Any incident, tapped anywhere in the app, opens there in place: on the
+  strip, on the map and through the camera nearest to it.
+- **What matters first**: lists show their most serious incidents (a closed road, then by kind, what
+  holds traffic up before what does not) and fold the rest. An accident, a breakdown or an obstacle
+  says how long its kind usually lasts, as Bidean has measured it, and when it has outlasted most.
+  The home page also lists the roads that are going to be closed, day by day, as races and works are
+  announced.
 - **A live map** of the whole Basque Country, with a legend of what is on it, and a road search that
   understands `ap68`, `n 1` or `N-I`. Incidents published without coordinates are placed at their
   kilometre, through an index of kilometre points learnt from the history and from the live feed
