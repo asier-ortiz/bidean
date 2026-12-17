@@ -1,17 +1,9 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  PLATFORM_ID,
-  computed,
-  effect,
-  inject,
-  signal,
-} from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { currentLang, pagePath } from '../../core/locale';
+import { pageMemory } from '../../core/page-memory';
 import { RoadCatalogue } from '../../core/road-catalogue';
 import { RoadMatch, matchRoads, roadEnds } from '../../core/road-finder';
 import { RoadGroup, roadGroup, roadSlug } from '../../core/road-code';
@@ -20,13 +12,11 @@ import { FollowButton } from '../../shared/follow-button';
 import { Icon } from '../../shared/icon';
 import { RoadBadge } from '../../shared/road-badge';
 
-/** What the visitor changed on the page, kept in its history entry so that Back brings it back. */
+/** What the visitor changed on the page, which Back brings back. */
 interface PageState {
   query: string;
   open: Partial<Record<RoadGroup, boolean>>;
 }
-
-const STATE_KEY = 'bideanRoads';
 
 interface Group {
   id: RoadGroup;
@@ -66,14 +56,12 @@ export class RoadsPage {
   protected readonly catalogue = inject(RoadCatalogue);
   protected readonly roads = this.catalogue.list;
 
-  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
-  private readonly router = inject(Router);
-  private readonly saved = this.restored();
+  private readonly memory = pageMemory<PageState>('bideanRoads');
 
-  protected readonly query = signal(this.saved?.query ?? '');
+  protected readonly query = signal(this.memory.saved?.query ?? '');
   protected readonly filtering = computed(() => this.query().trim() !== '');
   /** The groups the visitor opened or closed; the others are as they start. */
-  private readonly open = signal<PageState['open']>(this.saved?.open ?? {});
+  private readonly open = signal<PageState['open']>(this.memory.saved?.open ?? {});
 
   /** Matches keep the catalogue's natural order within each group: A-1, A-8, A-15… */
   protected readonly groups = computed<Group[]>(() => {
@@ -92,16 +80,7 @@ export class RoadsPage {
   protected readonly ends = roadEnds;
 
   constructor() {
-    if (this.browser) {
-      effect(() => {
-        const state: PageState = { query: this.query(), open: this.open() };
-        try {
-          history.replaceState({ ...history.state, [STATE_KEY]: state }, '');
-        } catch {
-          // Safari refuses after 100 calls in 30 seconds; the page still works, Back forgets.
-        }
-      });
-    }
+    this.memory.keep(() => ({ query: this.query(), open: this.open() }));
     inject(Seo).update({
       page: 'roads',
       title: $localize`:@@roads.title:Todas las carreteras`,
@@ -118,17 +97,6 @@ export class RoadsPage {
     if (!this.filtering() && open !== this.isOpen(group)) {
       this.open.update((groups) => ({ ...groups, [group.id]: open }));
     }
-  }
-
-  /**
-   * The page as it was left, only when coming back to it with Back or Forward: a link opens it as
-   * new, and a reload as the server rendered it.
-   */
-  private restored(): PageState | null {
-    if (!this.browser || this.router.currentNavigation()?.trigger !== 'popstate') {
-      return null;
-    }
-    return (history.state as Record<string, PageState | undefined> | null)?.[STATE_KEY] ?? null;
   }
 
   protected roadPath(code: string): string {
