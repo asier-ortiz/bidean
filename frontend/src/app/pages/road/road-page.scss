@@ -174,6 +174,23 @@ section + section {
   color: var(--mat-sys-on-surface-variant);
 }
 
+/* The link that brought the visitor here pointed at an incident that is over. */
+.cleared {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--bd-ok) 12%, var(--mat-sys-surface));
+  border: 1px solid color-mix(in srgb, var(--bd-ok) 35%, transparent);
+
+  bd-icon {
+    margin-top: 0.1rem;
+    color: var(--bd-ok);
+  }
+}
+
 .cameras {
   margin-top: 2rem;
 }

@@ -76,6 +76,32 @@ describe('IncidentCard', () => {
     expect(opened).toEqual(['1:76']);
   });
 
+  it('shares the incident itself from its road’s page, with what to know about it', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+    const congested = accident('AP-68');
+    congested.properties.municipality = 'ZUIA';
+    congested.properties.trafficImpact = 'congested';
+
+    // Not among the cards of a list: there the card opens the incident, where it can be shared.
+    const listed = await create(congested);
+    expect(listed.card.querySelector('bd-share-button')).toBeNull();
+
+    const { fixture, card } = await create(congested, { showRoad: false, focused: true });
+    const button = card.querySelector<HTMLButtonElement>('bd-share-button button')!;
+    expect(button.getAttribute('aria-label')).toBe('Compartir esta incidencia');
+    button.click();
+    await fixture.whenStable();
+
+    // The time by the clock, in the Basque Country: the message is read later.
+    expect(share).toHaveBeenCalledWith({
+      title: 'Accidente en la AP-68',
+      text: 'Accidente en la AP-68 · km 30 · Zuia · Retenciones · Inicio: 09:00',
+      url: `${location.href.split('#')[0]}#incident-GUID_1`,
+    });
+    delete (navigator as { share?: unknown }).share;
+  });
+
   it('says how long its kind usually lasts, and when it has outlasted most', async () => {
     measured.set(
       new Map([

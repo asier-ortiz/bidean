@@ -19,12 +19,14 @@ import { Api } from '../../api/api';
 import { cameras } from '../../api/fn/cameras/cameras';
 import { passes } from '../../api/fn/mountain-passes/passes';
 import { activeIncidents } from '../../api/fn/incidents/active-incidents';
+import { incident as incidentById } from '../../api/fn/incidents/incident';
 import { road } from '../../api/fn/roads/road';
 import { publishing, reloadCamerasEveryMinute } from '../../core/camera-snapshots';
 import {
   INCIDENT_TYPES,
   Incident,
   byImportance,
+  incidentDetail,
   isNews,
   mergeBothWays,
   shownFolded,
@@ -205,6 +207,34 @@ export class RoadPage {
     return [...this.inForce(), ...this.upcoming()].find((incident) => incident.id === id) ?? null;
   });
   protected readonly focusedId = computed(() => this.focused()?.id ?? null);
+
+  /**
+   * An incident the URL points at that is not on the page, once the page knows what is: a link read
+   * an hour after it was shared, most likely, when the incident is over.
+   */
+  private readonly missingId = computed(() => {
+    const fragment = this.fragment();
+    return fragment?.startsWith('incident-') && this.incidentCollection() && !this.focused()
+      ? fragment.slice('incident-'.length)
+      : undefined;
+  });
+  private readonly missing = rxResource({
+    params: () => this.missingId(),
+    stream: ({ params }) => this.api.invoke(incidentById, { id: params }),
+  });
+  /** What the link pointed at and when it ended, to say so rather than open the page unexplained. */
+  protected readonly cleared = computed(() => {
+    const properties = this.missing.hasValue() ? this.missing.value().properties : null;
+    if (properties?.status !== 'CLEARED' || !properties.clearedAt) {
+      return null;
+    }
+    const what = incidentDetail(properties.detail) ?? INCIDENT_TYPES[properties.type].one;
+    const km = this.formats.kmRange(properties.kmFrom, properties.kmTo);
+    return {
+      what: km ? `${what}, ${km}` : what,
+      ago: this.formats.relativeTime(properties.clearedAt, this.now.value()),
+    };
+  });
   protected readonly focusedCamera = computed(() => {
     const focused = this.focused();
     return focused ? nearestCamera(focused, this.cameraFeatures()) : null;

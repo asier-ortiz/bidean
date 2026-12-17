@@ -11,6 +11,7 @@ import {
 import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { oldSnapshot, snapshotUrl } from '../core/camera-snapshots';
+import { localDay } from '../core/agenda';
 import { NearCamera } from '../core/nearby';
 import {
   INCIDENT_TYPES,
@@ -28,6 +29,7 @@ import { roadSlug } from '../core/road-code';
 import { TypicalDurations, durationOutlook } from '../core/typical-durations';
 import { Icon } from './icon';
 import { RoadBadge } from './road-badge';
+import { ShareButton } from './share-button';
 
 /**
  * One incident: what, where, since when, and how traffic is affected. The whole card opens it on its
@@ -35,7 +37,7 @@ import { RoadBadge } from './road-badge';
  */
 @Component({
   selector: 'bd-incident-card',
-  imports: [Icon, NgTemplateOutlet, RoadBadge, RouterLink],
+  imports: [Icon, NgTemplateOutlet, RoadBadge, RouterLink, ShareButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[id]': 'anchor()',
@@ -110,6 +112,17 @@ import { RoadBadge } from './road-badge';
           <span class="impact" [attr.data-level]="impactLevel()">{{ impact }}</span>
         }
       </p>
+      @if (focused() && path()) {
+        <!-- In place on its road's page, where its address is: to send it to someone on their way. -->
+        <bd-share-button
+          class="share"
+          [title]="shareTitle()"
+          [text]="shareText()"
+          [fragment]="anchor()"
+          i18n-label="@@incident.share"
+          label="Compartir esta incidencia"
+        />
+      }
       @if (camera(); as near) {
         <button
           type="button"
@@ -208,6 +221,28 @@ export class IncidentCard {
   protected readonly path = computed(() => {
     const road = this.p().road;
     return road ? '/' + pagePath('road', this.lang, roadSlug(road)) : null;
+  });
+
+  /** "Colisión por alcance en la N-634": what sharing it calls it. */
+  protected readonly shareTitle = computed(() => {
+    const what = this.detail() ?? this.type().one;
+    const road = this.p().road;
+    return road ? $localize`:@@incident.shareTitle:${what}:what: en la ${road}:road:` : what;
+  });
+  /**
+   * The message that goes with the link: where, since when by the clock (it will be read later) and
+   * how traffic is affected.
+   */
+  protected readonly shareText = computed(() => {
+    const from = this.p().validFrom;
+    const today = localDay(Date.parse(from)) === localDay(this.now.value());
+    const at = today ? this.formats.clock(from) : this.formats.dateTime(from);
+    const started = this.p().upcoming
+      ? $localize`:@@incident.starts:Empieza el ${this.formats.dateTime(from)}:INTERPOLATION:`
+      : $localize`:@@incident.startedAt:Inicio: ${at}:at:`;
+    return [this.shareTitle(), this.km(), this.place(), this.impact(), started]
+      .filter((part) => !!part)
+      .join(' · ');
   });
 
   protected readonly brokenCamera = signal<string | null>(null);

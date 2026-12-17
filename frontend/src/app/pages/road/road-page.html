@@ -127,6 +127,14 @@
     <div class="lists">
       <section aria-labelledby="now-title">
         <h2 id="now-title" i18n="@@road.nowTitle">Ahora</h2>
+        @if (cleared(); as gone) {
+          <p class="cleared" role="status">
+            <bd-icon name="check-circle" />
+            <span i18n="@@road.linkCleared"
+              >La incidencia de este enlace terminó {{ gone.ago }}: {{ gone.what }}.</span
+            >
+          </p>
+        }
         @if (inForce().length === 0 && incidentCollection()) {
           <p class="empty" i18n="@@road.nowEmpty">
             Nada que destacar: no hay incidencias publicadas en esta carretera.

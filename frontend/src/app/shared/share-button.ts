@@ -3,14 +3,15 @@ import { Icon } from './icon';
 
 /**
  * Shares the page: through the phone's own share sheet (WhatsApp, Telegram…) where there is one,
- * else by copying its address. The address leaves out any incident it points at.
+ * else by copying its address. The address leaves out any incident the page points at, unless it is
+ * that incident being shared.
  */
 @Component({
   selector: 'bd-share-button',
   imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <button type="button" (click)="share()">
+    <button type="button" [attr.aria-label]="label()" (click)="share()">
       <bd-icon name="share" />
       <span i18n="@@share.button">Compartir</span>
     </button>
@@ -51,12 +52,17 @@ export class ShareButton {
   /** What the share sheet calls it, such as "AP-68 ahora". */
   readonly title = input.required<string>();
   readonly text = input('');
+  /** What on the page is shared, such as "incident-GUID_1"; the page itself when null. */
+  readonly fragment = input<string | null>(null);
+  /** Says what it shares where the page has more than one of these. */
+  readonly label = input<string | null>(null);
 
   private readonly document = inject(DOCUMENT);
   protected readonly copied = signal(false);
 
   protected async share(): Promise<void> {
-    const url = this.document.location.href.split('#')[0];
+    const page = this.document.location.href.split('#')[0];
+    const url = this.fragment() ? `${page}#${this.fragment()}` : page;
     const navigator = this.document.defaultView?.navigator;
     if (navigator?.share) {
       // Closing the sheet rejects: nothing to do.

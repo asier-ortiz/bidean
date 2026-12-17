@@ -186,13 +186,42 @@ describe('RoadPage', () => {
       'incident-GUID_2',
     ]);
 
-    // One that has cleared since the link was shared: the page simply opens.
+    // One that has cleared since the link was shared: the page says so, and scrolls nowhere.
+    expect(page.querySelector('.cleared')).toBeNull();
     await TestBed.inject(Router).navigate([], { fragment: 'incident-GUID_9' });
+    fixture.detectChanges();
+    const accident = incidents().features[0];
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/v1/incidents/GUID_9')
+      .flush({
+        ...accident,
+        id: 'GUID_9',
+        properties: {
+          ...accident.properties,
+          status: 'CLEARED',
+          clearedAt: new Date(Date.now() - 40 * 60_000).toISOString(),
+        },
+      });
     await fixture.whenStable();
     expect(page.querySelector('bd-incident-card.focused')).toBeNull();
     expect(map.focus()).toBeNull();
     expect(scrolled).toHaveBeenCalledTimes(2);
     expect(page.querySelector('.highlight')).toBeNull();
+    expect(page.querySelector('.cleared')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'La incidencia de este enlace terminó hace 40 min: Accidente, km 30.',
+    );
+
+    // Back on one in force, nothing is said of the other; a link to nothing known says nothing.
+    await TestBed.inject(Router).navigate([], { fragment: 'incident-GUID_1' });
+    await fixture.whenStable();
+    expect(page.querySelector('.cleared')).toBeNull();
+    await TestBed.inject(Router).navigate([], { fragment: 'incident-GUID_none' });
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/v1/incidents/GUID_none')
+      .flush({ title: 'Incident not found' }, { status: 404, statusText: 'Not Found' });
+    await fixture.whenStable();
+    expect(page.querySelector('.cleared')).toBeNull();
   });
 
   it('leaves out the cameras that have stopped publishing, and says how many', async () => {
