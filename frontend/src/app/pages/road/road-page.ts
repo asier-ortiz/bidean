@@ -195,6 +195,8 @@ export class RoadPage {
       const id = this.focusedId();
       if (id !== this.shownFocus) {
         this.shownFocus = id;
+        // Whatever was outlined belongs to the incident before.
+        this.stopFlash();
         if (id !== null) {
           this.bringIntoView(id);
         }
@@ -232,32 +234,25 @@ export class RoadPage {
     return wayLabel(way, this.towns());
   }
 
-  /**
-   * A strip marker was pressed. One incident is focused, as a card pressed would; the cards behind a
-   * marker of several are scrolled to and outlined for a moment.
-   */
+  /** An incident was picked on the strip: focused as a card pressed would be. */
   protected select(ids: string[]): void {
-    if (ids.length === 1 && ids[0] === this.focusedId()) {
+    const [id] = ids;
+    if (id === this.focusedId()) {
       // The URL already says so, and would not change: only the card is brought back into view.
-      this.bringIntoView(ids[0]);
+      this.bringIntoView(id);
       return;
     }
-    if (ids.length === 1) {
-      void this.router.navigate([], {
-        relativeTo: this.route,
-        fragment: `incident-${ids[0]}`,
-        scroll: 'manual',
-      });
-      return;
-    }
-    const cards = ids
-      .map((id) => this.document.getElementById(`incident-${id}`))
-      .filter((card) => card !== null);
-    cards[0]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    this.flash(cards);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      fragment: `incident-${id}`,
+      scroll: 'manual',
+    });
   }
 
-  /** Scrolls to the focused card, unless it is in sight already (pressed, say), and outlines it. */
+  /**
+   * Scrolls to the focused card when it is out of sight, and then outlines it for a moment to show
+   * where it is. A card in sight, pressed say, only takes the focused look.
+   */
   private bringIntoView(id: string): void {
     const card = this.document.getElementById(`incident-${id}`);
     if (!card) {
@@ -269,16 +264,25 @@ export class RoadPage {
     const clear = parseFloat(view?.getComputedStyle(card).scrollMarginTop ?? '0') || 0;
     if (view && (top < clear || bottom > view.innerHeight)) {
       card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      this.flash(card);
     }
-    this.flash([card]);
   }
 
-  private flash(cards: HTMLElement[]): void {
-    for (const card of cards) {
-      card.classList.add('highlight');
-      setTimeout(() => card.classList.remove('highlight'), 2500);
+  /** Outlines one card for a moment. */
+  private flash(card: HTMLElement): void {
+    this.stopFlash();
+    card.classList.add('highlight');
+    this.flashTimer = setTimeout(() => card.classList.remove('highlight'), 2500);
+  }
+
+  private stopFlash(): void {
+    clearTimeout(this.flashTimer);
+    for (const card of this.document.querySelectorAll('.incident-card.highlight')) {
+      card.classList.remove('highlight');
     }
   }
+
+  private flashTimer?: ReturnType<typeof setTimeout>;
 
   protected openCamera(id: string): void {
     this.grid()?.reveal(id);
