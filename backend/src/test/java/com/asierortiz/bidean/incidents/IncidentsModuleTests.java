@@ -37,6 +37,7 @@ import org.locationtech.jts.geom.LineString;
 import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.modulith.test.ApplicationModuleTest;
@@ -91,10 +92,14 @@ class IncidentsModuleTests {
     @Autowired
     MockMvcTester mvc;
 
+    @Autowired
+    CacheManager caches;
+
     @BeforeEach
     void startEmpty() {
         incidents.deleteAll();
         directions.forget();
+        caches.getCacheNames().forEach(name -> caches.getCache(name).clear());
     }
 
     @Test
@@ -470,6 +475,18 @@ class IncidentsModuleTests {
                     json.assertThat().extractingPath("$[0].incidents").isEqualTo(1);
                     json.assertThat().extractingPath("$[0].medianMinutes").isEqualTo((int) minutes);
                 });
+
+        // Every card on every page asks for these: the answer is kept, not worked out each time.
+        incidents.deleteAll();
+        assertThat(mvc.get().uri("/api/v1/incidents/durations?road=ap68"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$[0].incidents")
+                .isEqualTo(1);
+        assertThat(mvc.get().uri("/api/v1/incidents/durations"))
+                .hasStatusOk()
+                .bodyJson()
+                .isLenientlyEqualTo("[]");
     }
 
     @Test

@@ -54,10 +54,10 @@ spring:
         ssl:
           bundle: outbound
   cache:
-    cache-names: camera-images, history-coverage, history-road, history-overview, history-hexagons, history-roads
+    cache-names: camera-images, history-coverage, history-road, history-overview, history-hexagons, history-roads, incident-durations
     caffeine:
-      # Cameras publish a snapshot every four minutes at the quickest, and the history changes with
-      # each import: a minute is fresh enough for both.
+      # Cameras publish a snapshot every four minutes at the quickest, the history changes with each
+      # import and typical durations when an incident clears: a minute is fresh enough for all.
       spec: maximumSize=300,expireAfterWrite=60s,recordStats
   batch:
     job:
