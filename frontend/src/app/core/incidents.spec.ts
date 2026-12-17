@@ -27,6 +27,14 @@ describe('incident presentation', () => {
     expect(directionLabel(null)).toBeNull();
   });
 
+  it('says what kind of accident it was, when the feed does', () => {
+    expect(incidentDetail('rearCollision')).toBe('Colisión por alcance');
+    expect(incidentDetail('collisionWithPerson')).toBe('Atropello');
+    expect(incidentDetail('vehicleOffRoad')).toBe('Salida de vía');
+    // A plain "accident" says no more than its type, which the card then shows.
+    expect(incidentDetail('accident')).toBeNull();
+  });
+
   it('says what the road is like, rather than just "the weather"', () => {
     expect(incidentDetail('snowOnTheRoad')).toBe('Nieve en la calzada');
     expect(incidentDetail('icyPatches')).toBe('Placas de hielo');

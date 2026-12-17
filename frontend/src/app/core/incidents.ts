@@ -76,6 +76,10 @@ export const INCIDENT_TYPES: Record<IncidentType, TypeInfo> = {
 /** The publisher's own sub-types that say more than the type; anything else is not shown. */
 const DETAILS: Record<string, string> = {
   vehicleOffRoad: $localize`:@@detail.vehicleOffRoad:Salida de vía`,
+  // Half of the accidents the feed publishes. Named as the Traffic Directorate's own reports do, in
+  // Basque too: "Atzetik jotzea / Alcance", "Pertsona harrapatzea / Atropello a persona".
+  rearCollision: $localize`:@@detail.rearCollision:Colisión por alcance`,
+  collisionWithPerson: $localize`:@@detail.collisionWithPerson:Atropello`,
   brokenDownVehicle: $localize`:@@detail.brokenDownVehicle:Vehículo averiado`,
   objectOnTheRoad: $localize`:@@detail.objectOnTheRoad:Objeto en la calzada`,
   athleticsMeeting: $localize`:@@detail.athleticsMeeting:Prueba deportiva`,

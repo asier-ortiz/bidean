@@ -33,6 +33,8 @@
     "type.other.one": "Gorabehera",
     "type.other.many": "Beste gorabehera batzuk",
     "detail.vehicleOffRoad": "Errepidetik irtetea",
+    "detail.rearCollision": "Atzetik jotzea",
+    "detail.collisionWithPerson": "Pertsona harrapatzea",
     "detail.brokenDownVehicle": "Ibilgailu matxuratua",
     "detail.objectOnTheRoad": "Objektua galtzadan",
     "detail.athleticsMeeting": "Kirol proba",

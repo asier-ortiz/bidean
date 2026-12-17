@@ -33,6 +33,8 @@
     "type.other.one": "Incidencia",
     "type.other.many": "Otras incidencias",
     "detail.vehicleOffRoad": "Salida de vía",
+    "detail.rearCollision": "Colisión por alcance",
+    "detail.collisionWithPerson": "Atropello",
     "detail.brokenDownVehicle": "Vehículo averiado",
     "detail.objectOnTheRoad": "Objeto en la calzada",
     "detail.athleticsMeeting": "Prueba deportiva",

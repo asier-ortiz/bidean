@@ -33,6 +33,8 @@
     "type.other.one": "Incident",
     "type.other.many": "Other incidents",
     "detail.vehicleOffRoad": "Vehicle off the road",
+    "detail.rearCollision": "Rear-end collision",
+    "detail.collisionWithPerson": "Pedestrian hit",
     "detail.brokenDownVehicle": "Broken-down vehicle",
     "detail.objectOnTheRoad": "Object on the road",
     "detail.athleticsMeeting": "Sports event",
