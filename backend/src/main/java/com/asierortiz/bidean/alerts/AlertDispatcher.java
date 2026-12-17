@@ -2,6 +2,7 @@ package com.asierortiz.bidean.alerts;
 
 import com.asierortiz.bidean.incidents.IncidentCleared;
 import com.asierortiz.bidean.incidents.IncidentOpened;
+import com.asierortiz.bidean.incidents.IncidentStarted;
 import com.asierortiz.bidean.shared.IncidentType;
 import com.asierortiz.bidean.shared.TravelDirection;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -23,6 +24,10 @@ import tools.jackson.databind.json.JsonMapper;
  * Turns incident events into notifications: once per incident and subscription, only for incidents on
  * one of its alerts' roads, in their way and within their hours, and, when asked for, once more when
  * it clears.
+ *
+ * <p>Roadworks are many, planned and rarely news, and say nothing; unless they close the road, which
+ * is news whatever closes it. Works and races are announced days ahead: they say nothing then, and
+ * speak when they begin.
  */
 @Component
 class AlertDispatcher {
@@ -62,8 +67,17 @@ class AlertDispatcher {
 
     @ApplicationModuleListener
     void on(IncidentOpened event) {
+        notifyOf(event);
+    }
+
+    @ApplicationModuleListener
+    void on(IncidentStarted event) {
+        notifyOf(event.incident());
+    }
+
+    private void notifyOf(IncidentOpened event) {
         Instant now = clock.instant();
-        if (event.type() == IncidentType.ROADWORKS
+        if ((event.type() == IncidentType.ROADWORKS && !event.closesRoad())
                 || event.road() == null
                 || event.validFrom().isBefore(now.minus(NEWS_WINDOW))
                 || event.validFrom().isAfter(now.plus(ANNOUNCED_AHEAD))) {
@@ -82,10 +96,15 @@ class AlertDispatcher {
                     .ifPresent(alert -> deliver(
                             subscription,
                             notification(
-                                    AlertMessages.opened(
-                                            subscription.lang(),
-                                            event.type(),
-                                            event.road().value()),
+                                    event.closesRoad()
+                                            ? AlertMessages.closed(
+                                                    subscription.lang(),
+                                                    event.type(),
+                                                    event.road().value())
+                                            : AlertMessages.opened(
+                                                    subscription.lang(),
+                                                    event.type(),
+                                                    event.road().value()),
                                     AlertMessages.body(event.kmFrom(), alert.name()),
                                     event.incidentId(),
                                     AlertMessages.roadUrl(
@@ -96,7 +115,9 @@ class AlertDispatcher {
 
     @ApplicationModuleListener
     void on(IncidentCleared event) {
-        if (event.road() == null || event.type() == IncidentType.ROADWORKS) {
+        // Roadworks included: only those that closed the road were told of, and only what was told
+        // of is told to have cleared.
+        if (event.road() == null) {
             return;
         }
         for (PushSubscription subscription : subscriptions.all()) {

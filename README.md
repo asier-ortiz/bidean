@@ -33,8 +33,9 @@ A mobile-first web app that answers one question in two seconds: *how is my road
   names a destination for each incident (`BILBAO`, `Irun`, `AMBOS`); Bidean places it to tell which way
   along the road that is, so works on the other carriageway stay out of your way.
 - **Alerts** (optional): turn them on for the roads you follow and Bidean sends a Web Push
-  notification when an accident, breakdown or closure appears on one, in the way you follow it, only
-  on the days and hours you choose, and again when it clears. No account: the subscription is anonymous and managed with a token only your browser
+  notification when an accident, breakdown or closed road appears on one, in the way you follow it,
+  only on the days and hours you choose, and again when it clears. Roadworks stay quiet unless they
+  close the road, and works or races announced days ahead speak when they begin. No account: the subscription is anonymous and managed with a token only your browser
   holds. The encryption and VAPID signing of the protocol are implemented with the JDK alone.
 - **Installable** as an app (PWA), with an admin area behind Spring Security for imports and health.
 - **History** (`/es/datos`): where and when incidents happen since 2021, on a calendar, a weekday by

@@ -1254,9 +1254,12 @@
           "validFrom" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "trafficImpact" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "direction", "id", "kind", "kmFrom", "kmTo", "road", "travelDirection", "type", "validFrom" ]
+        "required" : [ "direction", "id", "kind", "kmFrom", "kmTo", "road", "trafficImpact", "travelDirection", "type", "validFrom" ]
       },
       "IncidentUpdatedMessage" : {
         "type" : "object",

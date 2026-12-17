@@ -62,6 +62,16 @@ final class AlertMessages {
         };
     }
 
+    /** "Cortada la BI-626: obras", "BI-626 itxita: obrak", "BI-626 closed: roadworks". */
+    static String closed(String lang, IncidentType type, String road) {
+        String what = type(lang, type).toLowerCase(java.util.Locale.ROOT);
+        return switch (lang) {
+            case "eu" -> road + " itxita: " + what;
+            case "en" -> road + " closed: " + what;
+            default -> "Cortada la " + road + ": " + what;
+        };
+    }
+
     /** "Despejado en la AP-68: accidente", "Garbi AP-68n: istripua", "Clear on the AP-68: accident". */
     static String cleared(String lang, IncidentType type, String road) {
         String what = type(lang, type).toLowerCase(java.util.Locale.ROOT);

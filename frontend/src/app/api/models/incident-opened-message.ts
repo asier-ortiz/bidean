@@ -8,6 +8,7 @@ export interface IncidentOpenedMessage {
   kmFrom: (number | null);
   kmTo: (number | null);
   road: (string | null);
+  trafficImpact: (string | null);
   travelDirection: 'INCREASING' | 'DECREASING' | 'BOTH' | 'UNKNOWN';
   type: 'ACCIDENT' | 'BREAKDOWN' | 'OBSTRUCTION' | 'ROADWORKS' | 'EVENT' | 'WEATHER' | 'CONGESTION' | 'CLOSURE' | 'OTHER';
   validFrom: string;

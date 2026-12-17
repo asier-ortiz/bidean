@@ -140,7 +140,7 @@ class Incident {
     }
 
     IncidentOpened openedEvent(TravelDirection travelDirection) {
-        return new IncidentOpened(id, type, road, kmFrom, kmTo, direction, travelDirection, validFrom);
+        return new IncidentOpened(id, type, road, kmFrom, kmTo, direction, travelDirection, validFrom, trafficImpact);
     }
 
     IncidentCleared clearedEvent() {

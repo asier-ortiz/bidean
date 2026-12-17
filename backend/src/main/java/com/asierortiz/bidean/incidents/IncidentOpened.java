@@ -15,6 +15,9 @@ import org.jspecify.annotations.Nullable;
  * @param validFrom when the incident started according to the publisher; on the first run after a
  *     deployment every active incident is "opened", so listeners that notify people should look at
  *     this rather than at the time they receive the event
+ * @param trafficImpact what it does to traffic, as the feed says it: {@code freeFlow},
+ *     {@code congested}, {@code impossible}…; null when the feed does not say, and in events stored
+ *     before it existed
  */
 public record IncidentOpened(
         String incidentId,
@@ -24,11 +27,17 @@ public record IncidentOpened(
         @Nullable Double kmTo,
         @Nullable String direction,
         TravelDirection travelDirection,
-        Instant validFrom) {
+        Instant validFrom,
+        @Nullable String trafficImpact) {
 
     public IncidentOpened {
         if (travelDirection == null) {
             travelDirection = TravelDirection.UNKNOWN;
         }
+    }
+
+    /** Nothing gets through there, whatever the cause: an accident, a race or roadworks. */
+    public boolean closesRoad() {
+        return "impossible".equals(trafficImpact);
     }
 }

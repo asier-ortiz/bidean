@@ -11,7 +11,7 @@ import { RouterLink } from '@angular/router';
 import { IncidentClearedMessage, IncidentOpenedMessage } from '../api/models';
 import { FollowedRoads } from '../core/followed-roads';
 import { Formats } from '../core/format';
-import { INCIDENT_TYPES, IncidentType } from '../core/incidents';
+import { INCIDENT_TYPES, IncidentType, closesRoad } from '../core/incidents';
 import { IncidentStore } from '../core/incident-store';
 import { LiveUpdates } from '../core/live';
 import { currentLang, pagePath } from '../core/locale';
@@ -77,6 +77,8 @@ export class LiveNotices {
 
   /** Incidents seen on a followed road during this visit, so that their clearance can be announced. */
   private readonly onFollowed = new Set<string>();
+  /** Those that close the road: news whatever closes it, roadworks too, and so is its end. */
+  private readonly closures = new Set<string>();
 
   protected readonly notices = signal<Notice[]>([]);
 
@@ -87,6 +89,9 @@ export class LiveNotices {
       for (const incident of store.inForce()) {
         if (legs.some((leg) => onLeg(leg, incident))) {
           this.onFollowed.add(incident.id);
+          if (closesRoad(incident)) {
+            this.closures.add(incident.id);
+          }
         }
       }
     });
@@ -112,7 +117,12 @@ export class LiveNotices {
 
   private opened(message: IncidentOpenedMessage): void {
     const age = Date.now() - Date.parse(message.validFrom);
-    if (message.type === 'ROADWORKS' || age > NEWS_WINDOW_MS || age < -ANNOUNCED_AHEAD_MS) {
+    const closes = message.trafficImpact === 'impossible';
+    if (
+      (message.type === 'ROADWORKS' && !closes) ||
+      age > NEWS_WINDOW_MS ||
+      age < -ANNOUNCED_AHEAD_MS
+    ) {
       return;
     }
     const incident = {
@@ -130,15 +140,22 @@ export class LiveNotices {
     const where = [message.road, this.formats.kmRange(message.kmFrom, message.kmTo)]
       .filter((part) => part)
       .join(' ');
+    const type = INCIDENT_TYPES[message.type].one;
+    if (closes) {
+      this.closures.add(message.id);
+    }
     this.show({
       type: message.type,
       road: message.road,
-      text: $localize`:@@notice.opened:${INCIDENT_TYPES[message.type].one}:type: en ${where}:where:`,
+      text: closes
+        ? $localize`:@@notice.closed:Paso cortado en ${where}:where: (${type.toLocaleLowerCase()}:type:)`
+        : $localize`:@@notice.opened:${type}:type: en ${where}:where:`,
     });
   }
 
   private cleared(message: IncidentClearedMessage): void {
-    if (!this.onFollowed.has(message.id) || message.type === 'ROADWORKS') {
+    const closed = this.closures.delete(message.id);
+    if (!this.onFollowed.has(message.id) || (message.type === 'ROADWORKS' && !closed)) {
       return;
     }
     this.onFollowed.delete(message.id);

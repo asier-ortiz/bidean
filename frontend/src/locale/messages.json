@@ -389,6 +389,7 @@
     "incident.camera.here": "en el mismo punto",
     "incident.camera.distance": "a {$distance}",
     "notice.close": "Cerrar aviso",
+    "notice.closed": "Paso cortado en {$where} ({$type})",
     "notice.opened": "{$type} en {$where}",
     "notice.cleared": "Despejado: {$type} en {$road}",
     "pass.reported": "Boletín de {$INTERPOLATION}",

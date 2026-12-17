@@ -2,6 +2,7 @@ package com.asierortiz.bidean.live;
 
 import com.asierortiz.bidean.incidents.IncidentCleared;
 import com.asierortiz.bidean.incidents.IncidentOpened;
+import com.asierortiz.bidean.incidents.IncidentStarted;
 import com.asierortiz.bidean.incidents.IncidentUpdated;
 import com.asierortiz.bidean.incidents.PublicationApplied;
 import com.asierortiz.bidean.live.LiveMessage.IncidentClearedMessage;
@@ -27,6 +28,11 @@ class IncidentRelay {
     @ApplicationModuleListener
     void on(IncidentOpened event) {
         broadcaster.broadcast(IncidentOpenedMessage.of(event));
+    }
+
+    @ApplicationModuleListener
+    void on(IncidentStarted event) {
+        broadcaster.broadcast(IncidentOpenedMessage.of(event.incident()));
     }
 
     @ApplicationModuleListener

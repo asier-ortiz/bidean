@@ -219,6 +219,25 @@ class IncidentsModuleTests {
     }
 
     @Test
+    void saysWhenWhatWasAnnouncedAheadBegins(Scenario scenario) {
+        // A race that closes the road, published before it starts and still published once it has.
+        Instant announced = nextPublication();
+        Instant begins = announced.plus(Duration.ofMinutes(5));
+        given(feed.fetch())
+                .willReturn(snapshot(announced, Situations.eventStarting("GUID_40", begins)))
+                .willReturn(snapshot(nextPublication(), Situations.eventStarting("GUID_40", begins)));
+        ingestion.ingest();
+
+        scenario.stimulate(() -> ingestion.ingest())
+                .andWaitForEventOfType(IncidentStarted.class)
+                .matching(event -> event.incident().incidentId().equals("GUID_40"))
+                .toArriveAndVerify(event -> {
+                    assertThat(event.incident().validFrom()).isEqualTo(begins);
+                    assertThat(event.incident().closesRoad()).isTrue();
+                });
+    }
+
+    @Test
     void summarisesEachRoadForTheCatalogue() {
         given(feed.fetch())
                 .willReturn(snapshot(

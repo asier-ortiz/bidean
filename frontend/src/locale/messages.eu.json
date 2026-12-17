@@ -389,6 +389,7 @@
     "incident.camera.here": "puntu berean",
     "incident.camera.distance": "{$distance}-ra",
     "notice.close": "Itxi abisua",
+    "notice.closed": "Bidea itxita: {$where} ({$type})",
     "notice.opened": "{$type}: {$where}",
     "notice.cleared": "Garbi: {$type}, {$road}",
     "pass.reported": "Buletina: {$INTERPOLATION}",

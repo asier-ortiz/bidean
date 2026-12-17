@@ -40,6 +40,7 @@ describe('LiveNotices', () => {
         direction: null,
         travelDirection: 'UNKNOWN',
         validFrom: new Date().toISOString(),
+        trafficImpact: null,
         ...message,
       });
     const notices = async () => {
@@ -69,5 +70,13 @@ describe('LiveNotices', () => {
     send({ type: 'EVENT', validFrom: new Date(Date.now() + 7 * 86400_000).toISOString() });
 
     expect(await notices()).toEqual([]);
+  });
+
+  it('announces roadworks that close a followed road', async () => {
+    const { send, notices } = await create();
+
+    send({ type: 'ROADWORKS', kmFrom: 82, kmTo: 84, trafficImpact: 'impossible' });
+
+    expect(await notices()).toEqual(['Paso cortado en AP-8 km 82–84 (obras)']);
   });
 });
