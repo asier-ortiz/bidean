@@ -1,4 +1,5 @@
 import type { EChartsCoreOption } from 'echarts/core';
+import { BASQUE_WEEKDAYS_SHORT, basqueLongDate, basqueMonth } from './basque';
 import { DayCount, HourCount, KmCount, MonthCount } from '../api/models';
 import { ChartColors } from './chart-colors';
 import { Lang } from './locale';
@@ -114,6 +115,9 @@ export function kilometreChart(
 
 /** Short weekday names, Monday first, in the page's language. */
 export function weekdayNames(lang: Lang): string[] {
+  if (lang === 'eu') {
+    return [...BASQUE_WEEKDAYS_SHORT];
+  }
   const format = new Intl.DateTimeFormat(BCP47[lang], { weekday: 'short', timeZone: 'UTC' });
   // 2024-01-01 was a Monday.
   return Array.from({ length: 7 }, (_, day) => format.format(Date.UTC(2024, 0, 1 + day)));
@@ -211,6 +215,9 @@ export function monthRange(months: MonthCount[]): { month: string; count: MonthC
 
 export function monthLabel(month: string, lang: Lang): string {
   const [year, number] = month.split('-').map(Number);
+  if (lang === 'eu') {
+    return basqueMonth(Date.UTC(year, number - 1, 1), 'UTC', true);
+  }
   return new Intl.DateTimeFormat(BCP47[lang], {
     month: 'short',
     year: '2-digit',
@@ -289,14 +296,22 @@ export function calendarChart(
 ): EChartsCoreOption {
   const max = Math.max(1, ...days.map((day) => day.count));
   const names = weekdayNames(lang);
-  const months = new Intl.DateTimeFormat(BCP47[lang], { month: 'short', timeZone: TIME_ZONE });
-  const dayFormat = new Intl.DateTimeFormat(BCP47[lang], {
+  const intlMonths = new Intl.DateTimeFormat(BCP47[lang], { month: 'short', timeZone: TIME_ZONE });
+  const intlDays = new Intl.DateTimeFormat(BCP47[lang], {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
   });
+  // Basque by hand: browsers have no Basque names (basque.ts).
+  const months = {
+    format: (ms: number) =>
+      lang === 'eu' ? basqueMonth(ms, TIME_ZONE, false) : intlMonths.format(ms),
+  };
+  const dayFormat = {
+    format: (ms: number) => (lang === 'eu' ? basqueLongDate(ms, 'UTC') : intlDays.format(ms)),
+  };
   return {
     animation: false,
     tooltip: {

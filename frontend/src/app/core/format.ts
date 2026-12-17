@@ -1,9 +1,16 @@
+import { basqueDate, basqueDateTime, basqueDays, basqueFullDate, basqueRelative } from './basque';
 import { Lang } from './locale';
 
 /** Every time is shown in the Basque Country's own time zone, whatever the server's is. */
 export const TIME_ZONE = 'Europe/Madrid';
 
 const BCP47: Record<Lang, string> = { es: 'es-ES', eu: 'eu-ES', en: 'en-GB' };
+
+/**
+ * Numbers in Basque are written as in Spanish (2,5 km; 21.858), and browsers that lack Basque data
+ * would write them in their own language: Spanish's are used, the words written by hand (basque.ts).
+ */
+const NUMBERS: Record<Lang, string> = { es: 'es-ES', eu: 'es-ES', en: 'en-GB' };
 
 export class Formats {
   private readonly km: Intl.NumberFormat;
@@ -18,8 +25,11 @@ export class Formats {
   private readonly metres: Intl.NumberFormat;
   private readonly kilometres: Intl.NumberFormat;
 
+  private readonly basque: boolean;
+
   constructor(lang: Lang) {
-    const locale = BCP47[lang];
+    this.basque = lang === 'eu';
+    const locale = this.basque ? NUMBERS[lang] : BCP47[lang];
     this.km = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
     this.relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'short' });
     this.day = new Intl.DateTimeFormat(locale, {
@@ -93,6 +103,9 @@ export class Formats {
   /** "hace 5 min", "hace 3 h", "en 2 días". */
   relativeTime(iso: string, now: number): string {
     const seconds = Math.round((Date.parse(iso) - now) / 1000);
+    if (this.basque) {
+      return basqueRelative(seconds);
+    }
     const abs = Math.abs(seconds);
     if (abs < 60) {
       return this.relative.format(0, 'minute');
@@ -108,16 +121,25 @@ export class Formats {
 
   /** "1 may 2021", for a calendar day given as YYYY-MM-DD. */
   fullDate(day: string): string {
+    if (this.basque) {
+      return basqueFullDate(Date.parse(day), 'UTC');
+    }
     return this.fullDay.format(Date.parse(day));
   }
 
   /** "15 ene". */
   date(iso: string): string {
+    if (this.basque) {
+      return basqueDate(Date.parse(iso), TIME_ZONE);
+    }
     return this.day.format(Date.parse(iso));
   }
 
   /** "15 ene, 08:30". */
   dateTime(iso: string): string {
+    if (this.basque) {
+      return basqueDateTime(Date.parse(iso), TIME_ZONE);
+    }
     return this.dayTime.format(Date.parse(iso));
   }
 
@@ -133,7 +155,8 @@ export class Formats {
         ? this.hours.format(hours)
         : `${this.hours.format(hours)} ${this.minutes.format(rest)}`;
     }
-    return this.days.format(Math.round(minutes / 1440));
+    const days = Math.round(minutes / 1440);
+    return this.basque ? basqueDays(days) : this.days.format(days);
   }
 
   /** "08:30". */
