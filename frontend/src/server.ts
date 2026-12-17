@@ -8,6 +8,7 @@ import express from 'express';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
+import { robotsTxt, sitemapXml } from './app/core/sitemap';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -106,6 +107,62 @@ if (apiUrl) {
     }
   });
 }
+
+/**
+ * The public origin of a request, from the forwarded headers behind a reverse proxy. Only hosts the
+ * site answers to (NG_ALLOWED_HOSTS) are trusted, so that a forged Host cannot write its own address
+ * into the sitemap.
+ */
+function publicOrigin(req: express.Request): string | null {
+  const trust = process.env['TRUST_PROXY'] === 'true';
+  const host = (trust && req.get('x-forwarded-host')) || req.get('host') || '';
+  const proto = (trust && req.get('x-forwarded-proto')) || req.protocol;
+  const allowed = (process.env['NG_ALLOWED_HOSTS'] ?? 'localhost').split(',').map((h) => h.trim());
+  const name = host.replace(/:\d+$/, '');
+  return allowed.includes(name) ? `${proto}://${host}` : null;
+}
+
+/** The roads, read once an hour: a sitemap need not be fresher. */
+let roadSlugs: { at: number; slugs: Promise<string[]> } | null = null;
+function roadsFor(origin: string): Promise<string[]> {
+  if (!roadSlugs || Date.now() - roadSlugs.at > 3_600_000) {
+    const slugs = fetch((apiUrl ?? origin) + '/api/v1/roads')
+      .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
+      .then((roads: { slug: string }[]) => roads.map((road) => road.slug));
+    roadSlugs = { at: Date.now(), slugs };
+    // A failed read is not kept: the next request tries again.
+    slugs.catch(() => (roadSlugs = null));
+  }
+  return roadSlugs.slugs;
+}
+
+app.get('/sitemap.xml', async (req, res, next) => {
+  const origin = publicOrigin(req);
+  if (!origin) {
+    res.status(400).end();
+    return;
+  }
+  try {
+    res
+      .type('application/xml')
+      .setHeader('Cache-Control', 'public, max-age=3600')
+      .send(sitemapXml(origin, await roadsFor(origin)));
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get('/robots.txt', (req, res) => {
+  const origin = publicOrigin(req);
+  if (!origin) {
+    res.status(400).end();
+    return;
+  }
+  res
+    .type('text/plain')
+    .setHeader('Cache-Control', 'public, max-age=86400')
+    .send(robotsTxt(origin));
+});
 
 // For the container's health check, which calls 127.0.0.1: a host Angular's engine rightly refuses.
 app.get('/healthz', (_req, res) => {

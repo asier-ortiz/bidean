@@ -142,6 +142,20 @@ test('a road page shows its cameras, how old each snapshot is, and none that has
   );
 });
 
+test('search engines find every page through robots.txt and the sitemap', async ({ request }) => {
+  const robots = await (await request.get('/robots.txt')).text();
+  expect(robots).toContain('Disallow: /api/');
+  const sitemapUrl = robots.match(/^Sitemap: (.+)$/m)?.[1];
+  expect(sitemapUrl).toMatch(/\/sitemap\.xml$/);
+
+  const sitemap = await request.get(sitemapUrl!);
+  expect(sitemap.headers()['content-type']).toContain('application/xml');
+  const xml = await sitemap.text();
+  expect(xml).toContain('/es/carretera/ap-68</loc>');
+  expect(xml).toContain('/eu/errepidea/gi-20</loc>');
+  expect(xml).toContain('/en/data</loc>');
+});
+
 test('an unknown road answers 404 with a page that says so', async ({ page, request }) => {
   expect((await request.get('/es/carretera/zz-999')).status()).toBe(404);
   await page.goto('/es/carretera/zz-999');
