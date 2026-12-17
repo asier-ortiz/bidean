@@ -2,9 +2,11 @@ package com.asierortiz.bidean.incidents;
 
 import com.asierortiz.bidean.shared.RoadCode;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -26,7 +28,9 @@ class IncidentRoadSummary implements IncidentsByRoad {
                                count(*) FILTER (WHERE status = 'ACTIVE' AND valid_from <= :now) AS active,
                                count(*) FILTER (WHERE status = 'ACTIVE' AND valid_from > :now)  AS upcoming,
                                min(LEAST(km_from, km_to))                                      AS km_min,
-                               max(GREATEST(km_from, km_to))                                   AS km_max
+                               max(GREATEST(km_from, km_to))                                   AS km_max,
+                               count(*) FILTER (WHERE valid_from <= :now
+                                   AND valid_from >= (SELECT min(first_seen_at) FROM incident))  AS started
                         FROM incident
                         WHERE road IS NOT NULL
                         GROUP BY road
@@ -37,7 +41,16 @@ class IncidentRoadSummary implements IncidentsByRoad {
                         rs.getInt("active"),
                         rs.getInt("upcoming"),
                         rs.getObject("km_min", Double.class),
-                        rs.getObject("km_max", Double.class)))
+                        rs.getObject("km_max", Double.class),
+                        rs.getInt("started")))
                 .list();
+    }
+
+    @Override
+    public Optional<Instant> watchingSince() {
+        return jdbc.sql("SELECT min(first_seen_at) FROM incident")
+                .query(OffsetDateTime.class)
+                .optional()
+                .map(OffsetDateTime::toInstant);
     }
 }

@@ -12,9 +12,11 @@ class CameraSchedule {
     private static final Logger log = LoggerFactory.getLogger(CameraSchedule.class);
 
     private final CameraIngestion ingestion;
+    private final CameraSnapshots snapshots;
 
-    CameraSchedule(CameraIngestion ingestion) {
+    CameraSchedule(CameraIngestion ingestion, CameraSnapshots snapshots) {
         this.ingestion = ingestion;
+        this.snapshots = snapshots;
     }
 
     /** Cameras are added or moved a few times a year; once a day is plenty, plus once at startup. */
@@ -27,5 +29,7 @@ class CameraSchedule {
         } catch (FeedUnavailableException e) {
             log.warn("Cameras not refreshed: {}", e.getMessage());
         }
+        // At startup, the cameras' snapshot times right away rather than at the first check.
+        snapshots.check();
     }
 }

@@ -5,7 +5,9 @@
   gap: 1.5rem;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: 'head' 'incidents' 'map' 'roads' 'cameras';
+  // Before there is a position, a column to read, centred like the roads list and the about page.
   max-width: 44rem;
+  margin-inline: auto;
 
   &.located {
     @media (min-width: 960px) {

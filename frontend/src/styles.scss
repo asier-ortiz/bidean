@@ -118,6 +118,35 @@ a {
   --bd-type-color: var(--bd-type-other);
 }
 
+// MapLibre's popups, on every map: its own are white whatever the theme, under the page's ink. Inside
+// the map's class, to win over MapLibre's stylesheet, which the maps load after this one.
+.maplibregl-map {
+  .maplibregl-popup-content {
+    padding: 0.75rem 0.875rem;
+    border-radius: 0.75rem;
+    background: var(--mat-sys-surface-container-high);
+    color: var(--mat-sys-on-surface);
+    font: var(--mat-sys-body-medium);
+    box-shadow: var(--mat-sys-level3);
+  }
+  .maplibregl-popup-tip {
+    display: none;
+  }
+  .maplibregl-popup-close-button {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 1.1rem;
+    padding: 0 0.4rem;
+  }
+
+  // MapLibre's 29 px buttons are for a mouse; on a touch screen, larger.
+  @media (pointer: coarse) {
+    .maplibregl-ctrl-group button {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+  }
+}
+
 // Road codes drawn like their signs; used by <bd-road-badge> and the map popups.
 .road-badge {
   display: inline-flex;

@@ -68,24 +68,33 @@ class CameraController {
     @GetMapping(path = "/{id}/image", version = "v1")
     @Operation(
             summary = "The camera's latest snapshot",
-            description = "Proxied from the publisher, cached for a minute.")
+            description = "Proxied from the publisher, cached for a minute. A client may add any query string,"
+                    + " such as the snapshot's time, to tell snapshots apart in its own cache.")
     @ApiResponse(responseCode = "200", content = @Content(mediaType = "image/jpeg"))
     ResponseEntity<byte[]> cameraImage(@PathVariable String id) {
         CameraImage image = images.latest(id);
-        return ResponseEntity.ok()
+        var response = ResponseEntity.ok()
                 .contentType(image.type())
-                .cacheControl(CacheControl.maxAge(Duration.ofSeconds(60)).cachePublic())
-                .body(image.bytes());
+                .cacheControl(CacheControl.maxAge(Duration.ofSeconds(60)).cachePublic());
+        if (image.at() != null) {
+            response.lastModified(image.at());
+        }
+        return response.body(image.bytes());
     }
 
-    /** @param sourceId the publisher, see Open Data Euskadi's {@code /sources} */
+    /**
+     * @param sourceId the publisher, see Open Data Euskadi's {@code /sources}
+     * @param imageAt when the latest snapshot was taken, as its publisher says; null until known. One
+     *     over a day old means the camera has stopped publishing.
+     */
     record CameraProperties(
             String name,
             @Nullable String road,
             @Nullable Double km,
             @Nullable String address,
             String sourceId,
-            Instant updatedAt) {
+            Instant updatedAt,
+            @Nullable Instant imageAt) {
 
         static CameraProperties of(Camera camera) {
             return new CameraProperties(
@@ -94,7 +103,8 @@ class CameraController {
                     camera.km(),
                     camera.address(),
                     camera.sourceId(),
-                    camera.updatedAt());
+                    camera.updatedAt(),
+                    camera.imageAt());
         }
     }
 }

@@ -27,7 +27,6 @@ export class App {
   protected readonly langs = LANGS;
   protected readonly langNames = LANG_NAMES;
   protected readonly aboutPath = '/' + pagePath('about', this.lang);
-  protected readonly tripsPath = '/' + pagePath('trips', this.lang);
   protected readonly dataPath = '/' + pagePath('data', this.lang);
 
   /** The page being shown and its parameter, to link to the same page in another language. */
@@ -48,35 +47,24 @@ export class App {
     { initialValue: { page: 'home' as Page, param: undefined } },
   );
 
-  protected readonly themeLabel = computed(() => {
-    switch (this.theme.choice()) {
-      case 'light':
-        return $localize`:@@theme.light:Tema claro`;
-      case 'dark':
-        return $localize`:@@theme.dark:Tema oscuro`;
-      default:
-        return $localize`:@@theme.system:Tema del sistema`;
-    }
-  });
+  /** The button says what it does: the theme it switches to, with that theme's icon. */
+  protected readonly themeLabel = computed(() =>
+    this.theme.dark()
+      ? $localize`:@@theme.toLight:Usar el tema claro`
+      : $localize`:@@theme.toDark:Usar el tema oscuro`,
+  );
 
-  protected readonly themeIcon = computed(() => {
-    switch (this.theme.choice()) {
-      case 'light':
-        return 'light-mode' as const;
-      case 'dark':
-        return 'dark-mode' as const;
-      default:
-        return 'contrast' as const;
-    }
-  });
+  protected readonly themeIcon = computed(() =>
+    this.theme.dark() ? ('light-mode' as const) : ('dark-mode' as const),
+  );
 
   protected readonly liveLabel = computed(() =>
     this.live.status() === 'live'
       ? $localize`:@@live.on:En directo`
-      : $localize`:@@live.off:Sin conexión en directo`,
+      : $localize`:@@live.off:Sin conexión`,
   );
 
-  /** The same page in another language, keeping its query (a shared trip, for one). */
+  /** The same page in another language, keeping its query (the data page's filters, for one). */
   protected alternate(lang: Lang): string {
     const { page, param } = this.current();
     const query = this.router.url.split('?')[1];

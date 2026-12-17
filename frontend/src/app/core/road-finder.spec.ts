@@ -87,6 +87,7 @@ function road(code: string, pastIncidents: number, towns: string[]): Road {
     upcomingIncidents: 0,
     cameras: 0,
     pastIncidents,
+    inHistory: true,
     towns,
   };
 }

@@ -3,14 +3,14 @@
   @if (roads().length > 0) {
     <p class="lead" i18n="@@roads.lead">
       Las {{ roads().length }} carreteras en las que Bidean ha visto incidencias o tiene cámaras,
-      por red, con los municipios de sus extremos.
+      por red, con las localidades de sus extremos.
     </p>
   }
 </header>
 
-@if (roadList.hasValue()) {
+@if (catalogue.loaded()) {
   <mat-form-field class="filter" appearance="outline" subscriptSizing="dynamic">
-    <mat-label i18n="@@roads.filter">Filtrar por código o municipio</mat-label>
+    <mat-label i18n="@@roads.filter">Filtrar por código o localidad</mat-label>
     <bd-icon matPrefix name="search" class="prefix" />
     <input
       matInput
@@ -23,7 +23,7 @@
   </mat-form-field>
 
   @for (group of groups(); track group.id) {
-    <details class="group" [open]="filtering() || group.open">
+    <details class="group" [open]="isOpen(group)" (toggle)="toggled(group, $event)">
       <summary>
         <h2>{{ group.name }}</h2>
         <span class="count">{{ group.matches.length }}</span>
@@ -60,11 +60,11 @@
     </details>
   } @empty {
     <p class="empty" role="status" i18n="@@roads.none">
-      Ninguna carretera coincide con lo escrito. Prueba con el código, como BI-631, o con un
-      municipio por el que pase.
+      Ninguna carretera coincide con lo escrito. Prueba con el código, como BI-631, o con una
+      localidad por la que pase.
     </p>
   }
-} @else if (roadList.error()) {
+} @else if (catalogue.error()) {
   <p class="empty" i18n="@@roads.loadError">No se ha podido cargar la lista de carreteras.</p>
 } @else {
   <p class="empty" i18n="@@common.loading">Cargando…</p>

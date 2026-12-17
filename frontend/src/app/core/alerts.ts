@@ -11,8 +11,9 @@ import { unsubscribe } from '../api/fn/alerts/unsubscribe';
 import { update } from '../api/fn/alerts/update';
 import { Alert, Leg as ApiLeg } from '../api/models';
 import { currentLang } from './locale';
-import { FollowedRoads, wholeRoads } from './followed-roads';
-import { Leg, MAX_LEGS, Trip, TripAlert, Trips } from './trips';
+import { FollowedRoads } from './followed-roads';
+import { AlertSchedule, Leg } from './legs';
+import { Way } from './ways';
 
 const STORAGE_KEY = 'bidean.push';
 
@@ -28,17 +29,19 @@ export type AlertsAvailability = 'unsupported' | 'blocked' | 'available';
 /** The name followed roads' alerts go by, which the notifications show after the kilometre. */
 const ROADS_ALERT_NAME = $localize`:@@alerts.roadsName:Tus carreteras`;
 
+/** The most stretches one alert takes. */
+const LEGS_PER_ALERT = 8;
+
 /**
- * Web Push alerts for the visitor's trips and followed roads. One push subscription per browser
- * carries them all; it is created the first time one is turned on (when the browser asks for
- * permission) and removed when the last one is turned off. The followed roads share one schedule,
- * sent as one alert per eight roads, the most stretches an alert takes.
+ * Web Push alerts for the visitor's followed roads, each one way or both. One push subscription per
+ * browser carries them; it is created when the alerts are turned on (when the browser asks for
+ * permission) and removed when they are turned off. The roads share one schedule, sent as one alert
+ * per eight roads, the most stretches an alert takes.
  */
 @Injectable({ providedIn: 'root' })
-export class TripAlerts {
+export class RoadAlerts {
   private readonly swPush = inject(SwPush);
   private readonly api = inject(Api);
-  private readonly trips = inject(Trips);
   private readonly followed = inject(FollowedRoads);
   private readonly document = inject(DOCUMENT);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -67,29 +70,11 @@ export class TripAlerts {
   }
 
   /**
-   * Turns a trip's alerts on, changes them, or turns them off (null). If the browser or the server
-   * refuses (permission denied, offline), the trip keeps the alerts it had, so it never shows a
-   * schedule nothing is listening to.
+   * Turns the followed roads' alerts on, changes them, or turns them off (null). If the browser or
+   * the server refuses (permission denied, offline), the roads keep the alerts they had, so they
+   * never show a schedule nothing is listening to.
    */
-  async set(trip: Trip, alert: TripAlert | null): Promise<void> {
-    this.busy.set(true);
-    const previous = this.trips.list().find((existing) => existing.id === trip.id)?.alert;
-    try {
-      this.trips.save({ ...trip, alert: alert ?? undefined });
-      await this.sync();
-    } catch (error) {
-      this.trips.save({ ...trip, alert: previous });
-      throw error;
-    } finally {
-      this.busy.set(false);
-      if (typeof Notification !== 'undefined') {
-        this.permission.set(Notification.permission);
-      }
-    }
-  }
-
-  /** Turns the followed roads' alerts on, changes them, or turns them off (null), like a trip's. */
-  async setRoads(alert: TripAlert | null): Promise<void> {
+  async setRoads(alert: AlertSchedule | null): Promise<void> {
     this.busy.set(true);
     const previous = this.followed.alert();
     try {
@@ -110,22 +95,32 @@ export class TripAlerts {
    * Follows or unfollows a road, and tells the server when the followed roads have alerts. Should
    * that fail (offline), the road is still followed here and the next change sends it.
    */
-  async toggleFollow(road: string): Promise<boolean> {
+  async toggleFollow(road: string, way?: Way): Promise<boolean> {
     const following = !this.followed.isFollowed(road);
     if (following) {
-      if (!this.followed.follow(road)) {
+      if (!this.followed.follow(road, way)) {
         return false;
       }
     } else {
       this.followed.unfollow(road);
     }
-    if (this.followed.alert()) {
-      await this.sync().catch(() => undefined);
-    }
+    await this.syncIfAlerted();
     return true;
   }
 
-  /** Sends the alerts of every trip and followed road to the server, subscribing or unsubscribing as needed. */
+  /** Follows a followed road one way, or both (undefined), and tells the server, like following. */
+  async setWay(road: string, way: Way | undefined): Promise<void> {
+    this.followed.setWay(road, way);
+    await this.syncIfAlerted();
+  }
+
+  private async syncIfAlerted(): Promise<void> {
+    if (this.followed.alert()) {
+      await this.sync().catch(() => undefined);
+    }
+  }
+
+  /** Sends the followed roads' alerts to the server, subscribing or unsubscribing as needed. */
   async sync(): Promise<void> {
     const alerts = this.alerts();
     const registration = this.registration();
@@ -190,24 +185,14 @@ export class TripAlerts {
   }
 
   private alerts(): Alert[] {
-    const alerts: Alert[] = this.trips
-      .list()
-      .filter((trip) => trip.alert)
-      .map((trip) => ({
-        name: trip.name,
-        legs: trip.legs.map(apiLeg),
-        days: trip.alert!.days,
-        from: trip.alert!.from,
-        to: trip.alert!.to,
-        cleared: trip.alert!.cleared,
-      }));
-    const roads = this.followed.list();
+    const legs = this.followed.legs();
     const schedule = this.followed.alert();
+    const alerts: Alert[] = [];
     if (schedule) {
-      for (let start = 0; start < roads.length; start += MAX_LEGS) {
+      for (let start = 0; start < legs.length; start += LEGS_PER_ALERT) {
         alerts.push({
           name: ROADS_ALERT_NAME,
-          legs: wholeRoads(roads.slice(start, start + MAX_LEGS)).map(apiLeg),
+          legs: legs.slice(start, start + LEGS_PER_ALERT).map(apiLeg),
           ...schedule,
         });
       }
@@ -242,8 +227,8 @@ function apiLeg(leg: Leg): ApiLeg {
   return { road: leg.road, from: leg.from, to: leg.to, direction: leg.direction ?? null };
 }
 
-/** Mondays to Fridays, morning rush hour: the commute most trips are. */
-export const DEFAULT_ALERT: TripAlert = {
+/** Mondays to Fridays, morning rush hour: when most people drive to work. */
+export const DEFAULT_ALERT: AlertSchedule = {
   days: [1, 2, 3, 4, 5],
   from: '07:00',
   to: '09:30',
@@ -251,12 +236,12 @@ export const DEFAULT_ALERT: TripAlert = {
 };
 
 /** "lun–vie 07:00–09:30": the days as a range when they follow each other, then the hours. */
-export function alertSummary(alert: TripAlert, weekdays: readonly string[]): string {
+export function alertSummary(alert: AlertSchedule, weekdays: readonly string[]): string {
   const days = [...alert.days].sort();
   const consecutive = days.every((day, i) => i === 0 || day === days[i - 1] + 1);
   const names =
     days.length === 7
-      ? $localize`:@@trip.everyDay:todos los días`
+      ? $localize`:@@alerts.everyDay:todos los días`
       : consecutive && days.length > 2
         ? `${weekdays[days[0] - 1]}–${weekdays[days[days.length - 1] - 1]}`
         : days.map((day) => weekdays[day - 1]).join(', ');

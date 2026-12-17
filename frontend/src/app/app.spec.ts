@@ -18,7 +18,7 @@ describe('App', () => {
     });
   });
 
-  /** The live notices load the incidents, to know which are on the visitor's trips. */
+  /** The live notices load the incidents, to know which are on the roads the visitor follows. */
   function flushIncidents(http: HttpTestingController): void {
     http
       .expectOne('/api/v1/incidents/active?includeUpcoming=true')
@@ -44,7 +44,7 @@ describe('App', () => {
     const footer = (fixture.nativeElement as HTMLElement).querySelector('footer')!;
 
     expect(footer.textContent).toContain('Open Data Euskadi');
-    expect(footer.textContent).toContain('Tráfico publicado hace 5 min');
+    expect(footer.textContent).toContain('Tráfico actualizado hace 5 min');
   });
 
   it('warns when the traffic feed has gone quiet', async () => {

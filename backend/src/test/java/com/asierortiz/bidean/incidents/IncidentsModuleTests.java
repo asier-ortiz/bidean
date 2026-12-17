@@ -219,6 +219,25 @@ class IncidentsModuleTests {
     }
 
     @Test
+    void saysWhenWhatWasAnnouncedAheadBegins(Scenario scenario) {
+        // A race that closes the road, published before it starts and still published once it has.
+        Instant announced = nextPublication();
+        Instant begins = announced.plus(Duration.ofMinutes(5));
+        given(feed.fetch())
+                .willReturn(snapshot(announced, Situations.eventStarting("GUID_40", begins)))
+                .willReturn(snapshot(nextPublication(), Situations.eventStarting("GUID_40", begins)));
+        ingestion.ingest();
+
+        scenario.stimulate(() -> ingestion.ingest())
+                .andWaitForEventOfType(IncidentStarted.class)
+                .matching(event -> event.incident().incidentId().equals("GUID_40"))
+                .toArriveAndVerify(event -> {
+                    assertThat(event.incident().validFrom()).isEqualTo(begins);
+                    assertThat(event.incident().closesRoad()).isTrue();
+                });
+    }
+
+    @Test
     void summarisesEachRoadForTheCatalogue() {
         given(feed.fetch())
                 .willReturn(snapshot(
@@ -230,9 +249,45 @@ class IncidentsModuleTests {
 
         assertThat(byRoad.summarize())
                 .containsExactlyInAnyOrder(
-                        new RoadIncidents(RoadCode.valueOf("AP-68"), 1, 0, 30.0, 30.0),
-                        new RoadIncidents(RoadCode.valueOf("A-1"), 1, 0, 350.0, 352.0),
-                        new RoadIncidents(RoadCode.valueOf("BI-3513"), 0, 1, 27.0, 27.0));
+                        new RoadIncidents(RoadCode.valueOf("AP-68"), 1, 0, 30.0, 30.0, 0),
+                        new RoadIncidents(RoadCode.valueOf("A-1"), 1, 0, 350.0, 352.0, 0),
+                        new RoadIncidents(RoadCode.valueOf("BI-3513"), 0, 1, 27.0, 27.0, 0));
+    }
+
+    @Test
+    void countsWhatBeganOnEachRoadSinceTheFeedHasBeenWatched() {
+        // In force when the feed was first read: it began before, on a day the history may not hold.
+        given(feed.fetch()).willReturn(snapshot(nextPublication(), accident("GUID_20")));
+        ingestion.ingest();
+        assertThat(byRoad.summarize()).extracting(RoadIncidents::started).containsExactly(0);
+
+        given(feed.fetch())
+                .willReturn(snapshot(
+                        nextPublication(), accident("GUID_20"), Situations.accident("GUID_21", 1, Instant.now())));
+        ingestion.ingest();
+
+        assertThat(byRoad.summarize()).extracting(RoadIncidents::started).containsExactly(1);
+        assertThat(byRoad.watchingSince()).isPresent();
+    }
+
+    @Test
+    void servesWhatHasBeenSeenOnARoadByType() {
+        given(feed.fetch())
+                .willReturn(snapshot(
+                        nextPublication(),
+                        accident("GUID_30"),
+                        accident("GUID_31"),
+                        roadworksWithoutPosition("GUID_32")));
+        ingestion.ingest();
+
+        assertThat(mvc.get().uri("/api/v1/incidents/seen?road=ap-68"))
+                .hasStatusOk()
+                .bodyJson()
+                .satisfies(json -> {
+                    json.assertThat().extractingPath("$.incidents").isEqualTo(2);
+                    json.assertThat().extractingPath("$.byType.ACCIDENT").isEqualTo(2);
+                    json.assertThat().extractingPath("$.since").isNotNull();
+                });
     }
 
     @Test

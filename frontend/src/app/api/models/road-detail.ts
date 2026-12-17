@@ -3,13 +3,16 @@
 
 import { BoundingBox } from '../models/bounding-box';
 import { MultiLineStringGeometry } from '../models/multi-line-string-geometry';
+import { OtherName } from '../models/other-name';
 export interface RoadDetail {
   activeIncidents: number;
   bounds: (BoundingBox | null);
   cameras: number;
   code: string;
+  inHistory: boolean;
   kmFrom: (number | null);
   kmTo: (number | null);
+  otherNames: Array<OtherName>;
   pastIncidents: number;
   slug: string;
   towns: Array<string>;

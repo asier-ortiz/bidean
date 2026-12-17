@@ -26,6 +26,13 @@ given moment.
 - `situationRecordCreationTime` and `overallStartTime`; planned works also carry `overallEndTime` (85 of 116);
 - a reference point: `roadNumber` (`AP-68`), `referencePointIdentifier` (`AP-68-30`), `referencePointDistance` **in metres** (`30000.0` is km 30) and a named direction (`BILBAO`).
 
+**The weather, and what it is not.** Weather records (`WeatherRelatedRoadConditions`,
+`PoorEnvironmentConditions`) carry no more than the condition's code (`snowOnTheRoad`, `icyPatches`,
+`denseFog`…), the impact on traffic, the place and the time: no free text, no temperature, no chain
+requirement. The web names every code. `NonWeatherRelatedRoadConditions` are fuel, oil, mud or gravel
+on the road: Bidean files them as obstructions, as the history files its spills under "Seguridad
+vial", not as the weather (on 17 Dec 2026 petrol on the GI-20 at Donostia, with long delays).
+
 **Coordinates** come as a TPEG point or a from/to segment on 66 of 116 records. The other 50 only
 carry ALERT-C location codes (Spanish location table 17, v2.1), which Bidean does not resolve: those
 are placed on the road's kilometre strip and, once the history is loaded, on the map through the
@@ -88,8 +95,9 @@ event appears in the DATEX feed as `2026-12-12T23:46:31.000+01:00`.
 
 ### Road incidents (source 1)
 
-Types: `Obras`, `Seguridad vial` (breakdowns), `Accidente`, `Otras incidencias`, `Vialidad invernal
-tramos` and `Puertos de montaña`. Levels: `Blanco`, `Amarillo`, `Negro` (and presumably `Rojo`).
+Types: `Obras`, `Seguridad vial` (breakdowns), `Accidente`, `Otras incidencias`, `Meteorológica`
+(1,204 since 2021, filed as the weather: cause `Agua`, `Nieve / Hielo`, `Niebla` or `Viento`),
+`Vialidad invernal tramos` and `Puertos de montaña`. Levels: `Blanco`, `Amarillo`, `Rojo`, `Negro`.
 Kilometre points (`pkStart`, `pkEnd`) are in km. **There is no end date**: the history says when
 an incident started, never when it was cleared.
 
@@ -112,11 +120,19 @@ After that, weeks without a single incident are gaps in the publication, not qui
 
 The API serves them (`/api/v1/history/coverage`) and every page that shows history says so.
 
-**Some roads are not in it.** The AP-8 and GI-20 appear live in the DATEX feed but not in the
-Traffic Directorate's history (they belong to the Provincial Council of Gipuzkoa's network), so their
-pages have no history; their kilometres are learnt from the live feed instead (below).
+**Some roads are not in it.** The AP-8, the GI-20, the BI-30, the A-15 and the A-1 of Álava appear
+live in the DATEX feed and hardly or not at all in the Traffic Directorate's history: the AP-8 has
+184 incidents since 2021 (8 in the last year) and 23 in force on 17 Dec 2026. Shown as the road's
+history, those few would be false. Bidean tells such a road by comparing the two over the same days:
+the live feed has published at least five incidents on it since it has been watched (13 Dec 2026),
+and the history fewer than a tenth of them. Eleven roads on 17 Dec 2026: A-1, A-15, A-636, AP-8,
+BI-20, BI-30, BI-728, GI-20, GI-40, GI-41 and GI-636. The API marks them (`inHistory: false`
+in `/api/v1/roads`); their page says that the history leaves the road out and shows, in its place,
+what Bidean itself has seen published on it (`/api/v1/incidents/seen`), and the data page names the
+roads its figures do not count. Their kilometres are learnt from the live feed instead (below).
 
-**Kilometre-point index.** Two sources place a road's kilometres:
+**Kilometre-point index.** The official posts of the IGN (section 4) come first; where they say
+nothing, two more sources place a road's kilometres:
 
 - **The live feed.** When DATEX gives an incident's coordinates with a whole kilometre, that is where
   the Traffic Directorate puts that kilometre: a point at its kilometre, a stretch at both ends
@@ -149,17 +165,32 @@ coordinates, is not published.
 
 ### Mountain passes
 
-85 passes are re-published as a bulletin twice a day (07:30 and 18:05 on 12 Dec) as
-`Puertos de montaña`, with the status per vehicle class in the level field:
-`T: Abierto C: Abierto A: Abierto` (*turismos*, *camiones*, *articulados*: cars, lorries,
-articulated lorries). Each has a road and coordinates but **no pass name** (the direction field holds a
-destination). A `/puertos` page is feasible from the latest bulletin; naming the passes needs a small
-curated catalogue.
+`Puertos de montaña` is a bulletin, not incidents: in season (November to March; none in July) the
+Traffic Directorate re-publishes the state of 85 passes two to seven times a day, with updates of a
+pass or two in between. The level field holds the state per class of vehicle:
+`T: Cadenas C: Cerrado A: Cerrado` (*turismos*, *camiones*, *articulados*: cars, lorries, articulated
+lorries), each `Abierto`, `Precaución`, `Cadenas` or `Cerrado` (the four seen on the snowy days of 18
+and 19 Jan and 27 Feb 2023; most days every pass is open, and on 14 and 15 Dec 2026 two called for
+caution). The cause is mostly `Desconocida`, on snowy days `Nevando`, `Nieve` or `Nieve / Hielo`. Each
+pass has a road and coordinates but **no name** (the direction field holds a destination), and a few are
+listed once per direction.
+
+The API lists a day's incidents publisher by publisher, the Traffic Directorate's newest first, so the
+latest bulletin fills the first few pages: the `passes` module reads them every 30 minutes until a whole
+bulletin has been read and an older one begins (about seven pages), keeps the latest state of each pass,
+merges the two directions of a pass, and names it after the nearest named mountain pass or saddle in
+OpenStreetMap within 800 m (`backend/src/main/resources/passes/osm-passes.tsv`, 287 names from the
+Geofabrik extract of 14 Dec 2026): 51 of the 81 passes. The others go by their road and destination
+("Puerto de la BI-3148 hacia Morga"). Before the day's first bulletin, yesterday's last stands; a
+bulletin over 36 hours old is not served. The web shows the passes that call for caution or chains, or
+are closed, on the home page and the map, and every pass of a road on its page.
 
 ### Winter road sections
 
-`Vialidad invernal tramos` gives the state of road stretches as a road and a kilometre range, published
-with the same bulletins, **with coordinates `0.0, 0.0`**.
+`Vialidad invernal tramos` lists road stretches as a road and a kilometre range, published with the
+same bulletins, **with coordinates `0.0, 0.0` and no state**: the same 17 stretches every time, cause
+`Desconocida`, no level. Bidean leaves it out: it says where winter maintenance applies, not how the
+road is.
 
 ### City publishers (sources 5, 6, 7)
 
@@ -174,7 +205,11 @@ are out of scope for the road pages.
 | Coordinates | Source 2 (Bizkaia, 159 cameras) stores projected coordinates in the latitude/longitude fields, northing first (`4792953.64`, `507650.15`). They are ETRS89 / UTM zone 30N (EPSG:25830): `ST_Transform` puts the Kukularra junction camera at 43.3048, -2.9608, on the junction itself. |
 | Images | 315 `https` URLs, 70 plain `http`, 5 relative paths, 99 without an image. `http` images would be blocked as mixed content on an `https` site, so the backend serves camera images through its own endpoint. |
 | Moved image host | The Basque Government's snapshots moved to `apps.trafikoa.euskadi.eus/static/files/tr/camaras/<n>.jpg` (found in the cameras page of its traffic site), while the catalogue still points at `www.trafikoa.eus` and `www.trafikoa.net`, which answer 404. With the new host all 131 of its cameras load, and so do the GI-20 cameras Donostia lists on `trafikoa.net`. The feed rewrites those URLs. |
+| Names | Bizkaia labels its cameras (`CCTV 105 - Bilbao Oeste (Miraflores)`, `CCTV 205 - Cámara DOMO en Nudo Asua`) and publishes eleven on the AP-8 under the device's code alone (`SLO_DOM_001D (18) PK 75+500`). The import drops the label; a camera left without a name is named after the town or village it stands by. |
+| Old road names | Bizkaia files the Txorierri corridor's 14 cameras under `N-637`, its name before it became the BI-30, which is what the live feed calls it (56 incidents against 3 as N-637, 12 to 17 Dec 2026). The cameras stand 14 to 485 m from the BI-30's official posts at the same kilometres. `RoadCode` reads N-637 as BI-30 (V18 moved what was stored), so the road is one, with its cameras. The A-8 between Larraskitu (km 115) and Trapaga (km 126.5) is officially the BI-10 since the Provincial Council renamed it, and the live feed publishes that stretch under both names (15 incidents as BI-10 and 6 as A-8 in five days). It is one carriageway with the A-8's kilometres; 26 of the A-8's 47 cameras and 4,474 of its 11,224 historical incidents lie on it, published as the A-8, which is what drivers still call it. Bidean keeps it one road, the A-8, reads BI-10 as it (V19 joined what was stored, and the two courses OpenStreetMap maps), and the road's page says where its official name is BI-10 (`otherNames` in `/api/v1/roads/{code}`; the BI-30's says it was the N-637). `RoadNames` holds the two cases. |
+| Repeated cameras | Donostia (source 7) lists the GI-20 cameras the Basque Government (source 1) publishes, some of them twice: once on the new host they are the same snapshots, up to three times on the road. The import keeps one camera per picture on each road, the lowest-numbered publisher's (9 of 200). Bizkaia gives one picture (`cam60`) to two Miraflores cameras on the A-8 and the BI-631, 900 m apart; each road keeps its own. |
 | Dead city cameras | Bilbao's images answer 404, Vitoria-Gasteiz's redirect to a "no signal" picture and Donostia's own are paths without a host. None of them has a road either, so only road cameras with an image are kept: **200 of 489** (130 Basque Government, 60 Bizkaia, 10 GI-20). Bizkaia lists 99 more cameras with no image URL at all. |
+| Snapshot cadence | No camera publishes every minute. The images' `Last-Modified`, watched on 17 Dec 2026, changes every 4 minutes on Bizkaia's cameras and every 10 to 20 on the Basque Government's; 39 of the 200 were over an hour old, 28 over a day, and seven had not changed since 2020 (the four Leioa tunnel cameras on the BI-637, Añorga, Arbuio and Etxabarri Ibiña). The backend asks each image's `Last-Modified` with a HEAD request every two minutes, the API gives it as `imageAt`, and the web shows each snapshot's age, fetches an image again only when there is a new one, and leaves out the cameras that have published nothing for over a day (as does the camera count of the roads list). |
 | Kilometre | `016+500` format (km 16.5) |
 
 ## 3. Road courses: OpenStreetMap
@@ -190,12 +225,73 @@ Slip roads carry no road's code and are left out. A way's `ref` may name several
   backend imports them at startup when it has none, and again a month after the last import, checked
   every night. A failed import keeps the courses there were. The public Overpass instances turn
   queries away when busy, so the client retries with a long back-off (30 s, doubling).
-- **Coverage.** 575 of the 621 roads in Bidean's catalogue have a course, including 235 of the 265
-  with no kilometre trace; most of the others are local roads of Álava (A-4xxx), and the N-121A,
-  which OpenStreetMap writes N-121-A.
+- **Coverage.** 576 of the 621 roads in Bidean's catalogue have a course, including 235 of the 265
+  with no kilometre trace; most of the others are local roads of Álava (A-4xxx). OpenStreetMap
+  hyphenates the letter of a branch road (`N-121-A` for the N-121A), which `RoadCode` reads as one
+  code with the feeds' spelling (801 roads on 17 Dec 2026).
 - **Gaps.** Where two roads share a carriageway OpenStreetMap may give it only one code: the middle
   of the GI-2634 is mapped as the GI-631 alone, leaving a 4.6 km gap in its course. Ways whose ends lie
   within 75 m (roundabouts, junctions, carriageways parting) are joined.
+
+**Places.** The same import reads every city, town, village and hamlet with a name (1,269 on 17 Dec
+2026, written as the feeds write bilingual names: `Arrasate/Mondragón`). A road whose history names
+fewer than two municipalities along it is named after the places at the ends of its course: the two
+ends farthest apart, each after the nearest town or village within 2 km, else the nearest hamlet
+within 1.5 km, else the nearest town or village within 10 km; the end nearer the road's first
+kilometre comes first. Villages rather than municipalities, because many roads of Álava join villages
+of one municipality. Roads without a name went from 175 of 623 to 7 (those without a course), and
+roads named after a single place from 270 to 160.
+
+The history may name the towns of one part of a road only: the A-1's were Armiñón to Vitoria-Gasteiz
+(its kilometres 328 to 353), and the road goes on to kilometre 391, so its page said "Armiñón –
+Vitoria-Gasteiz" and offered to follow it "towards Vitoria-Gasteiz" to someone driving away from it.
+An end more than 8 km past the history's last town is named after the place at the road's last
+kilometre point (Egino), unless that is one of its towns under another spelling. Five roads of the
+178 the history names: A-1, AP-8 (to Ortuella), N-240, A-2622 and A-3226. Not after the end of the
+course, which may leave the Basque Country: the A-1's is by Etxegarate, in Gipuzkoa.
+
+The official alternatives were weighed first. Each Provincial Council publishes its own catalogue, in
+its own format (Álava none that is open), and the IGN's transport networks (IGR-RT), which gather
+every road of Spain, leave the denomination of the provincial roads empty (`Desconocido`).
+
+**The Basque Country's outline.** Every map dims what lies outside the Basque Country, which no
+feed covers, so that a neighbour's road without incidents is not read as clear. The outline is
+OpenStreetMap's relation 349042 (`ISO3166-2=ES-PV`), from Geofabrik's extract of 14 Dec 2026,
+simplified to within 44 m and shipped with the web app (`frontend/src/app/map/euskadi.ts`, 50 KB,
+8 KB compressed, loaded with the map's library). Its holes are the enclaves of Treviño (Burgos) and
+Villaverde de Trucíos (Cantabria), dimmed too: their roads are not in the feeds either.
+
+## 4. Official kilometre posts: the IGN's transport networks
+
+The IGN's Reference Geographic Information on Transport Networks (IGR-RT, © Instituto Geográfico
+Nacional, CC BY 4.0) holds the kilometre posts of every catalogued road, supplied by the DGT. The CNIG
+serves it by province (GeoPackage, layer `rt_portalpk_p`, posts of type `PK`, edition of July 2026)
+and refuses scripted downloads, so the three Basque files are downloaded by hand, once a year or so,
+and `make kilometre-posts DIR=…` turns them into `backend/src/main/resources/kilometres/
+ign-kilometre-posts.csv` (128 KB): one row per road and whole kilometre, at the middle of both
+carriageways' posts, with the road written as `RoadCode` writes it (`N-121-A` is the N-121A).
+
+- **Coverage.** 4,244 posts on 677 roads, against the 3,141 on 498 roads Bidean's index had learnt
+  from the history and the feed; about 1,600 of them, and 220 roads, it did not have.
+- **Corrections.** The script names a road as the feeds do where the IGN differs: the IGN calls the
+  whole Madrid–Irun road A-1, and its 50 posts in Gipuzkoa (km 405–454) are the N-1's to the feeds,
+  a median of 30 m from where the history had put those kilometres. It also leaves out a post that
+  stands alone, more than 10 km from every other post of its road: six mistakes in the source (an
+  "A-1 km 85" beside the A-1's km 325; one post swapped between the A-625 and the BI-3931 where they
+  meet; A-2522 km 20, A-3108 km 362 and BI-3724 km 17). With them the A-1's strip ran from km 85 to
+  454, and its ten cameras fell on one mark.
+- **Another numbering.** A road's posts are left out of the index when they count its kilometres
+  from elsewhere than the feeds do, more than 30 km from every kilometre the history knows on it:
+  the A-3100, once the N-1, keeps the N-1's posts (km 363 to 374) and is published from km 12 to 24;
+  the A-4104 likewise.
+- **Agreement.** On the 2,634 kilometres both have, a median of 13 m apart, 75 % within 32 m: the
+  index was right, but for a tail (5 % over 560 m) of misplaced points. The IGN's posts lie in line
+  with their neighbours, but for the six left out. Live positions the DGT publishes at a whole kilometre lie a median of
+  17 m from the post, but 10 % over 350 m: they are where the incident is, the kilometre rounded.
+- **Use.** The backend loads the CSV at startup and rebuilds the kilometre index, preferring the
+  official post to the feed's, and the feed's to the history's median. On 17 Dec 2026 the index grew
+  to 4,703 points on 719 roads, and every live incident with a road and a kilometre got a position
+  (11 had none, 10 of them with no road at all, against 17).
 
 **How Bidean uses them.** A road's page draws its course, exact at every zoom, instead of its rough
 kilometre trace. A stretch the feed publishes as a straight line between its ends is laid along the
@@ -226,7 +322,8 @@ JDK's roots plus the Izenpe.com root (SHA-256 `25:30:CC:8E:…:53:1F`, pinned by
 | Ids repeat across publishers | `incidenceId` 1 exists for source 1 and source 5 | Key is `(sourceId, incidenceId)` |
 | Same type, several spellings | `Obras`, `Obra`, `OBRA` | Mapped to one enum |
 | Province spellings | `Bizkaia`/`BIZKAIA`, `Alava-Araba`/`Araba/Álava`/`ARABA` | Mapped to one enum |
-| Road code spellings | `AP-1 ` (trailing space), `A8`/`A-8`, `N - 637`, `N-I`/`N-1` | `RoadCode` normalises them |
+| Road code spellings | `AP-1 ` (trailing space), `A8`/`A-8`, `N - 637`, `N-I`/`N-1`, `N-121-A`/`N-121A` (OpenStreetMap) | `RoadCode` normalises them |
+| Municipality spellings | DATEX and REST at times write Etxebarri (Bizkaia) as `Etxebarri, Ant S. Esteban-Etxebarri D. E.`; Etxebarria, near Markina, is another town | Both feeds' readers write it `Etxebarri` |
 | Unknown position as zero | `latitude: "0.0"` | Treated as missing |
 | Position in the wrong place | Camera `1:128` (A-1, Abetxuko) at latitude `48.87984`, near Paris, instead of 42.88 | Positions outside the Basque Country and its surroundings are stored as unknown |
 | Same event, different classification | DATEX `Accident` ↔ REST `Otras incidencias` / `Otros` (AP-68 km 30, 23:46:31) | DATEX type wins for live incidents |
@@ -241,8 +338,7 @@ JDK's roots plus the Izenpe.com root (SHA-256 `25:30:CC:8E:…:53:1F`, pinned by
 - **Long stretches** are published as a straight line between their first and last kilometre
   points (GI-2634 km 0–38 crosses the hills). The API traces them through the kilometre-point index
   when it can; the map draws the rest, if longer than 3 km, as their two ends.
-- **Kilometre-point index**: the history holds hundreds of thousands of incidents with a road, a
-  kilometre and coordinates, and the live feed adds where it places each kilometre it gives
-  coordinates for. The median position per road and kilometre gives an index that places
-  coordinate-less records (DATEX ALERT-C only, winter sections) on the map, about as precisely as the
-  feed's own coordinates.
+- **Kilometre-point index**: the official posts of the IGN's transport networks, then where the live
+  feed places each kilometre it gives coordinates for, then the median position of the history's
+  incidents at each kilometre. It places coordinate-less records (DATEX ALERT-C only, winter sections)
+  on the map, at the post itself.

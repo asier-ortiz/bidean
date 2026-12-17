@@ -105,6 +105,7 @@ function road(code: string, activeIncidents: number, towns: string[] = []): Road
     upcomingIncidents: 0,
     cameras: 0,
     pastIncidents: 0,
+    inHistory: true,
     towns,
   };
 }

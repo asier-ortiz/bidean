@@ -2,7 +2,7 @@
   <header class="head">
     <h1 i18n="@@near.heading">Cerca de ti</h1>
     <p class="lead" i18n="@@near.lead">
-      Las incidencias, carreteras y cámaras a tu alrededor, al minuto.
+      Las incidencias, carreteras y cámaras a tu alrededor, en tiempo real.
     </p>
 
     <div class="controls">
@@ -54,8 +54,8 @@
       @switch (here.state()) {
         @case ('denied') {
           <p class="problem" i18n="@@near.denied">
-            No tienes permitido el uso de tu ubicación en este sitio. Puedes permitirlo en los
-            ajustes del navegador y volver a intentarlo.
+            Este sitio no tiene permiso para usar tu ubicación. Puedes dárselo en los ajustes del
+            navegador y volver a intentarlo.
           </p>
         }
         @case ('unavailable') {
@@ -65,7 +65,9 @@
           </p>
         }
         @case ('unsupported') {
-          <p class="problem" i18n="@@near.unsupported">Este navegador no puede dar tu ubicación.</p>
+          <p class="problem" i18n="@@near.unsupported">
+            Este navegador no puede obtener tu ubicación.
+          </p>
         }
       }
       @if (here.position(); as position) {
@@ -170,10 +172,10 @@
         }
       </section>
 
-      @if (camerasShown().length > 0) {
+      @if (camerasShown().length > 0 || silentCameras() > 0) {
         <section class="cameras" aria-labelledby="near-cameras">
           <h2 id="near-cameras" i18n="@@near.camerasTitle">Cámaras cerca</h2>
-          <bd-camera-grid [cameras]="camerasShown()" [showRoad]="true" />
+          <bd-camera-grid [cameras]="camerasShown()" [showRoad]="true" [silent]="silentCameras()" />
         </section>
       }
     }

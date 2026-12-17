@@ -1,5 +1,6 @@
 package com.asierortiz.bidean.courses;
 
+import com.asierortiz.bidean.feeds.FeedPlace;
 import com.asierortiz.bidean.feeds.FeedRoadWay;
 import com.asierortiz.bidean.feeds.FeedUnavailableException;
 import com.asierortiz.bidean.feeds.RoadCourseFeed;
@@ -61,7 +62,8 @@ class CourseImport {
     @EventListener(ApplicationReadyEvent.class)
     void loadAndImportIfNone() {
         courses.load();
-        if (importOnStartup && courses.lastImport().isEmpty()) {
+        // Also when an older import brought no places, which name the roads' ends.
+        if (importOnStartup && (courses.lastImport().isEmpty() || !courses.hasPlaces())) {
             Thread.ofVirtual().name("course-import").start(this::importSafely);
         }
     }
@@ -91,10 +93,28 @@ class CourseImport {
             merged.put(road, merge(roadWays));
             counts.put(road, roadWays.size());
         });
+        // The places that name the roads' ends; a failed or empty answer keeps the ones there were.
+        List<FeedPlace> places = places();
         courses.replace(merged, counts, clock.instant());
+        if (!places.isEmpty()) {
+            courses.replacePlaces(places);
+        }
         courses.load();
-        log.info("Road courses imported from OpenStreetMap: {} roads from {} ways", merged.size(), ways.size());
+        log.info(
+                "Road courses imported from OpenStreetMap: {} roads from {} ways, {} places",
+                merged.size(),
+                ways.size(),
+                places.size());
         return merged.size();
+    }
+
+    private List<FeedPlace> places() {
+        try {
+            return feed.places();
+        } catch (FeedUnavailableException e) {
+            log.warn("Places not imported from OpenStreetMap; the ones there were are kept", e);
+            return List.of();
+        }
     }
 
     private void importSafely() {

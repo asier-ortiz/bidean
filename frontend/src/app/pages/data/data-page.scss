@@ -1,8 +1,7 @@
 :host {
+  // As wide as the home page and the other pages with a map: the shell sets the limit.
   display: grid;
   gap: 1.25rem;
-  max-width: 76rem;
-  margin: 0 auto;
 }
 
 .page-header h1 {
@@ -29,6 +28,25 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
+
+  // On a phone each filter is one row that scrolls sideways, out to the screen's edges so that a
+  // chip cut there says there are more: wrapped, the two took five rows before the first figure.
+  @media (max-width: 599px) {
+    position: relative;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    button {
+      flex: none;
+    }
+  }
 
   button {
     display: inline-flex;

@@ -2,7 +2,8 @@
   <section class="intro">
     <h1 i18n="@@home.heading">Las carreteras vascas, <span class="accent">ahora</span>.</h1>
     <p class="lead" i18n="@@home.lead">
-      Accidentes, obras y cámaras de Euskadi, con los datos oficiales de tráfico al minuto.
+      Accidentes, obras y cámaras de las carreteras de Euskadi, con los datos oficiales de tráfico
+      en tiempo real.
     </p>
     <bd-road-search [roads]="roads()" />
     <a class="button tonal near-link" [routerLink]="nearPath">
@@ -13,11 +14,19 @@
       @for (road of mainRoads(); track road.code) {
         <a [routerLink]="roadPath(road.code)" class="quick-road">
           <bd-road-badge [code]="road.code" />
-          @if (road.activeIncidents > 0) {
-            <span class="road-count" aria-hidden="true">{{ road.activeIncidents }}</span>
-            <span class="visually-hidden" i18n="@@home.mainRoadCount">{road.activeIncidents, plural,
+          @if (road.incidents > 0) {
+            <span class="road-count" aria-hidden="true">{{ road.incidents }}</span>
+            <span class="visually-hidden" i18n="@@home.mainRoadCount">{road.incidents, plural,
               =1 {1 incidencia}
-              other {{{road.activeIncidents}} incidencias}
+              other {{{road.incidents}} incidencias}
+            }</span>
+          } @else if (road.works > 0) {
+            <span class="road-count works" aria-hidden="true"
+              ><bd-icon name="construction" />{{ road.works }}</span
+            >
+            <span class="visually-hidden" i18n="@@home.mainRoadWorks">{road.works, plural,
+              =1 {1 obra}
+              other {{{road.works}} obras}
             }</span>
           }
         </a>
@@ -29,27 +38,13 @@
     </nav>
   </section>
 
-  @if (trips.loaded() && followed.loaded()) {
+  @if (followed.loaded()) {
     <div class="mine">
       @if (followed.list().length > 0) {
         <section aria-labelledby="followed-title">
           <bd-followed-roads-panel [roads]="roads()" />
         </section>
-      }
-      @if (trips.list().length > 0) {
-        <section class="trips" aria-labelledby="trips-title">
-          <div class="section-head">
-            <h2 id="trips-title" i18n="@@home.tripsTitle">Tus trayectos</h2>
-            <a [routerLink]="tripsPath" i18n="@@home.tripsManage">Gestionar</a>
-          </div>
-          <ul class="trip-list">
-            @for (trip of trips.list(); track trip.id) {
-              <li><bd-trip-card [trip]="trip" [compact]="true" [roads]="roads()" /></li>
-            }
-          </ul>
-        </section>
-      }
-      @if (followed.list().length === 0 && trips.list().length === 0) {
+      } @else {
         <a class="invite" [routerLink]="roadsPath">
           <bd-icon name="star" />
           <span i18n="@@home.followInvite"
@@ -105,6 +100,10 @@
         <li><bd-incident-card [incident]="incident" /></li>
       }
     </ul>
+    <!-- In winter, the passes that ask something of drivers: none out of season. -->
+    @if (restrictedPasses().length > 0) {
+      <bd-restricted-passes-panel [passes]="restrictedPasses()" />
+    }
   </section>
 
   @if (works().length > 0) {
@@ -130,6 +129,7 @@
     class="map"
     [incidents]="incidentCollection()"
     [cameras]="cameraCollection()"
+    [passes]="restrictedPasses()"
     i18n-label="@@home.mapLabel"
     label="Mapa de incidencias y cámaras de Euskadi"
   />

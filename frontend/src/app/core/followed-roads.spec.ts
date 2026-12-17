@@ -17,12 +17,44 @@ describe('FollowedRoads', () => {
     roads.follow('AP-68');
     roads.unfollow('BI-631');
 
-    expect(roads.list()).toEqual(['AP-68']);
+    expect(roads.list()).toEqual([{ road: 'AP-68' }]);
     expect(roads.isFollowed('AP-68')).toBe(true);
     expect(JSON.parse(localStorage.getItem('bidean.roads')!)).toEqual({
-      version: 1,
-      roads: ['AP-68'],
+      version: 2,
+      roads: [{ road: 'AP-68' }],
     });
+  });
+
+  it('keeps each road with the way it is followed in', () => {
+    const roads = create();
+
+    roads.follow('AP-68', 'DECREASING');
+    roads.follow('A-8');
+    roads.setWay('A-8', 'INCREASING');
+    roads.setWay('AP-68', undefined);
+
+    expect(roads.legs()).toEqual([
+      { road: 'AP-68', from: null, to: null },
+      { road: 'A-8', from: null, to: null, direction: 'INCREASING' },
+    ]);
+    expect(roads.wayOf('A-8')).toBe('INCREASING');
+    expect(JSON.parse(localStorage.getItem('bidean.roads')!).roads).toEqual([
+      { road: 'AP-68' },
+      { road: 'A-8', way: 'INCREASING' },
+    ]);
+  });
+
+  it('reads the roads followed before ways existed as followed both ways', () => {
+    localStorage.setItem(
+      'bidean.roads',
+      JSON.stringify({ version: 1, roads: ['ap68', 'A-8', 'oops', 'AP-68'] }),
+    );
+    const roads = create();
+
+    roads['load']();
+
+    expect(roads.list()).toEqual([{ road: 'AP-68' }, { road: 'A-8' }]);
+    expect(roads.wayOf('AP-68')).toBeUndefined();
   });
 
   it('keeps the schedule of the followed roads with them', () => {
@@ -37,7 +69,7 @@ describe('FollowedRoads', () => {
 
   it('refuses to follow one road more than the limit', () => {
     const roads = create();
-    roads.list.set(Array.from({ length: MAX_FOLLOWED }, (_, i) => `BI-${100 + i}`));
+    roads.list.set(Array.from({ length: MAX_FOLLOWED }, (_, i) => ({ road: `BI-${100 + i}` })));
 
     expect(roads.follow('AP-68')).toBe(false);
     expect(roads.isFollowed('AP-68')).toBe(false);

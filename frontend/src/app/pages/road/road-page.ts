@@ -16,16 +16,20 @@ import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { cameras } from '../../api/fn/cameras/cameras';
+import { passes } from '../../api/fn/mountain-passes/passes';
 import { activeIncidents } from '../../api/fn/incidents/active-incidents';
 import { road } from '../../api/fn/roads/road';
-import { INCIDENT_TYPES, Incident, byImportance } from '../../core/incidents';
+import { publishing, reloadCamerasEveryMinute } from '../../core/camera-snapshots';
+import { INCIDENT_TYPES, Incident, byImportance, mergeBothWays } from '../../core/incidents';
 import { reloadOnLiveRevision } from '../../core/live';
+import { Formats } from '../../core/format';
 import { currentLang, pagePath } from '../../core/locale';
 import { Seo } from '../../core/seo';
 import { parseRoadCode, roadSlug } from '../../core/road-code';
 import { roadEnds } from '../../core/road-finder';
 import { nearestCamera } from '../../core/nearby';
-import { encodeLeg } from '../../core/trips';
+import { Now } from '../../core/now';
+import { restricted } from '../../core/passes';
 import { WAYS, Way, concernsWay, wayLabel } from '../../core/ways';
 import { IncidentCard } from '../../shared/incident-card';
 import { FollowButton } from '../../shared/follow-button';
@@ -33,6 +37,8 @@ import { Icon } from '../../shared/icon';
 import { RoadBadge } from '../../shared/road-badge';
 import { LiveMap } from '../../map/live-map';
 import { CameraGrid } from '../../shared/camera-grid';
+import { PassList } from '../../shared/pass-list';
+import { ShareButton } from '../../shared/share-button';
 import { RoadHistory } from './road-history';
 import { RoadStrip } from './road-strip';
 
@@ -45,10 +51,12 @@ import { RoadStrip } from './road-strip';
     Icon,
     IncidentCard,
     LiveMap,
+    PassList,
     RoadBadge,
     RoadHistory,
     RoadStrip,
     RouterLink,
+    ShareButton,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './road-page.html',
@@ -64,6 +72,7 @@ export class RoadPage {
   private readonly response = inject(RESPONSE_INIT, { optional: true });
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly now = inject(Now);
   private readonly grid = viewChild(CameraGrid);
 
   /** Null when the URL holds something that is not a road code at all. */
@@ -109,10 +118,12 @@ export class RoadPage {
           incident.properties.travelDirection === 'DECREASING',
       ),
   );
+  /** One incident published once per carriageway is one card, in both ways. */
+  private readonly merged = computed(() =>
+    mergeBothWays(this.incidentCollection()?.features ?? []),
+  );
   private readonly inWay = computed(() =>
-    (this.incidentCollection()?.features ?? []).filter((incident) =>
-      concernsWay(incident, this.way()),
-    ),
+    this.merged().incidents.filter((incident) => concernsWay(incident, this.way())),
   );
 
   protected readonly inForce = computed(() =>
@@ -131,10 +142,31 @@ export class RoadPage {
       ? { type: 'FeatureCollection' as const, features: this.inForce() }
       : null,
   );
-  protected readonly cameraCollection = computed(() =>
-    this.cameraList.hasValue() ? this.cameraList.value() : null,
+  private readonly passList = rxResource({
+    params: () => this.parsed() ?? undefined,
+    stream: ({ params }) => this.api.invoke(passes, { road: params }),
+  });
+  /** The road's mountain passes, as the latest bulletin says: none out of season. */
+  protected readonly roadPasses = computed(() =>
+    this.passList.hasValue() ? this.passList.value() : [],
   );
-  protected readonly cameraFeatures = computed(() => this.cameraCollection()?.features ?? []);
+  protected readonly restrictedPasses = computed(() => this.roadPasses().filter(restricted));
+
+  private readonly allCameras = computed(() =>
+    this.cameraList.hasValue() ? this.cameraList.value().features : [],
+  );
+  /** The cameras that still publish: the strip, the map, the cards and the grid show only these. */
+  protected readonly cameraFeatures = computed(() =>
+    this.allCameras().filter((camera) => publishing(camera, this.now.value())),
+  );
+  protected readonly silentCameras = computed(
+    () => this.allCameras().length - this.cameraFeatures().length,
+  );
+  protected readonly cameraCollection = computed(() =>
+    this.cameraList.hasValue()
+      ? { type: 'FeatureCollection' as const, features: this.cameraFeatures() }
+      : null,
+  );
   /**
    * The incident the URL points at (`#incident-…`), shown in place: its card stands out with the
    * nearest camera, its marker on the strip too, and the map goes to it. None if it has cleared.
@@ -145,7 +177,9 @@ export class RoadPage {
     if (!fragment?.startsWith('incident-')) {
       return null;
     }
-    const id = fragment.slice('incident-'.length);
+    // A link may name either record of an incident published once per carriageway.
+    const named = fragment.slice('incident-'.length);
+    const id = this.merged().shownAs.get(named) ?? named;
     return [...this.inForce(), ...this.upcoming()].find((incident) => incident.id === id) ?? null;
   });
   protected readonly focusedId = computed(() => this.focused()?.id ?? null);
@@ -175,19 +209,30 @@ export class RoadPage {
     return worst ? INCIDENT_TYPES[worst.properties.type] : null;
   });
 
+  private readonly formats = new Formats(currentLang());
+
   /** The municipalities along the road, from one end to the other. */
   protected readonly towns = computed(() => (this.road.hasValue() ? this.road.value().towns : []));
-
-  /** Starts a trip with this road, on the trips page; one way when the visitor chose one. */
-  protected readonly tripsPath = '/' + pagePath('trips', currentLang());
-  protected readonly newLeg = computed(() =>
-    encodeLeg({
-      road: this.roadCode(),
-      from: null,
-      to: null,
-      ...(this.way() ? { direction: this.way()! } : {}),
-    }),
+  /**
+   * What else the road is called: the name it had (the BI-30 was the N-637), or the official name of
+   * a stretch of it (the A-8 through Bilbao is the BI-10), with the kilometres it runs between.
+   */
+  protected readonly otherNames = computed(() =>
+    (this.road.hasValue() ? this.road.value().otherNames : []).map((other) => ({
+      name: other.name,
+      range: other.kind === 'STRETCH' ? this.formats.kmRange(other.kmFrom, other.kmTo) : null,
+    })),
   );
+  /** What sharing the page calls it: "AP-68 ahora", and the state of the road. */
+  protected readonly shareTitle = computed(
+    () => $localize`:@@road.shareTitle:${this.roadCode()}:road: ahora`,
+  );
+  protected readonly shareText = computed(
+    () => $localize`:@@road.shareText:Estado de la ${this.roadCode()}:road: ahora, en Bidean`,
+  );
+  /** On a phone the municipalities show in two lines, all of them when asked. */
+  protected readonly townsOpen = linkedSignal({ source: this.roadCode, computation: () => false });
+
   protected readonly roadsPath = '/' + pagePath('roads', currentLang());
 
   constructor() {
@@ -195,6 +240,8 @@ export class RoadPage {
       const id = this.focusedId();
       if (id !== this.shownFocus) {
         this.shownFocus = id;
+        // Whatever was outlined belongs to the incident before.
+        this.stopFlash();
         if (id !== null) {
           this.bringIntoView(id);
         }
@@ -204,7 +251,9 @@ export class RoadPage {
     reloadOnLiveRevision(() => {
       this.road.reload();
       this.incidents.reload();
+      this.passList.reload();
     });
+    reloadCamerasEveryMinute(() => this.cameraList.reload());
 
     effect(() => {
       const code = this.roadCode();
@@ -232,32 +281,25 @@ export class RoadPage {
     return wayLabel(way, this.towns());
   }
 
-  /**
-   * A strip marker was pressed. One incident is focused, as a card pressed would; the cards behind a
-   * marker of several are scrolled to and outlined for a moment.
-   */
+  /** An incident was picked on the strip: focused as a card pressed would be. */
   protected select(ids: string[]): void {
-    if (ids.length === 1 && ids[0] === this.focusedId()) {
+    const [id] = ids;
+    if (id === this.focusedId()) {
       // The URL already says so, and would not change: only the card is brought back into view.
-      this.bringIntoView(ids[0]);
+      this.bringIntoView(id);
       return;
     }
-    if (ids.length === 1) {
-      void this.router.navigate([], {
-        relativeTo: this.route,
-        fragment: `incident-${ids[0]}`,
-        scroll: 'manual',
-      });
-      return;
-    }
-    const cards = ids
-      .map((id) => this.document.getElementById(`incident-${id}`))
-      .filter((card) => card !== null);
-    cards[0]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    this.flash(cards);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      fragment: `incident-${id}`,
+      scroll: 'manual',
+    });
   }
 
-  /** Scrolls to the focused card, unless it is in sight already (pressed, say), and outlines it. */
+  /**
+   * Scrolls to the focused card when it is out of sight, and then outlines it for a moment to show
+   * where it is. A card in sight, pressed say, only takes the focused look.
+   */
   private bringIntoView(id: string): void {
     const card = this.document.getElementById(`incident-${id}`);
     if (!card) {
@@ -269,16 +311,25 @@ export class RoadPage {
     const clear = parseFloat(view?.getComputedStyle(card).scrollMarginTop ?? '0') || 0;
     if (view && (top < clear || bottom > view.innerHeight)) {
       card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      this.flash(card);
     }
-    this.flash([card]);
   }
 
-  private flash(cards: HTMLElement[]): void {
-    for (const card of cards) {
-      card.classList.add('highlight');
-      setTimeout(() => card.classList.remove('highlight'), 2500);
+  /** Outlines one card for a moment. */
+  private flash(card: HTMLElement): void {
+    this.stopFlash();
+    card.classList.add('highlight');
+    this.flashTimer = setTimeout(() => card.classList.remove('highlight'), 2500);
+  }
+
+  private stopFlash(): void {
+    clearTimeout(this.flashTimer);
+    for (const card of this.document.querySelectorAll('.incident-card.highlight')) {
+      card.classList.remove('highlight');
     }
   }
+
+  private flashTimer?: ReturnType<typeof setTimeout>;
 
   protected openCamera(id: string): void {
     this.grid()?.reveal(id);

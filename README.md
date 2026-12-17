@@ -27,14 +27,15 @@ A mobile-first web app that answers one question in two seconds: *how is my road
   kilometre, through an index of kilometre points learnt from the history and from the live feed
   itself, as precisely as the feed's own coordinates.
 - **Live**: pages update by themselves when the traffic feed changes (server-sent events), and a notice
-  appears when something happens on one of your trips.
-- **My trips** (`/es/trayectos`): save the stretches you drive often, one way or both, and see at a
-  glance what is on them. They stay in your browser, no accounts; share one by link or QR code. The
-  feed names a destination for each incident (`BILBAO`, `Irun`, `AMBOS`); Bidean places it to tell
-  which way along the road that is, so works on the other carriageway stay out of your way.
-- **Alerts** (optional): turn them on for a trip and Bidean sends a Web Push notification when an
-  accident, breakdown or closure appears on it, only on the days and hours you choose, and again when
-  it clears. No account: the subscription is anonymous and managed with a token only your browser
+  appears when something happens on a road you follow.
+- **Your roads**: follow a road with one tap, both ways or towards one of its ends ("Hacia Bilbao"),
+  and the home page shows at a glance what is on it. They stay in your browser, no accounts. The feed
+  names a destination for each incident (`BILBAO`, `Irun`, `AMBOS`); Bidean places it to tell which way
+  along the road that is, so works on the other carriageway stay out of your way.
+- **Alerts** (optional): turn them on for the roads you follow and Bidean sends a Web Push
+  notification when an accident, breakdown or closed road appears on one, in the way you follow it,
+  only on the days and hours you choose, and again when it clears. Roadworks stay quiet unless they
+  close the road, and works or races announced days ahead speak when they begin. No account: the subscription is anonymous and managed with a token only your browser
   holds. The encryption and VAPID signing of the protocol are implemented with the JDK alone.
 - **Installable** as an app (PWA), with an admin area behind Spring Security for imports and health.
 - **History** (`/es/datos`): where and when incidents happen since 2021, on a calendar, a weekday by

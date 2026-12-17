@@ -122,6 +122,14 @@
     right: -0.6rem;
   }
 
+  // Small to look at, not to tap: the button reaches a few pixels past its circle.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -0.35rem;
+    border-radius: 50%;
+  }
+
   &:hover,
   &:focus-visible {
     color: var(--mat-sys-on-primary);
@@ -147,4 +155,67 @@
   margin: 0.5rem 1.25rem 0;
   color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-body-small);
+}
+
+// What a marker of several holds, under it: one line each, along the road.
+.marker-list {
+  position: absolute;
+  z-index: 2;
+  // Under the road, kept within the strip at either end.
+  top: 4rem;
+  left: clamp(0%, calc(var(--left) - 8rem), calc(100% - 16rem));
+  width: 16rem;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.3rem;
+  list-style: none;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 0.75rem;
+  background: var(--mat-sys-surface-container-high);
+  box-shadow: var(--mat-sys-level2);
+
+  &.cameras-list {
+    top: 5.9rem;
+  }
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    width: 100%;
+    padding: 0.45rem 0.5rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: none;
+    color: var(--mat-sys-on-surface);
+    font: var(--mat-sys-body-medium);
+    text-align: start;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--mat-sys-surface-container-highest);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: -2px;
+    }
+  }
+}
+
+.item-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  font-size: 0.9rem;
+  color: var(--bd-type-ink);
+  background: var(--bd-type-color, var(--mat-sys-surface-container-highest));
+
+  .cameras-list & {
+    color: var(--mat-sys-on-surface-variant);
+  }
 }

@@ -21,9 +21,11 @@ export const INCIDENT_TYPES: Record<IncidentType, TypeInfo> = {
     icon: 'car-crash',
     rank: 0,
   },
+  // Every traffic-management measure the feed publishes: restrictions as well as closed roads, which
+  // their detail and their impact on traffic tell apart.
   CLOSURE: {
-    one: $localize`:@@type.closure.one:Corte`,
-    many: $localize`:@@type.closure.many:Cortes`,
+    one: $localize`:@@type.closure.one:Restricción`,
+    many: $localize`:@@type.closure.many:Restricciones`,
     icon: 'block',
     rank: 1,
   },
@@ -46,7 +48,7 @@ export const INCIDENT_TYPES: Record<IncidentType, TypeInfo> = {
     rank: 4,
   },
   WEATHER: {
-    one: $localize`:@@type.weather.one:Meteorología`,
+    one: $localize`:@@type.weather.one:Aviso meteorológico`,
     many: $localize`:@@type.weather.many:Avisos meteorológicos`,
     icon: 'ac-unit',
     rank: 5,
@@ -64,7 +66,7 @@ export const INCIDENT_TYPES: Record<IncidentType, TypeInfo> = {
     rank: 7,
   },
   OTHER: {
-    one: $localize`:@@type.other.one:Otra incidencia`,
+    one: $localize`:@@type.other.one:Incidencia`,
     many: $localize`:@@type.other.many:Otras incidencias`,
     icon: 'info',
     rank: 8,
@@ -79,10 +81,61 @@ const DETAILS: Record<string, string> = {
   athleticsMeeting: $localize`:@@detail.athleticsMeeting:Prueba deportiva`,
   cyclingRace: $localize`:@@detail.cyclingRace:Prueba ciclista`,
   motorSportRaceMeeting: $localize`:@@detail.motorSportRaceMeeting:Prueba de motor`,
-  constructionWork: $localize`:@@detail.constructionWork:Obras de construcción`,
-  maintenanceWork: $localize`:@@detail.maintenanceWork:Mantenimiento`,
-  snowfall: $localize`:@@detail.snowfall:Nieve`,
+  // Traffic that is not flowing as usual, without saying it is queueing.
+  abnormalTraffic: $localize`:@@detail.abnormalTraffic:Circulación irregular`,
+  roadClosed: $localize`:@@detail.roadClosed:Carretera cortada`,
+  carriagewayClosures: $localize`:@@detail.carriagewayClosures:Calzada cortada`,
+  laneClosures: $localize`:@@detail.laneClosures:Carril cortado`,
+  constructionWork: $localize`:@@detail.constructionWork:Obras`,
+  maintenanceWork: $localize`:@@detail.maintenanceWork:Trabajos de mantenimiento`,
+  snowfall: $localize`:@@detail.snowfall:Nevada`,
   ice: $localize`:@@detail.ice:Hielo`,
+  // The weather on the road and around it: DATEX's road conditions and poor environment.
+  snowOnTheRoad: $localize`:@@detail.snowOnTheRoad:Nieve en la calzada`,
+  freshSnow: $localize`:@@detail.freshSnow:Nieve reciente`,
+  deepSnow: $localize`:@@detail.deepSnow:Nieve profunda`,
+  packedSnow: $localize`:@@detail.packedSnow:Nieve compactada`,
+  slushOnRoad: $localize`:@@detail.slushOnRoad:Nieve medio derretida en la calzada`,
+  snowDrifts: $localize`:@@detail.snowDrifts:Acumulaciones de nieve`,
+  icyPatches: $localize`:@@detail.icyPatches:Placas de hielo`,
+  blackIce: $localize`:@@detail.blackIce:Hielo negro`,
+  wetAndIcyRoad: $localize`:@@detail.wetAndIcyRoad:Calzada mojada y helada`,
+  freezingOfWetRoads: $localize`:@@detail.freezingOfWetRoads:Calzada mojada con riesgo de hielo`,
+  freezingRain: $localize`:@@detail.freezingRain:Lluvia helada`,
+  slipperyRoad: $localize`:@@detail.slipperyRoad:Calzada deslizante`,
+  surfaceWater: $localize`:@@detail.surfaceWater:Agua en la calzada`,
+  // Hazards on the road that are not the weather: filed as obstructions.
+  petrolOnRoadway: $localize`:@@detail.petrolOnRoadway:Gasolina en la calzada`,
+  dieselOnRoad: $localize`:@@detail.dieselOnRoad:Gasóleo en la calzada`,
+  oilOnRoad: $localize`:@@detail.oilOnRoad:Aceite en la calzada`,
+  mudOnRoad: $localize`:@@detail.mudOnRoad:Barro en la calzada`,
+  looseSandOnRoad: $localize`:@@detail.looseSandOnRoad:Arena en la calzada`,
+  looseChippings: $localize`:@@detail.looseChippings:Gravilla suelta`,
+  leavesOnRoad: $localize`:@@detail.leavesOnRoad:Hojas en la calzada`,
+  roadSurfaceInPoorCondition: $localize`:@@detail.roadSurfaceInPoorCondition:Firme en mal estado`,
+  heavySnowfall: $localize`:@@detail.heavySnowfall:Nevada intensa`,
+  blizzard: $localize`:@@detail.blizzard:Ventisca`,
+  blowingSnow: $localize`:@@detail.blowingSnow:Nieve y viento`,
+  sleet: $localize`:@@detail.sleet:Aguanieve`,
+  hail: $localize`:@@detail.hail:Granizo`,
+  rain: $localize`:@@detail.rain:Lluvia`,
+  heavyRain: $localize`:@@detail.heavyRain:Lluvia intensa`,
+  thunderstorms: $localize`:@@detail.thunderstorms:Tormentas`,
+  fog: $localize`:@@detail.fog:Niebla`,
+  denseFog: $localize`:@@detail.denseFog:Niebla densa`,
+  patchyFog: $localize`:@@detail.patchyFog:Bancos de niebla`,
+  freezingFog: $localize`:@@detail.freezingFog:Niebla helada`,
+  visibilityReduced: $localize`:@@detail.visibilityReduced:Visibilidad reducida`,
+  strongWinds: $localize`:@@detail.strongWinds:Viento fuerte`,
+  crosswinds: $localize`:@@detail.crosswinds:Viento lateral`,
+  gustyWinds: $localize`:@@detail.gustyWinds:Rachas de viento`,
+  strongGustsOfWind: $localize`:@@detail.strongGustsOfWind:Rachas fuertes de viento`,
+  gales: $localize`:@@detail.gales:Temporal de viento`,
+  frost: $localize`:@@detail.frost:Helada`,
+  extremeCold: $localize`:@@detail.extremeCold:Frío intenso`,
+  winterStorm: $localize`:@@detail.winterStorm:Temporal invernal`,
+  badWeather: $localize`:@@detail.badWeather:Mal tiempo`,
+  lowSunGlare: $localize`:@@detail.lowSunGlare:Deslumbramiento por el sol`,
 };
 
 export function incidentDetail(detail: string): string | null {
@@ -96,8 +149,16 @@ const IMPACTS: Record<string, string> = {
   impossible: $localize`:@@impact.impossible:Paso cortado`,
 };
 
-export function trafficImpact(impact: string | null): string | null {
-  return impact ? (IMPACTS[impact] ?? null) : null;
+/**
+ * What the incident does to traffic, in words. A record of traffic not flowing as usual that also
+ * says traffic flows freely contradicts itself (the feed's default value, it seems): nothing is said.
+ */
+export function trafficImpact(incident: Incident): string | null {
+  const { type, trafficImpact: impact } = incident.properties;
+  if (!impact || (type === 'CONGESTION' && impact === 'freeFlow')) {
+    return null;
+  }
+  return IMPACTS[impact] ?? null;
 }
 
 /** Severity of the impact, for colouring the chip. */
@@ -115,9 +176,88 @@ export function impactLevel(impact: string | null): 'ok' | 'slow' | 'stopped' | 
   }
 }
 
-/** Puts what matters first: by type, then the most recent. */
+/**
+ * Everything that makes two records one incident, but their way: each carriageway publishes the
+ * stretch from where it starts, so its kilometres in either order.
+ */
+function twinKey(p: Incident['properties']): string {
+  const to = p.kmTo ?? p.kmFrom;
+  return [
+    p.type,
+    p.detail,
+    p.road,
+    p.kmFrom === null ? null : Math.min(p.kmFrom, to!),
+    p.kmFrom === null ? null : Math.max(p.kmFrom, to!),
+    p.trafficImpact,
+    p.validFrom.slice(0, 16),
+    p.validUntil,
+    p.upcoming,
+  ].join('|');
+}
+
+/** Two records each way: their ways opposite, or neither known, and towards different places. */
+function twins(a: Incident['properties'], b: Incident['properties']): boolean {
+  const ways = new Set([a.travelDirection, b.travelDirection]);
+  const opposite =
+    (ways.has('INCREASING') && ways.has('DECREASING')) || (ways.size === 1 && ways.has('UNKNOWN'));
+  return opposite && (a.direction ?? '').toUpperCase() !== (b.direction ?? '').toUpperCase();
+}
+
+export interface MergedIncidents {
+  incidents: Incident[];
+  /** For each record left out, the one that stands for both. */
+  shownAs: ReadonlyMap<string, string>;
+}
+
+/**
+ * The feed publishes some incidents once per carriageway: the same works, on the same kilometres,
+ * from the same minute, with the same effect, one record each way. Shown twice they read as two works
+ * where there is one, in both ways. Each such pair becomes its record with the lower id, said to be in
+ * both ways, and the other is left out: the same one on every page, so that links between them hold.
+ */
+export function mergeBothWays(incidents: readonly Incident[]): MergedIncidents {
+  const candidates = new Map<string, Incident[]>();
+  for (const incident of incidents) {
+    if (incident.properties.travelDirection !== 'BOTH') {
+      const key = twinKey(incident.properties);
+      candidates.set(key, [...(candidates.get(key) ?? []), incident]);
+    }
+  }
+  const shownAs = new Map<string, string>();
+  const merged = new Map<string, Incident>();
+  for (const group of candidates.values()) {
+    if (group.length !== 2 || !twins(group[0].properties, group[1].properties)) {
+      continue;
+    }
+    const [kept, other] = [...group].sort((a, b) => a.id.localeCompare(b.id));
+    merged.set(kept.id, {
+      ...kept,
+      properties: { ...kept.properties, travelDirection: 'BOTH', direction: 'AMBOS' },
+    });
+    shownAs.set(other.id, kept.id);
+  }
+  return {
+    incidents: incidents
+      .filter((incident) => !shownAs.has(incident.id))
+      .map((incident) => merged.get(incident.id) ?? incident),
+    shownAs,
+  };
+}
+
+/** Nothing gets through there, whatever the cause: an accident, an event or roadworks. */
+export function closesRoad(incident: Incident): boolean {
+  return incident.properties.trafficImpact === 'impossible';
+}
+
+/** Roadworks are many, planned and rarely news, unless they close the road. */
+export function isNews(incident: Incident): boolean {
+  return incident.properties.type !== 'ROADWORKS' || closesRoad(incident);
+}
+
+/** Puts what matters first: a closed road, then by type, then the most recent. */
 export function byImportance(a: Incident, b: Incident): number {
   return (
+    Number(closesRoad(b)) - Number(closesRoad(a)) ||
     INCIDENT_TYPES[a.properties.type].rank - INCIDENT_TYPES[b.properties.type].rank ||
     b.properties.validFrom.localeCompare(a.properties.validFrom)
   );

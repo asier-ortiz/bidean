@@ -24,6 +24,8 @@ class HttpIncidenceFeedTests {
                 "Obra, null, ROADWORKS",
                 "Otras incidencias, Otros, OTHER",
                 "Puertos de montaña, null, WEATHER",
+                "Meteorológica, Nieve / Hielo, WEATHER",
+                "Meteorológica, Agua, WEATHER",
             })
     void mapsThePublishedTypesToBideans(String type, String cause, IncidentType expected) {
         assertThat(HttpIncidenceFeed.type(type.toLowerCase(java.util.Locale.ROOT), cause))

@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  PLATFORM_ID,
+  afterRenderEffect,
+  computed,
+  inject,
+} from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -18,6 +26,7 @@ import {
 } from '../../core/history-charts';
 import { INCIDENT_TYPES, IncidentType } from '../../core/incidents';
 import { currentLang, pagePath } from '../../core/locale';
+import { RoadCatalogue } from '../../core/road-catalogue';
 import { narrowScreen } from '../../core/narrow';
 import { roadSlug } from '../../core/road-code';
 import { Seo } from '../../core/seo';
@@ -29,12 +38,22 @@ import { HeatScale } from '../../shared/heat-scale';
 import { RoadBadge } from '../../shared/road-badge';
 
 /** The types a reader filters by; the rest are rare in the history. */
-const TYPES: IncidentType[] = ['ACCIDENT', 'BREAKDOWN', 'OBSTRUCTION', 'ROADWORKS', 'OTHER'];
+const TYPES: IncidentType[] = [
+  'ACCIDENT',
+  'BREAKDOWN',
+  'OBSTRUCTION',
+  'WEATHER',
+  'ROADWORKS',
+  'OTHER',
+];
 
 /**
  * The history of the Basque Country's roads since 2021, filtered by period and type through the URL
  * (?p=2024&t=ACCIDENT), so a view can be shared as a link.
  */
+/** How many of the roads the history leaves out are named, before an ellipsis. */
+const LEFT_OUT_SHOWN = 12;
+
 @Component({
   selector: 'bd-data-page',
   imports: [Chart, CoverageNote, HeatScale, HexagonMap, RoadBadge, RouterLink],
@@ -55,6 +74,21 @@ export class DataPage {
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
 
   protected readonly coverage = rxResource({ stream: () => this.api.invoke(historyCoverage) });
+
+  /**
+   * The roads the history leaves out although the live feed publishes their incidents (the AP-8, the
+   * GI-20, the BI-30…): the page's figures say nothing of them, and it says which they are.
+   */
+  private readonly catalogue = inject(RoadCatalogue);
+  protected readonly leftOut = computed(() => {
+    const codes = this.catalogue
+      .list()
+      .filter((road) => !road.inHistory)
+      .map((road) => road.code);
+    return codes.length === 0
+      ? null
+      : codes.slice(0, LEFT_OUT_SHOWN).join(', ') + (codes.length > LEFT_OUT_SHOWN ? '…' : '');
+  });
 
   /** "year" for the last twelve months, a year such as "2024", or "all". */
   protected readonly period = computed(() => this.query().get('p') ?? 'year');
@@ -152,10 +186,24 @@ export class DataPage {
   );
 
   constructor() {
+    // On a phone each filter is a row that scrolls sideways: the chosen chip is brought into it.
+    const host = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
+    afterRenderEffect(() => {
+      this.period();
+      this.type();
+      this.years();
+      for (const chip of host.querySelectorAll<HTMLElement>('.chips [aria-pressed="true"]')) {
+        const row = chip.parentElement!;
+        if (row.scrollWidth > row.clientWidth) {
+          row.scrollLeft = chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2;
+        }
+      }
+    });
+
     inject(Seo).update({
       page: 'data',
       title: $localize`:@@data.title:Datos: el histórico de las carreteras vascas`,
-      description: $localize`:@@data.description:Dónde y cuándo pasan los accidentes, las averías y las obras en las carreteras de Euskadi desde 2021, con los datos de la Dirección de Tráfico.`,
+      description: $localize`:@@data.description:Dónde y cuándo ocurren los accidentes, las averías y las obras en las carreteras de Euskadi desde 2021, con los datos de la Dirección de Tráfico.`,
     });
   }
 

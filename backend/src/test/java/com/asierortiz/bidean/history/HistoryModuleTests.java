@@ -84,6 +84,7 @@ class HistoryModuleTests {
         jdbc.sql("DELETE FROM historical_incident").update();
         jdbc.sql("DELETE FROM kilometre_point").update();
         jdbc.sql("DELETE FROM kilometre_anchor").update();
+        jdbc.sql("DELETE FROM official_kilometre_point").update();
         caches.getCacheNames().forEach(name -> caches.getCache(name).clear());
     }
 
@@ -209,7 +210,7 @@ class HistoryModuleTests {
         Instant seen = Instant.parse("2026-12-15T10:00:00Z");
         RoadCode ap68 = RoadCode.valueOf("AP-68");
         RoadCode gi20 = RoadCode.valueOf("GI-20");
-        RoadCode bi10 = RoadCode.valueOf("BI-10");
+        RoadCode bi634 = RoadCode.valueOf("BI-634");
         // The history puts km 30 of the AP-68 in one place, twice...
         historical("1", ap68, 30, -2.900, 43.000);
         historical("2", ap68, 30, -2.900, 43.000);
@@ -219,11 +220,11 @@ class HistoryModuleTests {
         anchors.record("GUID_2", gi20, 10, point(-1.980, 43.290), seen);
         // A kilometre with decimals stands for no kilometre point.
         anchors.record("GUID_3", gi20, 11.3, point(-1.970, 43.295), seen);
-        // Km 2 of the BI-10 lies some 20 km from km 1 and km 3, which lie together: misplaced.
+        // Km 2 of the BI-634 lies some 20 km from km 1 and km 3, which lie together: misplaced.
         for (String id : List.of("a", "b")) {
-            historical("1" + id, bi10, 1, -2.900, 43.000);
-            historical("2" + id, bi10, 2, -2.700, 43.100);
-            historical("3" + id, bi10, 3, -2.890, 43.008);
+            historical("1" + id, bi634, 1, -2.900, 43.000);
+            historical("2" + id, bi634, 2, -2.700, 43.100);
+            historical("3" + id, bi634, 3, -2.890, 43.008);
         }
 
         kilometres.rebuild();
@@ -238,9 +239,78 @@ class HistoryModuleTests {
                 .extracting(KilometreLocation::km)
                 .containsExactly(10);
         assertThat(kilometres.points())
-                .filteredOn(point -> point.road().equals(bi10))
+                .filteredOn(point -> point.road().equals(bi634))
                 .extracting(KilometreLocation::km)
                 .containsExactly(1, 3);
+    }
+
+    @Test
+    void prefersTheOfficialPostsToWhatTheFeedAndTheHistorySay() {
+        RoadCode ap68 = RoadCode.valueOf("AP-68");
+        historical("1", ap68, 30, -2.900, 43.000);
+        historical("2", ap68, 30, -2.900, 43.000);
+        anchors.record("GUID_1", ap68, 30, point(-2.950, 43.050), Instant.parse("2026-12-15T10:00:00Z"));
+        jdbc.sql("""
+                        INSERT INTO official_kilometre_point (road, km, location)
+                        VALUES ('AP-68', 30, ST_SetSRID(ST_MakePoint(-2.910, 43.010), 4326)),
+                               ('AP-68', 31, ST_SetSRID(ST_MakePoint(-2.905, 43.018), 4326))
+                        """).update();
+
+        kilometres.rebuild();
+        kilometres.load();
+
+        assertThat(kilometres.locate(ap68, 30)).hasValueSatisfying(at -> {
+            assertThat(at.getX()).isCloseTo(-2.910, within(1e-9));
+            assertThat(at.getY()).isCloseTo(43.010, within(1e-9));
+        });
+        assertThat(kilometres.points())
+                .filteredOn(point -> point.road().equals(ap68))
+                .extracting(KilometreLocation::km)
+                .containsExactly(30, 31);
+    }
+
+    @Test
+    void leavesOutTheOfficialPostsThatCountARoadsKilometresFromElsewhere() {
+        // The A-3100 was the N-1 and keeps its posts; the feeds publish it from its own kilometre 0.
+        RoadCode a3100 = RoadCode.valueOf("A-3100");
+        historical("1", a3100, 13, -2.560, 42.850);
+        historical("2", a3100, 13, -2.560, 42.850);
+        historical("3", a3100, 14, -2.550, 42.851);
+        historical("4", a3100, 14, -2.550, 42.851);
+        jdbc.sql("""
+                        INSERT INTO official_kilometre_point (road, km, location)
+                        VALUES ('A-3100', 363, ST_SetSRID(ST_MakePoint(-2.561, 42.850), 4326)),
+                               ('A-3100', 364, ST_SetSRID(ST_MakePoint(-2.551, 42.851), 4326))
+                        """).update();
+
+        kilometres.rebuild();
+        kilometres.load();
+
+        assertThat(kilometres.points())
+                .filteredOn(point -> point.road().equals(a3100))
+                .extracting(KilometreLocation::km)
+                .containsExactly(13, 14);
+    }
+
+    @Test
+    void shipsTheOfficialPostsOfTheBasqueCountry() {
+        var posts = OfficialKilometrePoints.read();
+
+        assertThat(posts).hasSizeGreaterThan(4000);
+        // The A-1 crosses Álava; its Gipuzkoa stretch is the feeds' N-1, and no post stands alone.
+        assertThat(posts)
+                .filteredOn(post -> post.road().equals(RoadCode.valueOf("A-1")))
+                .extracting(OfficialKilometrePoints.Post::km)
+                .allSatisfy(km -> assertThat(km).isBetween(321, 391));
+        assertThat(posts)
+                .filteredOn(post -> post.road().equals(RoadCode.valueOf("N-1")))
+                .hasSizeGreaterThan(40);
+        // OpenStreetMap's and the IGN's N-121-A is the feeds' N-121A.
+        assertThat(posts).anySatisfy(post -> assertThat(post.road()).isEqualTo(RoadCode.valueOf("N-121A")));
+        assertThat(posts).allSatisfy(post -> {
+            assertThat(post.longitude()).isBetween(-3.6, -1.6);
+            assertThat(post.latitude()).isBetween(42.3, 43.6);
+        });
     }
 
     @Test

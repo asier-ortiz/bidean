@@ -135,6 +135,7 @@ function cameras(): FeatureCollectionCameraProperties {
           km: 3,
           address: null,
           sourceId: '1',
+          imageAt: null,
           updatedAt: '2026-12-14T08:00:00Z',
         },
       },
@@ -152,6 +153,7 @@ function road(code: string, towns: string[]): Road {
     upcomingIncidents: 0,
     cameras: 0,
     pastIncidents: 100,
+    inHistory: true,
     towns,
   };
 }

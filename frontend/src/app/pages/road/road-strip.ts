@@ -38,15 +38,29 @@ interface CameraItem {
 /** Room a marker needs, in pixels, before it is merged with its neighbour. */
 const MARKER_PX = 34;
 
+/** A marker of several, opened: what it holds, to pick one. */
+interface OpenedMarker {
+  kind: 'incidents' | 'cameras';
+  /** The marker, by its first item. */
+  key: string;
+  left: number;
+  items: { id: string; label: string; icon: IconName; type: IncidentType | null }[];
+}
+
 /**
  * The road drawn as a strip of asphalt from its first to its last known kilometre, with every
  * incident where it is and the cameras along it. Built with HTML rather than SVG so that text stays
- * readable at any width; nearby markers merge into one with a count.
+ * readable at any width. Markers that would overlap at the strip's width merge into one with a count;
+ * pressing it lists what it holds, to pick one.
  */
 @Component({
   selector: 'bd-road-strip',
   imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:click)': 'closeFromOutside($event)',
+    '(document:keydown.escape)': 'opened.set(null)',
+  },
   templateUrl: './road-strip.html',
   styleUrl: './road-strip.scss',
 })
@@ -58,9 +72,13 @@ export class RoadStrip {
   /** The incident the page shows in place: its marker stands out. */
   readonly focused = input<string | null>(null);
 
-  /** The incidents behind the marker that was pressed. */
+  /** The incident picked on the strip: a marker of one, or one of a marker of several. */
   readonly incidentsSelected = output<string[]>();
   readonly cameraSelected = output<string>();
+
+  /** The marker of several whose list is open, if any. */
+  protected readonly opened = signal<OpenedMarker | null>(null);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   private readonly formats = new Formats(currentLang());
   /** Measured in the browser; the server lays the strip out for a typical desktop width. */
@@ -106,7 +124,7 @@ export class RoadStrip {
   });
 
   constructor() {
-    const host = inject<ElementRef<HTMLElement>>(ElementRef);
+    const host = this.host;
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
       if (typeof ResizeObserver === 'undefined') {
@@ -135,8 +153,67 @@ export class RoadStrip {
     return focused !== null && cluster.items.some((item) => item.id === focused);
   }
 
-  protected ids(cluster: Cluster<IncidentItem>): string[] {
-    return cluster.items.map((item) => item.id);
+  /** One incident is picked at once; several are listed, along the road, to pick one. */
+  protected pressIncidents(cluster: Cluster<IncidentItem>): void {
+    if (cluster.items.length === 1) {
+      this.opened.set(null);
+      this.incidentsSelected.emit([cluster.items[0].id]);
+      return;
+    }
+    this.toggle({
+      kind: 'incidents',
+      key: cluster.items[0].id,
+      left: cluster.left,
+      items: [...cluster.items]
+        .sort((a, b) => a.from - b.from)
+        .map((item) => ({ id: item.id, label: item.label, icon: item.icon, type: item.type })),
+    });
+  }
+
+  protected pressCameras(cluster: Cluster<CameraItem>): void {
+    if (cluster.items.length === 1) {
+      this.opened.set(null);
+      this.cameraSelected.emit(cluster.items[0].id);
+      return;
+    }
+    this.toggle({
+      kind: 'cameras',
+      key: cluster.items[0].id,
+      left: cluster.left,
+      items: [...cluster.items]
+        .sort((a, b) => a.from - b.from)
+        .map((item) => ({ id: item.id, label: item.label, icon: 'videocam', type: null })),
+    });
+  }
+
+  protected pick(kind: OpenedMarker['kind'], id: string): void {
+    this.opened.set(null);
+    if (kind === 'incidents') {
+      this.incidentsSelected.emit([id]);
+    } else {
+      this.cameraSelected.emit(id);
+    }
+  }
+
+  protected isOpen(
+    kind: OpenedMarker['kind'],
+    cluster: Cluster<IncidentItem | CameraItem>,
+  ): boolean {
+    const opened = this.opened();
+    return opened?.kind === kind && opened.key === cluster.items[0].id;
+  }
+
+  /** A press anywhere else on the page closes the list. */
+  protected closeFromOutside(event: Event): void {
+    if (this.opened() && !this.host.nativeElement.contains(event.target as Node)) {
+      this.opened.set(null);
+    }
+  }
+
+  private toggle(marker: OpenedMarker): void {
+    this.opened.update((opened) =>
+      opened?.kind === marker.kind && opened.key === marker.key ? null : marker,
+    );
   }
 
   protected km(value: number): string {

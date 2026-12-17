@@ -2,3 +2,5 @@
 src/locale/messages.json
 # Generated from ../api/openapi.json by ng-openapi-gen
 src/app/api/
+# Generated from OpenStreetMap: the Basque Country's boundary
+src/app/map/euskadi.ts

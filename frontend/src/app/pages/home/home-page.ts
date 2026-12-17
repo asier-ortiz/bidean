@@ -4,23 +4,25 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { cameras } from '../../api/fn/cameras/cameras';
-import { roads } from '../../api/fn/roads/roads';
-import { Road } from '../../api/models';
-import { INCIDENT_TYPES, IncidentType } from '../../core/incidents';
+import { passes } from '../../api/fn/mountain-passes/passes';
+import { publishing, reloadCamerasEveryMinute } from '../../core/camera-snapshots';
+import { INCIDENT_TYPES, IncidentType, isNews } from '../../core/incidents';
 import { IncidentStore } from '../../core/incident-store';
 import { reloadOnLiveRevision } from '../../core/live';
 import { currentLang, pagePath } from '../../core/locale';
+import { RoadCatalogue } from '../../core/road-catalogue';
 import { roadSlug } from '../../core/road-code';
 import { Seo } from '../../core/seo';
 import { FollowedRoads } from '../../core/followed-roads';
-import { Trips } from '../../core/trips';
+import { Now } from '../../core/now';
+import { restricted } from '../../core/passes';
 import { LiveMap } from '../../map/live-map';
 import { Icon } from '../../shared/icon';
 import { IncidentCard } from '../../shared/incident-card';
 import { RoadBadge } from '../../shared/road-badge';
 import { RoadSearch } from '../../shared/road-search';
-import { TripCard } from '../../shared/trip-card';
 import { FollowedRoadsPanel } from './followed-roads-panel';
+import { RestrictedPassesPanel } from './restricted-passes-panel';
 
 /** The main corridors, offered as shortcuts under the search box when they have data. */
 const MAIN_ROADS = [
@@ -45,9 +47,9 @@ const MAIN_ROADS = [
     IncidentCard,
     LiveMap,
     RoadBadge,
+    RestrictedPassesPanel,
     RoadSearch,
     RouterLink,
-    TripCard,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home-page.html',
@@ -55,34 +57,65 @@ const MAIN_ROADS = [
 })
 export class HomePage {
   private readonly api = inject(Api);
+  private readonly now = inject(Now);
   private readonly lang = currentLang();
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
 
   protected readonly store = inject(IncidentStore);
-  protected readonly trips = inject(Trips);
   protected readonly followed = inject(FollowedRoads);
-  protected readonly tripsPath = '/' + pagePath('trips', this.lang);
   protected readonly roadsPath = '/' + pagePath('roads', this.lang);
   protected readonly nearPath = '/' + pagePath('near', this.lang);
 
-  private readonly roadList = rxResource({ stream: () => this.api.invoke(roads) });
   /** Only the map uses cameras, and the map only exists in the browser. */
   private readonly cameraList = rxResource({
     params: () => (this.browser ? true : undefined),
     stream: () => this.api.invoke(cameras),
   });
 
-  protected readonly roads = computed<Road[]>(() =>
-    this.roadList.hasValue() ? this.roadList.value() : [],
-  );
+  protected readonly roads = inject(RoadCatalogue).list;
   protected readonly incidentCollection = this.store.inForceCollection;
-  protected readonly cameraCollection = computed(() =>
-    this.cameraList.hasValue() ? this.cameraList.value() : null,
+  /** The cameras that still publish. */
+  private readonly passList = rxResource({ stream: () => this.api.invoke(passes) });
+  /** The mountain passes that ask for caution or chains, or are closed: none out of season. */
+  protected readonly restrictedPasses = computed(() =>
+    this.passList.hasValue() ? this.passList.value().filter(restricted) : [],
   );
 
+  protected readonly cameraCollection = computed(() =>
+    this.cameraList.hasValue()
+      ? {
+          type: 'FeatureCollection' as const,
+          features: this.cameraList
+            .value()
+            .features.filter((camera) => publishing(camera, this.now.value())),
+        }
+      : null,
+  );
+
+  /**
+   * The main roads, each with what is in force on it: the incidents that are news (accidents,
+   * breakdowns, a closed road…) apart from the other roadworks, which are planned and would make a
+   * road with twenty of them look in trouble.
+   */
   protected readonly mainRoads = computed(() => {
     const byCode = new Map(this.roads().map((road) => [road.code, road]));
-    return MAIN_ROADS.map((code) => byCode.get(code)).filter((road) => road !== undefined);
+    const counts = new Map<string, { incidents: number; works: number }>();
+    for (const incident of this.store.inForce()) {
+      const road = incident.properties.road;
+      if (road) {
+        const count = counts.get(road) ?? { incidents: 0, works: 0 };
+        if (isNews(incident)) {
+          count.incidents++;
+        } else {
+          count.works++;
+        }
+        counts.set(road, count);
+      }
+    }
+    return MAIN_ROADS.filter((code) => byCode.has(code)).map((code) => ({
+      code,
+      ...(counts.get(code) ?? { incidents: 0, works: 0 }),
+    }));
   });
 
   /** How many incidents of each type are in force, most serious type first. */
@@ -96,11 +129,9 @@ export class HomePage {
       .sort((a, b) => a.info.rank - b.info.rank);
   });
 
-  /** Everything but roadworks, which are many, planned and rarely news. */
+  /** Everything but the roadworks that let traffic through: many, planned and rarely news. */
   protected readonly notable = computed(() =>
-    (this.incidentCollection()?.features ?? []).filter(
-      (incident) => incident.properties.type !== 'ROADWORKS',
-    ),
+    (this.incidentCollection()?.features ?? []).filter(isNews),
   );
 
   /** Roads with the most works in force. */
@@ -119,8 +150,9 @@ export class HomePage {
   });
 
   constructor() {
-    // Road counts change with the incidents.
-    reloadOnLiveRevision(() => this.roadList.reload());
+    // Reloaded with the incidents, as the shared road catalogue is.
+    reloadOnLiveRevision(() => this.passList.reload());
+    reloadCamerasEveryMinute(() => this.cameraList.reload());
 
     inject(Seo).update({
       page: 'home',

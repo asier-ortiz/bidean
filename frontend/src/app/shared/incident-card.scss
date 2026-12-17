@@ -143,8 +143,19 @@ p {
   }
 }
 
-.camera-distance {
+.camera-caption strong {
+  color: var(--mat-sys-on-surface);
+  font-weight: 600;
+}
+
+.camera-distance,
+.camera-age {
   white-space: nowrap;
+}
+
+.camera-age.old {
+  color: var(--bd-slow);
+  font-weight: 600;
 }
 
 .km {

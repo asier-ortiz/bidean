@@ -19,12 +19,14 @@ interface OverpassClient {
 
     record OverpassResult(List<Element> elements) {}
 
-    /** A way, with its tags and the position of each of its nodes ({@code out geom}). */
+    /** A way with its tags and the position of each of its nodes ({@code out geom}); or a node, at its own. */
     record Element(
             String type,
             long id,
             @Nullable Map<String, String> tags,
-            @Nullable List<Position> geometry) {}
+            @Nullable List<Position> geometry,
+            @Nullable Double lat,
+            @Nullable Double lon) {}
 
     record Position(double lat, double lon) {}
 }

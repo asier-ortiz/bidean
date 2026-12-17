@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { oldSnapshot, snapshotUrl } from '../core/camera-snapshots';
 import { NearCamera } from '../core/nearby';
 import {
   INCIDENT_TYPES,
@@ -85,7 +86,7 @@ import { RoadBadge } from './road-badge';
       </p>
       <p class="when">
         @if (p().upcoming) {
-          <span i18n="@@incident.starts">Empieza {{ formats.dateTime(p().validFrom) }}</span>
+          <span i18n="@@incident.starts">Empieza el {{ formats.dateTime(p().validFrom) }}</span>
         } @else {
           <span i18n="@@incident.since">Desde {{ since() }}</span>
         }
@@ -110,10 +111,17 @@ import { RoadBadge } from './road-badge';
               <span class="missing" i18n="@@cameras.unavailable">Imagen no disponible</span>
             }
           }
+          <!-- The camera of the road nearest to the incident, within a few kilometres: said so. -->
           <span class="camera-caption">
             <bd-icon name="videocam" />
-            <span>{{ near.camera.properties.name }}</span>
+            <span i18n="@@incident.camera.nearest">Cámara más cercana:</span>
+            <strong>{{ near.camera.properties.name }}</strong>
             <span class="camera-distance">{{ cameraDistance(near) }}</span>
+            @if (cameraAge(near); as age) {
+              <span class="camera-age" [class.old]="oldCamera(near)" i18n="@@incident.camera.age"
+                >· imagen de {{ age }}</span
+              >
+            }
           </span>
         </button>
       }
@@ -153,7 +161,7 @@ export class IncidentCard {
   protected readonly since = computed(() =>
     this.formats.relativeTime(this.p().validFrom, this.now.value()),
   );
-  protected readonly impact = computed(() => trafficImpact(this.p().trafficImpact));
+  protected readonly impact = computed(() => trafficImpact(this.incident()));
   /** Seen for the first time in the last quarter of an hour, and started recently too. */
   protected readonly fresh = computed(() => {
     const now = this.now.value();
@@ -175,13 +183,19 @@ export class IncidentCard {
 
   protected readonly brokenCamera = signal<string | null>(null);
 
-  /** A fresh snapshot every minute; none on the server, where it would be stale when read. */
+  /** The latest snapshot, fetched again when there is a new one; none on the server. */
   protected cameraImage(near: NearCamera): string | null {
-    if (!this.browser) {
-      return null;
-    }
-    const minute = Math.floor(this.now.value() / 60_000);
-    return `/api/v1/cameras/${encodeURIComponent(near.camera.id)}/image?t=${minute}`;
+    return this.browser ? snapshotUrl(near.camera, this.now.value()) : null;
+  }
+
+  /** "hace 3 min", while the snapshot's time is known. */
+  protected cameraAge(near: NearCamera): string | null {
+    const at = near.camera.properties.imageAt;
+    return at && this.browser ? this.formats.relativeTime(at, this.now.value()) : null;
+  }
+
+  protected oldCamera(near: NearCamera): boolean {
+    return oldSnapshot(near.camera, this.now.value());
   }
 
   protected cameraLabel(near: NearCamera): string {

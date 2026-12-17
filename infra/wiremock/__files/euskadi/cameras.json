@@ -1,5 +1,5 @@
 {
- "totalItems": 40,
+ "totalItems": 41,
  "totalPages": 1,
  "currentPage": 1,
  "cameras": [
@@ -209,6 +209,16 @@
    "road": "BI-604",
    "kilometer": "006+100",
    "address": "Asua"
+  },
+  {
+   "cameraId": "2",
+   "sourceId": "7",
+   "cameraName": "Añorga",
+   "urlImage": "http://wiremock:8080/images/silent.jpg",
+   "latitude": "43.295609",
+   "longitude": "-1.997044",
+   "road": "GI-20",
+   "kilometer": "12.000"
   },
   {
    "cameraId": "3",

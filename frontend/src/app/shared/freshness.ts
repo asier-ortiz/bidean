@@ -23,7 +23,7 @@ import { Icon } from './icon';
           >
         } @else if (feed.at; as at) {
           <span i18n="@@freshness.traffic"
-            >Tráfico publicado {{ formats.relativeTime(at, now.value()) }}</span
+            >Tráfico actualizado {{ formats.relativeTime(at, now.value()) }}</span
           >
         }
       </p>

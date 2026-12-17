@@ -1,0 +1,292 @@
+# Named mountain passes and saddles of the Basque Country and around it, from OpenStreetMap
+# (© OpenStreetMap contributors, ODbL): nodes tagged mountain_pass=yes or natural=saddle with a name,
+# from Geofabrik's extract of 14 December 2026 (osmium tags-filter n/mountain_pass=yes n/natural=saddle).
+# The mountain pass bulletin gives a road and a position but no name: the nearest of these names it.
+name	longitude	latitude
+Agaotzko lepoa	-2.13912	42.97738
+Agerreko zabala	-1.96439	43.19964
+Aginaga	-2.38325	42.99497
+Agortako lepoa	-2.20733	43.06986
+Aitzbakarra	-2.08002	43.22851
+Akalarra	-2.68085	43.10508
+Aldaminosteko lepoa	-2.77892	43.03854
+Aldura	-1.88232	43.26235
+Alhóndiga	-3.0907	43.27413
+Allarteko lepoa	-2.29949	42.91365
+Alto El Raso	-2.47382	42.90603
+Alto de Eizaga	-2.31015	43.08633
+Alto de Enekuri	-2.96094	43.28993
+Alto de Gainchurizqueta	-1.84934	43.33001
+Alto de Irurain	-1.99937	43.23552
+Alto de Itziar	-2.32979	43.27874
+Alto de La Escrita	-3.29331	43.23742
+Alto de Santo Domingo	-2.90634	43.2699
+Alto de las Chozas	-2.93156	43.02036
+Alto de los Heros	-3.14413	43.13464
+Amaitzarretako lepoa	-2.02105	43.08865
+Amegikurutz	-2.41255	43.26763
+Andazarrate	-2.13524	43.20254
+Andoingo lepoa	-2.26921	42.84139
+Antiguo Puerto de Vitoria	-2.6802	42.77964
+Apotza	-2.49268	42.99296
+Arazolako lepoa	-2.09085	43.22968
+Areitio	-2.5316	43.18255
+Aritxulegi	-1.79334	43.27262
+Arkaitzlepo	-1.85141	43.31399
+Arlabango mendatea	-2.57152	42.97572
+Arleorko lepoa	-1.96403	43.21937
+Arrauneta	-2.02799	43.06908
+Arrikarteko lepoa	-1.99423	43.26176
+Arrimagako lepoa	-2.07387	43.09693
+Arriolate	-2.38436	42.91749
+Artarain	-2.06036	43.08961
+Artasoko lepoa	-2.40902	42.95975
+Arteota	-2.04771	43.07991
+Artola lepoa	-2.62703	43.11542
+Astorkigane	-2.60728	43.27258
+Astunaldeko lepoa	-2.04124	43.02851
+Atabarrateko lepoa	-2.29321	42.9054
+Atagoiti	-2.32071	43.05039
+Ataungo mendatea / Puerto de Ataun	-2.71491	42.60404
+Atezabal	-3.0516	42.9916
+Atxabrin lepoa	-2.56773	43.31835
+Atxaragun	-2.81917	43.077
+Atxurtzagako lepoa	-2.27671	43.09393
+Austokietako lepoa	-2.04969	43.08992
+Autzagane	-2.71892	43.24331
+Avellaneda	-3.16083	43.22882
+Azazetako mendatea	-2.50978	42.78954
+Azkarate mendatea	-2.36216	43.20311
+Azkarateko ataka / Portillo de Azkarate	-2.87809	42.85179
+Aztiria	-2.31152	43.03432
+Balzarreko lepoa	-2.52025	42.72078
+Baratzar	-2.71181	43.06593
+Barbaris	-2.28124	42.99964
+Bedarbide	-3.06134	43.00253
+Bekozelai	-2.61141	43.08804
+Berroetako gaina	-2.01528	43.12492
+Bianditz	-1.8128	43.24546
+Bidania mendatea	-2.15722	43.12547
+Bidekurutzeta	-2.65628	43.15119
+Bihotza	-3.07515	43.26795
+Bikotzgane gaina	-2.82878	43.1091
+Bikuñako mendatea	-2.30104	42.83299
+Biozkornako lepoa	-2.36812	42.98529
+Bisarobeko lepoa	-1.96162	43.22573
+Biskate	-2.6845	43.13833
+Burdingurutzeko lepoa	-2.35829	42.9484
+Campapedreo lepoa	-3.30749	43.28343
+Campombero lepoa	-3.27824	43.19443
+Collado Aldape	-3.06807	43.24513
+Collado Aratzarte	-2.30284	42.91751
+Collado Campo Satidrian	-3.17096	42.85578
+Collado Elabe	-2.48739	42.79205
+Collado Las Arreturas	-3.41138	43.16912
+Collado Pagasarri	-2.94658	43.21963
+Collado Royo	-2.34791	42.6295
+Collado Ulizar	-2.8848	43.08305
+Collado de Anguta	-2.55086	42.95861
+Collado de Bokete	-1.99519	43.09838
+Collado de Etarte	-2.20432	43.13947
+Collado de Goldetxo	-3.04175	42.98236
+Collado de Malbazar	-1.8911	43.25078
+Collado el Raso	-2.49549	42.72851
+Deskarga Mendatea	-2.35022	43.08813
+Doroñu mendatea / Portillo del Reventón	-2.71979	42.78624
+Eizertako Lepoa	-2.41887	42.95717
+El Barreron	-3.26444	42.90292
+El Collado	-3.08329	42.80918
+El Collado	-2.98689	42.74525
+El Portillo	-2.55323	42.60821
+El Portillo de Ponterba	-2.56643	42.60354
+El Portillón	-3.09995	42.8781
+El Puerto de Pipaón	-2.67152	42.59296
+El Rosal	-2.53053	42.70347
+Elgeta	-2.48769	43.13663
+Elorritxueta	-2.85395	43.25721
+Elorrola lepoa	-2.36308	42.96359
+Elosua	-2.37066	43.13184
+Elurretxe	-1.78639	43.29529
+Eskatxabel	-3.08286	43.27969
+Estenagamendi	-2.03694	43.26054
+Estepasakon	-2.43276	42.97784
+Etxegarateko mendatea	-2.22839	42.94868
+Etzegarateko mendatea	-2.22749	42.95099
+Euntzingo lepoa	-1.91199	43.20682
+Ezako ataka / Portillo de Eza	-2.87659	42.88563
+Ezateko lepoa	-2.47873	42.97573
+Ezkaiztegiko lepoa	-1.91223	43.14637
+Galarreta	-1.98731	43.27732
+Ganguren	-2.86477	43.25712
+Garate	-2.20238	43.29049
+Gasteizko mendatea	-2.676	42.77886
+Gatzagain	-2.57138	42.97755
+Gesalgo lepoa	-2.4292	42.74194
+Gongetagana	-2.53349	43.09835
+Gorosmendi	-1.9682	43.13181
+Gurdilleko lepoa	-2.02769	43.03881
+Gurutze	-1.84592	43.3084
+Herrerako mendatea	-2.68213	42.59602
+Hozalaresko lepoa	-3.11498	42.79009
+Igoingo lepoa	-1.91081	43.25475
+Infernuko zubia	-2.62336	43.10877
+Irazustako lepoa	-2.07332	43.00308
+Iturburu mendatea	-2.16229	43.15098
+Itxingote	-2.81516	43.05967
+Izua	-2.47764	43.20689
+Jaizkibel Mendatea	-1.8514	43.35075
+Kalbarioa	-2.38312	43.29491
+Kanpazar Mendatea	-2.50574	43.09672
+Karabieta	-2.48021	43.14822
+Kargaleku	-2.80356	43.05819
+Kondizaratzeko lepoa	-1.91135	43.13063
+Kontrastako lepoa	-2.48263	42.98095
+Kurtzeta mendatea	-2.58129	43.02741
+Kurubiolanda	-2.88031	43.26529
+Kurutzeta gaina	-2.64596	43.12815
+La Arena	-3.07812	43.27246
+La Barrerilla	-3.08067	43.01161
+La Casilla	-2.4335	42.67425
+La Majada	-2.53375	42.69742
+La Rasa	-3.02825	42.96369
+La Tejera	-2.9563	42.79376
+La Tejera	-2.47154	42.72172
+La Torquilla	-3.31217	43.26975
+Landazabaleta	-2.76362	43.25274
+Lapurbideko lepoa	-2.12475	42.94039
+Larraitz	-2.09869	43.03683
+Larrano Urkulu	-2.62307	43.10753
+Larraurena lepoa	-2.55958	42.67757
+Larrosako mendatea	-2.70312	42.60063
+Lasarte lepoa	-2.15643	43.01336
+Leizargarate lepoa	-2.51937	42.97375
+Leizetxiki gaina	-2.04351	43.08253
+Letabide	-2.03893	43.25731
+Leziagako lepoa	-2.59672	43.06933
+Liernia	-2.26827	43.0275
+Lizarrustiko lepoa	-2.09846	42.96001
+Llate	-2.41535	42.91524
+Loiztizabal lepoa	-2.18894	43.13644
+Malateko	-2.6092	42.77503
+Mandubia	-2.24508	43.08681
+Mareaga lepoa	-2.05783	43.21985
+Meaga	-2.2095	43.28124
+Mendi Pagabe	-1.89641	43.22774
+Merkuko lepoa	-1.97228	43.07288
+Mintegitxutako lepoa	-2.10889	42.94652
+Mojón Largo	-2.49399	42.89852
+Mugako lepoa	-1.98276	43.14494
+Mugarrikolanda	-2.68718	43.15136
+Munaingo mendatea	-2.32391	42.82525
+Oako lepoa	-2.03976	43.01711
+Okarizko mendatea	-2.32768	42.82164
+Okillegilepo	-1.85052	43.22464
+Opakua mendatea	-2.33181	42.81505
+Opakuako mendate zaharra	-2.33749	42.81269
+Oraiteako gaina	-2.64974	43.13429
+Orbe Putzua	-2.49174	42.96201
+Oriamendi	-1.98907	43.28399
+Oslunako mendatea	-2.72292	42.60984
+Otsamordoiako lepoa	-2.01561	43.08551
+Otsaurte	-2.26004	42.93889
+Ottarrenlepo	-1.86215	43.21888
+Pagasate	-2.67861	43.13072
+Pagoetako Gurutzea	-2.17543	43.22978
+Paresi	-2.75226	43.35803
+Paso de Zarandona	-2.78625	42.92535
+Portilla	-3.20533	42.85926
+Portillo Gamizarrate	-2.61096	42.76955
+Portillo Lahoz	-3.2644	42.90291
+Portillo Voces	-3.00628	42.88048
+Portillo de Atau	-2.30418	42.84813
+Portillo de Burandi	-2.26977	42.81007
+Portillo de La Muesca	-3.28102	42.89467
+Portillo de Larrea	-2.46848	42.90393
+Portillo de Lerón	-3.23811	42.90034
+Portillo de Menérdiga	-3.09378	43.02078
+Portillo de Nazar	-2.31139	42.65229
+Portillo de Peña Escalera	-2.62023	42.76823
+Portillo de Ungino	-3.11731	43.02793
+Portillo de la Hoz	-3.08076	42.79621
+Portillo de la Lobera	-2.81819	42.62066
+Portillo de la Sierra	-3.22153	42.88218
+Portillo de las Escalerillas	-3.10725	43.03423
+Portillo de los Tuertos	-2.87054	42.87007
+Portillo del Abate	-3.1715	43.02534
+Portillo del Aire	-2.78545	42.63238
+Portillo del Grojo	-3.18986	42.86932
+Portillo del Lobo	-2.62354	42.77015
+Portillo del Roble	-2.85661	42.8036
+Portuzarra	-2.3229	42.93149
+Puerto Alangua	-2.36664	42.80473
+Puerto Biarrate	-2.7675	42.79241
+Puerto Blanco	-2.43335	42.79448
+Puerto Nuevo	-2.32502	42.779
+Puerto de Alda	-2.34152	42.76976
+Puerto de Altube	-2.8705	42.97681
+Puerto de Altube	-2.86973	42.95999
+Puerto de Altube	-2.86948	42.95992
+Puerto de Ayurdín	-2.78813	42.94745
+Puerto de Añua	-2.55093	42.78443
+Puerto de Bernedo	-2.46934	42.6055
+Puerto de Gereñu	-2.44557	42.79268
+Puerto de Iturrieta	-2.33292	42.79303
+Puerto de Kripan-Bernedo	-2.51155	42.61704
+Puerto de La Barrerilla	-2.95571	42.9895
+Puerto de Las Muñecas	-3.17061	43.29999
+Puerto de Luzcando	-2.42263	42.80382
+Puerto de Oka	-2.81226	42.91205
+Puerto de Okina	-2.58945	42.77956
+Puerto de Orduña	-3.0305	42.949
+Puerto de Ozeka	-3.09083	43.07606
+Puerto de Peñacerrada	-2.7315	42.61792
+Puerto de Recilla	-2.62441	42.60554
+Puerto de San Miguel	-2.7786	42.79284
+Puerto de Ullibarri	-2.33267	42.7729
+Puerto de Zaldiaran	-2.72824	42.79088
+Puerto de la Horca	-3.24539	42.924
+Puerto del Toro	-2.58257	42.6003
+Puttarriko lepoa	-2.05378	42.97362
+Rigadas	-3.13843	43.18113
+San Cristobal	-2.56809	42.67565
+San Juan bizkarra	-2.48315	43.00691
+San Juan mendatea	-2.39444	42.80463
+Santa Ageda mendatea	-2.18358	43.12248
+Semenda	-2.62728	42.61784
+Solizarretako lepoa	-1.96962	43.0863
+Sollube	-2.76053	43.40533
+Somo mendatea	-2.71801	42.66199
+Sorotxo lepoa	-1.89835	43.32873
+Torturako ataka / Portillo de Tortura	-2.88266	42.89965
+Trabakua	-2.54521	43.21091
+Txangosta	-2.079	43.25503
+Txaparistako Lepoa	-2.32807	43.26239
+Udana Mendatea	-2.35916	43.01468
+Udanazabal	-2.3484	43.01119
+Undako zelaia	-2.63449	43.23785
+Untzegiko lepoa	-1.89884	43.23311
+Urallaga	-3.09488	43.27627
+Urdanzarrateko lepoa	-1.98578	43.06774
+Urepeleko Lepoa	-1.90291	43.14056
+Urkaregi	-2.4431	43.24037
+Urkillaga	-2.16059	42.97142
+Urkiola	-2.64621	43.10092
+Urrabiatza	-2.37974	42.98937
+Urraideko lepoa	-1.86041	43.21182
+Urraki mendatea	-2.19143	43.1523
+Urrullo gaina	-1.8847	43.32217
+Urto edo Artalekuko mendatea	-1.9558	43.10268
+Ventas	-1.91358	43.2829
+Zabalegiko ataka	-2.04866	43.03246
+Zapalgo Hariztia	-2.01124	43.24706
+Zarateko lepoa	-2.02026	43.04891
+Zaratezarra muinoa	-2.09563	43.225
+Zelaitxikiko lepoa	-1.97797	43.09025
+Zelatun	-2.1594	43.17487
+Zillurta	-2.53152	42.70211
+Zudugarai	-2.13759	43.27266
+Zumeltzu lepoa	-2.74877	42.79403
+Zurkutzeko lepoa	-2.3877	42.95202
+collado de Belabieta	-2.0092	43.16222
+collado de Urmandi	-1.82368	43.2598
+las Lastras	-2.42471	42.70881

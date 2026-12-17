@@ -35,12 +35,14 @@ export class Theme {
     query?.addEventListener('change', (event) => this.systemDark.set(event.matches));
   }
 
-  /** System → the opposite of what the system shows → back to system. */
+  /**
+   * Shows the other theme: each press changes what is on screen. Going back to the system's own theme
+   * forgets the choice, so that the page follows the system again; a cycle through "system" as a third
+   * state would leave one press in three with nothing to see.
+   */
   next(): void {
-    const order: ThemeChoice[] = this.systemDark()
-      ? ['system', 'light', 'dark']
-      : ['system', 'dark', 'light'];
-    const choice = order[(order.indexOf(this.choice()) + 1) % order.length];
+    const target = this.dark() ? 'light' : 'dark';
+    const choice: ThemeChoice = (target === 'dark') === this.systemDark() ? 'system' : target;
     this.choice.set(choice);
     if (choice === 'system') {
       delete this.document.documentElement.dataset['theme'];

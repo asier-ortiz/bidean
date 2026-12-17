@@ -13,13 +13,15 @@ import org.jspecify.annotations.Nullable;
  * {@code A-1}, {@code AP-68}, {@code BI-30} or {@code GI-2632}.
  *
  * <p>The feeds spell the same road in several ways ({@code "AP-1 "}, {@code "A8"},
- * {@code "N - 637"}, {@code "N-I"}); {@link #parse(String)} reduces them all to one code, so that
- * incidents, cameras and history of a road meet on the same key.
+ * {@code "N - 637"}, {@code "N-I"}, and OpenStreetMap {@code "N-121-A"} for the N-121A);
+ * {@link #parse(String)} reduces them all to one code, so that incidents, cameras, history and
+ * course of a road meet on the same key. A road that goes by two names is read as one
+ * ({@link RoadNames}).
  */
 public record RoadCode(String value) implements Comparable<RoadCode> {
 
     private static final Pattern CANONICAL = Pattern.compile("[A-Z]{1,3}-\\d{1,4}[A-Z]?");
-    private static final Pattern PREFIX_AND_NUMBER = Pattern.compile("([A-Z]{1,3})-?(\\d{1,4}[A-Z]?)");
+    private static final Pattern PREFIX_AND_NUMBER = Pattern.compile("([A-Z]{1,3})-?(\\d{1,4})-?([A-Z]?)");
     /** The old national roads keep their Roman numerals in some feeds: N-I is the N-1. */
     private static final Pattern ROMAN_NATIONAL = Pattern.compile("N-?(I|II|III|IV|V|VI)");
 
@@ -49,7 +51,8 @@ public record RoadCode(String value) implements Comparable<RoadCode> {
         }
         Matcher matcher = PREFIX_AND_NUMBER.matcher(compact);
         if (matcher.matches()) {
-            return Optional.of(new RoadCode(matcher.group(1) + "-" + matcher.group(2)));
+            String code = matcher.group(1) + "-" + matcher.group(2) + matcher.group(3);
+            return Optional.of(new RoadCode(RoadNames.read(code)));
         }
         return Optional.empty();
     }

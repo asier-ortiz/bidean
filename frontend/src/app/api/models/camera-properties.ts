@@ -3,6 +3,7 @@
 
 export interface CameraProperties {
   address: (string | null);
+  imageAt: (string | null);
   km: (number | null);
   name: string;
   road: (string | null);

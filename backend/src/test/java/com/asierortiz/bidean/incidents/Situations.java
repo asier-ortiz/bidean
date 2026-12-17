@@ -30,11 +30,16 @@ final class Situations {
     }
 
     static DatexSituation accident(String id, int version) {
+        return accident(id, version, STARTED);
+    }
+
+    /** An accident that began at a given moment. */
+    static DatexSituation accident(String id, int version, Instant started) {
         return new DatexSituation(
                 id,
                 version,
-                STARTED,
-                STARTED,
+                started,
+                started,
                 null,
                 IncidentType.ACCIDENT,
                 "accident",
@@ -50,7 +55,11 @@ final class Situations {
 
     /** A cycling race announced for next week on the BI-3513, as the feed publishes them days ahead. */
     static DatexSituation eventNextWeek(String id) {
-        Instant start = Instant.now().plus(java.time.Duration.ofDays(7));
+        return eventStarting(id, Instant.now().plus(java.time.Duration.ofDays(7)));
+    }
+
+    /** The same race, which closes the road, starting at a given moment. */
+    static DatexSituation eventStarting(String id, Instant start) {
         return new DatexSituation(
                 id,
                 1,

@@ -79,6 +79,19 @@ class RoadCourseTests {
         assertThat(course.onto(point(-2.884, 43.0050))).isEmpty();
     }
 
+    @Test
+    void findsTheEndsOfTheRoadWhateverItsPieces() {
+        RoadCourse road = RoadCourse.of(WGS84.createMultiLineString(new LineString[] {
+            line(-2.880, 43.000, -2.860, 43.005),
+            line(-2.900, 43.000, -2.880, 43.000),
+            line(-2.880, 43.000, -2.880, 43.004)
+        }));
+
+        assertThat(road.extremes())
+                .extracting(c -> c.x + "," + c.y)
+                .containsExactlyInAnyOrder("-2.9,43.0", "-2.86,43.005");
+    }
+
     static Point point(double lon, double lat) {
         return WGS84.createPoint(new Coordinate(lon, lat));
     }

@@ -1,4 +1,13 @@
-import { Incident, byImportance, directionLabel, placeName, trafficImpact } from './incidents';
+import {
+  Incident,
+  byImportance,
+  directionLabel,
+  incidentDetail,
+  isNews,
+  mergeBothWays,
+  placeName,
+  trafficImpact,
+} from './incidents';
 
 describe('incident presentation', () => {
   it('writes place names published in capitals in title case', () => {
@@ -15,9 +24,102 @@ describe('incident presentation', () => {
     expect(directionLabel(null)).toBeNull();
   });
 
+  it('says what the road is like, rather than just "the weather"', () => {
+    expect(incidentDetail('snowOnTheRoad')).toBe('Nieve en la calzada');
+    expect(incidentDetail('icyPatches')).toBe('Placas de hielo');
+    expect(incidentDetail('denseFog')).toBe('Niebla densa');
+    expect(incidentDetail('petrolOnRoadway')).toBe('Gasolina en la calzada');
+    expect(incidentDetail('somethingNew')).toBeNull();
+  });
+
   it('only labels traffic impacts it knows', () => {
-    expect(trafficImpact('impossible')).toBe('Paso cortado');
-    expect(trafficImpact('somethingElse')).toBeNull();
+    expect(trafficImpact(withImpact('ROADWORKS', 'impossible'))).toBe('Paso cortado');
+    expect(trafficImpact(withImpact('ROADWORKS', 'somethingElse'))).toBeNull();
+    expect(trafficImpact(withImpact('ROADWORKS', null))).toBeNull();
+  });
+
+  // The feed publishes records of traffic not flowing as usual that say it flows freely.
+  it('does not say that traffic flows on a record of traffic that does not', () => {
+    expect(trafficImpact(withImpact('CONGESTION', 'freeFlow'))).toBeNull();
+    expect(trafficImpact(withImpact('CONGESTION', 'congested'))).toBe('Retenciones');
+    expect(trafficImpact(withImpact('ACCIDENT', 'freeFlow'))).toBe('Circulación fluida');
+    expect(incidentDetail('abnormalTraffic')).toBe('Circulación irregular');
+  });
+
+  it('takes roadworks for news only when they close the road', () => {
+    expect(isNews(withImpact('ROADWORKS', 'congested'))).toBe(false);
+    expect(isNews(withImpact('ROADWORKS', 'impossible'))).toBe(true);
+    expect(isNews(withImpact('BREAKDOWN', null))).toBe(true);
+  });
+
+  it('shows works published once per carriageway as one, in both ways', () => {
+    const each = (
+      id: string,
+      direction: string,
+      travelDirection: Incident['properties']['travelDirection'],
+      kmFrom: number,
+      kmTo: number,
+    ): Incident => {
+      const base = incident(id, 'ROADWORKS', '2026-12-17T04:11:21Z');
+      return {
+        ...base,
+        properties: { ...base.properties, direction, travelDirection, kmFrom, kmTo },
+      };
+    };
+    // As published on the BI-626 on 17 Dec 2026: each way from its own start, neither way placed.
+    const towardsSondika = each('GUID_818473', 'Sondika', 'UNKNOWN', 2, 3);
+    const towardsBilbao = each('GUID_818472', 'Bilbao', 'UNKNOWN', 3, 2);
+    const accident = incident('GUID_818500', 'ACCIDENT', '2026-12-17T09:00:00Z');
+
+    const merged = mergeBothWays([towardsSondika, accident, towardsBilbao]);
+
+    // The lower id stands for both, wherever it is shown.
+    expect(merged.incidents.map((i) => i.id)).toEqual(['GUID_818500', 'GUID_818472']);
+    expect(merged.incidents[1].properties.travelDirection).toBe('BOTH');
+    expect(merged.incidents[1].properties.direction).toBe('AMBOS');
+    expect(merged.shownAs.get('GUID_818473')).toBe('GUID_818472');
+    // Ways that are known have to be opposite.
+    expect(
+      mergeBothWays([
+        each('1', 'Irun', 'DECREASING', 11, 13),
+        each('2', 'Muskiz', 'INCREASING', 13, 11),
+      ]).incidents,
+    ).toHaveLength(1);
+  });
+
+  it('keeps apart what differs but in its way, goes the same way, or towards the same place', () => {
+    const base = incident('1', 'ROADWORKS', '2026-12-17T04:00:00Z');
+    const record = (id: string, changes: Partial<Incident['properties']>): Incident => ({
+      ...base,
+      id,
+      properties: {
+        ...base.properties,
+        direction: 'Irun',
+        travelDirection: 'DECREASING',
+        ...changes,
+      },
+    });
+    const towardsIrun = record('1', {});
+
+    expect(
+      mergeBothWays([
+        towardsIrun,
+        record('2', {
+          direction: 'Muskiz',
+          travelDirection: 'INCREASING',
+          trafficImpact: 'impossible',
+        }),
+      ]).incidents,
+    ).toHaveLength(2);
+    expect(
+      mergeBothWays([towardsIrun, record('3', { direction: 'Muskiz' })]).incidents,
+    ).toHaveLength(2);
+    expect(
+      mergeBothWays([
+        record('4', { travelDirection: 'UNKNOWN' }),
+        record('5', { travelDirection: 'UNKNOWN' }),
+      ]).incidents,
+    ).toHaveLength(2);
   });
 
   it('puts accidents before roadworks, and newer before older', () => {
@@ -31,7 +133,19 @@ describe('incident presentation', () => {
       '1',
     ]);
   });
+
+  it('puts a closed road before everything else, whatever closes it', () => {
+    const accident = incident('1', 'ACCIDENT', '2026-12-13T09:00:00Z');
+    const closedByWorks = withImpact('ROADWORKS', 'impossible');
+
+    expect([accident, closedByWorks].sort(byImportance)[0]).toBe(closedByWorks);
+  });
 });
+
+function withImpact(type: Incident['properties']['type'], impact: string | null): Incident {
+  const base = incident('impact', type, '2026-12-13T08:00:00Z');
+  return { ...base, properties: { ...base.properties, trafficImpact: impact } };
+}
 
 function incident(id: string, type: Incident['properties']['type'], validFrom: string): Incident {
   return {

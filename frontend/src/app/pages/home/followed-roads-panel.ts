@@ -2,27 +2,42 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { RouterLink } from '@angular/router';
 import { Road } from '../../api/models';
 import { alertSummary } from '../../core/alerts';
-import { FollowedRoads, wholeRoads } from '../../core/followed-roads';
+import { FollowedRoads, followedLegs } from '../../core/followed-roads';
 import { Formats } from '../../core/format';
 import { weekdayNames } from '../../core/history-charts';
-import { INCIDENT_TYPES, Incident, incidentDetail } from '../../core/incidents';
+import {
+  INCIDENT_TYPES,
+  Incident,
+  closesRoad,
+  incidentDetail,
+  trafficImpact,
+} from '../../core/incidents';
 import { IncidentStore } from '../../core/incident-store';
 import { currentLang, pagePath } from '../../core/locale';
 import { roadEnds } from '../../core/road-finder';
 import { roadSlug } from '../../core/road-code';
-import { tripStatus } from '../../core/trips';
+import { legStatus } from '../../core/legs';
+import { wayLabel } from '../../core/ways';
 import { AlertEditor } from '../../shared/alert-editor';
 import { Icon } from '../../shared/icon';
 import { RoadBadge } from '../../shared/road-badge';
 
 interface FollowedRoad {
   road: string;
+  /** "Bilbao – Zaragoza · Hacia Bilbao": its ends, and the way it is followed in. */
   ends: string | null;
   /** In force on the road, most important first. */
   inForce: Incident[];
 }
 
-/** The roads the visitor follows, each with what is in force on it now, and their alerts. */
+/** Rows shown before the rest fold away, unless more roads than that have something in force. */
+const SHOWN = 5;
+
+/**
+ * The roads the visitor follows, each with what is in force on it now in the way it is followed, and
+ * their alerts. Roads with something in force come first and are always shown; past five rows, the
+ * clear ones fold into one line that already says they are clear.
+ */
 @Component({
   selector: 'bd-followed-roads-panel',
   imports: [AlertEditor, Icon, RoadBadge, RouterLink],
@@ -48,11 +63,11 @@ interface FollowedRoad {
     </div>
     @if (editing()) {
       <div id="followed-alerts">
-        <bd-alert-editor target="roads" (closed)="editing.set(false)" />
+        <bd-alert-editor (closed)="editing.set(false)" />
       </div>
     }
-    <ul class="list">
-      @for (entry of entries(); track entry.road) {
+    <ul class="list" id="followed-list">
+      @for (entry of shown(); track entry.road) {
         <li [attr.data-type]="entry.inForce[0]?.properties?.type ?? null">
           <a class="row" [routerLink]="roadPath(entry.road)">
             <bd-road-badge [code]="entry.road" />
@@ -68,6 +83,9 @@ interface FollowedRoad {
                   <span>{{ label(worst) }}</span>
                   @if (km(worst); as km) {
                     <span class="km">{{ km }}</span>
+                  }
+                  @if (closed(worst)) {
+                    <span class="closed">{{ impact(worst) }}</span>
                   }
                   @if (entry.inForce.length > 1) {
                     <span class="more" i18n="@@home.roadMore"
@@ -87,6 +105,29 @@ interface FollowedRoad {
         </li>
       }
     </ul>
+    @if (foldable() > 0) {
+      <button
+        type="button"
+        class="text-button more-roads"
+        aria-controls="followed-list"
+        [attr.aria-expanded]="expanded()"
+        (click)="expanded.set(!expanded())"
+      >
+        @if (expanded()) {
+          <span i18n="@@home.roadsLess">Ver menos</span>
+        } @else if (store.loaded()) {
+          <ng-container i18n="@@home.roadsMoreClear">{foldable(), plural,
+            =1 {Y 1 carretera más, sin incidencias}
+            other {Y {{ foldable() }} carreteras más, sin incidencias}
+          }</ng-container>
+        } @else {
+          <ng-container i18n="@@home.roadsMore">{foldable(), plural,
+            =1 {Y 1 carretera más}
+            other {Y {{ foldable() }} carreteras más}
+          }</ng-container>
+        }
+      </button>
+    }
   `,
   styles: `
     :host {
@@ -181,8 +222,15 @@ interface FollowedRoad {
     .more {
       color: var(--mat-sys-on-surface-variant);
     }
+    .closed {
+      color: var(--bd-stopped);
+      font-weight: 600;
+    }
     .chevron {
       color: var(--mat-sys-on-surface-variant);
+    }
+    .more-roads {
+      justify-self: start;
     }
   `,
 })
@@ -197,6 +245,7 @@ export class FollowedRoadsPanel {
   private readonly weekdays = weekdayNames(this.lang);
 
   protected readonly editing = signal(false);
+  protected readonly expanded = signal(false);
 
   protected readonly summary = computed(() => {
     const alert = this.followed.alert();
@@ -205,19 +254,45 @@ export class FollowedRoadsPanel {
 
   protected readonly entries = computed<FollowedRoad[]>(() => {
     const byCode = new Map(this.roads().map((road) => [road.code, road]));
-    return this.followed.list().map((road) => {
-      const known = byCode.get(road);
+    return this.followed.list().map((followed) => {
+      const known = byCode.get(followed.road);
+      const way = followed.way ? wayLabel(followed.way, known?.towns ?? []) : null;
       return {
-        road,
-        ends: known ? roadEnds(known) : null,
-        inForce: tripStatus(
-          { id: road, name: road, legs: wholeRoads([road]) },
-          this.store.inForce(),
-          [],
-        ).inForce,
+        road: followed.road,
+        ends: [known ? roadEnds(known) : null, way].filter((part) => part).join(' · ') || null,
+        inForce: legStatus(followedLegs([followed]), this.store.inForce(), []).inForce,
       };
     });
   });
+
+  /** Roads with something in force first; within each group, the order they were followed in. */
+  private readonly ordered = computed(() => {
+    const entries = this.entries();
+    if (!this.store.loaded()) {
+      return entries;
+    }
+    return [
+      ...entries.filter((entry) => entry.inForce.length > 0),
+      ...entries.filter((entry) => entry.inForce.length === 0),
+    ];
+  });
+
+  /** Rows shown while folded: five, or every road with something in force if there are more. */
+  private readonly unfolded = computed(() => {
+    const busy = this.store.loaded()
+      ? this.ordered().filter((entry) => entry.inForce.length > 0).length
+      : 0;
+    return Math.max(SHOWN, busy);
+  });
+
+  /** How many roads fold away, every one of them clear once the incidents have loaded. */
+  protected readonly foldable = computed(() =>
+    Math.max(0, this.ordered().length - this.unfolded()),
+  );
+
+  protected readonly shown = computed(() =>
+    this.expanded() ? this.ordered() : this.ordered().slice(0, this.unfolded()),
+  );
 
   protected roadPath(road: string): string {
     return '/' + pagePath('road', this.lang, roadSlug(road));
@@ -232,6 +307,9 @@ export class FollowedRoadsPanel {
       incidentDetail(incident.properties.detail) ?? INCIDENT_TYPES[incident.properties.type].one
     );
   }
+
+  protected readonly closed = closesRoad;
+  protected readonly impact = trafficImpact;
 
   protected km(incident: Incident): string | null {
     return this.formats.kmRange(incident.properties.kmFrom, incident.properties.kmTo);

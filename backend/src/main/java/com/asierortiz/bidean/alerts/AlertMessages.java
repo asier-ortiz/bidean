@@ -20,9 +20,9 @@ final class AlertMessages {
                     IncidentType.OBSTRUCTION, "Obstáculo",
                     IncidentType.ROADWORKS, "Obras",
                     IncidentType.EVENT, "Evento",
-                    IncidentType.WEATHER, "Meteorología",
+                    IncidentType.WEATHER, "Aviso meteorológico",
                     IncidentType.CONGESTION, "Retención",
-                    IncidentType.CLOSURE, "Corte",
+                    IncidentType.CLOSURE, "Restricción",
                     IncidentType.OTHER, "Incidencia"),
             "eu",
             Map.of(
@@ -31,9 +31,9 @@ final class AlertMessages {
                     IncidentType.OBSTRUCTION, "Oztopoa",
                     IncidentType.ROADWORKS, "Obrak",
                     IncidentType.EVENT, "Ekitaldia",
-                    IncidentType.WEATHER, "Eguraldia",
+                    IncidentType.WEATHER, "Eguraldi-abisua",
                     IncidentType.CONGESTION, "Auto-ilara",
-                    IncidentType.CLOSURE, "Itxiera",
+                    IncidentType.CLOSURE, "Murrizketa",
                     IncidentType.OTHER, "Gorabehera"),
             "en",
             Map.of(
@@ -42,9 +42,9 @@ final class AlertMessages {
                     IncidentType.OBSTRUCTION, "Obstruction",
                     IncidentType.ROADWORKS, "Roadworks",
                     IncidentType.EVENT, "Event",
-                    IncidentType.WEATHER, "Weather",
+                    IncidentType.WEATHER, "Weather warning",
                     IncidentType.CONGESTION, "Queue",
-                    IncidentType.CLOSURE, "Closure",
+                    IncidentType.CLOSURE, "Restriction",
                     IncidentType.OTHER, "Incident"));
 
     private static final Map<String, String> ROAD_PATHS = Map.of("es", "carretera", "eu", "errepidea", "en", "road");
@@ -59,6 +59,16 @@ final class AlertMessages {
             case "eu" -> type(lang, type) + ": " + road;
             case "en" -> type(lang, type) + " on the " + road;
             default -> type(lang, type) + " en la " + road;
+        };
+    }
+
+    /** "Cortada la BI-626: obras", "BI-626 itxita: obrak", "BI-626 closed: roadworks". */
+    static String closed(String lang, IncidentType type, String road) {
+        String what = type(lang, type).toLowerCase(java.util.Locale.ROOT);
+        return switch (lang) {
+            case "eu" -> road + " itxita: " + what;
+            case "en" -> road + " closed: " + what;
+            default -> "Cortada la " + road + ": " + what;
         };
     }
 
@@ -82,21 +92,21 @@ final class AlertMessages {
 
     static String testBody(String lang) {
         return switch (lang) {
-            case "eu" -> "Horrela iritsiko zaizkizu zure ibilbideetako gorabeherak.";
-            case "en" -> "This is how incidents on your trips will reach you.";
-            default -> "Así te llegarán las incidencias de tus trayectos.";
+            case "eu" -> "Horrela iritsiko zaizkizu jarraitzen dituzun errepideetako gorabeherak.";
+            case "en" -> "This is how incidents on the roads you follow will reach you.";
+            default -> "Así te llegarán las incidencias de las carreteras que sigues.";
         };
     }
 
-    /** "km 30 · Casa → trabajo". */
-    static String body(@Nullable Double kmFrom, String trip) {
+    /** "km 30 · Tus carreteras": the kilometre, and the name the alert goes by. */
+    static String body(@Nullable Double kmFrom, String alert) {
         if (kmFrom == null) {
-            return trip;
+            return alert;
         }
         String km = kmFrom == Math.floor(kmFrom)
                 ? Long.toString(kmFrom.longValue())
                 : kmFrom.toString().replace('.', ',');
-        return "km " + km + " · " + trip;
+        return "km " + km + " · " + alert;
     }
 
     /** The road's page in the subscription's language, e.g. /eu/errepidea/ap-68. */
@@ -105,8 +115,8 @@ final class AlertMessages {
                 + road.toLowerCase(java.util.Locale.ROOT);
     }
 
-    static String tripsUrl(String lang) {
-        return "/" + lang + "/"
-                + Map.of("es", "trayectos", "eu", "ibilbideak", "en", "trips").getOrDefault(lang, "trayectos");
+    /** The home page in the subscription's language, where the followed roads are. */
+    static String homeUrl(String lang) {
+        return "/" + lang + "/";
     }
 }

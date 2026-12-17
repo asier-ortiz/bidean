@@ -5,6 +5,7 @@ export interface Road {
   activeIncidents: number;
   cameras: number;
   code: string;
+  inHistory: boolean;
   kmFrom: (number | null);
   kmTo: (number | null);
   pastIncidents: number;

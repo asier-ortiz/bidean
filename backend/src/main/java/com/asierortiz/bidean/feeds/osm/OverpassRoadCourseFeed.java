@@ -1,5 +1,6 @@
 package com.asierortiz.bidean.feeds.osm;
 
+import com.asierortiz.bidean.feeds.FeedPlace;
 import com.asierortiz.bidean.feeds.FeedRoadWay;
 import com.asierortiz.bidean.feeds.FeedUnavailableException;
 import com.asierortiz.bidean.feeds.RoadCourseFeed;
@@ -10,7 +11,9 @@ import com.asierortiz.bidean.shared.RoadCode;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.PrecisionModel;
@@ -33,6 +36,14 @@ class OverpassRoadCourseFeed implements RoadCourseFeed {
             out tags geom;
             """;
 
+    /** Every populated place of the Basque Country with a name. */
+    static final String PLACES = """
+            [out:json][timeout:120];
+            area["ISO3166-2"="ES-PV"]->.euskadi;
+            node["place"~"^(city|town|village|hamlet)$"]["name"](area.euskadi);
+            out;
+            """;
+
     private static final GeometryFactory WGS84 = new GeometryFactory(new PrecisionModel(), 4326);
 
     private final OverpassDownloader downloader;
@@ -43,12 +54,7 @@ class OverpassRoadCourseFeed implements RoadCourseFeed {
 
     @Override
     public List<FeedRoadWay> ways() {
-        OverpassResult result;
-        try {
-            result = downloader.query(QUERY);
-        } catch (RestClientException e) {
-            throw new FeedUnavailableException("OpenStreetMap (Overpass) unavailable", e);
-        }
+        OverpassResult result = query(QUERY);
         List<FeedRoadWay> ways = new ArrayList<>();
         for (Element element : result.elements()) {
             Map<String, String> tags = element.tags();
@@ -67,5 +73,46 @@ class OverpassRoadCourseFeed implements RoadCourseFeed {
                     .forEach(road -> ways.add(new FeedRoadWay(road, element.id(), line)));
         }
         return ways;
+    }
+
+    @Override
+    public List<FeedPlace> places() {
+        List<FeedPlace> places = new ArrayList<>();
+        for (Element element : query(PLACES).elements()) {
+            Map<String, String> tags = element.tags();
+            Double lat = element.lat();
+            Double lon = element.lon();
+            if (!"node".equals(element.type()) || tags == null || lat == null || lon == null) {
+                continue;
+            }
+            String name = tags.getOrDefault("name", "").strip();
+            FeedPlace.Kind kind = kind(tags.get("place"));
+            if (name.isEmpty() || kind == null) {
+                continue;
+            }
+            // OpenStreetMap spaces the slash of a bilingual name; the feeds do not.
+            places.add(new FeedPlace(
+                    name.replaceAll("\\s*/\\s*", "/"), kind, WGS84.createPoint(new Coordinate(lon, lat))));
+        }
+        return places;
+    }
+
+    private OverpassResult query(String query) {
+        try {
+            return downloader.query(query);
+        } catch (RestClientException e) {
+            throw new FeedUnavailableException("OpenStreetMap (Overpass) unavailable", e);
+        }
+    }
+
+    private static FeedPlace.@Nullable Kind kind(@Nullable String place) {
+        if (place == null) {
+            return null;
+        }
+        try {
+            return FeedPlace.Kind.valueOf(place.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 }

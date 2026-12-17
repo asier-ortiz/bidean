@@ -1,13 +1,15 @@
 :host {
+  // As wide as the home page and the other pages with a map: the shell sets the limit.
   display: block;
-  max-width: 80rem;
-  margin: 0 auto;
 }
 
 .back {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
+  // As tall as a finger, the page laid out as if it were not.
+  padding-block: 0.75rem;
+  margin-block: -0.75rem;
   color: var(--mat-sys-on-surface-variant);
   text-decoration: none;
   font: var(--mat-sys-label-large);
@@ -43,6 +45,37 @@
   bd-icon {
     margin-top: 0.05rem;
   }
+
+  // On a phone a long road's municipalities took four lines before the strip: two, until asked.
+  @media (max-width: 599px) {
+    &:not(.expanded) .list {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  }
+}
+
+.other-name {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  margin: 0.25rem 0 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+
+  bd-icon {
+    margin-top: 0.05rem;
+  }
+}
+
+.towns-toggle {
+  margin-left: 1.5rem;
+
+  @media (min-width: 600px) {
+    display: none;
+  }
 }
 
 // Takes the room left, so that a long list of towns wraps beside the actions instead of pushing them
@@ -59,22 +92,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-}
-
-.add-to-trip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.45rem 0.75rem;
-  border-radius: 999px;
-  color: var(--mat-sys-primary);
-  font: var(--mat-sys-label-large);
-  text-decoration: none;
-
-  &:hover,
-  &:focus-visible {
-    background: var(--mat-sys-surface-container-high);
-  }
 }
 
 .status {

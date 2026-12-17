@@ -3,12 +3,13 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Api } from '../api/api';
 import { activeIncidents } from '../api/fn/incidents/active-incidents';
 import { FeatureCollectionIncidentProperties } from '../api/models';
-import { Incident, byImportance } from './incidents';
+import { Incident, byImportance, mergeBothWays } from './incidents';
 import { reloadOnLiveRevision } from './live';
 
 /**
  * Every active incident in the Basque Country, in force and announced, shared by the pages that show
- * more than one road (home, trips) and reloaded when the live stream says it changed.
+ * more than one road (home, near) and reloaded when the live stream says it changed. An incident
+ * published once per carriageway is one, in both ways.
  */
 @Injectable({ providedIn: 'root' })
 export class IncidentStore {
@@ -21,8 +22,8 @@ export class IncidentStore {
   readonly error = computed(() => this.resource.error());
   readonly loaded = computed(() => this.resource.hasValue());
 
-  private readonly all = computed<Incident[]>(() =>
-    this.resource.hasValue() ? this.resource.value().features : [],
+  private readonly all = computed<Incident[]>(
+    () => mergeBothWays(this.resource.hasValue() ? this.resource.value().features : []).incidents,
   );
 
   /** In force now, most important first. */

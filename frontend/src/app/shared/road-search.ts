@@ -48,7 +48,7 @@ const BUSIEST = 8;
           (input)="type($any($event.target).value)"
           [matAutocomplete]="auto"
           i18n-placeholder="@@search.placeholder"
-          placeholder="AP-8, BI-631 o un municipio"
+          placeholder="AP-8, BI-631 o una localidad"
         />
         <mat-autocomplete
           #auto="matAutocomplete"
@@ -89,7 +89,7 @@ const BUSIEST = 8;
     </form>
     @if (notFound()) {
       <p class="hint" role="status" i18n="@@search.invalid">
-        Escribe un código de carretera, como AP-8 o GI-20, o el nombre de un municipio.
+        Escribe un código de carretera, como AP-8 o GI-20, o el nombre de una localidad.
       </p>
     }
   `,

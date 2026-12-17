@@ -1,6 +1,7 @@
 package com.asierortiz.bidean.cameras;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.any;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
@@ -8,9 +9,11 @@ import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMoc
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.within;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.BDDMockito.given;
 
 import com.asierortiz.bidean.TestcontainersConfiguration;
+import com.asierortiz.bidean.courses.RoadCourses;
 import com.asierortiz.bidean.feeds.CameraFeed;
 import com.asierortiz.bidean.feeds.FeedCamera;
 import com.asierortiz.bidean.feeds.FeedPosition;
@@ -18,7 +21,9 @@ import com.asierortiz.bidean.shared.KilometrePoint;
 import com.asierortiz.bidean.shared.RoadCode;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import java.net.URI;
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -51,6 +56,10 @@ class CamerasModuleTests {
     @MockitoBean
     CameraFeed feed;
 
+    /** Names no place unless a test says so. */
+    @MockitoBean
+    RoadCourses courses;
+
     @Autowired
     CameraIngestion ingestion;
 
@@ -62,6 +71,9 @@ class CamerasModuleTests {
 
     @Autowired
     CacheManager caches;
+
+    @Autowired
+    CameraSnapshots snapshots;
 
     @Autowired
     MockMvcTester mvc;
@@ -105,6 +117,45 @@ class CamerasModuleTests {
         assertThat(ingestion.refresh()).isEqualTo(1);
 
         assertThat(storedIds()).containsExactly("2:77");
+    }
+
+    @Test
+    void namesACameraAsADriverWouldKnowIt() {
+        // Bizkaia labels its cameras, and on the AP-8 publishes nothing but the device's code.
+        given(courses.placeAt(argThat(point -> point != null && point.getX() < -2.4)))
+                .willReturn(Optional.of("Zaldibar"));
+        given(feed.fetchAll())
+                .willReturn(List.of(
+                        bizkaia("2:13", "CCTV 105 - Bilbao Oeste (Miraflores)", -2.93, 43.24),
+                        bizkaia("2:20", "CCTV 205 - Cámara DOMO en Nudo Asua", -2.92, 43.29),
+                        bizkaia("2:30", "ZAL_DOM_002A (E2ECME013) PK 78+050", -2.55, 43.17),
+                        bizkaia("2:40", "CCTV 606", -2.30, 43.20),
+                        nanclares()));
+
+        ingestion.refresh();
+
+        assertThat(jdbc.sql("SELECT name FROM camera ORDER BY id")
+                        .query(String.class)
+                        .list())
+                .containsExactly("Nanclares 1", "Bilbao Oeste (Miraflores)", "Nudo Asua", "Zaldibar", "AP-8");
+    }
+
+    @Test
+    void showsEachPictureOnceOnARoad() {
+        // Donostia lists the Basque Government's GI-20 cameras again, one of them twice. Bizkaia
+        // gives one picture to a camera on the A-8 and another on the BI-631: one on each road.
+        URI bothMiraflores = URI.create("http://www.bizkaimove.com/camaras/cam60.jpg");
+        given(feed.fetchAll())
+                .willReturn(List.of(
+                        pasaia("7:10", "7"),
+                        pasaia("1:43", "1"),
+                        pasaia("7:5", "7"),
+                        miraflores("2:13", "A-8", bothMiraflores),
+                        miraflores("2:106", "BI-631", bothMiraflores)));
+
+        assertThat(ingestion.refresh()).isEqualTo(3);
+
+        assertThat(storedIds()).containsExactly("1:43", "2:106", "2:13");
     }
 
     @Test
@@ -180,6 +231,74 @@ class CamerasModuleTests {
     }
 
     @Test
+    void learnsWhenEachCameraLastPublishedASnapshotAndSaysSo() {
+        // Only asked for the headers: no image is downloaded.
+        publisher.stubFor(any(urlPathEqualTo("/camaras/cam1.jpg"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "image/jpeg")
+                        .withHeader("Last-Modified", "Thu, 17 Dec 2026 09:28:08 GMT")));
+        given(feed.fetchAll()).willReturn(List.of(kukularra(URI.create(publisher.baseUrl() + "/camaras/cam1.jpg"))));
+        ingestion.refresh();
+
+        snapshots.check();
+
+        assertThat(mvc.get().uri("/api/v1/cameras?road=bi637"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.features[0].properties.imageAt")
+                .isEqualTo("2026-12-17T09:28:08Z");
+        publisher.verify(0, getRequestedFor(urlPathEqualTo("/camaras/cam1.jpg")));
+    }
+
+    @Test
+    void neverTakesASnapshotTimeBack() {
+        given(feed.fetchAll()).willReturn(List.of(kukularra(IMAGE)));
+        ingestion.refresh();
+
+        snapshots.record("2:77", Instant.parse("2026-12-17T09:28:08Z"));
+        snapshots.record("2:77", Instant.parse("2026-12-17T09:24:08Z"));
+
+        assertThat(imageAt("2:77")).isEqualTo(Instant.parse("2026-12-17T09:28:08Z"));
+    }
+
+    @Test
+    void leavesOutOfTheCatalogueTheCamerasThatStoppedPublishing() {
+        given(feed.fetchAll()).willReturn(List.of(kukularra(IMAGE), nanclares()));
+        ingestion.refresh();
+
+        // The Leioa tunnel cameras' snapshots are from 2020.
+        snapshots.record("2:77", Instant.parse("2020-06-01T10:00:00Z"));
+
+        assertThat(byRoad.summarize())
+                .containsExactlyInAnyOrder(
+                        new RoadCameras(RoadCode.valueOf("BI-637"), 0, 8.5, 8.5),
+                        new RoadCameras(RoadCode.valueOf("A-1"), 1, 341.5, 341.5));
+    }
+
+    @Test
+    void fetchesANewerSnapshotAsSoonAsItIsKnownOf() {
+        publisher.stubFor(get("/camaras/cam1.jpg")
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "image/jpeg")
+                        .withHeader("Last-Modified", "Thu, 17 Dec 2026 09:28:08 GMT")
+                        .withBody(JPEG)));
+        given(feed.fetchAll()).willReturn(List.of(kukularra(URI.create(publisher.baseUrl() + "/camaras/cam1.jpg"))));
+        ingestion.refresh();
+
+        assertThat(mvc.get().uri("/api/v1/cameras/2:77/image"))
+                .hasStatusOk()
+                .hasHeader("Last-Modified", "Thu, 17 Dec 2026 09:28:08 GMT");
+        assertThat(mvc.get().uri("/api/v1/cameras/2:77/image?at=1797499688")).hasStatusOk();
+        publisher.verify(1, getRequestedFor(urlPathEqualTo("/camaras/cam1.jpg")));
+
+        // The camera publishes again, and the next check learns of it: within the minute's cache.
+        snapshots.record("2:77", Instant.parse("2026-12-17T09:32:08Z"));
+
+        assertThat(mvc.get().uri("/api/v1/cameras/2:77/image")).hasStatusOk();
+        publisher.verify(2, getRequestedFor(urlPathEqualTo("/camaras/cam1.jpg")));
+    }
+
+    @Test
     void reportsUnknownCamerasAndPublishersThatFail() {
         publisher.stubFor(get("/camaras/broken.jpg").willReturn(aResponse().withStatus(500)));
         given(feed.fetchAll()).willReturn(List.of(kukularra(URI.create(publisher.baseUrl() + "/camaras/broken.jpg"))));
@@ -187,6 +306,13 @@ class CamerasModuleTests {
 
         assertThat(mvc.get().uri("/api/v1/cameras/2:77/image")).hasStatus(HttpStatus.BAD_GATEWAY);
         assertThat(mvc.get().uri("/api/v1/cameras/9:999/image")).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    private Instant imageAt(String id) {
+        return jdbc.sql("SELECT image_at FROM camera WHERE id = :id")
+                .param("id", id)
+                .query((rs, row) -> rs.getTimestamp(1).toInstant())
+                .single();
     }
 
     private List<String> storedIds() {
@@ -222,6 +348,42 @@ class CamerasModuleTests {
                 null,
                 null,
                 new FeedPosition(503300, 4794700, FeedPosition.ETRS89_UTM_30N));
+    }
+
+    private static FeedCamera pasaia(String id, String source) {
+        return new FeedCamera(
+                id,
+                source,
+                "Pasaia 1",
+                RoadCode.valueOf("GI-20"),
+                new KilometrePoint(5),
+                null,
+                URI.create("https://apps.trafikoa.euskadi.eus/static/files/tr/camaras/804.jpg"),
+                new FeedPosition(-1.9379, 43.31069, FeedPosition.WGS84));
+    }
+
+    private static FeedCamera miraflores(String id, String road, URI image) {
+        return new FeedCamera(
+                id,
+                "2",
+                "Miraflores",
+                RoadCode.valueOf(road),
+                new KilometrePoint(1),
+                null,
+                image,
+                new FeedPosition(-2.92, 43.245, FeedPosition.WGS84));
+    }
+
+    private static FeedCamera bizkaia(String id, String name, double lon, double lat) {
+        return new FeedCamera(
+                id,
+                "2",
+                name,
+                RoadCode.valueOf("AP-8"),
+                new KilometrePoint(78),
+                null,
+                URI.create("http://www.bizkaimove.com/camaras/" + id.substring(2) + ".jpg"),
+                new FeedPosition(lon, lat, FeedPosition.WGS84));
     }
 
     private static FeedCamera nanclares() {

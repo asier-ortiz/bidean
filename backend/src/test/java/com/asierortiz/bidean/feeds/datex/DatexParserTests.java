@@ -107,6 +107,17 @@ class DatexParserTests {
     }
 
     @Test
+    void filesFuelOnTheRoadAsAnObstructionNotAsTheWeather() throws IOException {
+        // Recorded on 17 Dec 2026: petrol on the GI-20 at Donostia, with long delays.
+        byte[] xml = new ClassPathResource("fixtures/datex/road-conditions.xml").getContentAsByteArray();
+
+        DatexSituation petrol = new DatexParser().parse(xml).situations().getFirst();
+
+        assertThat(petrol.type()).isEqualTo(IncidentType.OBSTRUCTION);
+        assertThat(petrol.detail()).isEqualTo("petrolOnRoadway");
+    }
+
+    @Test
     void refusesDocumentTypeDeclarations() {
         String xxe = """
                 <?xml version="1.0"?>

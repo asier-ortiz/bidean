@@ -2,12 +2,14 @@ package com.asierortiz.bidean.roads;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.BDDMockito.given;
 
 import com.asierortiz.bidean.TestcontainersConfiguration;
 import com.asierortiz.bidean.cameras.CamerasByRoad;
 import com.asierortiz.bidean.cameras.RoadCameras;
 import com.asierortiz.bidean.courses.RoadCourses;
+import com.asierortiz.bidean.courses.RoadEnds;
 import com.asierortiz.bidean.history.HistoryByRoad;
 import com.asierortiz.bidean.history.KilometreIndex;
 import com.asierortiz.bidean.history.KilometreLocation;
@@ -16,7 +18,9 @@ import com.asierortiz.bidean.incidents.IncidentsByRoad;
 import com.asierortiz.bidean.incidents.RoadIncidents;
 import com.asierortiz.bidean.shared.BoundingBox;
 import com.asierortiz.bidean.shared.RoadCode;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -62,9 +66,9 @@ class RoadsModuleTests {
     void someRoads() {
         given(incidents.summarize())
                 .willReturn(List.of(
-                        new RoadIncidents(RoadCode.valueOf("AP-68"), 2, 1, 13.0, 30.4),
-                        new RoadIncidents(RoadCode.valueOf("A-15"), 0, 0, 139.9, 159.0),
-                        new RoadIncidents(RoadCode.valueOf("GI-2132"), 1, 0, null, null)));
+                        new RoadIncidents(RoadCode.valueOf("AP-68"), 2, 1, 13.0, 30.4, 3),
+                        new RoadIncidents(RoadCode.valueOf("A-15"), 0, 0, 139.9, 159.0, 24),
+                        new RoadIncidents(RoadCode.valueOf("GI-2132"), 1, 0, null, null, 1)));
         given(cameras.summarize())
                 .willReturn(List.of(
                         new RoadCameras(RoadCode.valueOf("AP-68"), 20, 0.0, 74.0),
@@ -72,8 +76,14 @@ class RoadsModuleTests {
         given(history.summarize())
                 .willReturn(List.of(
                         new RoadHistorySummary(
-                                RoadCode.valueOf("AP-68"), 1250, 0.0, 76.0, List.of("Bilbao", "Orozko", "Zambrana")),
-                        new RoadHistorySummary(RoadCode.valueOf("BI-3513"), 3, null, null, List.of())));
+                                RoadCode.valueOf("AP-68"),
+                                1250,
+                                0.0,
+                                76.0,
+                                List.of("Bilbao", "Orozko", "Zambrana"),
+                                4.0,
+                                70.0),
+                        new RoadHistorySummary(RoadCode.valueOf("BI-3513"), 3, null, null, List.of(), null, null)));
     }
 
     @Test
@@ -90,9 +100,80 @@ class RoadsModuleTests {
         assertThat(mvc.get().uri("/api/v1/roads/ap68")).hasStatusOk().bodyJson().isEqualTo("""
                         {"code": "AP-68", "slug": "ap-68", "kmFrom": 0.0, "kmTo": 76.0,
                          "activeIncidents": 2, "upcomingIncidents": 1, "cameras": 20, "pastIncidents": 1250,
-                         "towns": ["Bilbao", "Orozko", "Zambrana"], "bounds": null, "trace": null,
-                         "traceSource": null}
+                         "inHistory": true, "towns": ["Bilbao", "Orozko", "Zambrana"], "bounds": null, "trace": null,
+                         "traceSource": null, "otherNames": []}
                         """);
+    }
+
+    @Test
+    void namesARoadAfterThePlacesAtTheEndsOfItsCourseWhenTheHistoryDoesNot() {
+        var factory = new GeometryFactory(new PrecisionModel(), 4326);
+        var nearAstigarraga = factory.createPoint(new Coordinate(-1.95, 43.28));
+        var nearBerastegi = factory.createPoint(new Coordinate(-2.03, 43.11));
+        given(courses.ends(RoadCode.valueOf("A-15")))
+                .willReturn(Optional.of(new RoadEnds(
+                        new RoadEnds.End(nearAstigarraga, "Astigarraga"),
+                        new RoadEnds.End(nearBerastegi, "Berastegi"))));
+        // Its lowest kilometre point lies at Berastegi's end.
+        given(kilometres.points())
+                .willReturn(List.of(
+                        new KilometreLocation(RoadCode.valueOf("A-15"), 140, -2.02, 43.12),
+                        new KilometreLocation(RoadCode.valueOf("A-15"), 165, -1.96, 43.27)));
+
+        assertThat(mvc.get().uri("/api/v1/roads"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$[1].towns")
+                .isEqualTo(List.of("Berastegi", "Astigarraga"));
+    }
+
+    @Test
+    void namesTheEndTheHistorysTownsFallWellShortOfAfterThePlaceThere() {
+        // The history's towns lie between kilometres 4 and 30, and the road goes on to kilometre 80
+        // (the A-1 of Álava: named up to Vitoria-Gasteiz, and going on to Egino).
+        given(history.summarize())
+                .willReturn(List.of(new RoadHistorySummary(
+                        RoadCode.valueOf("AP-68"), 420, 0.0, 80.0, List.of("Bilbao", "Orozko"), 4.0, 30.0)));
+        given(kilometres.points())
+                .willReturn(List.of(
+                        new KilometreLocation(RoadCode.valueOf("AP-68"), 0, -2.92, 43.25),
+                        new KilometreLocation(RoadCode.valueOf("AP-68"), 80, -2.95, 42.68)));
+        given(courses.placeAt(argThat(point -> point != null && point.getY() < 43)))
+                .willReturn(Optional.of("Zambrana"));
+
+        assertThat(mvc.get().uri("/api/v1/roads"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$[2].towns")
+                .isEqualTo(List.of("Bilbao", "Orozko", "Zambrana"));
+    }
+
+    @Test
+    void tellsAPlaceFromATownUnderAnotherSpelling() {
+        assertThat(RoadCatalog.isNew("Moreda de Álava/Moreda Araba", List.of("Moreda de Alava", "Oyón-Oion")))
+                .isFalse();
+        assertThat(RoadCatalog.isNew("Oion", List.of("Moreda de Alava", "Oyón-Oion")))
+                .isFalse();
+        assertThat(RoadCatalog.isNew("Egino", List.of("Armiñón", "Vitoria-Gasteiz")))
+                .isTrue();
+    }
+
+    @Test
+    void tellsTheRoadsTheHistoryLeavesOut() {
+        // Since the live feed has been watched it has published 24 incidents on the A-15 and the
+        // history none of those days; three on the AP-68, and the history two.
+        Instant since = Instant.parse("2026-12-13T00:25:00Z");
+        given(incidents.watchingSince()).willReturn(Optional.of(since));
+        given(history.startedSince(since)).willReturn(Map.of(RoadCode.valueOf("AP-68"), 2L));
+
+        assertThat(mvc.get().uri("/api/v1/roads")).hasStatusOk().bodyJson().satisfies(json -> {
+            json.assertThat().extractingPath("$[1].code").isEqualTo("A-15");
+            json.assertThat().extractingPath("$[1].inHistory").isEqualTo(false);
+            json.assertThat().extractingPath("$[2].inHistory").isEqualTo(true);
+            // One incident says nothing either way.
+            json.assertThat().extractingPath("$[4].code").isEqualTo("GI-2132");
+            json.assertThat().extractingPath("$[4].inHistory").isEqualTo(true);
+        });
     }
 
     @Test

@@ -9,8 +9,9 @@
         [attr.data-type]="lead.type"
         [style.left.%]="cluster.left"
         [attr.aria-label]="describe(cluster)"
+        [attr.aria-expanded]="cluster.items.length > 1 ? isOpen('incidents', cluster) : null"
         [title]="describe(cluster)"
-        (click)="incidentsSelected.emit(ids(cluster))"
+        (click)="pressIncidents(cluster)"
       >
         <span class="pin">
           <bd-icon [name]="lead.icon" />
@@ -41,8 +42,9 @@
         class="camera"
         [style.left.%]="cluster.left"
         [attr.aria-label]="describe(cluster)"
+        [attr.aria-expanded]="cluster.items.length > 1 ? isOpen('cameras', cluster) : null"
         [title]="describe(cluster)"
-        (click)="cameraSelected.emit(cluster.items[0].id)"
+        (click)="pressCameras(cluster)"
       >
         <bd-icon name="videocam" />
         @if (cluster.items.length > 1) {
@@ -51,6 +53,23 @@
       </button>
     }
   </div>
+
+  @if (opened(); as marker) {
+    <ul
+      class="marker-list"
+      [class.cameras-list]="marker.kind === 'cameras'"
+      [style.--left]="marker.left + '%'"
+    >
+      @for (item of marker.items; track item.id) {
+        <li>
+          <button type="button" [attr.data-type]="item.type" (click)="pick(marker.kind, item.id)">
+            <span class="item-icon"><bd-icon [name]="item.icon" /></span>
+            {{ item.label }}
+          </button>
+        </li>
+      }
+    </ul>
+  }
 
   <div class="axis" aria-hidden="true">
     @for (tick of layout().ticks; track tick.km) {

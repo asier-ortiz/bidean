@@ -10,6 +10,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.asierortiz.bidean.TestcontainersConfiguration;
 import com.asierortiz.bidean.incidents.IncidentCleared;
 import com.asierortiz.bidean.incidents.IncidentOpened;
+import com.asierortiz.bidean.incidents.IncidentStarted;
 import com.asierortiz.bidean.shared.IncidentType;
 import com.asierortiz.bidean.shared.RoadCode;
 import com.asierortiz.bidean.shared.TravelDirection;
@@ -142,17 +143,59 @@ class AlertsModuleTests {
         assertThat(requests()).isEmpty();
 
         subscribe(allDay());
-        publish(new IncidentOpened(
-                "GUID_3",
-                IncidentType.ROADWORKS,
+        publish(roadworks("GUID_3", "freeFlow", Instant.now()));
+        Thread.sleep(500);
+        assertThat(requests()).isEmpty();
+    }
+
+    @Test
+    void tellsOfRoadworksThatCloseTheRoadAndOfTheirEnd() throws Exception {
+        subscribe(allDay());
+
+        publish(roadworks("GUID_10", "impossible", Instant.now()));
+        await(() -> requests().size() == 1);
+        publish(new IncidentCleared(
+                "GUID_10", IncidentType.ROADWORKS, RoadCode.valueOf("AP-68"), Instant.now(), Duration.ofHours(6)));
+        await(() -> requests().size() == 2);
+
+        assertThat(decrypt(requests().get(0)))
+                .contains("\"title\":\"Cortada la AP-68: obras\"")
+                .contains("\"body\":\"km 30 · Casa → trabajo\"");
+        assertThat(decrypt(requests().get(1))).contains("Despejado en la AP-68: obras");
+    }
+
+    @Test
+    void saysNothingOfWhatIsAnnouncedAheadUntilItBegins() throws Exception {
+        subscribe(allDay());
+        // A race that closes the road, published days before: nothing yet.
+        IncidentOpened race = new IncidentOpened(
+                "GUID_11",
+                IncidentType.EVENT,
                 RoadCode.valueOf("AP-68"),
                 30.0,
                 null,
                 null,
                 TravelDirection.UNKNOWN,
-                Instant.now()));
+                Instant.now().plus(Duration.ofDays(2)),
+                "impossible");
+        publish(race);
         Thread.sleep(500);
         assertThat(requests()).isEmpty();
+
+        // The day comes, and the feed still carries it.
+        publish(new IncidentStarted(new IncidentOpened(
+                "GUID_11",
+                IncidentType.EVENT,
+                RoadCode.valueOf("AP-68"),
+                30.0,
+                null,
+                null,
+                TravelDirection.UNKNOWN,
+                Instant.now(),
+                "impossible")));
+        await(() -> requests().size() == 1);
+
+        assertThat(decrypt(requests().get(0))).contains("\"title\":\"Cortada la AP-68: evento\"");
     }
 
     @Test
@@ -317,7 +360,28 @@ class AlertsModuleTests {
 
     private static IncidentOpened accident(String id, TravelDirection direction) {
         return new IncidentOpened(
-                id, IncidentType.ACCIDENT, RoadCode.valueOf("AP-68"), 30.0, null, "BILBAO", direction, Instant.now());
+                id,
+                IncidentType.ACCIDENT,
+                RoadCode.valueOf("AP-68"),
+                30.0,
+                null,
+                "BILBAO",
+                direction,
+                Instant.now(),
+                "congested");
+    }
+
+    private static IncidentOpened roadworks(String id, String trafficImpact, Instant validFrom) {
+        return new IncidentOpened(
+                id,
+                IncidentType.ROADWORKS,
+                RoadCode.valueOf("AP-68"),
+                30.0,
+                null,
+                null,
+                TravelDirection.UNKNOWN,
+                validFrom,
+                trafficImpact);
     }
 
     private void publish(Object event) {

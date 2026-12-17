@@ -5,7 +5,9 @@ import com.asierortiz.bidean.feeds.DatexSnapshot;
 import com.asierortiz.bidean.history.KilometreAnchors;
 import com.asierortiz.bidean.incidents.IncidentReconciler.Reconciliation;
 import com.asierortiz.bidean.shared.RoadCode;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
@@ -28,6 +30,12 @@ import org.springframework.transaction.support.TransactionTemplate;
 class LiveIncidentIngestion {
 
     private static final Logger log = LoggerFactory.getLogger(LiveIncidentIngestion.class);
+
+    /**
+     * On the first run after a start there is no last publication to count from: what began in the
+     * publication's last minutes has begun "since". Listeners that notify people do so once.
+     */
+    static final Duration FIRST_RUN_LOOKS_BACK = Duration.ofMinutes(15);
 
     private final DatexFeed feed;
     private final IncidentRepository incidents;
@@ -66,7 +74,7 @@ class LiveIncidentIngestion {
         if (previous != null && !snapshot.publishedAt().isAfter(previous)) {
             return Optional.empty();
         }
-        Reconciliation result = transaction.execute(tx -> apply(snapshot));
+        Reconciliation result = transaction.execute(tx -> apply(snapshot, previous));
         lastPublication.set(snapshot.publishedAt());
         if (result != null) {
             metrics.applied(result);
@@ -74,9 +82,9 @@ class LiveIncidentIngestion {
         return Optional.ofNullable(result);
     }
 
-    private Reconciliation apply(DatexSnapshot snapshot) {
-        Reconciliation result =
-                reconciler.reconcile(snapshot, incidents.findByStatus(IncidentStatus.ACTIVE), incidents::findById);
+    private Reconciliation apply(DatexSnapshot snapshot, @Nullable Instant previous) {
+        List<Incident> active = incidents.findByStatus(IncidentStatus.ACTIVE);
+        Reconciliation result = reconciler.reconcile(snapshot, active, incidents::findById);
         incidents.saveAll(result.opened());
         Stream.concat(result.opened().stream(), result.updated().stream())
                 .forEach(incident -> anchor(incident, snapshot.publishedAt()));
@@ -87,6 +95,15 @@ class LiveIncidentIngestion {
         result.updated()
                 .forEach(incident -> events.publishEvent(new IncidentUpdated(incident.id(), incident.version())));
         result.cleared().forEach(incident -> events.publishEvent(incident.clearedEvent()));
+        // Announced ahead and begun since the last publication: news now, not when they were announced.
+        Instant since = previous != null ? previous : snapshot.publishedAt().minus(FIRST_RUN_LOOKS_BACK);
+        active.stream()
+                .filter(incident -> incident.status() == IncidentStatus.ACTIVE)
+                .filter(incident -> incident.firstSeenAt().isBefore(incident.validFrom()))
+                .filter(incident -> incident.validFrom().isAfter(since)
+                        && !incident.validFrom().isAfter(snapshot.publishedAt()))
+                .forEach(incident ->
+                        events.publishEvent(new IncidentStarted(incident.openedEvent(directions.of(incident)))));
         events.publishEvent(new PublicationApplied(
                 snapshot.publishedAt(),
                 result.opened().size(),

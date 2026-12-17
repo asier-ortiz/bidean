@@ -12,6 +12,7 @@ import static com.asierortiz.bidean.shared.IncidentType.WEATHER;
 
 import com.asierortiz.bidean.feeds.DatexSituation;
 import com.asierortiz.bidean.feeds.DatexSnapshot;
+import com.asierortiz.bidean.feeds.names.Municipalities;
 import com.asierortiz.bidean.shared.IncidentType;
 import com.asierortiz.bidean.shared.KilometrePoint;
 import com.asierortiz.bidean.shared.RoadCode;
@@ -126,7 +127,7 @@ final class DatexParser {
                 text(record, "directionNamed")
                         .or(() -> text(record, "alertCDirectionNamed"))
                         .orElse(null),
-                tpegName(record, "townName").orElse(null),
+                tpegName(record, "townName").map(Municipalities::name).orElse(null),
                 firstText(record, "administrativeArea")
                         .or(() -> tpegName(record, "other"))
                         .orElse(null),
@@ -149,8 +150,9 @@ final class DatexParser {
                     "InfrastructureDamageObstruction" -> OBSTRUCTION;
             case "MaintenanceWorks", "ConstructionWorks" -> ROADWORKS;
             case "Activities" -> EVENT;
-            case "WeatherRelatedRoadConditions", "NonWeatherRelatedRoadConditions", "PoorEnvironmentConditions" ->
-                WEATHER;
+            case "WeatherRelatedRoadConditions", "PoorEnvironmentConditions" -> WEATHER;
+            // Fuel, oil, mud or loose gravel on the road: a hazard on it, not the weather.
+            case "NonWeatherRelatedRoadConditions" -> OBSTRUCTION;
             case "AbnormalTraffic" -> CONGESTION;
             case "RoadOrCarriagewayOrLaneManagement", "NetworkManagement" -> CLOSURE;
             default -> OTHER;

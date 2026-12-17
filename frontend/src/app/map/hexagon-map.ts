@@ -15,7 +15,15 @@ import {
 import type { GeoJSONSource, Map as MapLibreMap, Popup } from 'maplibre-gl';
 import { FeatureCollectionHexagonProperties } from '../api/models';
 import { DARK_CHARTS, LIGHT_CHARTS } from '../core/chart-colors';
+import { Formats } from '../core/format';
+import { currentLang } from '../core/locale';
 import { Theme } from '../core/theme';
+import { foldAttributionSoon } from './attribution';
+import { mapStrings } from './map-strings';
+import { addRegion, loadEuskadi } from './region';
+
+/** What a hexagon counts, as the charts beside it say. */
+const UNIT = () => $localize`:@@history.unit.incidents:incidencias`;
 
 const STYLES = {
   light: 'https://tiles.openfreemap.org/styles/positron',
@@ -88,6 +96,7 @@ export class HexagonMap {
   private readonly theme = inject(Theme);
   private map?: MapLibreMap;
   private popup?: Popup;
+  private readonly formats = new Formats(currentLang());
   private style = '';
   private readonly ready = signal(false);
 
@@ -149,7 +158,7 @@ export class HexagonMap {
   }
 
   private async create(destroyRef: DestroyRef): Promise<void> {
-    const maplibre = await import('maplibre-gl');
+    const [maplibre, region] = await Promise.all([import('maplibre-gl'), loadEuskadi()]);
     if (!this.document.getElementById('maplibre-css')) {
       const link = this.document.createElement('link');
       link.id = 'maplibre-css';
@@ -168,6 +177,7 @@ export class HexagonMap {
       ],
       fitBoundsOptions: { padding: 12 },
       attributionControl: { compact: true },
+      locale: mapStrings(),
       cooperativeGestures: globalThis.matchMedia?.('(pointer: coarse)').matches ?? false,
       dragRotate: false,
     });
@@ -178,6 +188,8 @@ export class HexagonMap {
       }
     });
     this.map = map;
+    // The credits show as the map loads, then fold into their (i) button.
+    map.once('load', () => foldAttributionSoon(map));
     this.popup = new maplibre.Popup({ closeButton: false, offset: 4 });
     destroyRef.onDestroy(() => {
       this.popup?.remove();
@@ -185,6 +197,8 @@ export class HexagonMap {
     });
 
     map.on('style.load', () => {
+      // Outside the Basque Country dimmed: the history covers its roads only.
+      addRegion(map, region, this.theme.dark());
       map.addSource('hexagons', {
         type: 'geojson',
         data: { type: 'FeatureCollection', features: [] },
@@ -207,7 +221,10 @@ export class HexagonMap {
     map.on('mousemove', 'hexagons', (event) => {
       const count = event.features?.[0]?.properties?.['count'];
       map.getCanvas().style.cursor = 'pointer';
-      this.popup?.setLngLat(event.lngLat).setText(String(count)).addTo(map);
+      this.popup
+        ?.setLngLat(event.lngLat)
+        .setText(`${this.formats.number(Number(count))} ${UNIT()}`)
+        .addTo(map);
     });
     map.on('mouseleave', 'hexagons', () => {
       map.getCanvas().style.cursor = '';

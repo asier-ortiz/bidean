@@ -8,8 +8,10 @@ import { SwPush } from '@angular/service-worker';
 import { provideApiConfiguration } from '../../api/api-configuration';
 import {
   FeatureCollectionCameraProperties,
+  MountainPass,
   FeatureCollectionIncidentProperties,
 } from '../../api/models';
+import { FollowedRoads } from '../../core/followed-roads';
 import { LiveMap } from '../../map/live-map';
 import { RoadPage } from './road-page';
 
@@ -18,6 +20,7 @@ import { RoadPage } from './road-page';
 class LiveMapStub {
   readonly incidents = input<unknown>();
   readonly cameras = input<unknown>();
+  readonly passes = input<unknown>();
   readonly fit = input<string>();
   readonly fitKey = input<string | null>();
   readonly road = input<string | null>();
@@ -60,7 +63,11 @@ describe('RoadPage', () => {
   }
 
   /** The AP-68 from Bilbao to Zambrana: an accident towards Bilbao, a race planned towards Zaragoza. */
-  function flushAp68(cameras: FeatureCollectionCameraProperties['features'] = []) {
+  function flushAp68(
+    cameras: FeatureCollectionCameraProperties['features'] = [],
+    passes: MountainPass[] = [],
+    collection: FeatureCollectionIncidentProperties = incidents(),
+  ) {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('/api/v1/roads/AP-68').flush({
       code: 'AP-68',
@@ -71,14 +78,17 @@ describe('RoadPage', () => {
       upcomingIncidents: 1,
       cameras: 0,
       pastIncidents: 0,
+      inHistory: true,
       towns: ['Bilbao', 'Orozko', 'Zambrana'],
       bounds: { minLon: -3.0, minLat: 42.6, maxLon: -2.8, maxLat: 43.3 },
       trace: null,
+      otherNames: [{ name: 'BI-10', kind: 'STRETCH', kmFrom: 115, kmTo: 126.5 }],
     });
-    http.expectOne('/api/v1/incidents/active?road=AP-68&includeUpcoming=true').flush(incidents());
+    http.expectOne('/api/v1/incidents/active?road=AP-68&includeUpcoming=true').flush(collection);
     http
       .expectOne('/api/v1/cameras?road=AP-68')
       .flush({ type: 'FeatureCollection', features: cameras });
+    http.expectOne('/api/v1/passes?road=AP-68').flush(passes);
   }
 
   it('shows what is in force now and what is planned', async () => {
@@ -89,6 +99,10 @@ describe('RoadPage', () => {
 
     expect(page.querySelector('h1')?.textContent).toContain('Estado de la AP-68 ahora');
     expect(page.querySelector('.towns')?.textContent).toContain('Bilbao · Orozko · Zambrana');
+    // A stretch of the road that goes by another name, as the A-8's through Bilbao does.
+    expect(page.querySelector('.other-name')?.textContent?.trim()).toBe(
+      'Su nombre oficial en el tramo km 115–126,5 es BI-10.',
+    );
     expect(page.querySelector('.status')?.textContent).toContain('1 incidencia en vigor');
     expect(
       document.head.querySelector('meta[name="description"]')?.getAttribute('content'),
@@ -123,7 +137,10 @@ describe('RoadPage', () => {
     // The accident is towards Bilbao; the race, planned towards Zaragoza, stays.
     expect(page.querySelectorAll('bd-incident-card')).toHaveLength(1);
     expect(page.querySelector('.status')?.textContent).toContain('Sin incidencias en vigor');
-    expect(page.querySelector('.add-to-trip')?.getAttribute('href')).toContain('add=AP-68::up');
+    // Followed from here, the road is followed in the way shown.
+    (page.querySelector('bd-follow-button button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(TestBed.inject(FollowedRoads).wayOf('AP-68')).toBe('INCREASING');
 
     ways[2].click();
     await fixture.whenStable();
@@ -161,6 +178,97 @@ describe('RoadPage', () => {
     expect(map.focus()).toBeNull();
   });
 
+  it('leaves out the cameras that have stopped publishing, and says how many', async () => {
+    const fixture = await open('ap-68');
+    const recent = new Date(Date.now() - 3 * 60_000).toISOString();
+    flushAp68([
+      camera('Zuia', 31, [-2.8997, 43.0185], '2020-06-01T10:00:00Z'),
+      camera('Altube', 40, [-2.88, 42.97], recent),
+    ]);
+    await TestBed.inject(Router).navigate([], { fragment: 'incident-GUID_1' });
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(page.querySelector('#cameras-title')?.textContent).toContain('Cámaras (1)');
+    expect(
+      [...page.querySelectorAll('bd-camera-grid .name')].map((name) => name.textContent),
+    ).toEqual(['Altube']);
+    expect(page.querySelector('bd-camera-grid .silent')?.textContent).toContain(
+      'No se muestra una cámara que lleva más de un día sin publicar imágenes.',
+    );
+    // Zuia's picture of 2020 is no one's nearest camera.
+    expect(
+      page.querySelector('bd-incident-card.focused .camera')?.getAttribute('aria-label') ?? '',
+    ).not.toContain('Zuia');
+  });
+
+  it('shows works published once per carriageway as one, which a link to either opens', async () => {
+    const fixture = await open('ap-68');
+    const accident = incidents().features[0];
+    const works = (id: string, direction: string, kmFrom: number, kmTo: number) => ({
+      ...accident,
+      id,
+      properties: {
+        ...accident.properties,
+        type: 'ROADWORKS' as const,
+        detail: 'constructionWork',
+        direction,
+        travelDirection: 'UNKNOWN' as const,
+        kmFrom,
+        kmTo,
+      },
+    });
+    flushAp68([], [], {
+      type: 'FeatureCollection',
+      features: [works('GUID_8', 'ZARAGOZA', 17, 19), works('GUID_7', 'BILBAO', 19, 17)],
+    });
+    // A link from elsewhere may name the record left out.
+    await TestBed.inject(Router).navigate([], { fragment: 'incident-GUID_8' });
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+
+    const cards = page.querySelectorAll('bd-incident-card');
+    expect(cards).toHaveLength(1);
+    expect(cards[0].id).toBe('incident-GUID_7');
+    expect(cards[0].textContent).toContain('Ambos sentidos');
+    expect(cards[0].classList).toContain('focused');
+    expect(page.querySelector('.status')?.textContent).toContain('1 incidencia en vigor');
+  });
+
+  it("lists the road's mountain passes, as the latest bulletin says", async () => {
+    const fixture = await open('ap-68');
+    flushAp68(
+      [],
+      [
+        {
+          id: 'AP-68/Puerto de Altube',
+          name: 'Puerto de Altube',
+          road: 'AP-68',
+          direction: null,
+          cause: 'Nevando',
+          cars: 'CHAINS',
+          lorries: 'CLOSED',
+          articulated: 'CLOSED',
+          level: 'T: Cadenas C: Cerrado A: Cerrado',
+          reportedAt: new Date(Date.now() - 40 * 60_000).toISOString(),
+          longitude: -2.87328,
+          latitude: 42.95671,
+        },
+      ],
+    );
+    await fixture.whenStable();
+    const section = (fixture.nativeElement as HTMLElement)
+      .querySelector('#passes-title')
+      ?.closest('section');
+
+    expect(section?.textContent).toContain('Puerto de Altube');
+    expect(section?.textContent).toContain(
+      'Turismos: cadenas · Camiones: cerrado · Articulados: cerrado',
+    );
+    expect(section?.textContent).toContain('Nevando');
+    expect(section?.textContent).toContain('Boletín de hace 40 min');
+  });
+
   it('answers 404 for a road nothing has been seen on', async () => {
     const fixture = await open('n-240');
     const http = TestBed.inject(HttpTestingController);
@@ -168,7 +276,9 @@ describe('RoadPage', () => {
       .expectOne('/api/v1/roads/N-240')
       .flush({ title: 'Road not found' }, { status: 404, statusText: 'Not Found' });
     for (const request of http.match(() => true)) {
-      request.flush({ type: 'FeatureCollection', features: [] });
+      request.flush(
+        request.request.url.includes('/passes') ? [] : { type: 'FeatureCollection', features: [] },
+      );
     }
     await fixture.whenStable();
 
@@ -234,6 +344,7 @@ function camera(
   name: string,
   km: number,
   at: [number, number],
+  imageAt: string | null = null,
 ): FeatureCollectionCameraProperties['features'][number] {
   return {
     type: 'Feature',
@@ -245,6 +356,7 @@ function camera(
       km,
       address: null,
       sourceId: '1',
+      imageAt,
       updatedAt: '2026-12-13T08:00:00Z',
     },
   };

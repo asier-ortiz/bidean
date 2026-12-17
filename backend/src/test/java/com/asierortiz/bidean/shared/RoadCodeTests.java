@@ -19,12 +19,16 @@ class RoadCodeTests {
                 "A-1       | A-1",
                 "'AP-1 '   | AP-1", // the REST API publishes it with a trailing space
                 "A8        | A-8", // cameras drop the hyphen
-                "N - 637   | N-637",
+                "N - 634   | N-634",
+                "N-637     | BI-30", // renamed: the Txorierri corridor is still published under both
+                "bi10      | A-8", // the official name of the A-8's stretch through Bilbao
                 "bi-30     | BI-30",
                 "GI-2632   | GI-2632",
                 "N-I       | N-1", // DATEX keeps the Roman numerals of the old national roads
                 "N-VI      | N-6",
                 "A-2124    | A-2124",
+                "N-121-A   | N-121A", // OpenStreetMap hyphenates the letter of a branch road
+                "N121A     | N-121A",
             })
     void normalisesEverySpellingFoundInTheFeeds(String raw, String expected) {
         assertThat(RoadCode.parse(raw)).contains(new RoadCode(expected));

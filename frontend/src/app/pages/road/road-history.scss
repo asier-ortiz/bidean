@@ -105,6 +105,11 @@ h3 {
   color: var(--mat-sys-on-surface-variant);
 }
 
+.left-out {
+  margin: 0;
+  max-width: 44rem;
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;

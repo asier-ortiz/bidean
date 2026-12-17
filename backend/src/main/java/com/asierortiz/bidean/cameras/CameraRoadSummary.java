@@ -1,6 +1,9 @@
 package com.asierortiz.bidean.cameras;
 
 import com.asierortiz.bidean.shared.RoadCode;
+import java.time.Clock;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import org.locationtech.jts.geom.Envelope;
@@ -11,19 +14,26 @@ import org.springframework.stereotype.Component;
 class CameraRoadSummary implements CamerasByRoad {
 
     private final JdbcClient jdbc;
+    private final Clock clock;
 
-    CameraRoadSummary(JdbcClient jdbc) {
+    CameraRoadSummary(JdbcClient jdbc, Clock clock) {
         this.jdbc = jdbc;
+        this.clock = clock;
     }
 
     @Override
     public List<RoadCameras> summarize() {
         return jdbc.sql("""
-                        SELECT road, count(*) AS cameras, min(km) AS km_min, max(km) AS km_max
+                        SELECT road,
+                               count(*) FILTER (WHERE image_at IS NULL OR image_at >= :since) AS cameras,
+                               min(km) AS km_min, max(km) AS km_max
                         FROM camera
                         WHERE road IS NOT NULL
                         GROUP BY road
                         """)
+                .param(
+                        "since",
+                        OffsetDateTime.ofInstant(clock.instant().minus(CameraSnapshots.SILENT_AFTER), ZoneOffset.UTC))
                 .query((rs, row) -> new RoadCameras(
                         new RoadCode(rs.getString("road")),
                         rs.getInt("cameras"),

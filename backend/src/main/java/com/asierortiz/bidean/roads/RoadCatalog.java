@@ -5,6 +5,7 @@ import com.asierortiz.bidean.cameras.RoadCameras;
 import com.asierortiz.bidean.courses.RoadCourses;
 import com.asierortiz.bidean.history.HistoryByRoad;
 import com.asierortiz.bidean.history.KilometreIndex;
+import com.asierortiz.bidean.history.KilometreLocation;
 import com.asierortiz.bidean.history.RoadHistorySummary;
 import com.asierortiz.bidean.incidents.IncidentsByRoad;
 import com.asierortiz.bidean.incidents.RoadIncidents;
@@ -12,15 +13,23 @@ import com.asierortiz.bidean.roads.RoadDetail.TraceSource;
 import com.asierortiz.bidean.shared.BoundingBox;
 import com.asierortiz.bidean.shared.GeoJson.MultiLineStringGeometry;
 import com.asierortiz.bidean.shared.RoadCode;
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
+import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Envelope;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.stereotype.Service;
 
 /** Every road with an incident, live or past, or a camera, merged from what each module knows about it. */
@@ -33,8 +42,16 @@ class RoadCatalog {
     private final KilometreIndex kilometres;
     private final RoadCourses courses;
 
+    private static final GeometryFactory WGS84 = new GeometryFactory(new PrecisionModel(), 4326);
+
     /** Around a road's extent, in degrees (about 500 m): a road with a single known point is still a rectangle. */
     static final double MARGIN = 0.005;
+
+    /** Fewer incidents than this on a road say nothing of whether the history records it. */
+    static final int ENOUGH_TO_TELL = 5;
+
+    /** A road that goes on this many kilometres past the last town its history names ends somewhere else. */
+    static final double BEYOND_ITS_TOWNS_KM = 8;
 
     RoadCatalog(
             IncidentsByRoad incidents,
@@ -59,11 +76,31 @@ class RoadCatalog {
         Map<RoadCode, RoadHistorySummary> historyByRoad =
                 history.summarize().stream().collect(Collectors.toMap(RoadHistorySummary::road, Function.identity()));
 
+        // Each road's lowest kilometre point: which end of its course comes first. And its highest.
+        Map<RoadCode, KilometreLocation> firstKilometres = kilometres.points().stream()
+                .collect(Collectors.toMap(KilometreLocation::road, Function.identity(), (first, later) -> first));
+        Map<RoadCode, KilometreLocation> lastKilometres = kilometres.points().stream()
+                .collect(Collectors.toMap(
+                        KilometreLocation::road,
+                        Function.identity(),
+                        (first, later) -> later.km() > first.km() ? later : first));
+
+        // What the history holds of the days the live feed has been watched, to tell the roads it leaves out.
+        Map<RoadCode, Long> historySince =
+                incidents.watchingSince().map(history::startedSince).orElse(Map.of());
+
         TreeSet<RoadCode> codes = new TreeSet<>(incidentsByRoad.keySet());
         codes.addAll(camerasByRoad.keySet());
         codes.addAll(historyByRoad.keySet());
         return codes.stream()
-                .map(code -> merge(code, incidentsByRoad.get(code), camerasByRoad.get(code), historyByRoad.get(code)))
+                .map(code -> merge(
+                        code,
+                        incidentsByRoad.get(code),
+                        camerasByRoad.get(code),
+                        historyByRoad.get(code),
+                        historySince.getOrDefault(code, 0L),
+                        firstKilometres.get(code),
+                        lastKilometres.get(code)))
                 .toList();
     }
 
@@ -117,24 +154,98 @@ class RoadCatalog {
         return Math.round(degrees * 1e6) / 1e6;
     }
 
-    private static Road merge(
+    private Road merge(
             RoadCode code,
             @Nullable RoadIncidents incidents,
             @Nullable RoadCameras cameras,
-            @Nullable RoadHistorySummary history) {
+            @Nullable RoadHistorySummary history,
+            long historySince,
+            @Nullable KilometreLocation firstKilometre,
+            @Nullable KilometreLocation lastKilometre) {
+        Double kmMin = min(
+                min(incidents == null ? null : incidents.kmMin(), cameras == null ? null : cameras.kmMin()),
+                history == null ? null : history.kmMin());
+        Double kmMax = max(
+                max(incidents == null ? null : incidents.kmMax(), cameras == null ? null : cameras.kmMax()),
+                history == null ? null : history.kmMax());
         return Road.of(
                 code,
-                min(
-                        min(incidents == null ? null : incidents.kmMin(), cameras == null ? null : cameras.kmMin()),
-                        history == null ? null : history.kmMin()),
-                max(
-                        max(incidents == null ? null : incidents.kmMax(), cameras == null ? null : cameras.kmMax()),
-                        history == null ? null : history.kmMax()),
+                kmMin,
+                kmMax,
                 incidents == null ? 0 : incidents.active(),
                 incidents == null ? 0 : incidents.upcoming(),
                 cameras == null ? 0 : cameras.cameras(),
                 history == null ? 0 : history.incidents(),
-                history == null ? List.of() : history.towns());
+                incidents == null || incidents.started() < ENOUGH_TO_TELL || historySince * 10 >= incidents.started(),
+                towns(code, firstKilometre, lastKilometre, history));
+    }
+
+    /**
+     * The municipalities along the road from its history, from its first kilometre; when the history
+     * knows fewer than two, the towns or villages at the ends of its course, the one nearer the road's
+     * lowest kilometre point first. Without one, the order is the course's own: the road then has no
+     * known direction either, which is what that order would tell.
+     *
+     * <p>The history may name the towns of one part of the road only: the A-1's are Armiñón to
+     * Vitoria-Gasteiz, its kilometres 328 to 353, and the road goes on to kilometre 391. An end that
+     * lies well beyond the towns is named after the place at the road's first or last kilometre point,
+     * so that the road is not called by where its incidents happen to be. Not after the end of its
+     * course, which may leave the Basque Country: the A-1's is by Etxegarate, in Gipuzkoa.
+     */
+    private List<String> towns(
+            RoadCode code,
+            @Nullable KilometreLocation firstKilometre,
+            @Nullable KilometreLocation lastKilometre,
+            @Nullable RoadHistorySummary history) {
+        List<String> fromHistory = history == null ? List.of() : history.towns();
+        if (fromHistory.size() >= 2) {
+            List<String> towns = new ArrayList<>(fromHistory);
+            if (firstKilometre != null
+                    && history.firstTownKm() != null
+                    && history.firstTownKm() - firstKilometre.km() > BEYOND_ITS_TOWNS_KM) {
+                placeAt(firstKilometre).filter(place -> isNew(place, towns)).ifPresent(towns::addFirst);
+            }
+            if (lastKilometre != null
+                    && history.lastTownKm() != null
+                    && lastKilometre.km() - history.lastTownKm() > BEYOND_ITS_TOWNS_KM) {
+                placeAt(lastKilometre).filter(place -> isNew(place, towns)).ifPresent(towns::addLast);
+            }
+            return List.copyOf(towns);
+        }
+        return courses.ends(code)
+                .map(ends -> firstKilometre == null
+                        ? ends
+                        : ends.from(WGS84.createPoint(
+                                new Coordinate(firstKilometre.longitude(), firstKilometre.latitude()))))
+                .map(ends -> Stream.of(ends.one().place(), ends.other().place())
+                        .filter(java.util.Objects::nonNull)
+                        .distinct()
+                        .toList())
+                .filter(named -> named.size() > fromHistory.size())
+                .orElse(fromHistory);
+    }
+
+    private Optional<String> placeAt(KilometreLocation kilometre) {
+        return courses.placeAt(WGS84.createPoint(new Coordinate(kilometre.longitude(), kilometre.latitude())));
+    }
+
+    /**
+     * Whether no town of the list is that place under another spelling: OpenStreetMap's "Moreda de
+     * Álava/Moreda Araba" is the history's "Moreda de Alava", and its Oion the history's "Oyón-Oion".
+     */
+    static boolean isNew(String place, List<String> towns) {
+        Set<String> names = names(place);
+        return towns.stream().noneMatch(town -> names(town).stream().anyMatch(names::contains));
+    }
+
+    private static Set<String> names(String place) {
+        String plain = Normalizer.normalize(place, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT);
+        return Arrays.stream(plain.split("[/-]"))
+                .map(String::strip)
+                .filter(name -> !name.isEmpty())
+                .collect(Collectors.toSet());
     }
 
     private static @Nullable Double min(@Nullable Double a, @Nullable Double b) {

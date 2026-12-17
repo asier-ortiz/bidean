@@ -1,0 +1,24 @@
+import { robotsTxt, sitemapXml } from './sitemap';
+
+describe('sitemap', () => {
+  it("lists the main pages and every road's, in every language", () => {
+    const xml = sitemapXml('https://bidean.eus', ['ap-68', 'bi-631']);
+
+    expect(xml).toContain('<loc>https://bidean.eus/es/</loc>');
+    expect(xml).toContain('<loc>https://bidean.eus/eu/datuak</loc>');
+    expect(xml).toContain('<loc>https://bidean.eus/en/near-me</loc>');
+    expect(xml).toContain('<loc>https://bidean.eus/es/carretera/ap-68</loc>');
+    expect(xml).toContain('<loc>https://bidean.eus/eu/errepidea/bi-631</loc>');
+    expect(xml).not.toContain('admin');
+    // Five pages and two roads, in three languages.
+    expect(xml.match(/<url>/g)).toHaveLength(21);
+  });
+
+  it('keeps crawlers out of the API and the admin area, and points them to the sitemap', () => {
+    const robots = robotsTxt('https://bidean.eus');
+
+    expect(robots).toContain('Disallow: /api/');
+    expect(robots).toContain('Disallow: /eu/admin');
+    expect(robots).toContain('Sitemap: https://bidean.eus/sitemap.xml');
+  });
+});

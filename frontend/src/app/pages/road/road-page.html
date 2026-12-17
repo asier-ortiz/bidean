@@ -19,10 +19,37 @@
     <div class="road-title">
       <h1 i18n="@@road.heading">Estado de la {{ roadCode() }} ahora</h1>
       @if (towns().length > 0) {
-        <p class="towns">
+        <p class="towns" id="road-towns" [class.expanded]="townsOpen()">
           <bd-icon name="location-on" />
-          <span class="visually-hidden" i18n="@@road.towns">Municipios por los que pasa:</span>
-          {{ towns().join(' · ') }}
+          <span class="visually-hidden" i18n="@@road.towns">Localidades por las que pasa:</span>
+          <span class="list">{{ towns().join(' · ') }}</span>
+        </p>
+        @if (towns().length > 4) {
+          <button
+            type="button"
+            class="text-button towns-toggle"
+            aria-controls="road-towns"
+            [attr.aria-expanded]="townsOpen()"
+            (click)="townsOpen.set(!townsOpen())"
+          >
+            @if (townsOpen()) {
+              <span i18n="@@road.townsLess">Ver menos</span>
+            } @else {
+              <span i18n="@@road.townsAll">Ver las {{ towns().length }} localidades</span>
+            }
+          </button>
+        }
+      }
+      @for (other of otherNames(); track other.name) {
+        <p class="other-name">
+          <bd-icon name="info" />
+          @if (other.range) {
+            <span i18n="@@road.nameStretch"
+              >Su nombre oficial en el tramo {{ other.range }} es {{ other.name }}.</span
+            >
+          } @else {
+            <span i18n="@@road.nameFormer">Antes era la {{ other.name }}.</span>
+          }
         </p>
       }
       @if (incidentCollection()) {
@@ -48,11 +75,8 @@
       }
     </div>
     <div class="road-actions">
-      <bd-follow-button [road]="roadCode()" />
-      <a class="add-to-trip" [routerLink]="tripsPath" [queryParams]="{ add: newLeg() }">
-        <bd-icon name="route" />
-        <span i18n="@@road.addToTrip">Añadir a un trayecto</span>
-      </a>
+      <bd-follow-button [road]="roadCode()" [towns]="towns()" [way]="way()" />
+      <bd-share-button [title]="shareTitle()" [text]="shareText()" />
     </div>
   </header>
 
@@ -105,7 +129,7 @@
         <h2 id="now-title" i18n="@@road.nowTitle">Ahora</h2>
         @if (inForce().length === 0 && incidentCollection()) {
           <p class="empty" i18n="@@road.nowEmpty">
-            Nada que destacar: la fuente oficial no publica incidencias en esta carretera.
+            Nada que destacar: no hay incidencias publicadas en esta carretera.
           </p>
         }
         <ul class="cards">
@@ -123,9 +147,16 @@
         </ul>
       </section>
 
+      @if (roadPasses().length > 0) {
+        <section aria-labelledby="passes-title">
+          <h2 id="passes-title" i18n="@@road.passesTitle">Puertos de montaña</h2>
+          <bd-pass-list [passes]="roadPasses()" />
+        </section>
+      }
+
       @if (upcoming().length > 0) {
         <section aria-labelledby="upcoming-title">
-          <h2 id="upcoming-title" i18n="@@road.upcomingTitle">Programado</h2>
+          <h2 id="upcoming-title" i18n="@@road.upcomingTitle">Próximamente</h2>
           <ul class="cards">
             @for (incident of upcoming(); track incident.id) {
               <li>
@@ -153,6 +184,7 @@
       [traceExact]="road.hasValue() && road.value().traceSource === 'OPENSTREETMAP'"
       [incidents]="mapIncidents()"
       [cameras]="cameraCollection()"
+      [passes]="restrictedPasses()"
       [focus]="focusedId()"
       i18n-label="@@road.mapLabel"
       label="Mapa de la carretera"
@@ -161,15 +193,19 @@
 
   <!-- Below the fold, and charts are heavy: loaded only when scrolled to, never on the server. -->
   @defer (on viewport) {
-    <bd-road-history [road]="roadCode()" />
+    <bd-road-history
+      [road]="roadCode()"
+      [inHistory]="!road.hasValue() || road.value().inHistory"
+      [pastIncidents]="road.hasValue() ? road.value().pastIncidents : 0"
+    />
   } @placeholder {
     <div class="history-placeholder" aria-hidden="true"></div>
   }
 
-  @if (cameraFeatures().length > 0) {
+  @if (cameraFeatures().length > 0 || silentCameras() > 0) {
     <section class="cameras" aria-labelledby="cameras-title">
       <h2 id="cameras-title" i18n="@@road.camerasTitle">Cámaras ({{ cameraFeatures().length }})</h2>
-      <bd-camera-grid [cameras]="cameraFeatures()" />
+      <bd-camera-grid [cameras]="cameraFeatures()" [silent]="silentCameras()" />
     </section>
   }
 }

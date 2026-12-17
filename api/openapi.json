@@ -16,14 +16,17 @@
     "name" : "Live",
     "description" : "Incident changes as server-sent events"
   }, {
-    "name" : "Alerts",
-    "description" : "Anonymous Web Push subscriptions for trips"
-  }, {
     "name" : "Cameras",
     "description" : "Road traffic cameras of the Basque publishers"
   }, {
+    "name" : "Mountain passes",
+    "description" : "The state of the Basque Country's mountain passes"
+  }, {
     "name" : "Roads",
     "description" : "Roads with incidents or cameras, and the stretch they cover"
+  }, {
+    "name" : "Alerts",
+    "description" : "Anonymous Web Push subscriptions for the roads a visitor follows"
   }, {
     "name" : "Admin",
     "description" : "Operations, behind a login"
@@ -287,6 +290,39 @@
         }
       }
     },
+    "/api/v1/passes" : {
+      "get" : {
+        "tags" : [ "Mountain passes" ],
+        "summary" : "The mountain passes, as the latest bulletin says",
+        "description" : "The most restrictive first. Empty out of season, or when the latest bulletin is over 36 hours old.",
+        "operationId" : "passes",
+        "parameters" : [ {
+          "name" : "road",
+          "in" : "query",
+          "description" : "Road code, any spelling",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "example" : "BI-623"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/MountainPass"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/meta/freshness" : {
       "get" : {
         "tags" : [ "Meta" ],
@@ -349,6 +385,36 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/FeatureIncidentProperties"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/incidents/seen" : {
+      "get" : {
+        "tags" : [ "Incidents" ],
+        "summary" : "What the live feed has published on a road",
+        "description" : "Every incident seen on the road since the live feed has been watched, in force or cleared, by type: Bidean's own record, which holds the roads the Traffic Directorate's history leaves out.",
+        "operationId" : "seenOnRoad",
+        "parameters" : [ {
+          "name" : "road",
+          "in" : "query",
+          "description" : "Road code, any spelling: A-1, ap-68, N-I",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "example" : "AP-8"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Seen"
                 }
               }
             }
@@ -636,7 +702,7 @@
       "get" : {
         "tags" : [ "Cameras" ],
         "summary" : "The camera's latest snapshot",
-        "description" : "Proxied from the publisher, cached for a minute.",
+        "description" : "Proxied from the publisher, cached for a minute. A client may add any query string, such as the snapshot's time, to tell snapshots apart in its own cache.",
         "operationId" : "cameraImage",
         "parameters" : [ {
           "name" : "id",
@@ -777,7 +843,7 @@
             "items" : {
               "$ref" : "#/components/schemas/Alert"
             },
-            "maxItems" : 30,
+            "maxItems" : 5,
             "minItems" : 0
           }
         },
@@ -819,7 +885,7 @@
             "items" : {
               "$ref" : "#/components/schemas/Alert"
             },
-            "maxItems" : 30,
+            "maxItems" : 5,
             "minItems" : 0
           }
         },
@@ -885,6 +951,9 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "inHistory" : {
+            "type" : "boolean"
+          },
           "towns" : {
             "type" : "array",
             "items" : {
@@ -892,7 +961,7 @@
             }
           }
         },
-        "required" : [ "activeIncidents", "cameras", "code", "kmFrom", "kmTo", "pastIncidents", "slug", "towns", "upcomingIncidents" ]
+        "required" : [ "activeIncidents", "cameras", "code", "inHistory", "kmFrom", "kmTo", "pastIncidents", "slug", "towns", "upcomingIncidents" ]
       },
       "BoundingBox" : {
         "type" : "object",
@@ -940,6 +1009,27 @@
         },
         "required" : [ "coordinates", "type" ]
       },
+      "OtherName" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "FORMER", "STRETCH" ]
+          },
+          "kmFrom" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "kmTo" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          }
+        },
+        "required" : [ "kind", "kmFrom", "kmTo", "name" ]
+      },
       "RoadDetail" : {
         "type" : "object",
         "properties" : {
@@ -973,6 +1063,9 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "inHistory" : {
+            "type" : "boolean"
+          },
           "towns" : {
             "type" : "array",
             "items" : {
@@ -996,9 +1089,15 @@
           "traceSource" : {
             "type" : [ "string", "null" ],
             "enum" : [ "OPENSTREETMAP", "KILOMETRE_POINTS" ]
+          },
+          "otherNames" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OtherName"
+            }
           }
         },
-        "required" : [ "activeIncidents", "bounds", "cameras", "code", "kmFrom", "kmTo", "pastIncidents", "slug", "towns", "trace", "traceSource", "upcomingIncidents" ]
+        "required" : [ "activeIncidents", "bounds", "cameras", "code", "inHistory", "kmFrom", "kmTo", "otherNames", "pastIncidents", "slug", "towns", "trace", "traceSource", "upcomingIncidents" ]
       },
       "KilometrePosition" : {
         "type" : "object",
@@ -1041,6 +1140,54 @@
           }
         },
         "required" : [ "publicKey" ]
+      },
+      "MountainPass" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "road" : {
+            "type" : [ "string", "null" ]
+          },
+          "direction" : {
+            "type" : [ "string", "null" ]
+          },
+          "cause" : {
+            "type" : [ "string", "null" ]
+          },
+          "cars" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "CAUTION", "CHAINS", "CLOSED", "UNKNOWN" ]
+          },
+          "lorries" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "CAUTION", "CHAINS", "CLOSED", "UNKNOWN" ]
+          },
+          "articulated" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "CAUTION", "CHAINS", "CLOSED", "UNKNOWN" ]
+          },
+          "level" : {
+            "type" : "string"
+          },
+          "reportedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "longitude" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "latitude" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "articulated", "cars", "cause", "direction", "id", "latitude", "level", "longitude", "lorries", "name", "reportedAt", "road" ]
       },
       "FeedFreshness" : {
         "type" : "object",
@@ -1134,9 +1281,12 @@
           "validFrom" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "trafficImpact" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "direction", "id", "kind", "kmFrom", "kmTo", "road", "travelDirection", "type", "validFrom" ]
+        "required" : [ "direction", "id", "kind", "kmFrom", "kmTo", "road", "trafficImpact", "travelDirection", "type", "validFrom" ]
       },
       "IncidentUpdatedMessage" : {
         "type" : "object",
@@ -1357,6 +1507,27 @@
           }
         },
         "required" : [ "coordinates", "type" ]
+      },
+      "Seen" : {
+        "type" : "object",
+        "properties" : {
+          "since" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "incidents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "byType" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          }
+        },
+        "required" : [ "byType", "incidents", "since" ]
       },
       "TypicalDuration" : {
         "type" : "object",
@@ -1682,9 +1853,13 @@
           "updatedAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "imageAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
           }
         },
-        "required" : [ "address", "km", "name", "road", "sourceId", "updatedAt" ]
+        "required" : [ "address", "imageAt", "km", "name", "road", "sourceId", "updatedAt" ]
       },
       "FeatureCameraProperties" : {
         "type" : "object",
