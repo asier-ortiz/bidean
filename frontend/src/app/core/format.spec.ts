@@ -21,6 +21,14 @@ describe('Formats', () => {
     expect(formats.number(22.5)).toBe('22,5');
   });
 
+  it('writes how long something lasts, each unit with its space', () => {
+    expect(formats.duration(35)).toBe('35 min');
+    expect(formats.duration(60)).toBe('1 h');
+    expect(formats.duration(130)).toBe('2 h 10 min');
+    expect(formats.duration(3 * 1440)).toBe('3 días');
+    expect(new Formats('en').duration(130)).toBe('2 hrs 10 mins');
+  });
+
   it('writes distances no more precisely than a phone knows them', () => {
     expect(formats.distance(12)).toBe('50 m');
     expect(formats.distance(324)).toBe('300 m');

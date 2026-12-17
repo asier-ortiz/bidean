@@ -73,10 +73,11 @@ export class Formats {
       unit: 'minute',
       unitDisplay: 'short',
     });
+    // Short, as the minutes are: the narrow form loses the space ("2h 10 min").
     this.hours = new Intl.NumberFormat(locale, {
       style: 'unit',
       unit: 'hour',
-      unitDisplay: 'narrow',
+      unitDisplay: 'short',
     });
     this.days = new Intl.NumberFormat(locale, { style: 'unit', unit: 'day', unitDisplay: 'long' });
     this.metres = new Intl.NumberFormat(locale, { style: 'unit', unit: 'meter' });
