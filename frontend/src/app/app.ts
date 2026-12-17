@@ -48,27 +48,16 @@ export class App {
     { initialValue: { page: 'home' as Page, param: undefined } },
   );
 
-  protected readonly themeLabel = computed(() => {
-    switch (this.theme.choice()) {
-      case 'light':
-        return $localize`:@@theme.light:Tema claro`;
-      case 'dark':
-        return $localize`:@@theme.dark:Tema oscuro`;
-      default:
-        return $localize`:@@theme.system:Tema del sistema`;
-    }
-  });
+  /** The button says what it does: the theme it switches to, with that theme's icon. */
+  protected readonly themeLabel = computed(() =>
+    this.theme.dark()
+      ? $localize`:@@theme.toLight:Usar el tema claro`
+      : $localize`:@@theme.toDark:Usar el tema oscuro`,
+  );
 
-  protected readonly themeIcon = computed(() => {
-    switch (this.theme.choice()) {
-      case 'light':
-        return 'light-mode' as const;
-      case 'dark':
-        return 'dark-mode' as const;
-      default:
-        return 'contrast' as const;
-    }
-  });
+  protected readonly themeIcon = computed(() =>
+    this.theme.dark() ? ('light-mode' as const) : ('dark-mode' as const),
+  );
 
   protected readonly liveLabel = computed(() =>
     this.live.status() === 'live'
