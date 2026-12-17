@@ -45,6 +45,8 @@ export type { RoadDetail } from './models/road-detail';
 export type { RoadHistory } from './models/road-history';
 export type { RoadKilometres } from './models/road-kilometres';
 export type { Seen } from './models/seen';
+export type { SeenHour } from './models/seen-hour';
+export type { SeenKm } from './models/seen-km';
 export type { ServerKey } from './models/server-key';
 export type { State } from './models/state';
 export type { Status } from './models/status';

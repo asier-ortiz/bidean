@@ -132,14 +132,15 @@ class IncidentController {
             summary = "What the live feed has published on a road",
             description = "Every incident seen on the road since the live feed has been watched, in force or "
                     + "cleared, by type: Bidean's own record, which holds the roads the Traffic Directorate's "
-                    + "history leaves out.")
+                    + "history leaves out. Those that have begun are also counted by kilometre and, roadworks "
+                    + "apart, by weekday and hour, as the history's are.")
     IncidentsSeen.Seen seenOnRoad(
             @RequestParam
                     @Parameter(
                             description = "Road code, any spelling: A-1, ap-68, N-I",
                             schema = @Schema(type = "string", example = "AP-8"))
                     RoadCode road) {
-        return seen.on(road);
+        return seen.on(road, clock.instant());
     }
 
     private static boolean within(Incident incident, BoundingBox bbox) {

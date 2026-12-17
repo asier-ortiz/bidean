@@ -131,6 +131,13 @@ in `/api/v1/roads`); their page says that the history leaves the road out and sh
 what Bidean itself has seen published on it (`/api/v1/incidents/seen`), and the data page names the
 roads its figures do not count. Their kilometres are learnt from the live feed instead (below).
 
+That own record is drawn as the history is, once it can be without misleading. Where incidents
+happen, by kilometre, from 30 incidents that have begun on the road, roadworks apart: fewer are a
+handful of dots. When, by weekday and hour, only once Bidean has watched for four weeks: in its
+first days the record has seen some weekdays once and others never, and a chart of it showed empty
+Fridays that it simply had not lived through. Until then the page says what is missing and how far
+along it is. Month by month stays the history's alone.
+
 **Kilometre-point index.** The official posts of the IGN (section 4) come first; where they say
 nothing, two more sources place a road's kilometres:
 

@@ -27,6 +27,7 @@ import com.asierortiz.bidean.shared.TravelDirection;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.BeforeEach;
@@ -292,6 +293,25 @@ class IncidentsModuleTests {
                     json.assertThat().extractingPath("$.incidents").isEqualTo(2);
                     json.assertThat().extractingPath("$.byType.ACCIDENT").isEqualTo(2);
                     json.assertThat().extractingPath("$.since").isNotNull();
+                    // Both accidents began at km 30, on a Saturday night in the Basque Country.
+                    json.assertThat()
+                            .extractingPath("$.kilometres")
+                            .isEqualTo(List.of(Map.of(
+                                    "km",
+                                    30,
+                                    "accidents",
+                                    2,
+                                    "breakdowns",
+                                    0,
+                                    "obstructions",
+                                    0,
+                                    "roadworks",
+                                    0,
+                                    "other",
+                                    0)));
+                    json.assertThat()
+                            .extractingPath("$.hours")
+                            .isEqualTo(List.of(Map.of("weekday", 6, "hour", 23, "count", 2)));
                 });
     }
 

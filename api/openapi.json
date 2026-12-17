@@ -396,7 +396,7 @@
       "get" : {
         "tags" : [ "Incidents" ],
         "summary" : "What the live feed has published on a road",
-        "description" : "Every incident seen on the road since the live feed has been watched, in force or cleared, by type: Bidean's own record, which holds the roads the Traffic Directorate's history leaves out.",
+        "description" : "Every incident seen on the road since the live feed has been watched, in force or cleared, by type: Bidean's own record, which holds the roads the Traffic Directorate's history leaves out. Those that have begun are also counted by kilometre and, roadworks apart, by weekday and hour, as the history's are.",
         "operationId" : "seenOnRoad",
         "parameters" : [ {
           "name" : "road",
@@ -1525,9 +1525,69 @@
               "type" : "integer",
               "format" : "int64"
             }
+          },
+          "kilometres" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SeenKm"
+            }
+          },
+          "hours" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SeenHour"
+            }
           }
         },
-        "required" : [ "byType", "incidents", "since" ]
+        "required" : [ "byType", "hours", "incidents", "kilometres", "since" ]
+      },
+      "SeenHour" : {
+        "type" : "object",
+        "properties" : {
+          "weekday" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "hour" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "count", "hour", "weekday" ]
+      },
+      "SeenKm" : {
+        "type" : "object",
+        "properties" : {
+          "km" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "accidents" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "breakdowns" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "obstructions" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "roadworks" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "other" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "accidents", "breakdowns", "km", "obstructions", "other", "roadworks" ]
       },
       "TypicalDuration" : {
         "type" : "object",
