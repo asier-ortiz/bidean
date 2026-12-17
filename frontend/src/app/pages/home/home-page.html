@@ -95,11 +95,26 @@
         >
       </p>
     }
-    <ul class="cards">
-      @for (incident of notable(); track incident.id) {
+    <ul class="cards" id="notable-list">
+      @for (incident of notableShown(); track incident.id) {
         <li><bd-incident-card [incident]="incident" /></li>
       }
     </ul>
+    @if (folded() > 0) {
+      <button
+        type="button"
+        class="text-button more-cards"
+        aria-controls="notable-list"
+        [attr.aria-expanded]="unfolded()"
+        (click)="unfolded.set(!unfolded())"
+      >
+        @if (unfolded()) {
+          <span i18n="@@common.showLess">Ver menos</span>
+        } @else {
+          <span i18n="@@home.notableMore">Ver {{ folded() }} incidencias más</span>
+        }
+      </button>
+    }
     <!-- In winter, the passes that ask something of drivers: none out of season. -->
     @if (restrictedPasses().length > 0) {
       <bd-restricted-passes-panel [passes]="restrictedPasses()" />

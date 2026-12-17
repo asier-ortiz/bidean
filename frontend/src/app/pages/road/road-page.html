@@ -132,8 +132,8 @@
             Nada que destacar: no hay incidencias publicadas en esta carretera.
           </p>
         }
-        <ul class="cards">
-          @for (incident of inForce(); track incident.id) {
+        <ul class="cards" id="now-list">
+          @for (incident of inForceShown(); track incident.id) {
             <li>
               <bd-incident-card
                 [incident]="incident"
@@ -145,6 +145,21 @@
             </li>
           }
         </ul>
+        @if (foldedWorks() > 0) {
+          <button
+            type="button"
+            class="text-button more-cards"
+            aria-controls="now-list"
+            [attr.aria-expanded]="worksUnfolded()"
+            (click)="worksUnfolded.set(!worksUnfolded())"
+          >
+            @if (worksUnfolded()) {
+              <span i18n="@@common.showLess">Ver menos</span>
+            } @else {
+              <span i18n="@@road.worksMore">Ver {{ foldedWorks() }} obras más</span>
+            }
+          </button>
+        }
       </section>
 
       @if (roadPasses().length > 0) {

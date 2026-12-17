@@ -9,6 +9,7 @@ import {
   inject,
   input,
   linkedSignal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -20,7 +21,14 @@ import { passes } from '../../api/fn/mountain-passes/passes';
 import { activeIncidents } from '../../api/fn/incidents/active-incidents';
 import { road } from '../../api/fn/roads/road';
 import { publishing, reloadCamerasEveryMinute } from '../../core/camera-snapshots';
-import { INCIDENT_TYPES, Incident, byImportance, mergeBothWays } from '../../core/incidents';
+import {
+  INCIDENT_TYPES,
+  Incident,
+  byImportance,
+  isNews,
+  mergeBothWays,
+  shownFolded,
+} from '../../core/incidents';
 import { reloadOnLiveRevision } from '../../core/live';
 import { Formats } from '../../core/format';
 import { currentLang, pagePath } from '../../core/locale';
@@ -136,6 +144,20 @@ export class RoadPage {
       .filter((incident) => incident.properties.upcoming)
       .sort((a, b) => a.properties.validFrom.localeCompare(b.properties.validFrom)),
   );
+  /**
+   * A long road has twenty works in force. Past the first six cards, those that let traffic through
+   * wait folded: what is news (an accident, a closed road…) always shows.
+   */
+  private readonly kept = computed(() => shownFolded(this.inForce(), isNews));
+  protected readonly foldedWorks = computed(() => this.inForce().length - this.kept());
+  /** Unfolded by the reader, or to show the works in focus; folded again on another road. */
+  protected readonly worksUnfolded = linkedSignal({
+    source: this.roadCode,
+    computation: () => false,
+  });
+  protected readonly inForceShown = computed(() =>
+    this.worksUnfolded() ? this.inForce() : this.inForce().slice(0, this.kept()),
+  );
   /** In force only: upcoming works would clutter the map of what is happening now. */
   protected readonly mapIncidents = computed(() =>
     this.incidentCollection()
@@ -189,6 +211,8 @@ export class RoadPage {
   });
   /** The incident last brought into view, so that a live update does not scroll the page again. */
   private shownFocus: string | null = null;
+  /** The incident the works were last unfolded for: folding them again is then the reader's choice. */
+  private unfoldedFor: string | null = null;
 
   /** Undefined until the road has been read, for the map to frame it only once. */
   protected readonly roadBounds = computed(() =>
@@ -236,6 +260,19 @@ export class RoadPage {
   protected readonly roadsPath = '/' + pagePath('roads', currentLang());
 
   constructor() {
+    // A link, or a marker on the strip, may point at works that are folded away. They are unfolded
+    // before the page is drawn, so that the card is there to scroll to.
+    effect(() => {
+      const id = this.focusedId();
+      if (id !== this.unfoldedFor) {
+        this.unfoldedFor = id;
+        const at = untracked(() => this.inForce().findIndex((incident) => incident.id === id));
+        if (at >= untracked(this.kept)) {
+          this.worksUnfolded.set(true);
+        }
+      }
+    });
+
     afterRenderEffect(() => {
       const id = this.focusedId();
       if (id !== this.shownFocus) {

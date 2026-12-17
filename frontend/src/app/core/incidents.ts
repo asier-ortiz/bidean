@@ -263,6 +263,25 @@ export function byImportance(a: Incident, b: Incident): number {
   );
 }
 
+/** Cards a list of incidents shows before the rest fold away behind a button. */
+const CARDS_SHOWN = 6;
+/** One or two more are shown as well: a button to see them would save nothing. */
+const WORTH_FOLDING = 3;
+
+/**
+ * How many incidents of a list show while it is folded: the first six of them, in the order of
+ * importance they come in, and on to the last one that `always` shows. All of them, when folding
+ * would hide only one or two.
+ */
+export function shownFolded(
+  incidents: readonly Incident[],
+  always: (incident: Incident) => boolean,
+): number {
+  const last = incidents.map(always).lastIndexOf(true);
+  const shown = Math.max(CARDS_SHOWN, last + 1);
+  return incidents.length - shown < WORTH_FOLDING ? incidents.length : shown;
+}
+
 /**
  * Feeds write place names in capitals ("VITORIA-GASTEIZ", "MALABRIGO (POR ZALLA)"); those are shown
  * in title case. Names already in mixed case are kept as published.

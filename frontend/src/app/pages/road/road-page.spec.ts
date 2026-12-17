@@ -250,6 +250,62 @@ describe('RoadPage', () => {
     expect(page.querySelector('.status')?.textContent).toContain('1 incidencia en vigor');
   });
 
+  it('folds the works past the first cards, and unfolds them for the one a link points at', async () => {
+    const fixture = await open('ap-68');
+    const accident = incidents().features[0];
+    const works = Array.from({ length: 9 }, (_, index) => ({
+      ...accident,
+      id: `WORKS_${index}`,
+      properties: {
+        ...accident.properties,
+        type: 'ROADWORKS' as const,
+        detail: 'constructionWork',
+        trafficImpact: null,
+        kmFrom: 40 + index,
+        // The latest come first: WORKS_8 leads the works, WORKS_0 is the last card.
+        validFrom: `2026-12-0${index + 1}T08:00:00Z`,
+      },
+    }));
+    flushAp68([], [], { type: 'FeatureCollection', features: [accident, ...works] });
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    const cards = () => [...page.querySelectorAll('#now-list bd-incident-card')].map((c) => c.id);
+    const more = () => page.querySelector<HTMLButtonElement>('.more-cards');
+
+    // The accident and five works; the other four wait behind the button. All ten still count.
+    expect(cards()).toEqual([
+      'incident-GUID_1',
+      'incident-WORKS_8',
+      'incident-WORKS_7',
+      'incident-WORKS_6',
+      'incident-WORKS_5',
+      'incident-WORKS_4',
+    ]);
+    expect(more()?.textContent).toContain('Ver 4 obras más');
+    expect(more()?.getAttribute('aria-expanded')).toBe('false');
+    expect(page.querySelector('.status')?.textContent).toContain('10 incidencias en vigor');
+
+    more()!.click();
+    await fixture.whenStable();
+    expect(cards()).toHaveLength(10);
+    expect(more()?.textContent).toContain('Ver menos');
+    more()!.click();
+    await fixture.whenStable();
+    expect(cards()).toHaveLength(6);
+
+    // A link to works that are folded away unfolds them, and the page scrolls to their card.
+    await TestBed.inject(Router).navigate([], { fragment: 'incident-WORKS_0' });
+    await fixture.whenStable();
+    expect(cards()).toHaveLength(10);
+    expect(page.querySelector('bd-incident-card.focused')?.id).toBe('incident-WORKS_0');
+    expect(scrolled.mock.contexts.at(-1)).toBe(page.querySelector('#incident-WORKS_0'));
+
+    // Folding them again is the reader's choice, which a live update does not undo.
+    more()!.click();
+    await fixture.whenStable();
+    expect(cards()).toHaveLength(6);
+  });
+
   it("lists the road's mountain passes, as the latest bulletin says", async () => {
     const fixture = await open('ap-68');
     flushAp68(

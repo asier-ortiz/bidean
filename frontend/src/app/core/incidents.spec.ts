@@ -6,6 +6,7 @@ import {
   isNews,
   mergeBothWays,
   placeName,
+  shownFolded,
   trafficImpact,
 } from './incidents';
 
@@ -141,6 +142,24 @@ describe('incident presentation', () => {
     const closedByWorks = withImpact('ROADWORKS', 'impossible');
 
     expect([accident, closedByWorks].sort(byImportance)[0]).toBe(closedByWorks);
+  });
+
+  it('folds a long list past its first six, never what must always show', () => {
+    const list = (accidents: number, works: number) => [
+      ...Array.from({ length: accidents }, (_, i) => incident(`a${i}`, 'ACCIDENT', '')),
+      ...Array.from({ length: works }, (_, i) => incident(`w${i}`, 'ROADWORKS', '')),
+    ];
+
+    // Short lists show whole, and so do those that would hide only one or two.
+    expect(shownFolded(list(2, 3), isNews)).toBe(5);
+    expect(shownFolded(list(2, 6), isNews)).toBe(8);
+    // Six show and the rest fold away...
+    expect(shownFolded(list(2, 7), isNews)).toBe(6);
+    expect(shownFolded(list(1, 20), isNews)).toBe(6);
+    // ...unless more than six are news: then all of those show.
+    expect(shownFolded(list(9, 5), isNews)).toBe(9);
+    expect(shownFolded(list(9, 2), isNews)).toBe(11);
+    expect(shownFolded([], isNews)).toBe(0);
   });
 });
 

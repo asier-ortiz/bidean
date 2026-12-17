@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  PLATFORM_ID,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -6,10 +13,17 @@ import { Api } from '../../api/api';
 import { cameras } from '../../api/fn/cameras/cameras';
 import { passes } from '../../api/fn/mountain-passes/passes';
 import { publishing, reloadCamerasEveryMinute } from '../../core/camera-snapshots';
-import { INCIDENT_TYPES, IncidentType, isNews } from '../../core/incidents';
+import {
+  INCIDENT_TYPES,
+  IncidentType,
+  closesRoad,
+  isNews,
+  shownFolded,
+} from '../../core/incidents';
 import { IncidentStore } from '../../core/incident-store';
 import { reloadOnLiveRevision } from '../../core/live';
 import { currentLang, pagePath } from '../../core/locale';
+import { pageMemory } from '../../core/page-memory';
 import { RoadCatalogue } from '../../core/road-catalogue';
 import { roadSlug } from '../../core/road-code';
 import { Seo } from '../../core/seo';
@@ -134,6 +148,16 @@ export class HomePage {
     (this.incidentCollection()?.features ?? []).filter(isNews),
   );
 
+  private readonly memory = pageMemory<{ unfolded: boolean }>('bideanHome');
+  /** On a busy afternoon there are thirty of them: past the most serious, the rest wait folded. */
+  protected readonly unfolded = signal(this.memory.saved?.unfolded ?? false);
+  /** Shown while folded: the most serious six, and every closed road if there are more. */
+  private readonly kept = computed(() => shownFolded(this.notable(), closesRoad));
+  protected readonly folded = computed(() => this.notable().length - this.kept());
+  protected readonly notableShown = computed(() =>
+    this.unfolded() ? this.notable() : this.notable().slice(0, this.kept()),
+  );
+
   /** Roads with the most works in force. */
   protected readonly works = computed(() => {
     const perRoad = new Map<string, number>();
@@ -150,6 +174,7 @@ export class HomePage {
   });
 
   constructor() {
+    this.memory.keep(() => ({ unfolded: this.unfolded() }));
     // Reloaded with the incidents, as the shared road catalogue is.
     reloadOnLiveRevision(() => this.passList.reload());
     reloadCamerasEveryMinute(() => this.cameraList.reload());
