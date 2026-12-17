@@ -223,7 +223,7 @@ export class HexagonMap {
       map.getCanvas().style.cursor = 'pointer';
       this.popup
         ?.setLngLat(event.lngLat)
-        .setText(`${this.formats.number(Number(count))} ${UNIT()}`)
+        .setText(`${this.formats.amount(Number(count))} ${UNIT()}`)
         .addTo(map);
     });
     map.on('mouseleave', 'hexagons', () => {

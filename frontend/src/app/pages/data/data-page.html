@@ -66,12 +66,12 @@
     <div class="tiles">
       <div class="tile">
         <span class="label" i18n="@@data.tile.total">Incidencias</span>
-        <span class="value">{{ formats.number(total()) }}</span>
+        <span class="value">{{ formats.amount(total()) }}</span>
       </div>
       @if (type() === null) {
         <div class="tile">
           <span class="label" i18n="@@data.tile.accidents">Accidentes</span>
-          <span class="value">{{ formats.number(accidents()) }}</span>
+          <span class="value">{{ formats.amount(accidents()) }}</span>
         </div>
       }
       @if (topRoad(); as road) {
@@ -135,7 +135,7 @@
                   <span class="bar"
                     ><span class="fill" [style.width.%]="(road.count / maxRoad()) * 100"></span
                   ></span>
-                  <span class="count">{{ formats.number(road.count) }}</span>
+                  <span class="count">{{ formats.amount(road.count) }}</span>
                 </a>
               </li>
             }

@@ -11,6 +11,16 @@ describe('Formats', () => {
     expect(formats.kmRange(null, null)).toBeNull();
   });
 
+  it('groups every count alike, in each language', () => {
+    expect(formats.amount(847)).toBe('847');
+    expect(formats.amount(3007)).toBe('3.007');
+    expect(formats.amount(21909)).toBe('21.909');
+    expect(new Formats('eu').amount(3007)).toBe('3.007');
+    expect(new Formats('en').amount(3007)).toBe('3,007');
+    // A kilometre point is not a count.
+    expect(formats.number(22.5)).toBe('22,5');
+  });
+
   it('writes distances no more precisely than a phone knows them', () => {
     expect(formats.distance(12)).toBe('50 m');
     expect(formats.distance(324)).toBe('300 m');

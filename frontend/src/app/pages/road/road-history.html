@@ -32,7 +32,7 @@
       } @else {
         <ng-container i18n="@@history.hardlyKept"
           >El histórico público de la Dirección de Tráfico apenas recoge esta carretera:
-          {{ formats.number(pastIncidents()) }} incidencias desde 2021.</ng-container
+          {{ formats.amount(pastIncidents()) }} incidencias desde 2021.</ng-container
         >
       }
       @if (seenTiles()?.since; as since) {
@@ -45,15 +45,15 @@
     @if (seenTiles(); as seen) {
       <div class="tiles">
         <div class="tile">
-          <span class="value">{{ formats.number(seen.incidents) }}</span>
+          <span class="value">{{ formats.amount(seen.incidents) }}</span>
           <span class="label" i18n="@@history.tile.total">incidencias</span>
         </div>
         <div class="tile">
-          <span class="value">{{ formats.number(seen.accidents) }}</span>
+          <span class="value">{{ formats.amount(seen.accidents) }}</span>
           <span class="label" i18n="@@history.tile.accidents">accidentes</span>
         </div>
         <div class="tile">
-          <span class="value">{{ formats.number(seen.roadworks) }}</span>
+          <span class="value">{{ formats.amount(seen.roadworks) }}</span>
           <span class="label" i18n="@@history.tile.roadworks">obras</span>
         </div>
       </div>
@@ -63,15 +63,15 @@
   } @else if (data(); as data) {
     <div class="tiles" [class.refreshing]="history.isLoading()">
       <div class="tile">
-        <span class="value">{{ formats.number(total()) }}</span>
+        <span class="value">{{ formats.amount(total()) }}</span>
         <span class="label" i18n="@@history.tile.total">incidencias</span>
       </div>
       <div class="tile">
-        <span class="value">{{ formats.number(accidents()) }}</span>
+        <span class="value">{{ formats.amount(accidents()) }}</span>
         <span class="label" i18n="@@history.tile.accidents">accidentes</span>
       </div>
       <div class="tile">
-        <span class="value">{{ formats.number(roadworks()) }}</span>
+        <span class="value">{{ formats.amount(roadworks()) }}</span>
         <span class="label" i18n="@@history.tile.roadworks">obras</span>
       </div>
     </div>
@@ -116,8 +116,8 @@
               @for (count of kmTable(); track count.km) {
                 <tr>
                   <th scope="row">{{ count.km }}</th>
-                  <td>{{ count.accidents }}</td>
-                  <td>{{ others(count) }}</td>
+                  <td>{{ formats.amount(count.accidents) }}</td>
+                  <td>{{ formats.amount(others(count)) }}</td>
                 </tr>
               }
             </tbody>
@@ -146,7 +146,7 @@
               @for (hour of busiestHours(); track $index) {
                 <tr>
                   <th scope="row">{{ weekdays[hour.weekday - 1] }} {{ hourRange(hour.hour) }}</th>
-                  <td>{{ hour.count }}</td>
+                  <td>{{ formats.amount(hour.count) }}</td>
                 </tr>
               }
             </tbody>
@@ -169,7 +169,7 @@
               @for (entry of monthTable(); track entry.month) {
                 <tr>
                   <th scope="row">{{ month(entry.month) }}</th>
-                  <td>{{ entry.count?.incidents ?? '—' }}</td>
+                  <td>{{ entry.count ? formats.amount(entry.count.incidents) : '—' }}</td>
                 </tr>
               }
             </tbody>
@@ -193,7 +193,10 @@
             <span class="duration-value">{{ formats.duration(duration.medianMinutes) }}</span>
             <span class="duration-note" i18n="@@history.durationNote"
               >la mitad duran menos; 3 de cada 4, menos de
-              {{ formats.duration(duration.p75Minutes) }} ({{ duration.incidents }} casos)</span
+              {{ formats.duration(duration.p75Minutes) }} ({{
+                formats.amount(duration.incidents)
+              }}
+              casos)</span
             >
           </li>
         }

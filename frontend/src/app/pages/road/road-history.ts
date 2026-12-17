@@ -128,6 +128,7 @@ export class RoadHistory {
     kilometreChart(
       this.data()?.kilometres ?? [],
       this.colors(),
+      this.lang,
       {
         label: INCIDENT_TYPES.ACCIDENT.many,
         unit: $localize`:@@history.unit.accidents:accidentes`,

@@ -162,10 +162,10 @@
               <td>{{ run.from }} – {{ run.to }}</td>
               <td>{{ since(run.startedAt) }}</td>
               <td>{{ duration(run.startedAt, run.endedAt) }}</td>
-              <td>{{ formats.number(run.read) }}</td>
-              <td>{{ formats.number(run.written) }}</td>
-              <td>{{ formats.number(run.filtered) }}</td>
-              <td>{{ formats.number(run.skipped) }}</td>
+              <td>{{ formats.amount(run.read) }}</td>
+              <td>{{ formats.amount(run.written) }}</td>
+              <td>{{ formats.amount(run.filtered) }}</td>
+              <td>{{ formats.amount(run.skipped) }}</td>
             </tr>
           }
         </tbody>

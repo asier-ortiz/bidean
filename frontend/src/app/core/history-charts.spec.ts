@@ -33,6 +33,7 @@ describe('history charts', () => {
     const options = kilometreChart(
       [km(10, 2, 3), km(12, 1)],
       LIGHT_CHARTS,
+      'es',
       { label: 'A', unit: 'a' },
       { label: 'O', unit: 'o' },
     ) as Options;
@@ -71,6 +72,19 @@ describe('history charts', () => {
     expect((monthChart(months, LIGHT_CHARTS, 'es', 'x', 'none') as Options).series[0].data).toEqual(
       [40, null, null, 10],
     );
+  });
+
+  it('writes counts on the axis and in the tooltip as the pages do', () => {
+    const months: MonthCount[] = [{ month: '2025-01', incidents: 3007, accidents: 3 }];
+    const chart = (lang: 'es' | 'en') =>
+      monthChart(months, LIGHT_CHARTS, lang, 'incidencias', 'none') as Options & {
+        yAxis: { axisLabel: { formatter: (value: number) => string } };
+        tooltip: { formatter: (params: { dataIndex: number }[]) => string };
+      };
+
+    expect(chart('es').yAxis.axisLabel.formatter(3000)).toBe('3.000');
+    expect(chart('en').yAxis.axisLabel.formatter(3000)).toBe('3,000');
+    expect(chart('es').tooltip.formatter([{ dataIndex: 0 }])).toContain('3.007 incidencias');
   });
 
   it('draws a year of days on a calendar', () => {

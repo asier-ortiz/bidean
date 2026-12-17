@@ -1,3 +1,5 @@
+// Always grouping a number is ES2023's, a year past what the project otherwise compiles against.
+/// <reference lib="es2023.intl" />
 import { basqueDate, basqueDateTime, basqueDays, basqueFullDate, basqueRelative } from './basque';
 import { Lang } from './locale';
 
@@ -12,8 +14,22 @@ const BCP47: Record<Lang, string> = { es: 'es-ES', eu: 'eu-ES', en: 'en-GB' };
  */
 const NUMBERS: Record<Lang, string> = { es: 'es-ES', eu: 'es-ES', en: 'en-GB' };
 
+/**
+ * How many of something, as every page and chart writes it: "847", "3.007", "21.909". Spanish leaves
+ * four digits ungrouped (3007) and groups five (21.909); side by side in a table or on two tiles they
+ * read as two ways of writing, so counts are always grouped.
+ */
+export function amounts(lang: Lang): (value: number) => string {
+  const format = new Intl.NumberFormat(NUMBERS[lang], {
+    maximumFractionDigits: 0,
+    useGrouping: 'always',
+  });
+  return (value) => format.format(value);
+}
+
 export class Formats {
   private readonly km: Intl.NumberFormat;
+  private readonly count: (value: number) => string;
   private readonly relative: Intl.RelativeTimeFormat;
   private readonly day: Intl.DateTimeFormat;
   private readonly dayTime: Intl.DateTimeFormat;
@@ -31,6 +47,7 @@ export class Formats {
     this.basque = lang === 'eu';
     const locale = this.basque ? NUMBERS[lang] : BCP47[lang];
     this.km = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+    this.count = amounts(lang);
     this.relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'short' });
     this.day = new Intl.DateTimeFormat(locale, {
       day: 'numeric',
@@ -96,8 +113,14 @@ export class Formats {
     return this.kilometres.format(km < 10 ? Math.round(km * 10) / 10 : Math.round(km));
   }
 
+  /** A kilometre point: "30", "22,5". */
   number(value: number): string {
     return this.km.format(value);
+  }
+
+  /** How many of something: "847", "3.007", "21.909". */
+  amount(value: number): string {
+    return this.count(value);
   }
 
   /** "hace 5 min", "hace 3 h", "en 2 días". */
