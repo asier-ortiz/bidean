@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.12.1](https://github.com/asier-ortiz/bidean/compare/v0.12.0...v0.12.1) (2026-12-17)
+
+### Bug Fixes
+
+* **backend:** drop the base image's unused Pebble from the backend image ([3999c1f](https://github.com/asier-ortiz/bidean/commit/3999c1f22bd68542957885f9a2fdd3a015efd2c1))
+
 ## [0.12.0](https://github.com/asier-ortiz/bidean/compare/v0.11.0...v0.12.0) (2026-12-16)
 
 ### Features
