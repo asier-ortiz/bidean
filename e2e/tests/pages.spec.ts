@@ -103,14 +103,22 @@ test('the map explains its marks on demand', async ({ page }) => {
   await expect(legend).toBeHidden();
 });
 
-test('the list of all roads leads to each road and back', async ({ page }) => {
+test('the list of all roads leads to each road and back, as it was left', async ({ page }) => {
   await page.goto('/es/carreteras');
-  await page.getByRole('searchbox', { name: 'Filtrar por código o localidad' }).fill('ap68');
+  const filter = page.getByRole('searchbox', { name: 'Filtrar por código o localidad' });
+  await filter.fill('ap68');
   await page.getByRole('link', { name: /AP-68/ }).click();
   await expect(page).toHaveURL(/\/es\/carretera\/ap-68$/);
 
+  // Back brings the list back as it was left; a link opens it as new.
+  await page.goBack();
+  await expect(filter).toHaveValue('ap68');
+  await expect(page.getByRole('link', { name: /AP-68/ })).toBeVisible();
+
+  await page.getByRole('link', { name: /AP-68/ }).click();
   await page.getByRole('link', { name: 'Todas las carreteras' }).click();
   await expect(page).toHaveURL(/\/es\/carreteras$/);
+  await expect(filter).toHaveValue('');
 });
 
 test('pages fit phones as narrow as 320 px, without scrolling sideways', async ({ page }) => {

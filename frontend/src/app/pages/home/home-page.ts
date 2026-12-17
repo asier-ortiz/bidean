@@ -5,13 +5,12 @@ import { RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { cameras } from '../../api/fn/cameras/cameras';
 import { passes } from '../../api/fn/mountain-passes/passes';
-import { roads } from '../../api/fn/roads/roads';
-import { Road } from '../../api/models';
 import { publishing, reloadCamerasEveryMinute } from '../../core/camera-snapshots';
 import { INCIDENT_TYPES, IncidentType } from '../../core/incidents';
 import { IncidentStore } from '../../core/incident-store';
 import { reloadOnLiveRevision } from '../../core/live';
 import { currentLang, pagePath } from '../../core/locale';
+import { RoadCatalogue } from '../../core/road-catalogue';
 import { roadSlug } from '../../core/road-code';
 import { Seo } from '../../core/seo';
 import { FollowedRoads } from '../../core/followed-roads';
@@ -67,16 +66,13 @@ export class HomePage {
   protected readonly roadsPath = '/' + pagePath('roads', this.lang);
   protected readonly nearPath = '/' + pagePath('near', this.lang);
 
-  private readonly roadList = rxResource({ stream: () => this.api.invoke(roads) });
   /** Only the map uses cameras, and the map only exists in the browser. */
   private readonly cameraList = rxResource({
     params: () => (this.browser ? true : undefined),
     stream: () => this.api.invoke(cameras),
   });
 
-  protected readonly roads = computed<Road[]>(() =>
-    this.roadList.hasValue() ? this.roadList.value() : [],
-  );
+  protected readonly roads = inject(RoadCatalogue).list;
   protected readonly incidentCollection = this.store.inForceCollection;
   /** The cameras that still publish. */
   private readonly passList = rxResource({ stream: () => this.api.invoke(passes) });
@@ -156,11 +152,8 @@ export class HomePage {
   });
 
   constructor() {
-    // Road counts change with the incidents.
-    reloadOnLiveRevision(() => {
-      this.roadList.reload();
-      this.passList.reload();
-    });
+    // Reloaded with the incidents, as the shared road catalogue is.
+    reloadOnLiveRevision(() => this.passList.reload());
     reloadCamerasEveryMinute(() => this.cameraList.reload());
 
     inject(Seo).update({

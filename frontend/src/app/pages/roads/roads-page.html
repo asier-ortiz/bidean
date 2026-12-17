@@ -8,7 +8,7 @@
   }
 </header>
 
-@if (roadList.hasValue()) {
+@if (catalogue.loaded()) {
   <mat-form-field class="filter" appearance="outline" subscriptSizing="dynamic">
     <mat-label i18n="@@roads.filter">Filtrar por código o localidad</mat-label>
     <bd-icon matPrefix name="search" class="prefix" />
@@ -23,7 +23,7 @@
   </mat-form-field>
 
   @for (group of groups(); track group.id) {
-    <details class="group" [open]="filtering() || group.open">
+    <details class="group" [open]="isOpen(group)" (toggle)="toggled(group, $event)">
       <summary>
         <h2>{{ group.name }}</h2>
         <span class="count">{{ group.matches.length }}</span>
@@ -64,7 +64,7 @@
       localidad por la que pase.
     </p>
   }
-} @else if (roadList.error()) {
+} @else if (catalogue.error()) {
   <p class="empty" i18n="@@roads.loadError">No se ha podido cargar la lista de carreteras.</p>
 } @else {
   <p class="empty" i18n="@@common.loading">Cargando…</p>
