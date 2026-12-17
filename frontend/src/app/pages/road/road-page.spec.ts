@@ -78,6 +78,7 @@ describe('RoadPage', () => {
       upcomingIncidents: 1,
       cameras: 0,
       pastIncidents: 0,
+      inHistory: true,
       towns: ['Bilbao', 'Orozko', 'Zambrana'],
       bounds: { minLon: -3.0, minLat: 42.6, maxLon: -2.8, maxLat: 43.3 },
       trace: null,

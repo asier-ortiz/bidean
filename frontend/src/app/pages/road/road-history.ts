@@ -4,6 +4,7 @@ import { Api } from '../../api/api';
 import { historyCoverage } from '../../api/fn/history/history-coverage';
 import { roadHistory } from '../../api/fn/history/road-history';
 import { durations } from '../../api/fn/incidents/durations';
+import { seenOnRoad } from '../../api/fn/incidents/seen-on-road';
 import { KmCount, TypicalDuration } from '../../api/models';
 import { DARK_CHARTS, LIGHT_CHARTS } from '../../core/chart-colors';
 import { Formats } from '../../core/format';
@@ -40,6 +41,14 @@ export const MIN_SAMPLES = 10;
 })
 export class RoadHistory {
   readonly road = input.required<string>();
+  /**
+   * Whether the Traffic Directorate's history records the road. Where it does not (the AP-8, the
+   * GI-20…), its few incidents would pass for the road's whole past: the section says so and shows
+   * what Bidean itself has seen published on the road.
+   */
+  readonly inHistory = input(true);
+  /** How many incidents the history holds of the road, since 2021. */
+  readonly pastIncidents = input(0);
 
   private readonly api = inject(Api);
   private readonly theme = inject(Theme);
@@ -51,14 +60,22 @@ export class RoadHistory {
 
   protected readonly coverage = rxResource({ stream: () => this.api.invoke(historyCoverage) });
   protected readonly history = rxResource({
-    params: () => ({
-      road: this.road(),
-      from:
-        this.period() === 'all' && this.coverage.hasValue()
-          ? (this.coverage.value().firstDay ?? undefined)
-          : undefined,
-    }),
+    params: () =>
+      this.inHistory()
+        ? {
+            road: this.road(),
+            from:
+              this.period() === 'all' && this.coverage.hasValue()
+                ? (this.coverage.value().firstDay ?? undefined)
+                : undefined,
+          }
+        : undefined,
     stream: ({ params }) => this.api.invoke(roadHistory, params),
+  });
+  /** Bidean's own record of the road, for the roads the history leaves out. */
+  protected readonly seen = rxResource({
+    params: () => (this.inHistory() ? undefined : this.road()),
+    stream: ({ params }) => this.api.invoke(seenOnRoad, { road: params }),
   });
   private readonly durationList = rxResource({
     params: () => this.road(),
@@ -69,6 +86,19 @@ export class RoadHistory {
   private readonly colors = computed(() => (this.theme.dark() ? DARK_CHARTS : LIGHT_CHARTS));
   /** On a phone the hours heatmap runs down the screen, a row an hour. */
   protected readonly narrow = narrowScreen();
+
+  protected readonly seenTiles = computed(() => {
+    if (!this.seen.hasValue()) {
+      return null;
+    }
+    const { incidents, byType, since } = this.seen.value();
+    return {
+      incidents,
+      accidents: byType['ACCIDENT'] ?? 0,
+      roadworks: byType['ROADWORKS'] ?? 0,
+      since: since ? this.formats.fullDate(since) : null,
+    };
+  });
 
   protected readonly total = computed(() =>
     Object.values(this.data()?.byType ?? {}).reduce((sum, count) => sum + count, 0),

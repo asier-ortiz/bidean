@@ -140,6 +140,12 @@
               </li>
             }
           </ol>
+          @if (leftOut(); as roads) {
+            <p class="note" i18n="@@data.leftOut">
+              Estas cifras no incluyen las carreteras que la Dirección de Tráfico no recoge en su
+              histórico, aunque sí publica sus incidencias en directo: {{ roads }}.
+            </p>
+          }
         </section>
       </div>
 

@@ -1,27 +1,66 @@
 <section class="history" aria-labelledby="history-title">
   <div class="head">
     <h2 id="history-title" i18n="@@history.title">Histórico</h2>
-    <div class="period" role="group" i18n-aria-label="@@history.period" aria-label="Periodo">
-      <button
-        type="button"
-        [attr.aria-pressed]="period() === 'year'"
-        (click)="period.set('year')"
-        i18n="@@history.lastYear"
-      >
-        Último año
-      </button>
-      <button
-        type="button"
-        [attr.aria-pressed]="period() === 'all'"
-        (click)="period.set('all')"
-        i18n="@@history.all"
-      >
-        Desde 2021
-      </button>
-    </div>
+    @if (inHistory()) {
+      <div class="period" role="group" i18n-aria-label="@@history.period" aria-label="Periodo">
+        <button
+          type="button"
+          [attr.aria-pressed]="period() === 'year'"
+          (click)="period.set('year')"
+          i18n="@@history.lastYear"
+        >
+          Último año
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="period() === 'all'"
+          (click)="period.set('all')"
+          i18n="@@history.all"
+        >
+          Desde 2021
+        </button>
+      </div>
+    }
   </div>
 
-  @if (data(); as data) {
+  @if (!inHistory()) {
+    <p class="left-out">
+      @if (pastIncidents() === 0) {
+        <ng-container i18n="@@history.leftOut"
+          >El histórico público de la Dirección de Tráfico no recoge esta carretera.</ng-container
+        >
+      } @else {
+        <ng-container i18n="@@history.hardlyKept"
+          >El histórico público de la Dirección de Tráfico apenas recoge esta carretera:
+          {{ formats.number(pastIncidents()) }} incidencias desde 2021.</ng-container
+        >
+      }
+      @if (seenTiles()?.since; as since) {
+        {{ ' '
+        }}<ng-container i18n="@@history.ownRecord"
+          >Bidean guarda las que se publican en ella desde el {{ since }}:</ng-container
+        >
+      }
+    </p>
+    @if (seenTiles(); as seen) {
+      <div class="tiles">
+        <div class="tile">
+          <span class="value">{{ formats.number(seen.incidents) }}</span>
+          <span class="label" i18n="@@history.tile.total">incidencias</span>
+        </div>
+        <div class="tile">
+          <span class="value">{{ formats.number(seen.accidents) }}</span>
+          <span class="label" i18n="@@history.tile.accidents">accidentes</span>
+        </div>
+        <div class="tile">
+          <span class="value">{{ formats.number(seen.roadworks) }}</span>
+          <span class="label" i18n="@@history.tile.roadworks">obras</span>
+        </div>
+      </div>
+    } @else if (seen.error()) {
+      <p class="empty" i18n="@@history.error">No se ha podido cargar el histórico.</p>
+    }
+  } @else if (data(); as data) {
     <div class="tiles" [class.refreshing]="history.isLoading()">
       <div class="tile">
         <span class="value">{{ formats.number(total()) }}</span>
@@ -168,5 +207,7 @@
     }
   </article>
 
-  <bd-coverage-note [coverage]="coverage.hasValue() ? coverage.value() : null" />
+  @if (inHistory()) {
+    <bd-coverage-note [coverage]="coverage.hasValue() ? coverage.value() : null" />
+  }
 </section>

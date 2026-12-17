@@ -392,6 +392,36 @@
         }
       }
     },
+    "/api/v1/incidents/seen" : {
+      "get" : {
+        "tags" : [ "Incidents" ],
+        "summary" : "What the live feed has published on a road",
+        "description" : "Every incident seen on the road since the live feed has been watched, in force or cleared, by type: Bidean's own record, which holds the roads the Traffic Directorate's history leaves out.",
+        "operationId" : "seenOnRoad",
+        "parameters" : [ {
+          "name" : "road",
+          "in" : "query",
+          "description" : "Road code, any spelling: A-1, ap-68, N-I",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "example" : "AP-8"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Seen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/incidents/durations" : {
       "get" : {
         "tags" : [ "Incidents" ],
@@ -921,6 +951,9 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "inHistory" : {
+            "type" : "boolean"
+          },
           "towns" : {
             "type" : "array",
             "items" : {
@@ -928,7 +961,7 @@
             }
           }
         },
-        "required" : [ "activeIncidents", "cameras", "code", "kmFrom", "kmTo", "pastIncidents", "slug", "towns", "upcomingIncidents" ]
+        "required" : [ "activeIncidents", "cameras", "code", "inHistory", "kmFrom", "kmTo", "pastIncidents", "slug", "towns", "upcomingIncidents" ]
       },
       "BoundingBox" : {
         "type" : "object",
@@ -1009,6 +1042,9 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "inHistory" : {
+            "type" : "boolean"
+          },
           "towns" : {
             "type" : "array",
             "items" : {
@@ -1034,7 +1070,7 @@
             "enum" : [ "OPENSTREETMAP", "KILOMETRE_POINTS" ]
           }
         },
-        "required" : [ "activeIncidents", "bounds", "cameras", "code", "kmFrom", "kmTo", "pastIncidents", "slug", "towns", "trace", "traceSource", "upcomingIncidents" ]
+        "required" : [ "activeIncidents", "bounds", "cameras", "code", "inHistory", "kmFrom", "kmTo", "pastIncidents", "slug", "towns", "trace", "traceSource", "upcomingIncidents" ]
       },
       "KilometrePosition" : {
         "type" : "object",
@@ -1441,6 +1477,27 @@
           }
         },
         "required" : [ "coordinates", "type" ]
+      },
+      "Seen" : {
+        "type" : "object",
+        "properties" : {
+          "since" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "incidents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "byType" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          }
+        },
+        "required" : [ "byType", "incidents", "since" ]
       },
       "TypicalDuration" : {
         "type" : "object",

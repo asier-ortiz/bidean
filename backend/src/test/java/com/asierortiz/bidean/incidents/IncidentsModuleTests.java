@@ -230,9 +230,45 @@ class IncidentsModuleTests {
 
         assertThat(byRoad.summarize())
                 .containsExactlyInAnyOrder(
-                        new RoadIncidents(RoadCode.valueOf("AP-68"), 1, 0, 30.0, 30.0),
-                        new RoadIncidents(RoadCode.valueOf("A-1"), 1, 0, 350.0, 352.0),
-                        new RoadIncidents(RoadCode.valueOf("BI-3513"), 0, 1, 27.0, 27.0));
+                        new RoadIncidents(RoadCode.valueOf("AP-68"), 1, 0, 30.0, 30.0, 0),
+                        new RoadIncidents(RoadCode.valueOf("A-1"), 1, 0, 350.0, 352.0, 0),
+                        new RoadIncidents(RoadCode.valueOf("BI-3513"), 0, 1, 27.0, 27.0, 0));
+    }
+
+    @Test
+    void countsWhatBeganOnEachRoadSinceTheFeedHasBeenWatched() {
+        // In force when the feed was first read: it began before, on a day the history may not hold.
+        given(feed.fetch()).willReturn(snapshot(nextPublication(), accident("GUID_20")));
+        ingestion.ingest();
+        assertThat(byRoad.summarize()).extracting(RoadIncidents::started).containsExactly(0);
+
+        given(feed.fetch())
+                .willReturn(snapshot(
+                        nextPublication(), accident("GUID_20"), Situations.accident("GUID_21", 1, Instant.now())));
+        ingestion.ingest();
+
+        assertThat(byRoad.summarize()).extracting(RoadIncidents::started).containsExactly(1);
+        assertThat(byRoad.watchingSince()).isPresent();
+    }
+
+    @Test
+    void servesWhatHasBeenSeenOnARoadByType() {
+        given(feed.fetch())
+                .willReturn(snapshot(
+                        nextPublication(),
+                        accident("GUID_30"),
+                        accident("GUID_31"),
+                        roadworksWithoutPosition("GUID_32")));
+        ingestion.ingest();
+
+        assertThat(mvc.get().uri("/api/v1/incidents/seen?road=ap-68"))
+                .hasStatusOk()
+                .bodyJson()
+                .satisfies(json -> {
+                    json.assertThat().extractingPath("$.incidents").isEqualTo(2);
+                    json.assertThat().extractingPath("$.byType.ACCIDENT").isEqualTo(2);
+                    json.assertThat().extractingPath("$.since").isNotNull();
+                });
     }
 
     @Test

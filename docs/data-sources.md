@@ -120,9 +120,16 @@ After that, weeks without a single incident are gaps in the publication, not qui
 
 The API serves them (`/api/v1/history/coverage`) and every page that shows history says so.
 
-**Some roads are not in it.** The AP-8 and GI-20 appear live in the DATEX feed but not in the
-Traffic Directorate's history (they belong to the Provincial Council of Gipuzkoa's network), so their
-pages have no history; their kilometres are learnt from the live feed instead (below).
+**Some roads are not in it.** The AP-8, the GI-20, the BI-30, the A-15 and the A-1 of Álava appear
+live in the DATEX feed and hardly or not at all in the Traffic Directorate's history: the AP-8 has
+184 incidents since 2021 (8 in the last year) and 23 in force on 17 Dec 2026. Shown as the road's
+history, those few would be false. Bidean tells such a road by comparing the two over the same days:
+the live feed has published at least five incidents on it since it has been watched (13 Dec 2026),
+and the history fewer than a tenth of them. Twelve roads on 17 Dec 2026: A-1, A-15, A-636, AP-8,
+BI-10, BI-20, BI-30, BI-728, GI-20, GI-40, GI-41 and GI-636. The API marks them (`inHistory: false`
+in `/api/v1/roads`); their page says that the history leaves the road out and shows, in its place,
+what Bidean itself has seen published on it (`/api/v1/incidents/seen`), and the data page names the
+roads its figures do not count. Their kilometres are learnt from the live feed instead (below).
 
 **Kilometre-point index.** The official posts of the IGN (section 4) come first; where they say
 nothing, two more sources place a road's kilometres:

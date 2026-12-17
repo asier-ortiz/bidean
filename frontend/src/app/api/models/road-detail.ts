@@ -8,6 +8,7 @@ export interface RoadDetail {
   bounds: (BoundingBox | null);
   cameras: number;
   code: string;
+  inHistory: boolean;
   kmFrom: (number | null);
   kmTo: (number | null);
   pastIncidents: number;

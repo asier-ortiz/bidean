@@ -13,6 +13,10 @@ import org.jspecify.annotations.Nullable;
  * @param upcomingIncidents planned works and events announced but not started yet
  * @param cameras traffic cameras on the road
  * @param pastIncidents incidents in the history, since 2021
+ * @param inHistory whether the Traffic Directorate's history records the road. False for the roads it
+ *     leaves out (the AP-8, the GI-20, the BI-30…): the live feed has published several incidents on
+ *     them since it has been watched, and the history none, or next to none, of those days. Their
+ *     {@code pastIncidents} say nothing of how the road fares
  * @param towns the municipalities the road runs through, in the order of its kilometres, so the first
  *     and the last are its ends; empty when the history does not say where it runs
  */
@@ -25,6 +29,7 @@ record Road(
         int upcomingIncidents,
         int cameras,
         long pastIncidents,
+        boolean inHistory,
         List<String> towns) {
 
     static Road of(
@@ -35,6 +40,7 @@ record Road(
             int upcoming,
             int cameras,
             long past,
+            boolean inHistory,
             List<String> towns) {
         return new Road(
                 code.value(),
@@ -45,6 +51,7 @@ record Road(
                 upcoming,
                 cameras,
                 past,
+                inHistory,
                 List.copyOf(towns));
     }
 }

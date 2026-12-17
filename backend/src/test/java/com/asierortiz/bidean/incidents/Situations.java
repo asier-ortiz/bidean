@@ -30,11 +30,16 @@ final class Situations {
     }
 
     static DatexSituation accident(String id, int version) {
+        return accident(id, version, STARTED);
+    }
+
+    /** An accident that began at a given moment. */
+    static DatexSituation accident(String id, int version, Instant started) {
         return new DatexSituation(
                 id,
                 version,
-                STARTED,
-                STARTED,
+                started,
+                started,
                 null,
                 IncidentType.ACCIDENT,
                 "accident",

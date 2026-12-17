@@ -123,6 +123,7 @@ function road(code: string, towns: string[]): Road {
     upcomingIncidents: 0,
     cameras: 0,
     pastIncidents: 0,
+    inHistory: true,
     towns,
   };
 }

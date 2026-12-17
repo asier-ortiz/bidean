@@ -33,6 +33,8 @@ export type { Live$Params as Live$Params } from './fn/live/live';
 export { live as live } from './fn/live/live';
 export type { Incident$Params as Incident$Params } from './fn/incidents/incident';
 export { incident as incident } from './fn/incidents/incident';
+export type { SeenOnRoad$Params as SeenOnRoad$Params } from './fn/incidents/seen-on-road';
+export { seenOnRoad as seenOnRoad } from './fn/incidents/seen-on-road';
 export type { Durations$Params as Durations$Params } from './fn/incidents/durations';
 export { durations as durations } from './fn/incidents/durations';
 export type { ActiveIncidents$Params as ActiveIncidents$Params } from './fn/incidents/active-incidents';

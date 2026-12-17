@@ -3,7 +3,12 @@ package com.asierortiz.bidean.history;
 import com.asierortiz.bidean.shared.RoadCode;
 import java.sql.Array;
 import java.sql.SQLException;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -54,6 +59,22 @@ class JdbcHistoryByRoad implements HistoryByRoad {
                         rs.getObject("first_km", Double.class),
                         rs.getObject("last_km", Double.class)))
                 .list();
+    }
+
+    @Override
+    @Cacheable("history-roads")
+    public Map<RoadCode, Long> startedSince(Instant since) {
+        Map<RoadCode, Long> counts = new HashMap<>();
+        jdbc.sql("""
+                        SELECT road, count(*) AS n FROM historical_incident
+                        WHERE road IS NOT NULL AND started_at >= :since
+                        GROUP BY road
+                        """)
+                .param("since", OffsetDateTime.ofInstant(since, ZoneOffset.UTC))
+                .query(rs -> {
+                    counts.put(new RoadCode(rs.getString("road")), rs.getLong("n"));
+                });
+        return Map.copyOf(counts);
     }
 
     private static List<String> towns(@Nullable Array towns) throws SQLException {

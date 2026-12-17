@@ -47,6 +47,9 @@ class RoadCatalog {
     /** Around a road's extent, in degrees (about 500 m): a road with a single known point is still a rectangle. */
     static final double MARGIN = 0.005;
 
+    /** Fewer incidents than this on a road say nothing of whether the history records it. */
+    static final int ENOUGH_TO_TELL = 5;
+
     /** A road that goes on this many kilometres past the last town its history names ends somewhere else. */
     static final double BEYOND_ITS_TOWNS_KM = 8;
 
@@ -82,6 +85,10 @@ class RoadCatalog {
                         Function.identity(),
                         (first, later) -> later.km() > first.km() ? later : first));
 
+        // What the history holds of the days the live feed has been watched, to tell the roads it leaves out.
+        Map<RoadCode, Long> historySince =
+                incidents.watchingSince().map(history::startedSince).orElse(Map.of());
+
         TreeSet<RoadCode> codes = new TreeSet<>(incidentsByRoad.keySet());
         codes.addAll(camerasByRoad.keySet());
         codes.addAll(historyByRoad.keySet());
@@ -91,6 +98,7 @@ class RoadCatalog {
                         incidentsByRoad.get(code),
                         camerasByRoad.get(code),
                         historyByRoad.get(code),
+                        historySince.getOrDefault(code, 0L),
                         firstKilometres.get(code),
                         lastKilometres.get(code)))
                 .toList();
@@ -151,6 +159,7 @@ class RoadCatalog {
             @Nullable RoadIncidents incidents,
             @Nullable RoadCameras cameras,
             @Nullable RoadHistorySummary history,
+            long historySince,
             @Nullable KilometreLocation firstKilometre,
             @Nullable KilometreLocation lastKilometre) {
         Double kmMin = min(
@@ -167,6 +176,7 @@ class RoadCatalog {
                 incidents == null ? 0 : incidents.upcoming(),
                 cameras == null ? 0 : cameras.cameras(),
                 history == null ? 0 : history.incidents(),
+                incidents == null || incidents.started() < ENOUGH_TO_TELL || historySince * 10 >= incidents.started(),
                 towns(code, firstKilometre, lastKilometre, history));
     }
 

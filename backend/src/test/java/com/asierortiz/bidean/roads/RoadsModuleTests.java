@@ -18,7 +18,9 @@ import com.asierortiz.bidean.incidents.IncidentsByRoad;
 import com.asierortiz.bidean.incidents.RoadIncidents;
 import com.asierortiz.bidean.shared.BoundingBox;
 import com.asierortiz.bidean.shared.RoadCode;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -64,9 +66,9 @@ class RoadsModuleTests {
     void someRoads() {
         given(incidents.summarize())
                 .willReturn(List.of(
-                        new RoadIncidents(RoadCode.valueOf("AP-68"), 2, 1, 13.0, 30.4),
-                        new RoadIncidents(RoadCode.valueOf("A-15"), 0, 0, 139.9, 159.0),
-                        new RoadIncidents(RoadCode.valueOf("GI-2132"), 1, 0, null, null)));
+                        new RoadIncidents(RoadCode.valueOf("AP-68"), 2, 1, 13.0, 30.4, 3),
+                        new RoadIncidents(RoadCode.valueOf("A-15"), 0, 0, 139.9, 159.0, 24),
+                        new RoadIncidents(RoadCode.valueOf("GI-2132"), 1, 0, null, null, 1)));
         given(cameras.summarize())
                 .willReturn(List.of(
                         new RoadCameras(RoadCode.valueOf("AP-68"), 20, 0.0, 74.0),
@@ -98,7 +100,7 @@ class RoadsModuleTests {
         assertThat(mvc.get().uri("/api/v1/roads/ap68")).hasStatusOk().bodyJson().isEqualTo("""
                         {"code": "AP-68", "slug": "ap-68", "kmFrom": 0.0, "kmTo": 76.0,
                          "activeIncidents": 2, "upcomingIncidents": 1, "cameras": 20, "pastIncidents": 1250,
-                         "towns": ["Bilbao", "Orozko", "Zambrana"], "bounds": null, "trace": null,
+                         "inHistory": true, "towns": ["Bilbao", "Orozko", "Zambrana"], "bounds": null, "trace": null,
                          "traceSource": null}
                         """);
     }
@@ -154,6 +156,24 @@ class RoadsModuleTests {
                 .isFalse();
         assertThat(RoadCatalog.isNew("Egino", List.of("Armiñón", "Vitoria-Gasteiz")))
                 .isTrue();
+    }
+
+    @Test
+    void tellsTheRoadsTheHistoryLeavesOut() {
+        // Since the live feed has been watched it has published 24 incidents on the A-15 and the
+        // history none of those days; three on the AP-68, and the history two.
+        Instant since = Instant.parse("2026-12-13T00:25:00Z");
+        given(incidents.watchingSince()).willReturn(Optional.of(since));
+        given(history.startedSince(since)).willReturn(Map.of(RoadCode.valueOf("AP-68"), 2L));
+
+        assertThat(mvc.get().uri("/api/v1/roads")).hasStatusOk().bodyJson().satisfies(json -> {
+            json.assertThat().extractingPath("$[1].code").isEqualTo("A-15");
+            json.assertThat().extractingPath("$[1].inHistory").isEqualTo(false);
+            json.assertThat().extractingPath("$[2].inHistory").isEqualTo(true);
+            // One incident says nothing either way.
+            json.assertThat().extractingPath("$[4].code").isEqualTo("GI-2132");
+            json.assertThat().extractingPath("$[4].inHistory").isEqualTo(true);
+        });
     }
 
     @Test

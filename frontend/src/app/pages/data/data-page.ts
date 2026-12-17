@@ -26,6 +26,7 @@ import {
 } from '../../core/history-charts';
 import { INCIDENT_TYPES, IncidentType } from '../../core/incidents';
 import { currentLang, pagePath } from '../../core/locale';
+import { RoadCatalogue } from '../../core/road-catalogue';
 import { narrowScreen } from '../../core/narrow';
 import { roadSlug } from '../../core/road-code';
 import { Seo } from '../../core/seo';
@@ -50,6 +51,9 @@ const TYPES: IncidentType[] = [
  * The history of the Basque Country's roads since 2021, filtered by period and type through the URL
  * (?p=2024&t=ACCIDENT), so a view can be shared as a link.
  */
+/** How many of the roads the history leaves out are named, before an ellipsis. */
+const LEFT_OUT_SHOWN = 12;
+
 @Component({
   selector: 'bd-data-page',
   imports: [Chart, CoverageNote, HeatScale, HexagonMap, RoadBadge, RouterLink],
@@ -70,6 +74,21 @@ export class DataPage {
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
 
   protected readonly coverage = rxResource({ stream: () => this.api.invoke(historyCoverage) });
+
+  /**
+   * The roads the history leaves out although the live feed publishes their incidents (the AP-8, the
+   * GI-20, the BI-30…): the page's figures say nothing of them, and it says which they are.
+   */
+  private readonly catalogue = inject(RoadCatalogue);
+  protected readonly leftOut = computed(() => {
+    const codes = this.catalogue
+      .list()
+      .filter((road) => !road.inHistory)
+      .map((road) => road.code);
+    return codes.length === 0
+      ? null
+      : codes.slice(0, LEFT_OUT_SHOWN).join(', ') + (codes.length > LEFT_OUT_SHOWN ? '…' : '');
+  });
 
   /** "year" for the last twelve months, a year such as "2024", or "all". */
   protected readonly period = computed(() => this.query().get('p') ?? 'year');

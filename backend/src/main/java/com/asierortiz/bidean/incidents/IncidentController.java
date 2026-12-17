@@ -42,6 +42,7 @@ class IncidentController {
     private final KilometreIndex kilometres;
     private final RoadCourses courses;
     private final IncidentDurations durations;
+    private final IncidentsSeen seen;
     private final TravelDirections directions;
     private final Clock clock;
 
@@ -50,12 +51,14 @@ class IncidentController {
             KilometreIndex kilometres,
             RoadCourses courses,
             IncidentDurations durations,
+            IncidentsSeen seen,
             TravelDirections directions,
             Clock clock) {
         this.incidents = incidents;
         this.kilometres = kilometres;
         this.courses = courses;
         this.durations = durations;
+        this.seen = seen;
         this.directions = directions;
         this.clock = clock;
     }
@@ -122,6 +125,21 @@ class IncidentController {
                             schema = @Schema(type = "string", example = "AP-68"))
                     @Nullable RoadCode road) {
         return durations.byType(road);
+    }
+
+    @GetMapping(path = "/seen", version = "v1")
+    @Operation(
+            summary = "What the live feed has published on a road",
+            description = "Every incident seen on the road since the live feed has been watched, in force or "
+                    + "cleared, by type: Bidean's own record, which holds the roads the Traffic Directorate's "
+                    + "history leaves out.")
+    IncidentsSeen.Seen seenOnRoad(
+            @RequestParam
+                    @Parameter(
+                            description = "Road code, any spelling: A-1, ap-68, N-I",
+                            schema = @Schema(type = "string", example = "AP-8"))
+                    RoadCode road) {
+        return seen.on(road);
     }
 
     private static boolean within(Incident incident, BoundingBox bbox) {

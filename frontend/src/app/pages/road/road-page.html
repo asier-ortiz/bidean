@@ -181,7 +181,11 @@
 
   <!-- Below the fold, and charts are heavy: loaded only when scrolled to, never on the server. -->
   @defer (on viewport) {
-    <bd-road-history [road]="roadCode()" />
+    <bd-road-history
+      [road]="roadCode()"
+      [inHistory]="!road.hasValue() || road.value().inHistory"
+      [pastIncidents]="road.hasValue() ? road.value().pastIncidents : 0"
+    />
   } @placeholder {
     <div class="history-placeholder" aria-hidden="true"></div>
   }
