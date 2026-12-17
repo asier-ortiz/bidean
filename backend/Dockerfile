@@ -13,10 +13,12 @@ RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q package -DskipTests -Dspotl
 # Runtime: the JRE only, the jar's layers from least to most often changed, and a user without privileges.
 FROM eclipse-temurin:25-jre
 # The operating system's security fixes as of the build, rather than as of the base image's last
-# rebuild: the release refuses images with fixable HIGH or CRITICAL vulnerabilities.
+# rebuild: the release refuses images with fixable HIGH or CRITICAL vulnerabilities. Ubuntu's base
+# image also ships Pebble, Canonical's service manager, outside any package, so no upgrade reaches
+# it; the container starts Java directly and never runs it, so it goes.
 RUN apt-get update \
     && apt-get upgrade --yes --no-install-recommends \
-    && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /var/lib/apt/lists/* /usr/bin/pebble /var/lib/pebble \
     && groupadd --system bidean && useradd --system --gid bidean --uid 10001 bidean
 WORKDIR /app
 COPY --from=build /workspace/extracted/dependencies/ ./
