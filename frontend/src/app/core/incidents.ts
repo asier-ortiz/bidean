@@ -80,6 +80,8 @@ const DETAILS: Record<string, string> = {
   objectOnTheRoad: $localize`:@@detail.objectOnTheRoad:Objeto en la calzada`,
   athleticsMeeting: $localize`:@@detail.athleticsMeeting:Prueba deportiva`,
   cyclingRace: $localize`:@@detail.cyclingRace:Prueba ciclista`,
+  // The same race, as the Basque feed names it.
+  bicycleRace: $localize`:@@detail.cyclingRace:Prueba ciclista`,
   motorSportRaceMeeting: $localize`:@@detail.motorSportRaceMeeting:Prueba de motor`,
   // Traffic that is not flowing as usual, without saying it is queueing.
   abnormalTraffic: $localize`:@@detail.abnormalTraffic:Circulación irregular`,
