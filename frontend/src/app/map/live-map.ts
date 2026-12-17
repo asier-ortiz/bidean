@@ -49,7 +49,9 @@ import { roadCodeSpellings, roadNetwork, roadSlug } from '../core/road-code';
 import { Theme } from '../core/theme';
 import { Icon } from '../shared/icon';
 import { foldAttributionSoon } from './attribution';
+import { mapStrings } from './map-strings';
 import { Region, addRegion, labelsOver, loadEuskadi } from './region';
+import { basqueList } from '../core/basque';
 import { TYPE_COLORS } from './type-colors';
 
 /** The Basque Country, with a little margin. */
@@ -208,7 +210,12 @@ export class LiveMap {
       );
       byColor.set(TYPE_COLORS[type], labels);
     }
-    const list = new Intl.ListFormat(this.lang, { type: 'conjunction' });
+    // Browsers have no Basque lists: "a, b eta c" by hand (basque.ts).
+    const intlList = new Intl.ListFormat(this.lang, { type: 'conjunction' });
+    const list = {
+      format: (items: string[]) =>
+        this.lang === 'eu' ? basqueList(items) : intlList.format(items),
+    };
     return [...byColor].map(([color, labels]) => ({ color, label: list.format(labels) }));
   });
   /** The states of the passes on the map, least restrictive first, for the legend. */
@@ -335,6 +342,7 @@ export class LiveMap {
       bounds: REGION,
       fitBoundsOptions: { padding: 16 },
       attributionControl: { compact: true },
+      locale: mapStrings(),
       // On touch screens one finger scrolls the page; two move the map.
       cooperativeGestures: globalThis.matchMedia?.('(pointer: coarse)').matches ?? false,
       dragRotate: false,
@@ -795,7 +803,7 @@ export class LiveMap {
         root.append(this.element('span', '', cause));
       }
       const age = this.formats.relativeTime(pass.reportedAt, Date.now());
-      root.append(this.element('span', '', $localize`:@@map.passReported:Boletín ${age}:age:`));
+      root.append(this.element('span', '', $localize`:@@map.passReported:Boletín de ${age}:age:`));
     } else if (kind === 'camera') {
       const camera = {
         id: String(props['id']),
@@ -826,7 +834,7 @@ export class LiveMap {
           ? $localize`:@@map.since:Desde ${this.formats.dateTime(props['validFrom'])}:time:`
           : null,
         props['position'] === 'ESTIMATED'
-          ? $localize`:@@map.estimated:Situada por su punto kilométrico`
+          ? $localize`:@@map.estimated:Ubicada según su punto kilométrico`
           : null,
       ].filter((fact) => fact !== null);
       for (const fact of facts) {

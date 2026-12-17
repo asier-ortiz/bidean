@@ -61,7 +61,7 @@ export class App {
   protected readonly liveLabel = computed(() =>
     this.live.status() === 'live'
       ? $localize`:@@live.on:En directo`
-      : $localize`:@@live.off:Sin conexión en directo`,
+      : $localize`:@@live.off:Sin conexión`,
   );
 
   /** The same page in another language, keeping its query (a shared trip, for one). */

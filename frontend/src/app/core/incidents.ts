@@ -46,7 +46,7 @@ export const INCIDENT_TYPES: Record<IncidentType, TypeInfo> = {
     rank: 4,
   },
   WEATHER: {
-    one: $localize`:@@type.weather.one:Meteorología`,
+    one: $localize`:@@type.weather.one:Aviso meteorológico`,
     many: $localize`:@@type.weather.many:Avisos meteorológicos`,
     icon: 'ac-unit',
     rank: 5,
@@ -64,7 +64,7 @@ export const INCIDENT_TYPES: Record<IncidentType, TypeInfo> = {
     rank: 7,
   },
   OTHER: {
-    one: $localize`:@@type.other.one:Otra incidencia`,
+    one: $localize`:@@type.other.one:Incidencia`,
     many: $localize`:@@type.other.many:Otras incidencias`,
     icon: 'info',
     rank: 8,
@@ -79,8 +79,8 @@ const DETAILS: Record<string, string> = {
   athleticsMeeting: $localize`:@@detail.athleticsMeeting:Prueba deportiva`,
   cyclingRace: $localize`:@@detail.cyclingRace:Prueba ciclista`,
   motorSportRaceMeeting: $localize`:@@detail.motorSportRaceMeeting:Prueba de motor`,
-  constructionWork: $localize`:@@detail.constructionWork:Obras de construcción`,
-  maintenanceWork: $localize`:@@detail.maintenanceWork:Mantenimiento`,
+  constructionWork: $localize`:@@detail.constructionWork:Obras`,
+  maintenanceWork: $localize`:@@detail.maintenanceWork:Trabajos de mantenimiento`,
   snowfall: $localize`:@@detail.snowfall:Nevada`,
   ice: $localize`:@@detail.ice:Hielo`,
   // The weather on the road and around it: DATEX's road conditions and poor environment.
@@ -88,12 +88,12 @@ const DETAILS: Record<string, string> = {
   freshSnow: $localize`:@@detail.freshSnow:Nieve reciente`,
   deepSnow: $localize`:@@detail.deepSnow:Nieve profunda`,
   packedSnow: $localize`:@@detail.packedSnow:Nieve compactada`,
-  slushOnRoad: $localize`:@@detail.slushOnRoad:Nieve fundente en la calzada`,
+  slushOnRoad: $localize`:@@detail.slushOnRoad:Nieve medio derretida en la calzada`,
   snowDrifts: $localize`:@@detail.snowDrifts:Acumulaciones de nieve`,
   icyPatches: $localize`:@@detail.icyPatches:Placas de hielo`,
   blackIce: $localize`:@@detail.blackIce:Hielo negro`,
   wetAndIcyRoad: $localize`:@@detail.wetAndIcyRoad:Calzada mojada y helada`,
-  freezingOfWetRoads: $localize`:@@detail.freezingOfWetRoads:Calzada mojada helándose`,
+  freezingOfWetRoads: $localize`:@@detail.freezingOfWetRoads:Calzada mojada con riesgo de hielo`,
   freezingRain: $localize`:@@detail.freezingRain:Lluvia helada`,
   slipperyRoad: $localize`:@@detail.slipperyRoad:Calzada deslizante`,
   surfaceWater: $localize`:@@detail.surfaceWater:Agua en la calzada`,
@@ -128,7 +128,7 @@ const DETAILS: Record<string, string> = {
   extremeCold: $localize`:@@detail.extremeCold:Frío intenso`,
   winterStorm: $localize`:@@detail.winterStorm:Temporal invernal`,
   badWeather: $localize`:@@detail.badWeather:Mal tiempo`,
-  lowSunGlare: $localize`:@@detail.lowSunGlare:Sol bajo que deslumbra`,
+  lowSunGlare: $localize`:@@detail.lowSunGlare:Deslumbramiento por el sol`,
 };
 
 export function incidentDetail(detail: string): string | null {

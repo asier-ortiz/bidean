@@ -19,6 +19,7 @@ import { Formats } from '../core/format';
 import { currentLang } from '../core/locale';
 import { Theme } from '../core/theme';
 import { foldAttributionSoon } from './attribution';
+import { mapStrings } from './map-strings';
 import { addRegion, loadEuskadi } from './region';
 
 /** What a hexagon counts, as the charts beside it say. */
@@ -176,6 +177,7 @@ export class HexagonMap {
       ],
       fitBoundsOptions: { padding: 12 },
       attributionControl: { compact: true },
+      locale: mapStrings(),
       cooperativeGestures: globalThis.matchMedia?.('(pointer: coarse)').matches ?? false,
       dragRotate: false,
     });

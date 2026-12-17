@@ -117,7 +117,7 @@
         <h2 id="now-title" i18n="@@road.nowTitle">Ahora</h2>
         @if (inForce().length === 0 && incidentCollection()) {
           <p class="empty" i18n="@@road.nowEmpty">
-            Nada que destacar: la fuente oficial no publica incidencias en esta carretera.
+            Nada que destacar: no hay incidencias publicadas en esta carretera.
           </p>
         }
         <ul class="cards">
@@ -144,7 +144,7 @@
 
       @if (upcoming().length > 0) {
         <section aria-labelledby="upcoming-title">
-          <h2 id="upcoming-title" i18n="@@road.upcomingTitle">Programado</h2>
+          <h2 id="upcoming-title" i18n="@@road.upcomingTitle">Próximamente</h2>
           <ul class="cards">
             @for (incident of upcoming(); track incident.id) {
               <li>

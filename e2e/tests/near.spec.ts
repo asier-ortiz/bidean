@@ -33,7 +33,7 @@ test('a refused position says how to allow it', async ({ page }) => {
   await page.goto('/es/cerca');
   await page.getByRole('button', { name: 'Usar mi ubicación' }).click();
 
-  await expect(page.getByText('No tienes permitido el uso de tu ubicación')).toBeVisible();
+  await expect(page.getByText('Este sitio no tiene permiso para usar tu ubicación')).toBeVisible();
   await expect(page.getByRole('heading', { name: /Incidencias a menos/ })).toHaveCount(0);
 });
 

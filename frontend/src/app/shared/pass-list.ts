@@ -51,7 +51,7 @@ import { RoadBadge } from './road-badge';
           }
           @if (browser) {
             <span i18n="@@pass.reported"
-              >Boletín {{ formats.relativeTime(pass.reportedAt, now.value()) }}</span
+              >Boletín de {{ formats.relativeTime(pass.reportedAt, now.value()) }}</span
             >
           }
         </span>

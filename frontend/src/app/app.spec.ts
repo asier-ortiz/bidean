@@ -44,7 +44,7 @@ describe('App', () => {
     const footer = (fixture.nativeElement as HTMLElement).querySelector('footer')!;
 
     expect(footer.textContent).toContain('Open Data Euskadi');
-    expect(footer.textContent).toContain('Tráfico publicado hace 5 min');
+    expect(footer.textContent).toContain('Tráfico actualizado hace 5 min');
   });
 
   it('warns when the traffic feed has gone quiet', async () => {

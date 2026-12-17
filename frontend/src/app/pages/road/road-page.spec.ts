@@ -260,7 +260,7 @@ describe('RoadPage', () => {
       'Turismos: cadenas · Camiones: cerrado · Articulados: cerrado',
     );
     expect(section?.textContent).toContain('Nevando');
-    expect(section?.textContent).toContain('Boletín hace 40 min');
+    expect(section?.textContent).toContain('Boletín de hace 40 min');
   });
 
   it('answers 404 for a road nothing has been seen on', async () => {

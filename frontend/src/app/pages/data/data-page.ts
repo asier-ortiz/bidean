@@ -184,7 +184,7 @@ export class DataPage {
     inject(Seo).update({
       page: 'data',
       title: $localize`:@@data.title:Datos: el histórico de las carreteras vascas`,
-      description: $localize`:@@data.description:Dónde y cuándo pasan los accidentes, las averías y las obras en las carreteras de Euskadi desde 2021, con los datos de la Dirección de Tráfico.`,
+      description: $localize`:@@data.description:Dónde y cuándo ocurren los accidentes, las averías y las obras en las carreteras de Euskadi desde 2021, con los datos de la Dirección de Tráfico.`,
     });
   }
 

@@ -86,7 +86,7 @@ import { RoadBadge } from './road-badge';
       </p>
       <p class="when">
         @if (p().upcoming) {
-          <span i18n="@@incident.starts">Empieza {{ formats.dateTime(p().validFrom) }}</span>
+          <span i18n="@@incident.starts">Empieza el {{ formats.dateTime(p().validFrom) }}</span>
         } @else {
           <span i18n="@@incident.since">Desde {{ since() }}</span>
         }
