@@ -7,6 +7,7 @@ describe('road codes', () => {
     ['n 1', 'N-1'],
     ['N - 634', 'N-634'],
     ['n-637', 'BI-30'],
+    ['BI-10', 'A-8'],
     ['N-I', 'N-1'],
     ['n-vi', 'N-6'],
     ['bi-30', 'BI-30'],
@@ -27,6 +28,8 @@ describe('road codes', () => {
     expect(roadCodeSpellings('N-634')).toEqual(['N-634']);
     expect(roadCodeSpellings('AP-1')).toEqual(['AP-1']);
     expect(roadCodeSpellings('N-121A')).toEqual(['N-121A', 'N-121-A']);
+    // OpenStreetMap maps the A-8's stretch through Bilbao under its official name.
+    expect(roadCodeSpellings('A-8')).toEqual(['A-8', 'BI-10']);
   });
 
   it('turns a partial code into a prefix to match', () => {

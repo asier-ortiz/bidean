@@ -82,6 +82,7 @@ describe('RoadPage', () => {
       towns: ['Bilbao', 'Orozko', 'Zambrana'],
       bounds: { minLon: -3.0, minLat: 42.6, maxLon: -2.8, maxLat: 43.3 },
       trace: null,
+      otherNames: [{ name: 'BI-10', kind: 'STRETCH', kmFrom: 115, kmTo: 126.5 }],
     });
     http.expectOne('/api/v1/incidents/active?road=AP-68&includeUpcoming=true').flush(collection);
     http
@@ -98,6 +99,10 @@ describe('RoadPage', () => {
 
     expect(page.querySelector('h1')?.textContent).toContain('Estado de la AP-68 ahora');
     expect(page.querySelector('.towns')?.textContent).toContain('Bilbao · Orozko · Zambrana');
+    // A stretch of the road that goes by another name, as the A-8's through Bilbao does.
+    expect(page.querySelector('.other-name')?.textContent?.trim()).toBe(
+      'Su nombre oficial en el tramo km 115–126,5 es BI-10.',
+    );
     expect(page.querySelector('.status')?.textContent).toContain('1 incidencia en vigor');
     expect(
       document.head.querySelector('meta[name="description"]')?.getAttribute('content'),

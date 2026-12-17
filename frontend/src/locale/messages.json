@@ -310,6 +310,8 @@
     "road.towns": "Localidades por las que pasa:",
     "road.townsLess": "Ver menos",
     "road.townsAll": "Ver las {$INTERPOLATION} localidades",
+    "road.nameStretch": "Su nombre oficial en el tramo {$INTERPOLATION} es {$INTERPOLATION_1}.",
+    "road.nameFormer": "Antes era la {$INTERPOLATION}.",
     "road.status": "{VAR_PLURAL, plural, =0 {Sin incidencias en vigor} =1 {1 incidencia en vigor} other {{INTERPOLATION} incidencias en vigor}}",
     "road.loadError": "No se han podido cargar las incidencias.",
     "road.ways": "Sentido",

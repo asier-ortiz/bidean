@@ -34,6 +34,7 @@ export type { MonthCount } from './models/month-count';
 export type { MountainPass } from './models/mountain-pass';
 export type { MultiLineStringGeometry } from './models/multi-line-string-geometry';
 export type { NewSubscription } from './models/new-subscription';
+export type { OtherName } from './models/other-name';
 export type { Overview } from './models/overview';
 export type { PointGeometry } from './models/point-geometry';
 export type { PolygonGeometry } from './models/polygon-geometry';

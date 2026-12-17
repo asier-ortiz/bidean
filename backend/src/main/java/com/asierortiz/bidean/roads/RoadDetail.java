@@ -2,6 +2,7 @@ package com.asierortiz.bidean.roads;
 
 import com.asierortiz.bidean.shared.BoundingBox;
 import com.asierortiz.bidean.shared.GeoJson.MultiLineStringGeometry;
+import com.asierortiz.bidean.shared.RoadNames;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
@@ -15,6 +16,7 @@ import org.jspecify.annotations.Nullable;
  *     through its known kilometre points, rough and broken where they are too far apart; null when
  *     neither is known
  * @param traceSource where the trace comes from; null without a trace
+ * @param otherNames what else the road is called: the name it had, or the official one of a stretch
  */
 record RoadDetail(
         String code,
@@ -29,7 +31,8 @@ record RoadDetail(
         List<String> towns,
         @Nullable BoundingBox bounds,
         @Nullable MultiLineStringGeometry trace,
-        @Nullable TraceSource traceSource) {
+        @Nullable TraceSource traceSource,
+        List<RoadNames.OtherName> otherNames) {
 
     /** Where a road's trace comes from. */
     enum TraceSource {
@@ -57,6 +60,7 @@ record RoadDetail(
                 road.towns(),
                 bounds,
                 trace,
-                traceSource);
+                traceSource,
+                RoadNames.of(road.code()));
     }
 }

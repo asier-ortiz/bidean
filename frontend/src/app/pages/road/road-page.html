@@ -40,6 +40,18 @@
           </button>
         }
       }
+      @for (other of otherNames(); track other.name) {
+        <p class="other-name">
+          <bd-icon name="info" />
+          @if (other.range) {
+            <span i18n="@@road.nameStretch"
+              >Su nombre oficial en el tramo {{ other.range }} es {{ other.name }}.</span
+            >
+          } @else {
+            <span i18n="@@road.nameFormer">Antes era la {{ other.name }}.</span>
+          }
+        </p>
+      }
       @if (incidentCollection()) {
         <p class="status" [attr.data-type]="worst()?.properties?.type ?? null">
           @if (worstType(); as type) {

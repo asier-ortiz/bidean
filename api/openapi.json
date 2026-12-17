@@ -1009,6 +1009,27 @@
         },
         "required" : [ "coordinates", "type" ]
       },
+      "OtherName" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "FORMER", "STRETCH" ]
+          },
+          "kmFrom" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "kmTo" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          }
+        },
+        "required" : [ "kind", "kmFrom", "kmTo", "name" ]
+      },
       "RoadDetail" : {
         "type" : "object",
         "properties" : {
@@ -1068,9 +1089,15 @@
           "traceSource" : {
             "type" : [ "string", "null" ],
             "enum" : [ "OPENSTREETMAP", "KILOMETRE_POINTS" ]
+          },
+          "otherNames" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OtherName"
+            }
           }
         },
-        "required" : [ "activeIncidents", "bounds", "cameras", "code", "inHistory", "kmFrom", "kmTo", "pastIncidents", "slug", "towns", "trace", "traceSource", "upcomingIncidents" ]
+        "required" : [ "activeIncidents", "bounds", "cameras", "code", "inHistory", "kmFrom", "kmTo", "otherNames", "pastIncidents", "slug", "towns", "trace", "traceSource", "upcomingIncidents" ]
       },
       "KilometrePosition" : {
         "type" : "object",

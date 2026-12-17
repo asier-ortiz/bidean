@@ -101,7 +101,7 @@ class RoadsModuleTests {
                         {"code": "AP-68", "slug": "ap-68", "kmFrom": 0.0, "kmTo": 76.0,
                          "activeIncidents": 2, "upcomingIncidents": 1, "cameras": 20, "pastIncidents": 1250,
                          "inHistory": true, "towns": ["Bilbao", "Orozko", "Zambrana"], "bounds": null, "trace": null,
-                         "traceSource": null}
+                         "traceSource": null, "otherNames": []}
                         """);
     }
 

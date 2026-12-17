@@ -6,8 +6,11 @@
 const PREFIX_AND_NUMBER = /^([A-Z]{1,3})-?(\d{1,4})-?([A-Z]?)$/;
 const ROMAN_NATIONAL = /^N-?(I|II|III|IV|V|VI)$/;
 const ROMAN: Record<string, string> = { I: '1', II: '2', III: '3', IV: '4', V: '5', VI: '6' };
-/** Roads renamed, by their old name, as the backend reads them: the N-637 is the BI-30. */
-const RENAMED: Record<string, string> = { 'N-637': 'BI-30' };
+/**
+ * Roads that go by two names, by the one that is not the page's, as the backend reads them: the
+ * N-637 is the BI-30 it has become, and the BI-10 is the A-8's stretch through Bilbao.
+ */
+const SAME_ROAD: Record<string, string> = { 'N-637': 'BI-30', 'BI-10': 'A-8' };
 
 export function parseRoadCode(raw: string | null | undefined): string | null {
   if (!raw) {
@@ -23,24 +26,27 @@ export function parseRoadCode(raw: string | null | undefined): string | null {
     return null;
   }
   const code = `${match[1]}-${match[2]}${match[3]}`;
-  return RENAMED[code] ?? code;
+  return SAME_ROAD[code] ?? code;
 }
 
 /**
  * Every way a canonical code may be written elsewhere: OpenStreetMap, for one, writes the radial
- * national roads in Roman numerals, so `N-1` is also `N-I`, and hyphenates the letter of a branch
- * road, so `N-121A` is also `N-121-A`.
+ * national roads in Roman numerals, so `N-1` is also `N-I`, hyphenates the letter of a branch road,
+ * so `N-121A` is also `N-121-A`, and maps the A-8's stretch through Bilbao as the BI-10.
  */
 export function roadCodeSpellings(code: string): string[] {
+  const others = Object.entries(SAME_ROAD)
+    .filter(([, road]) => road === code)
+    .map(([other]) => other);
   const national = /^N-([1-6])$/.exec(code);
   const roman = national
     ? Object.entries(ROMAN).find(([, arabic]) => arabic === national[1])?.[0]
     : undefined;
   if (roman) {
-    return [code, `N-${roman}`];
+    return [code, `N-${roman}`, ...others];
   }
   const branch = /^([A-Z]{1,3}-\d{1,4})([A-Z])$/.exec(code);
-  return branch ? [code, `${branch[1]}-${branch[2]}`] : [code];
+  return [code, ...(branch ? [`${branch[1]}-${branch[2]}`] : []), ...others];
 }
 
 /** Lower-case form used in page URLs: `ap-68`. */

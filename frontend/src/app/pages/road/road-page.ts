@@ -22,6 +22,7 @@ import { road } from '../../api/fn/roads/road';
 import { publishing, reloadCamerasEveryMinute } from '../../core/camera-snapshots';
 import { INCIDENT_TYPES, Incident, byImportance, mergeBothWays } from '../../core/incidents';
 import { reloadOnLiveRevision } from '../../core/live';
+import { Formats } from '../../core/format';
 import { currentLang, pagePath } from '../../core/locale';
 import { Seo } from '../../core/seo';
 import { parseRoadCode, roadSlug } from '../../core/road-code';
@@ -208,8 +209,20 @@ export class RoadPage {
     return worst ? INCIDENT_TYPES[worst.properties.type] : null;
   });
 
+  private readonly formats = new Formats(currentLang());
+
   /** The municipalities along the road, from one end to the other. */
   protected readonly towns = computed(() => (this.road.hasValue() ? this.road.value().towns : []));
+  /**
+   * What else the road is called: the name it had (the BI-30 was the N-637), or the official name of
+   * a stretch of it (the A-8 through Bilbao is the BI-10), with the kilometres it runs between.
+   */
+  protected readonly otherNames = computed(() =>
+    (this.road.hasValue() ? this.road.value().otherNames : []).map((other) => ({
+      name: other.name,
+      range: other.kind === 'STRETCH' ? this.formats.kmRange(other.kmFrom, other.kmTo) : null,
+    })),
+  );
   /** What sharing the page calls it: "AP-68 ahora", and the state of the road. */
   protected readonly shareTitle = computed(
     () => $localize`:@@road.shareTitle:${this.roadCode()}:road: ahora`,

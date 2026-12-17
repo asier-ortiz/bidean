@@ -210,7 +210,7 @@ class HistoryModuleTests {
         Instant seen = Instant.parse("2026-12-15T10:00:00Z");
         RoadCode ap68 = RoadCode.valueOf("AP-68");
         RoadCode gi20 = RoadCode.valueOf("GI-20");
-        RoadCode bi10 = RoadCode.valueOf("BI-10");
+        RoadCode bi634 = RoadCode.valueOf("BI-634");
         // The history puts km 30 of the AP-68 in one place, twice...
         historical("1", ap68, 30, -2.900, 43.000);
         historical("2", ap68, 30, -2.900, 43.000);
@@ -220,11 +220,11 @@ class HistoryModuleTests {
         anchors.record("GUID_2", gi20, 10, point(-1.980, 43.290), seen);
         // A kilometre with decimals stands for no kilometre point.
         anchors.record("GUID_3", gi20, 11.3, point(-1.970, 43.295), seen);
-        // Km 2 of the BI-10 lies some 20 km from km 1 and km 3, which lie together: misplaced.
+        // Km 2 of the BI-634 lies some 20 km from km 1 and km 3, which lie together: misplaced.
         for (String id : List.of("a", "b")) {
-            historical("1" + id, bi10, 1, -2.900, 43.000);
-            historical("2" + id, bi10, 2, -2.700, 43.100);
-            historical("3" + id, bi10, 3, -2.890, 43.008);
+            historical("1" + id, bi634, 1, -2.900, 43.000);
+            historical("2" + id, bi634, 2, -2.700, 43.100);
+            historical("3" + id, bi634, 3, -2.890, 43.008);
         }
 
         kilometres.rebuild();
@@ -239,7 +239,7 @@ class HistoryModuleTests {
                 .extracting(KilometreLocation::km)
                 .containsExactly(10);
         assertThat(kilometres.points())
-                .filteredOn(point -> point.road().equals(bi10))
+                .filteredOn(point -> point.road().equals(bi634))
                 .extracting(KilometreLocation::km)
                 .containsExactly(1, 3);
     }

@@ -21,6 +21,7 @@ class RoadCodeTests {
                 "A8        | A-8", // cameras drop the hyphen
                 "N - 634   | N-634",
                 "N-637     | BI-30", // renamed: the Txorierri corridor is still published under both
+                "bi10      | A-8", // the official name of the A-8's stretch through Bilbao
                 "bi-30     | BI-30",
                 "GI-2632   | GI-2632",
                 "N-I       | N-1", // DATEX keeps the Roman numerals of the old national roads
