@@ -22,7 +22,7 @@ test('a road followed from its page shows on the home page until the list unfoll
 
   await page.goto('/es/');
   await expect(
-    page.getByRole('link', { name: /Sigue las carreteras por las que vas/ }),
+    page.getByRole('link', { name: /Pulsa la estrella de una carretera/ }),
   ).toBeVisible();
   await expect(page.getByRole('region', { name: 'Tus carreteras' })).toHaveCount(0);
 });

@@ -203,9 +203,8 @@
       </ul>
     } @else {
       <p class="empty" i18n="@@history.durationsPending">
-        Aún no hay datos suficientes. Bidean mide cuánto dura cada incidencia, desde que aparece
-        hasta que desaparece, y da una cifra cuando ha medido al menos {{ minSamples }} del mismo
-        tipo (en esta carretera lleva {{ measured() }}).
+        Aún no hay datos suficientes: hacen falta al menos {{ minSamples }} incidencias terminadas
+        del mismo tipo, y en esta carretera Bidean ha medido {{ measured() }}.
       </p>
     }
   </article>
