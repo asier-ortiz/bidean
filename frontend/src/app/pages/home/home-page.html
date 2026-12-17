@@ -105,6 +105,10 @@
         <li><bd-incident-card [incident]="incident" /></li>
       }
     </ul>
+    <!-- In winter, the passes that ask something of drivers: none out of season. -->
+    @if (restrictedPasses().length > 0) {
+      <bd-restricted-passes-panel [passes]="restrictedPasses()" />
+    }
   </section>
 
   @if (works().length > 0) {
@@ -130,6 +134,7 @@
     class="map"
     [incidents]="incidentCollection()"
     [cameras]="cameraCollection()"
+    [passes]="restrictedPasses()"
     i18n-label="@@home.mapLabel"
     label="Mapa de incidencias y cámaras de Euskadi"
   />

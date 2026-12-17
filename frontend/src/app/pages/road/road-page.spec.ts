@@ -8,6 +8,7 @@ import { SwPush } from '@angular/service-worker';
 import { provideApiConfiguration } from '../../api/api-configuration';
 import {
   FeatureCollectionCameraProperties,
+  MountainPass,
   FeatureCollectionIncidentProperties,
 } from '../../api/models';
 import { LiveMap } from '../../map/live-map';
@@ -18,6 +19,7 @@ import { RoadPage } from './road-page';
 class LiveMapStub {
   readonly incidents = input<unknown>();
   readonly cameras = input<unknown>();
+  readonly passes = input<unknown>();
   readonly fit = input<string>();
   readonly fitKey = input<string | null>();
   readonly road = input<string | null>();
@@ -60,7 +62,10 @@ describe('RoadPage', () => {
   }
 
   /** The AP-68 from Bilbao to Zambrana: an accident towards Bilbao, a race planned towards Zaragoza. */
-  function flushAp68(cameras: FeatureCollectionCameraProperties['features'] = []) {
+  function flushAp68(
+    cameras: FeatureCollectionCameraProperties['features'] = [],
+    passes: MountainPass[] = [],
+  ) {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('/api/v1/roads/AP-68').flush({
       code: 'AP-68',
@@ -79,6 +84,7 @@ describe('RoadPage', () => {
     http
       .expectOne('/api/v1/cameras?road=AP-68')
       .flush({ type: 'FeatureCollection', features: cameras });
+    http.expectOne('/api/v1/passes?road=AP-68').flush(passes);
   }
 
   it('shows what is in force now and what is planned', async () => {
@@ -185,6 +191,40 @@ describe('RoadPage', () => {
     ).not.toContain('Zuia');
   });
 
+  it("lists the road's mountain passes, as the latest bulletin says", async () => {
+    const fixture = await open('ap-68');
+    flushAp68(
+      [],
+      [
+        {
+          id: 'AP-68/Puerto de Altube',
+          name: 'Puerto de Altube',
+          road: 'AP-68',
+          direction: null,
+          cause: 'Nevando',
+          cars: 'CHAINS',
+          lorries: 'CLOSED',
+          articulated: 'CLOSED',
+          level: 'T: Cadenas C: Cerrado A: Cerrado',
+          reportedAt: new Date(Date.now() - 40 * 60_000).toISOString(),
+          longitude: -2.87328,
+          latitude: 42.95671,
+        },
+      ],
+    );
+    await fixture.whenStable();
+    const section = (fixture.nativeElement as HTMLElement)
+      .querySelector('#passes-title')
+      ?.closest('section');
+
+    expect(section?.textContent).toContain('Puerto de Altube');
+    expect(section?.textContent).toContain(
+      'Turismos: cadenas · Camiones: cerrado · Articulados: cerrado',
+    );
+    expect(section?.textContent).toContain('Nevando');
+    expect(section?.textContent).toContain('Boletín hace 40 min');
+  });
+
   it('answers 404 for a road nothing has been seen on', async () => {
     const fixture = await open('n-240');
     const http = TestBed.inject(HttpTestingController);
@@ -192,7 +232,9 @@ describe('RoadPage', () => {
       .expectOne('/api/v1/roads/N-240')
       .flush({ title: 'Road not found' }, { status: 404, statusText: 'Not Found' });
     for (const request of http.match(() => true)) {
-      request.flush({ type: 'FeatureCollection', features: [] });
+      request.flush(
+        request.request.url.includes('/passes') ? [] : { type: 'FeatureCollection', features: [] },
+      );
     }
     await fixture.whenStable();
 

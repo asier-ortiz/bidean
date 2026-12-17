@@ -16,6 +16,7 @@ import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { cameras } from '../../api/fn/cameras/cameras';
+import { passes } from '../../api/fn/mountain-passes/passes';
 import { activeIncidents } from '../../api/fn/incidents/active-incidents';
 import { road } from '../../api/fn/roads/road';
 import { publishing, reloadCamerasEveryMinute } from '../../core/camera-snapshots';
@@ -27,6 +28,7 @@ import { parseRoadCode, roadSlug } from '../../core/road-code';
 import { roadEnds } from '../../core/road-finder';
 import { nearestCamera } from '../../core/nearby';
 import { Now } from '../../core/now';
+import { restricted } from '../../core/passes';
 import { encodeLeg } from '../../core/trips';
 import { WAYS, Way, concernsWay, wayLabel } from '../../core/ways';
 import { IncidentCard } from '../../shared/incident-card';
@@ -35,6 +37,7 @@ import { Icon } from '../../shared/icon';
 import { RoadBadge } from '../../shared/road-badge';
 import { LiveMap } from '../../map/live-map';
 import { CameraGrid } from '../../shared/camera-grid';
+import { PassList } from '../../shared/pass-list';
 import { RoadHistory } from './road-history';
 import { RoadStrip } from './road-strip';
 
@@ -47,6 +50,7 @@ import { RoadStrip } from './road-strip';
     Icon,
     IncidentCard,
     LiveMap,
+    PassList,
     RoadBadge,
     RoadHistory,
     RoadStrip,
@@ -134,6 +138,16 @@ export class RoadPage {
       ? { type: 'FeatureCollection' as const, features: this.inForce() }
       : null,
   );
+  private readonly passList = rxResource({
+    params: () => this.parsed() ?? undefined,
+    stream: ({ params }) => this.api.invoke(passes, { road: params }),
+  });
+  /** The road's mountain passes, as the latest bulletin says: none out of season. */
+  protected readonly roadPasses = computed(() =>
+    this.passList.hasValue() ? this.passList.value() : [],
+  );
+  protected readonly restrictedPasses = computed(() => this.roadPasses().filter(restricted));
+
   private readonly allCameras = computed(() =>
     this.cameraList.hasValue() ? this.cameraList.value().features : [],
   );
@@ -220,6 +234,7 @@ export class RoadPage {
     reloadOnLiveRevision(() => {
       this.road.reload();
       this.incidents.reload();
+      this.passList.reload();
     });
     reloadCamerasEveryMinute(() => this.cameraList.reload());
 

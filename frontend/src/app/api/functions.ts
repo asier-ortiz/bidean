@@ -25,6 +25,8 @@ export type { Road$Params as Road$Params } from './fn/roads/road';
 export { road as road } from './fn/roads/road';
 export type { KilometrePoints$Params as KilometrePoints$Params } from './fn/roads/kilometre-points';
 export { kilometrePoints as kilometrePoints } from './fn/roads/kilometre-points';
+export type { Passes$Params as Passes$Params } from './fn/mountain-passes/passes';
+export { passes as passes } from './fn/mountain-passes/passes';
 export type { Freshness$Params as Freshness$Params } from './fn/meta/freshness';
 export { freshness as freshness } from './fn/meta/freshness';
 export type { Live$Params as Live$Params } from './fn/live/live';

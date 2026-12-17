@@ -31,6 +31,7 @@ export type { LineStringGeometry } from './models/line-string-geometry';
 export type { LiveMessage } from './models/live-message';
 export type { Me } from './models/me';
 export type { MonthCount } from './models/month-count';
+export type { MountainPass } from './models/mountain-pass';
 export type { MultiLineStringGeometry } from './models/multi-line-string-geometry';
 export type { NewSubscription } from './models/new-subscription';
 export type { Overview } from './models/overview';

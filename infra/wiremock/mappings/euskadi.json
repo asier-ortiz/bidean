@@ -15,7 +15,8 @@
       "response": {
         "status": 200,
         "headers": { "Content-Type": "application/json" },
-        "bodyFileName": "euskadi/incidences.json"
+        "bodyFileName": "euskadi/incidences.json",
+        "transformers": ["response-template"]
       }
     },
     {

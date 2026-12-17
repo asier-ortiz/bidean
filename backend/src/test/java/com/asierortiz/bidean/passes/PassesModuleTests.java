@@ -1,0 +1,217 @@
+package com.asierortiz.bidean.passes;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+
+import com.asierortiz.bidean.TestcontainersConfiguration;
+import com.asierortiz.bidean.feeds.FeedIncidence;
+import com.asierortiz.bidean.feeds.FeedIncidencePage;
+import com.asierortiz.bidean.feeds.FeedPosition;
+import com.asierortiz.bidean.feeds.IncidenceFeed;
+import com.asierortiz.bidean.shared.IncidentType;
+import com.asierortiz.bidean.shared.RoadCode;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.modulith.test.ApplicationModuleTest;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+
+@ApplicationModuleTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+@TestPropertySource(properties = "bidean.passes.request-delay=0s")
+class PassesModuleTests {
+
+    static final LocalDate TODAY = LocalDate.now(ZoneId.of("Europe/Madrid"));
+
+    @MockitoBean
+    IncidenceFeed feed;
+
+    @Autowired
+    MountainPassImport passImport;
+
+    @Autowired
+    JdbcMountainPasses passes;
+
+    @Autowired
+    JdbcClient jdbc;
+
+    @Autowired
+    MockMvcTester mvc;
+
+    /** The time of today's latest whole bulletin. */
+    final Instant bulletin = Instant.now().minus(Duration.ofHours(2)).truncatedTo(ChronoUnit.SECONDS);
+
+    int ids = 1000;
+
+    @BeforeEach
+    void startEmpty() {
+        jdbc.sql("DELETE FROM mountain_pass").update();
+        given(feed.page(any(), anyInt())).willReturn(new FeedIncidencePage(1, List.of()));
+    }
+
+    @Test
+    void readsTheLatestBulletinWithTheUpdatesSinceAndNamesThePasses() {
+        List<FeedIncidence> first = new ArrayList<>();
+        // A quarter of an hour after the bulletin, chains at Urkiola.
+        first.add(pass(
+                "BI-623",
+                "VITORIA-GASTEIZ",
+                -2.64611,
+                43.10103,
+                "T: Cadenas C: Cerrado A: Cerrado",
+                bulletin.plusSeconds(900)));
+        first.add(pass(
+                "BI-623",
+                "VITORIA-GASTEIZ",
+                -2.64611,
+                43.10103,
+                "T: Precaución C: Precaución A: Precaución",
+                bulletin));
+        // Altube, once per direction of the AP-68.
+        first.add(pass("AP-68", "ZARAGOZA", -2.87328, 42.95671, "T: Precaución C: Precaución A: Precaución", bulletin));
+        first.add(pass("AP-68", "BILBAO", -2.87355, 42.95619, "T: Abierto C: Abierto A: Abierto", bulletin));
+        first.add(pass("BI-3148", "MORGA", -2.75744, 43.28338, "T: Cerrado C: Cerrado A: Cerrado", bulletin));
+        first.addAll(openPassesAt(bulletin, 55));
+        List<FeedIncidence> second = List.of(
+                // The bulletin before: older, and not read past.
+                pass(
+                        "BI-3148",
+                        "MORGA",
+                        -2.75744,
+                        43.28338,
+                        "T: Abierto C: Abierto A: Abierto",
+                        bulletin.minusSeconds(7200)));
+        given(feed.page(TODAY, 1)).willReturn(new FeedIncidencePage(3, first));
+        given(feed.page(TODAY, 2)).willReturn(new FeedIncidencePage(3, second));
+
+        assertThat(passImport.importLatest()).isEqualTo(58);
+
+        verify(feed, never()).page(eq(TODAY), eq(3));
+        List<MountainPass> stored = passes.reportedSince(Instant.EPOCH, null);
+        assertThat(stored.subList(0, 3))
+                .extracting(MountainPass::name, MountainPass::road, MountainPass::worst)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple(null, "BI-3148", PassState.CLOSED),
+                        org.assertj.core.groups.Tuple.tuple("Urkiola", "BI-623", PassState.CLOSED),
+                        org.assertj.core.groups.Tuple.tuple("Puerto de Altube", "AP-68", PassState.CAUTION));
+        MountainPass urkiola = stored.get(1);
+        assertThat(urkiola.cars()).isEqualTo(PassState.CHAINS);
+        assertThat(urkiola.reportedAt()).isEqualTo(bulletin.plusSeconds(900));
+        // Merged from both directions: no single destination.
+        assertThat(stored.get(2).direction()).isNull();
+        assertThat(stored.getFirst().direction()).isEqualTo("MORGA");
+    }
+
+    @Test
+    void standsByYesterdaysLastBulletinBeforeTodaysFirst() {
+        given(feed.page(TODAY, 1)).willReturn(new FeedIncidencePage(1, List.of(works())));
+        List<FeedIncidence> yesterday = new ArrayList<>(openPassesAt(bulletin.minus(Duration.ofHours(10)), 60));
+        given(feed.page(TODAY.minusDays(1), 1)).willReturn(new FeedIncidencePage(1, yesterday));
+
+        assertThat(passImport.importLatest()).isEqualTo(60);
+    }
+
+    @Test
+    void storesNothingOutOfSeason() {
+        given(feed.page(any(), eq(1))).willReturn(new FeedIncidencePage(1, List.of(works())));
+
+        assertThat(passImport.importLatest()).isZero();
+    }
+
+    @Test
+    void servesThePassesOfALatestBulletinThatIsNotOutOfDate() {
+        List<FeedIncidence> page = new ArrayList<>();
+        page.add(pass("BI-623", "VITORIA-GASTEIZ", -2.64611, 43.10103, "T: Cadenas C: Cerrado A: Cerrado", bulletin));
+        page.addAll(openPassesAt(bulletin, 55));
+        given(feed.page(TODAY, 1)).willReturn(new FeedIncidencePage(1, page));
+        passImport.importLatest();
+
+        assertThat(mvc.get().uri("/api/v1/passes?road=bi623"))
+                .hasStatusOk()
+                .bodyJson()
+                .satisfies(json -> {
+                    json.assertThat().extractingPath("$[*].name").isEqualTo(List.of("Urkiola"));
+                    json.assertThat().extractingPath("$[0].cars").isEqualTo("CHAINS");
+                    json.assertThat().extractingPath("$[0].lorries").isEqualTo("CLOSED");
+                    json.assertThat().extractingPath("$[0].level").isEqualTo("T: Cadenas C: Cerrado A: Cerrado");
+                });
+
+        // A bulletin two days old says nothing of the passes now.
+        jdbc.sql("UPDATE mountain_pass SET reported_at = reported_at - interval '2 days'")
+                .update();
+
+        assertThat(mvc.get().uri("/api/v1/passes")).hasStatusOk().bodyJson().isEqualTo("[]");
+    }
+
+    /** Open passes out at sea, where nothing is named, to make a bulletin whole. */
+    private List<FeedIncidence> openPassesAt(Instant at, int count) {
+        List<FeedIncidence> open = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            open.add(pass(
+                    "GI-" + (3000 + i),
+                    "NO DISPONIBLE",
+                    -2.5 + i * 0.01,
+                    43.7,
+                    "T: Abierto C: Abierto A: Abierto",
+                    at));
+        }
+        return open;
+    }
+
+    private FeedIncidence pass(
+            String road, String direction, double longitude, double latitude, String level, Instant at) {
+        return new FeedIncidence(
+                "1",
+                String.valueOf(ids++),
+                IncidentType.WEATHER,
+                "Puertos de montaña",
+                "Desconocida",
+                level,
+                true,
+                RoadCode.valueOf(road),
+                null,
+                null,
+                direction,
+                null,
+                "Bizkaia",
+                at,
+                new FeedPosition(longitude, latitude, FeedPosition.WGS84));
+    }
+
+    private FeedIncidence works() {
+        return new FeedIncidence(
+                "1",
+                String.valueOf(ids++),
+                IncidentType.ROADWORKS,
+                "Obras",
+                "Obras",
+                "Blanco",
+                false,
+                RoadCode.valueOf("A-1"),
+                null,
+                null,
+                null,
+                null,
+                "Araba",
+                bulletin,
+                null);
+    }
+}

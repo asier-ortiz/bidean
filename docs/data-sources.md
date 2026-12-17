@@ -158,17 +158,32 @@ coordinates, is not published.
 
 ### Mountain passes
 
-85 passes are re-published as a bulletin twice a day (07:30 and 18:05 on 12 Dec) as
-`Puertos de montaña`, with the status per vehicle class in the level field:
-`T: Abierto C: Abierto A: Abierto` (*turismos*, *camiones*, *articulados*: cars, lorries,
-articulated lorries). Each has a road and coordinates but **no pass name** (the direction field holds a
-destination). A `/puertos` page is feasible from the latest bulletin; naming the passes needs a small
-curated catalogue.
+`Puertos de montaña` is a bulletin, not incidents: in season (November to March; none in July) the
+Traffic Directorate re-publishes the state of 85 passes two to seven times a day, with updates of a
+pass or two in between. The level field holds the state per class of vehicle:
+`T: Cadenas C: Cerrado A: Cerrado` (*turismos*, *camiones*, *articulados*: cars, lorries, articulated
+lorries), each `Abierto`, `Precaución`, `Cadenas` or `Cerrado` (the four seen on the snowy days of 18
+and 19 Jan and 27 Feb 2023; most days every pass is open, and on 14 and 15 Dec 2026 two called for
+caution). The cause is mostly `Desconocida`, on snowy days `Nevando`, `Nieve` or `Nieve / Hielo`. Each
+pass has a road and coordinates but **no name** (the direction field holds a destination), and a few are
+listed once per direction.
+
+The API lists a day's incidents publisher by publisher, the Traffic Directorate's newest first, so the
+latest bulletin fills the first few pages: the `passes` module reads them every 30 minutes until a whole
+bulletin has been read and an older one begins (about seven pages), keeps the latest state of each pass,
+merges the two directions of a pass, and names it after the nearest named mountain pass or saddle in
+OpenStreetMap within 800 m (`backend/src/main/resources/passes/osm-passes.tsv`, 287 names from the
+Geofabrik extract of 14 Dec 2026): 51 of the 81 passes. The others go by their road and destination
+("Puerto de la BI-3148 hacia Morga"). Before the day's first bulletin, yesterday's last stands; a
+bulletin over 36 hours old is not served. The web shows the passes that call for caution or chains, or
+are closed, on the home page and the map, and every pass of a road on its page.
 
 ### Winter road sections
 
-`Vialidad invernal tramos` gives the state of road stretches as a road and a kilometre range, published
-with the same bulletins, **with coordinates `0.0, 0.0`**.
+`Vialidad invernal tramos` lists road stretches as a road and a kilometre range, published with the
+same bulletins, **with coordinates `0.0, 0.0` and no state**: the same 17 stretches every time, cause
+`Desconocida`, no level. Bidean leaves it out: it says where winter maintenance applies, not how the
+road is.
 
 ### City publishers (sources 5, 6, 7)
 

@@ -88,6 +88,20 @@
           </svg>
           <span i18n="@@map.legend.stretch">Tramo afectado</span>
         </li>
+        @for (entry of legendPasses(); track entry.color) {
+          <li>
+            <svg viewBox="0 0 32 16" aria-hidden="true">
+              <path
+                d="M25 2.5 31 13.5H19Z"
+                [attr.fill]="entry.color"
+                [attr.stroke]="colors.halo"
+                stroke-width="1.5"
+                stroke-linejoin="round"
+              />
+            </svg>
+            {{ entry.label }}
+          </li>
+        }
         @if (legendCameras()) {
           <li>
             <svg viewBox="0 0 32 16" aria-hidden="true">

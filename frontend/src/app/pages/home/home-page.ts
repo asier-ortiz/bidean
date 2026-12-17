@@ -4,6 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { cameras } from '../../api/fn/cameras/cameras';
+import { passes } from '../../api/fn/mountain-passes/passes';
 import { roads } from '../../api/fn/roads/roads';
 import { Road } from '../../api/models';
 import { publishing, reloadCamerasEveryMinute } from '../../core/camera-snapshots';
@@ -15,6 +16,7 @@ import { roadSlug } from '../../core/road-code';
 import { Seo } from '../../core/seo';
 import { FollowedRoads } from '../../core/followed-roads';
 import { Now } from '../../core/now';
+import { restricted } from '../../core/passes';
 import { Trips } from '../../core/trips';
 import { LiveMap } from '../../map/live-map';
 import { Icon } from '../../shared/icon';
@@ -23,6 +25,7 @@ import { RoadBadge } from '../../shared/road-badge';
 import { RoadSearch } from '../../shared/road-search';
 import { TripCard } from '../../shared/trip-card';
 import { FollowedRoadsPanel } from './followed-roads-panel';
+import { RestrictedPassesPanel } from './restricted-passes-panel';
 
 /** The main corridors, offered as shortcuts under the search box when they have data. */
 const MAIN_ROADS = [
@@ -47,6 +50,7 @@ const MAIN_ROADS = [
     IncidentCard,
     LiveMap,
     RoadBadge,
+    RestrictedPassesPanel,
     RoadSearch,
     RouterLink,
     TripCard,
@@ -80,6 +84,12 @@ export class HomePage {
   );
   protected readonly incidentCollection = this.store.inForceCollection;
   /** The cameras that still publish. */
+  private readonly passList = rxResource({ stream: () => this.api.invoke(passes) });
+  /** The mountain passes that ask for caution or chains, or are closed: none out of season. */
+  protected readonly restrictedPasses = computed(() =>
+    this.passList.hasValue() ? this.passList.value().filter(restricted) : [],
+  );
+
   protected readonly cameraCollection = computed(() =>
     this.cameraList.hasValue()
       ? {
@@ -131,7 +141,10 @@ export class HomePage {
 
   constructor() {
     // Road counts change with the incidents.
-    reloadOnLiveRevision(() => this.roadList.reload());
+    reloadOnLiveRevision(() => {
+      this.roadList.reload();
+      this.passList.reload();
+    });
     reloadCamerasEveryMinute(() => this.cameraList.reload());
 
     inject(Seo).update({

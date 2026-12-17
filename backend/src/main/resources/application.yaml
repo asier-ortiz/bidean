@@ -84,6 +84,11 @@ bidean:
     # How often each camera is asked when its latest snapshot was taken (a HEAD request): the
     # quickest publish every four minutes.
     snapshot-interval: 2m
+  passes:
+    # The mountain pass bulletin comes two to seven times a day, in winter.
+    poll-interval: 30m
+    # Between the few pages of the bulletin read each time.
+    request-delay: 500ms
   courses:
     # Roads change slowly: OpenStreetMap is read again a month after the last import...
     refresh-after: 30d

@@ -22,6 +22,9 @@
     "name" : "Cameras",
     "description" : "Road traffic cameras of the Basque publishers"
   }, {
+    "name" : "Mountain passes",
+    "description" : "The state of the Basque Country's mountain passes"
+  }, {
     "name" : "Roads",
     "description" : "Roads with incidents or cameras, and the stretch they cover"
   }, {
@@ -280,6 +283,39 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ServerKey"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/passes" : {
+      "get" : {
+        "tags" : [ "Mountain passes" ],
+        "summary" : "The mountain passes, as the latest bulletin says",
+        "description" : "The most restrictive first. Empty out of season, or when the latest bulletin is over 36 hours old.",
+        "operationId" : "passes",
+        "parameters" : [ {
+          "name" : "road",
+          "in" : "query",
+          "description" : "Road code, any spelling",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "example" : "BI-623"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/MountainPass"
+                  }
                 }
               }
             }
@@ -1041,6 +1077,54 @@
           }
         },
         "required" : [ "publicKey" ]
+      },
+      "MountainPass" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "road" : {
+            "type" : [ "string", "null" ]
+          },
+          "direction" : {
+            "type" : [ "string", "null" ]
+          },
+          "cause" : {
+            "type" : [ "string", "null" ]
+          },
+          "cars" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "CAUTION", "CHAINS", "CLOSED", "UNKNOWN" ]
+          },
+          "lorries" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "CAUTION", "CHAINS", "CLOSED", "UNKNOWN" ]
+          },
+          "articulated" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "CAUTION", "CHAINS", "CLOSED", "UNKNOWN" ]
+          },
+          "level" : {
+            "type" : "string"
+          },
+          "reportedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "longitude" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "latitude" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "articulated", "cars", "cause", "direction", "id", "latitude", "level", "longitude", "lorries", "name", "reportedAt", "road" ]
       },
       "FeedFreshness" : {
         "type" : "object",

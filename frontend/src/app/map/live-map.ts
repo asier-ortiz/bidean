@@ -28,6 +28,7 @@ import {
   FeatureCollectionCameraProperties,
   FeatureCollectionIncidentProperties,
   Geometry,
+  MountainPass,
   MultiLineStringGeometry,
 } from '../api/models';
 import { oldSnapshot, snapshotUrl } from '../core/camera-snapshots';
@@ -35,6 +36,15 @@ import { Formats } from '../core/format';
 import { LonLat, circle } from '../core/geo';
 import { INCIDENT_TYPES, IncidentType, directionLabel, incidentDetail } from '../core/incidents';
 import { currentLang, pagePath } from '../core/locale';
+import {
+  PASS_COLORS,
+  PASS_STATES,
+  passCause,
+  passName,
+  passStates,
+  restricted,
+  worstState,
+} from '../core/passes';
 import { roadCodeSpellings, roadNetwork, roadSlug } from '../core/road-code';
 import { Theme } from '../core/theme';
 import { Icon } from '../shared/icon';
@@ -116,6 +126,8 @@ let legends = 0;
 export class LiveMap {
   readonly incidents = input<FeatureCollectionIncidentProperties | null>(null);
   readonly cameras = input<FeatureCollectionCameraProperties | null>(null);
+  /** Mountain passes: those that ask for caution or chains, or are closed, show as triangles. */
+  readonly passes = input<MountainPass[] | null>(null);
   /** Whole region, or zoomed to what is on the map (a road's page). */
   readonly fit = input<'region' | 'features'>('region');
   /**
@@ -199,6 +211,16 @@ export class LiveMap {
     const list = new Intl.ListFormat(this.lang, { type: 'conjunction' });
     return [...byColor].map(([color, labels]) => ({ color, label: list.format(labels) }));
   });
+  /** The states of the passes on the map, least restrictive first, for the legend. */
+  protected readonly legendPasses = computed(() => {
+    const shown = new Set((this.passes() ?? []).filter(restricted).map(worstState));
+    return (['CAUTION', 'CHAINS', 'CLOSED'] as const)
+      .filter((state) => shown.has(state))
+      .map((state) => ({
+        color: PASS_COLORS[state],
+        label: $localize`:@@map.legend.pass:Puerto: ${PASS_STATES[state].label.toLowerCase()}:state:`,
+      }));
+  });
   protected readonly legendCameras = computed(
     () =>
       this.visible().cameras &&
@@ -258,6 +280,13 @@ export class LiveMap {
       const exact = this.traceExact();
       if (this.ready()) {
         this.applyRoad(road, trace, exact);
+      }
+    });
+
+    effect(() => {
+      const passes = this.passes();
+      if (this.ready()) {
+        this.setPasses(passes);
       }
     });
 
@@ -322,6 +351,7 @@ export class LiveMap {
     map.on('style.load', () => {
       this.addLayers(map);
       this.setData(this.incidents(), this.cameras());
+      this.setPasses(this.passes());
       this.applyVisibility(this.visible());
       this.ready.set(true);
     });
@@ -333,7 +363,7 @@ export class LiveMap {
       }
     });
 
-    // What a click would open: an incident or a camera.
+    // What a click would open: an incident, a camera or a pass.
     map.on('mousemove', (event) => {
       map.getCanvas().style.cursor = this.featureAt(map, event.point) ? 'pointer' : '';
     });
@@ -342,7 +372,12 @@ export class LiveMap {
     map.on('click', (event) => {
       const feature = this.featureAt(map, event.point);
       if (feature) {
-        const kind = feature.layer.id === 'cameras' ? 'camera' : 'incident';
+        const kind =
+          feature.layer.id === 'cameras'
+            ? 'camera'
+            : feature.layer.id === 'passes'
+              ? 'pass'
+              : 'incident';
         this.popup
           ?.setLngLat(event.lngLat)
           .setDOMContent(this.describe(kind, feature.properties))
@@ -351,9 +386,9 @@ export class LiveMap {
     });
   }
 
-  /** The incident or camera at a point of the map. */
+  /** The pass, incident or camera at a point of the map. */
   private featureAt(map: MapLibreMap, point: PointLike): MapGeoJSONFeature | undefined {
-    const layers = ['incident-points', 'incident-lines', 'cameras'];
+    const layers = ['passes', 'incident-points', 'incident-lines', 'cameras'];
     return map.queryRenderedFeatures(point, { layers: layers.filter((id) => map.getLayer(id)) })[0];
   }
 
@@ -466,6 +501,22 @@ export class LiveMap {
         'circle-stroke-width': 2,
       },
     });
+    // Passes above incidents: few, and in winter what decides a route.
+    this.addPassImages(map, halo);
+    map.addSource('passes', { type: 'geojson', data: empty });
+    map.addLayer({
+      id: 'passes',
+      type: 'symbol',
+      source: 'passes',
+      layout: {
+        'icon-image': ['concat', 'pass-', ['get', 'worst']],
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 7, 0.8, 14, 1.2],
+        'symbol-sort-key': ['get', 'rank'],
+      },
+    });
+
     // On top of everything: where the visitor is matters more than what is under them.
     map.addLayer({
       id: 'here',
@@ -503,6 +554,48 @@ export class LiveMap {
           ]
         : [],
     });
+  }
+
+  /** A triangle per state, as a mountain is drawn, in the halo of the theme. */
+  private addPassImages(map: MapLibreMap, halo: string): void {
+    const size = 44;
+    for (const [state, color] of Object.entries(PASS_COLORS)) {
+      const id = `pass-${state}`;
+      const context = this.document.createElement('canvas').getContext('2d');
+      if (map.hasImage(id) || !context) {
+        continue;
+      }
+      context.canvas.width = size;
+      context.canvas.height = size;
+      context.beginPath();
+      context.moveTo(size / 2, 5);
+      context.lineTo(size - 4, size - 7);
+      context.lineTo(4, size - 7);
+      context.closePath();
+      context.lineJoin = 'round';
+      context.lineWidth = 5;
+      context.strokeStyle = halo;
+      context.stroke();
+      context.fillStyle = color;
+      context.fill();
+      map.addImage(id, context.getImageData(0, 0, size, size), { pixelRatio: 2 });
+    }
+  }
+
+  private setPasses(passes: MountainPass[] | null): void {
+    const features = (passes ?? []).filter(restricted).map((pass) => {
+      const worst = worstState(pass);
+      return {
+        type: 'Feature' as const,
+        geometry: { type: 'Point' as const, coordinates: [pass.longitude, pass.latitude] },
+        properties: {
+          ...pass,
+          worst,
+          rank: worst === 'UNKNOWN' ? 0 : PASS_STATES[worst].rank,
+        },
+      };
+    });
+    this.map?.getSource<GeoJSONSource>('passes')?.setData({ type: 'FeatureCollection', features });
   }
 
   private setData(
@@ -684,12 +777,26 @@ export class LiveMap {
   }
 
   /** Popup content, built as DOM nodes: feed text is never parsed as HTML. */
-  private describe(kind: 'incident' | 'camera', properties: object): HTMLElement {
+  private describe(kind: 'incident' | 'camera' | 'pass', properties: object): HTMLElement {
     const props = properties as Record<string, string | number | boolean | null>;
     const root = this.element('div', 'popup');
     const road = typeof props['road'] === 'string' ? props['road'] : null;
 
-    if (kind === 'camera') {
+    if (kind === 'pass') {
+      // MapLibre leaves out the properties that were null.
+      const pass = { ...properties } as MountainPass;
+      for (const key of ['name', 'road', 'direction', 'cause'] as const) {
+        pass[key] = pass[key] ?? null;
+      }
+      root.append(this.element('strong', '', passName(pass)));
+      root.append(this.element('span', 'popup-state', passStates(pass)));
+      const cause = passCause(pass.cause);
+      if (cause) {
+        root.append(this.element('span', '', cause));
+      }
+      const age = this.formats.relativeTime(pass.reportedAt, Date.now());
+      root.append(this.element('span', '', $localize`:@@map.passReported:Boletín ${age}:age:`));
+    } else if (kind === 'camera') {
       const camera = {
         id: String(props['id']),
         properties: { imageAt: typeof props['imageAt'] === 'string' ? props['imageAt'] : null },
