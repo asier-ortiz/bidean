@@ -1,13 +1,27 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { FeatureCameraProperties } from '../api/models';
+import { FeatureCameraProperties, TypicalDuration } from '../api/models';
 import { Incident } from '../core/incidents';
 import { NearCamera } from '../core/nearby';
+import { Now } from '../core/now';
+import { TypicalDurations } from '../core/typical-durations';
 import { IncidentCard } from './incident-card';
 
 describe('IncidentCard', () => {
+  const measured = signal(new Map<string, TypicalDuration>());
+  // Twenty minutes after the accident of these tests began.
+  const now = signal(Date.parse('2026-12-13T08:20:00Z'));
+
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    measured.set(new Map());
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: TypicalDurations, useValue: { byType: measured } },
+        { provide: Now, useValue: { value: now } },
+      ],
+    });
   });
 
   async function create(incident: Incident, inputs: Record<string, unknown> = {}) {
@@ -60,6 +74,32 @@ describe('IncidentCard', () => {
 
     button.click();
     expect(opened).toEqual(['1:76']);
+  });
+
+  it('says how long its kind usually lasts, and when it has outlasted most', async () => {
+    measured.set(
+      new Map([
+        ['ACCIDENT', { type: 'ACCIDENT', incidents: 155, medianMinutes: 72, p75Minutes: 119 }],
+      ]),
+    );
+    const { fixture, card } = await create(accident('AP-68'));
+    const outlook = () => card.querySelector('.outlook');
+
+    expect(outlook()?.textContent?.trim()).toBe('Suelen durar 1 h 10 min');
+    expect(outlook()?.getAttribute('title')).toBe(
+      'De 155 incidencias de este tipo que Bidean ha visto terminar, la mitad duraron menos de 1 h 12 min y 3 de cada 4 menos de 1 h 59 min.',
+    );
+
+    // Two and a half hours in, three in four accidents were over.
+    now.set(Date.parse('2026-12-13T10:30:00Z'));
+    await fixture.whenStable();
+    expect(outlook()?.textContent?.trim()).toBe('Dura más de lo habitual');
+    now.set(Date.parse('2026-12-13T08:20:00Z'));
+  });
+
+  it('says nothing about how long it will last without enough to go by', async () => {
+    const { card } = await create(accident('AP-68'));
+    expect(card.querySelector('.outlook')).toBeNull();
   });
 });
 

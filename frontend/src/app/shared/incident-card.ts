@@ -25,6 +25,7 @@ import { Formats } from '../core/format';
 import { currentLang, pagePath } from '../core/locale';
 import { Now } from '../core/now';
 import { roadSlug } from '../core/road-code';
+import { TypicalDurations, durationOutlook } from '../core/typical-durations';
 import { Icon } from './icon';
 import { RoadBadge } from './road-badge';
 
@@ -93,6 +94,18 @@ import { RoadBadge } from './road-badge';
         @if (p().validUntil; as until) {
           <span i18n="@@incident.until">hasta el {{ formats.date(until) }}</span>
         }
+        @if (outlook(); as outlook) {
+          <!-- Measured by Bidean, not said by the publisher: the title says over how many. -->
+          <span class="outlook" [attr.title]="outlookBasis()">
+            @if (outlook.long) {
+              <ng-container i18n="@@incident.lastsLong">Dura más de lo habitual</ng-container>
+            } @else {
+              <ng-container i18n="@@incident.usuallyLasts"
+                >Suelen durar {{ formats.duration(outlook.usualMinutes) }}</ng-container
+              >
+            }
+          </span>
+        }
         @if (impact(); as impact) {
           <span class="impact" [attr.data-level]="impactLevel()">{{ impact }}</span>
         }
@@ -144,6 +157,7 @@ export class IncidentCard {
   readonly cameraOpened = output<string>();
 
   private readonly now = inject(Now);
+  private readonly typical = inject(TypicalDurations);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly lang = currentLang();
   protected readonly formats = new Formats(this.lang);
@@ -162,6 +176,21 @@ export class IncidentCard {
     this.formats.relativeTime(this.p().validFrom, this.now.value()),
   );
   protected readonly impact = computed(() => trafficImpact(this.incident()));
+  /** How long its kind usually lasts, while that can be said. */
+  protected readonly outlook = computed(() =>
+    durationOutlook(this.incident(), this.typical.byType().get(this.p().type), this.now.value()),
+  );
+  /** Where the figure comes from, for whoever hovers it. */
+  protected readonly outlookBasis = computed(() => {
+    const measured = this.outlook()?.measured;
+    if (!measured) {
+      return null;
+    }
+    const count = this.formats.amount(measured.incidents);
+    const half = this.formats.duration(measured.medianMinutes);
+    const most = this.formats.duration(measured.p75Minutes);
+    return $localize`:@@incident.outlookBasis:De ${count}:count: incidencias de este tipo que Bidean ha visto terminar, la mitad duraron menos de ${half}:half: y 3 de cada 4 menos de ${most}:most:.`;
+  });
   /** Seen for the first time in the last quarter of an hour, and started recently too. */
   protected readonly fresh = computed(() => {
     const now = this.now.value();

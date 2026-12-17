@@ -12,6 +12,7 @@ import {
   FeatureCollectionIncidentProperties,
 } from '../../api/models';
 import { FollowedRoads } from '../../core/followed-roads';
+import { TypicalDurations } from '../../core/typical-durations';
 import { LiveMap } from '../../map/live-map';
 import { RoadPage } from './road-page';
 
@@ -52,6 +53,7 @@ describe('RoadPage', () => {
         // The follow star talks to the alerts, which need a service worker the tests do not have.
         { provide: SwPush, useValue: { isEnabled: false } },
         { provide: RESPONSE_INIT, useValue: response },
+        { provide: TypicalDurations, useValue: { byType: () => new Map() } },
       ],
     }).overrideComponent(RoadPage, {
       remove: { imports: [LiveMap] },
