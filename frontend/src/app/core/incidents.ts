@@ -271,10 +271,12 @@ export function placeName(name: string | null): string | null {
   if (!name || name.trim().length === 0 || name === 'Desconocida') {
     return null;
   }
-  if (name !== name.toUpperCase()) {
-    return name;
+  // The feed sometimes glues a bracket to the name before it: "KURTXES(BERANGO)".
+  const spaced = name.replace(/(\S)\(/g, '$1 (').replace(/\)(\p{L})/gu, ') $1');
+  if (spaced !== spaced.toUpperCase()) {
+    return spaced;
   }
-  return name
+  return spaced
     .toLowerCase()
     .replace(
       /(^|[\s\-(/])(\p{L})/gu,

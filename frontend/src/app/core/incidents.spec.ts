@@ -13,6 +13,8 @@ describe('incident presentation', () => {
   it('writes place names published in capitals in title case', () => {
     expect(placeName('VITORIA-GASTEIZ')).toBe('Vitoria-Gasteiz');
     expect(placeName('MALABRIGO (POR ZALLA)')).toBe('Malabrigo (por Zalla)');
+    expect(placeName('KURTXES(BERANGO)')).toBe('Kurtxes (Berango)');
+    expect(placeName('Kurtxes(Berango)')).toBe('Kurtxes (Berango)');
     expect(placeName('Donostia-San Sebastián')).toBe('Donostia-San Sebastián');
     expect(placeName('Desconocida')).toBeNull();
     expect(placeName('  ')).toBeNull();
