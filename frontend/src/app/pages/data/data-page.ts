@@ -29,7 +29,14 @@ import { HeatScale } from '../../shared/heat-scale';
 import { RoadBadge } from '../../shared/road-badge';
 
 /** The types a reader filters by; the rest are rare in the history. */
-const TYPES: IncidentType[] = ['ACCIDENT', 'BREAKDOWN', 'OBSTRUCTION', 'ROADWORKS', 'OTHER'];
+const TYPES: IncidentType[] = [
+  'ACCIDENT',
+  'BREAKDOWN',
+  'OBSTRUCTION',
+  'WEATHER',
+  'ROADWORKS',
+  'OTHER',
+];
 
 /**
  * The history of the Basque Country's roads since 2021, filtered by period and type through the URL

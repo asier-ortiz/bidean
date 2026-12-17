@@ -1,4 +1,11 @@
-import { Incident, byImportance, directionLabel, placeName, trafficImpact } from './incidents';
+import {
+  Incident,
+  byImportance,
+  directionLabel,
+  incidentDetail,
+  placeName,
+  trafficImpact,
+} from './incidents';
 
 describe('incident presentation', () => {
   it('writes place names published in capitals in title case', () => {
@@ -13,6 +20,14 @@ describe('incident presentation', () => {
     expect(directionLabel('BILBAO')).toBe('Sentido Bilbao');
     expect(directionLabel('AMBOS')).toBe('Ambos sentidos');
     expect(directionLabel(null)).toBeNull();
+  });
+
+  it('says what the road is like, rather than just "the weather"', () => {
+    expect(incidentDetail('snowOnTheRoad')).toBe('Nieve en la calzada');
+    expect(incidentDetail('icyPatches')).toBe('Placas de hielo');
+    expect(incidentDetail('denseFog')).toBe('Niebla densa');
+    expect(incidentDetail('petrolOnRoadway')).toBe('Gasolina en la calzada');
+    expect(incidentDetail('somethingNew')).toBeNull();
   });
 
   it('only labels traffic impacts it knows', () => {

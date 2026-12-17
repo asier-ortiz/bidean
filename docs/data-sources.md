@@ -26,6 +26,13 @@ given moment.
 - `situationRecordCreationTime` and `overallStartTime`; planned works also carry `overallEndTime` (85 of 116);
 - a reference point: `roadNumber` (`AP-68`), `referencePointIdentifier` (`AP-68-30`), `referencePointDistance` **in metres** (`30000.0` is km 30) and a named direction (`BILBAO`).
 
+**The weather, and what it is not.** Weather records (`WeatherRelatedRoadConditions`,
+`PoorEnvironmentConditions`) carry no more than the condition's code (`snowOnTheRoad`, `icyPatches`,
+`denseFog`…), the impact on traffic, the place and the time: no free text, no temperature, no chain
+requirement. The web names every code. `NonWeatherRelatedRoadConditions` are fuel, oil, mud or gravel
+on the road: Bidean files them as obstructions, as the history files its spills under "Seguridad
+vial", not as the weather (on 17 Dec 2026 petrol on the GI-20 at Donostia, with long delays).
+
 **Coordinates** come as a TPEG point or a from/to segment on 66 of 116 records. The other 50 only
 carry ALERT-C location codes (Spanish location table 17, v2.1), which Bidean does not resolve: those
 are placed on the road's kilometre strip and, once the history is loaded, on the map through the
@@ -88,8 +95,9 @@ event appears in the DATEX feed as `2026-12-12T23:46:31.000+01:00`.
 
 ### Road incidents (source 1)
 
-Types: `Obras`, `Seguridad vial` (breakdowns), `Accidente`, `Otras incidencias`, `Vialidad invernal
-tramos` and `Puertos de montaña`. Levels: `Blanco`, `Amarillo`, `Negro` (and presumably `Rojo`).
+Types: `Obras`, `Seguridad vial` (breakdowns), `Accidente`, `Otras incidencias`, `Meteorológica`
+(1,204 since 2021, filed as the weather: cause `Agua`, `Nieve / Hielo`, `Niebla` or `Viento`),
+`Vialidad invernal tramos` and `Puertos de montaña`. Levels: `Blanco`, `Amarillo`, `Rojo`, `Negro`.
 Kilometre points (`pkStart`, `pkEnd`) are in km. **There is no end date**: the history says when
 an incident started, never when it was cleared.
 

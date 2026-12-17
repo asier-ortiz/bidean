@@ -150,8 +150,9 @@ final class DatexParser {
                     "InfrastructureDamageObstruction" -> OBSTRUCTION;
             case "MaintenanceWorks", "ConstructionWorks" -> ROADWORKS;
             case "Activities" -> EVENT;
-            case "WeatherRelatedRoadConditions", "NonWeatherRelatedRoadConditions", "PoorEnvironmentConditions" ->
-                WEATHER;
+            case "WeatherRelatedRoadConditions", "PoorEnvironmentConditions" -> WEATHER;
+            // Fuel, oil, mud or loose gravel on the road: a hazard on it, not the weather.
+            case "NonWeatherRelatedRoadConditions" -> OBSTRUCTION;
             case "AbnormalTraffic" -> CONGESTION;
             case "RoadOrCarriagewayOrLaneManagement", "NetworkManagement" -> CLOSURE;
             default -> OTHER;

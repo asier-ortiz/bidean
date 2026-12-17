@@ -85,7 +85,7 @@ class HttpIncidenceFeed implements IncidenceFeed {
                         ? IncidentType.BREAKDOWN
                         : IncidentType.OBSTRUCTION;
             case "obras", "obra" -> IncidentType.ROADWORKS;
-            case "puertos de montaña", "vialidad invernal tramos" -> IncidentType.WEATHER;
+            case "meteorológica", "puertos de montaña", "vialidad invernal tramos" -> IncidentType.WEATHER;
             case "eventos", "evento" -> IncidentType.EVENT;
             default -> IncidentType.OTHER;
         };
