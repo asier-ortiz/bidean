@@ -121,6 +121,12 @@ export function basqueLongDate(ms: number, timeZone: string): string {
   return `${WEEKDAYS[parts(ms, timeZone).weekday]}, ${basqueFullDate(ms, timeZone)}`;
 }
 
+/** "larunbata, abenduaren 19": a day of this or next week, which needs no year. */
+export function basqueWeekDay(ms: number, timeZone: string): string {
+  const { month, day, weekday } = parts(ms, timeZone);
+  return `${WEEKDAYS[weekday]}, ${monthOf(month)} ${day}`;
+}
+
 /** "abe. 26": a month on a chart's axis. */
 export function basqueMonth(ms: number, timeZone: string, withYear: boolean): string {
   const { year, month } = parts(ms, timeZone);

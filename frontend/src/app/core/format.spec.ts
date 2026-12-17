@@ -29,6 +29,12 @@ describe('Formats', () => {
     expect(new Formats('en').duration(130)).toBe('2 hrs 10 mins');
   });
 
+  it('names a day of the coming weeks by its weekday, in each language', () => {
+    expect(formats.weekDay('2026-12-19')).toBe('sábado, 19 de diciembre');
+    expect(new Formats('eu').weekDay('2026-12-19')).toBe('larunbata, abenduaren 19');
+    expect(new Formats('en').weekDay('2026-12-19')).toBe('Saturday 19 December');
+  });
+
   it('writes distances no more precisely than a phone knows them', () => {
     expect(formats.distance(12)).toBe('50 m');
     expect(formats.distance(324)).toBe('300 m');

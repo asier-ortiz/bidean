@@ -121,6 +121,13 @@
     }
   </section>
 
+  @if (closures().length > 0) {
+    <section class="closures" aria-labelledby="closures-title">
+      <h2 id="closures-title" i18n="@@home.closuresTitle">Cortes programados</h2>
+      <bd-planned-closures-panel [days]="closures()" [(unfolded)]="agendaUnfolded" />
+    </section>
+  }
+
   @if (works().length > 0) {
     <section class="works-panel" aria-labelledby="works-title">
       <h2 id="works-title" i18n="@@home.worksTitle">Dónde hay obras</h2>

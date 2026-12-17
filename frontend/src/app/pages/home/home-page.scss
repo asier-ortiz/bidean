@@ -3,16 +3,17 @@
 .layout {
   display: grid;
   gap: 1.5rem;
-  grid-template-areas: 'intro' 'mine' 'summary' 'map' 'notable' 'works';
+  grid-template-areas: 'intro' 'mine' 'summary' 'map' 'notable' 'closures' 'works';
 
   @media (min-width: 960px) {
     grid-template-columns: minmax(20rem, 30rem) minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-rows: auto auto auto auto auto 1fr;
     grid-template-areas:
       'intro map'
       'mine map'
       'summary map'
       'notable map'
+      'closures map'
       'works map';
     column-gap: 2rem;
   }
@@ -31,6 +32,9 @@
 }
 .notable {
   grid-area: notable;
+}
+.closures {
+  grid-area: closures;
 }
 .works-panel {
   grid-area: works;

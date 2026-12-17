@@ -1,6 +1,13 @@
 // Always grouping a number is ES2023's, a year past what the project otherwise compiles against.
 /// <reference lib="es2023.intl" />
-import { basqueDate, basqueDateTime, basqueDays, basqueFullDate, basqueRelative } from './basque';
+import {
+  basqueDate,
+  basqueDateTime,
+  basqueDays,
+  basqueFullDate,
+  basqueRelative,
+  basqueWeekDay,
+} from './basque';
 import { Lang } from './locale';
 
 /** Every time is shown in the Basque Country's own time zone, whatever the server's is. */
@@ -35,6 +42,7 @@ export class Formats {
   private readonly dayTime: Intl.DateTimeFormat;
   private readonly time: Intl.DateTimeFormat;
   private readonly fullDay: Intl.DateTimeFormat;
+  private readonly weekDayOf: Intl.DateTimeFormat;
   private readonly minutes: Intl.NumberFormat;
   private readonly hours: Intl.NumberFormat;
   private readonly days: Intl.NumberFormat;
@@ -66,6 +74,12 @@ export class Formats {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
+      timeZone: 'UTC',
+    });
+    this.weekDayOf = new Intl.DateTimeFormat(locale, {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
       timeZone: 'UTC',
     });
     this.minutes = new Intl.NumberFormat(locale, {
@@ -149,6 +163,14 @@ export class Formats {
       return basqueFullDate(Date.parse(day), 'UTC');
     }
     return this.fullDay.format(Date.parse(day));
+  }
+
+  /** "sábado, 19 de diciembre", for a calendar day given as YYYY-MM-DD: a day near enough to need no year. */
+  weekDay(day: string): string {
+    if (this.basque) {
+      return basqueWeekDay(Date.parse(day), 'UTC');
+    }
+    return this.weekDayOf.format(Date.parse(day));
   }
 
   /** "15 ene". */
