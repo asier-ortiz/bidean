@@ -15,8 +15,13 @@ import {
 import type { GeoJSONSource, Map as MapLibreMap, Popup } from 'maplibre-gl';
 import { FeatureCollectionHexagonProperties } from '../api/models';
 import { DARK_CHARTS, LIGHT_CHARTS } from '../core/chart-colors';
+import { Formats } from '../core/format';
+import { currentLang } from '../core/locale';
 import { Theme } from '../core/theme';
 import { foldAttributionSoon } from './attribution';
+
+/** What a hexagon counts, as the charts beside it say. */
+const UNIT = () => $localize`:@@history.unit.incidents:incidencias`;
 
 const STYLES = {
   light: 'https://tiles.openfreemap.org/styles/positron',
@@ -89,6 +94,7 @@ export class HexagonMap {
   private readonly theme = inject(Theme);
   private map?: MapLibreMap;
   private popup?: Popup;
+  private readonly formats = new Formats(currentLang());
   private style = '';
   private readonly ready = signal(false);
 
@@ -210,7 +216,10 @@ export class HexagonMap {
     map.on('mousemove', 'hexagons', (event) => {
       const count = event.features?.[0]?.properties?.['count'];
       map.getCanvas().style.cursor = 'pointer';
-      this.popup?.setLngLat(event.lngLat).setText(String(count)).addTo(map);
+      this.popup
+        ?.setLngLat(event.lngLat)
+        .setText(`${this.formats.number(Number(count))} ${UNIT()}`)
+        .addTo(map);
     });
     map.on('mouseleave', 'hexagons', () => {
       map.getCanvas().style.cursor = '';
