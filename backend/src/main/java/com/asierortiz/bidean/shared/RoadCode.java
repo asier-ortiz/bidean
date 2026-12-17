@@ -15,7 +15,7 @@ import org.jspecify.annotations.Nullable;
  * <p>The feeds spell the same road in several ways ({@code "AP-1 "}, {@code "A8"},
  * {@code "N - 637"}, {@code "N-I"}, and OpenStreetMap {@code "N-121-A"} for the N-121A);
  * {@link #parse(String)} reduces them all to one code, so that incidents, cameras, history and
- * course of a road meet on the same key.
+ * course of a road meet on the same key. A road renamed is read by its new name under the old one too.
  */
 public record RoadCode(String value) implements Comparable<RoadCode> {
 
@@ -26,6 +26,13 @@ public record RoadCode(String value) implements Comparable<RoadCode> {
 
     private static final Map<String, String> ROMAN =
             Map.of("I", "1", "II", "2", "III", "3", "IV", "4", "V", "5", "VI", "6");
+
+    /**
+     * Roads renamed, by their old name, which is still published. The Txorierri corridor was the N-637
+     * and is the BI-30: the live feed says BI-30 and, now and then, N-637, and the Provincial Council
+     * of Bizkaia files its cameras under N-637, which stand by the BI-30's posts of the same kilometres.
+     */
+    private static final Map<String, String> RENAMED = Map.of("N-637", "BI-30");
 
     private static final Comparator<RoadCode> NATURAL_ORDER = Comparator.comparing(RoadCode::prefix)
             .thenComparingInt(RoadCode::number)
@@ -50,7 +57,8 @@ public record RoadCode(String value) implements Comparable<RoadCode> {
         }
         Matcher matcher = PREFIX_AND_NUMBER.matcher(compact);
         if (matcher.matches()) {
-            return Optional.of(new RoadCode(matcher.group(1) + "-" + matcher.group(2) + matcher.group(3)));
+            String code = matcher.group(1) + "-" + matcher.group(2) + matcher.group(3);
+            return Optional.of(new RoadCode(RENAMED.getOrDefault(code, code)));
         }
         return Optional.empty();
     }

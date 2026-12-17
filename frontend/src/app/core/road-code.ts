@@ -6,6 +6,8 @@
 const PREFIX_AND_NUMBER = /^([A-Z]{1,3})-?(\d{1,4})-?([A-Z]?)$/;
 const ROMAN_NATIONAL = /^N-?(I|II|III|IV|V|VI)$/;
 const ROMAN: Record<string, string> = { I: '1', II: '2', III: '3', IV: '4', V: '5', VI: '6' };
+/** Roads renamed, by their old name, as the backend reads them: the N-637 is the BI-30. */
+const RENAMED: Record<string, string> = { 'N-637': 'BI-30' };
 
 export function parseRoadCode(raw: string | null | undefined): string | null {
   if (!raw) {
@@ -17,7 +19,11 @@ export function parseRoadCode(raw: string | null | undefined): string | null {
     return `N-${ROMAN[roman[1]]}`;
   }
   const match = PREFIX_AND_NUMBER.exec(compact);
-  return match ? `${match[1]}-${match[2]}${match[3]}` : null;
+  if (!match) {
+    return null;
+  }
+  const code = `${match[1]}-${match[2]}${match[3]}`;
+  return RENAMED[code] ?? code;
 }
 
 /**

@@ -19,7 +19,8 @@ class RoadCodeTests {
                 "A-1       | A-1",
                 "'AP-1 '   | AP-1", // the REST API publishes it with a trailing space
                 "A8        | A-8", // cameras drop the hyphen
-                "N - 637   | N-637",
+                "N - 634   | N-634",
+                "N-637     | BI-30", // renamed: the Txorierri corridor is still published under both
                 "bi-30     | BI-30",
                 "GI-2632   | GI-2632",
                 "N-I       | N-1", // DATEX keeps the Roman numerals of the old national roads
