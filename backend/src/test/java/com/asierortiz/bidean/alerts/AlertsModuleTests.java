@@ -94,6 +94,10 @@ class AlertsModuleTests {
 
     @BeforeEach
     void freshBrowser() throws Exception {
+        // A listener of the test before may still be at it, and would send to this test's push service.
+        for (int i = 0; i < 100 && beingHandled("%") > 0; i++) {
+            Thread.sleep(50);
+        }
         pushService.resetAll();
         pushService.stubFor(
                 post(urlPathEqualTo("/push/browser")).willReturn(aResponse().withStatus(201)));
@@ -138,13 +142,13 @@ class AlertsModuleTests {
                 true));
 
         publish(accident("GUID_2"));
-        // Listeners run asynchronously: give this one time to (not) send before changing the alerts.
-        Thread.sleep(500);
+        // Listeners run asynchronously: this one has to be done (not) sending before the alerts change.
+        awaitHandled("GUID_2");
         assertThat(requests()).isEmpty();
 
         subscribe(allDay());
         publish(roadworks("GUID_3", "freeFlow", Instant.now()));
-        Thread.sleep(500);
+        awaitHandled("GUID_3");
         assertThat(requests()).isEmpty();
     }
 
@@ -179,7 +183,7 @@ class AlertsModuleTests {
                 Instant.now().plus(Duration.ofDays(2)),
                 "impossible");
         publish(race);
-        Thread.sleep(500);
+        awaitHandled("GUID_11");
         assertThat(requests()).isEmpty();
 
         // The day comes, and the feed still carries it.
@@ -209,7 +213,7 @@ class AlertsModuleTests {
                 true));
 
         publish(accident("GUID_8", TravelDirection.DECREASING));
-        Thread.sleep(500);
+        awaitHandled("GUID_8");
         assertThat(requests()).isEmpty();
 
         publish(accident("GUID_9", TravelDirection.BOTH));
@@ -400,6 +404,24 @@ class AlertsModuleTests {
         return new String(
                 WebPushCrypto.decrypt(request.getBody(), browser.getPrivate(), browserPublic, auth),
                 StandardCharsets.UTF_8);
+    }
+
+    /**
+     * Waits until the listeners are done with every event about an incident. A publication is stored
+     * with the transaction that publishes it and deleted when its listener has finished, so none left
+     * means that whatever was to be sent has been: waiting a while instead took the listener's first,
+     * slow run on a busy machine for silence, or let it run late, after the alerts had changed.
+     */
+    private void awaitHandled(String incidentId) throws InterruptedException {
+        await(() -> beingHandled("%\"" + incidentId + "\"%") == 0);
+    }
+
+    /** The events this module's listeners have not finished with, among those that read like a pattern. */
+    private long beingHandled(String event) {
+        return jdbc.sql("""
+                        SELECT count(*) FROM event_publication
+                        WHERE listener_id LIKE '%AlertDispatcher%' AND serialized_event LIKE :event
+                        """).param("event", event).query(Long.class).single();
     }
 
     private static void await(BooleanSupplier condition) throws InterruptedException {
