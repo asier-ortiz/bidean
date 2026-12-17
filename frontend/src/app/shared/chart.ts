@@ -14,8 +14,9 @@ import type { EChartsCoreOption, EChartsType } from 'echarts/core';
 
 /**
  * A chart drawn by ECharts, loaded only in the browser and only when a chart is shown. Rendered as
- * SVG, with ECharts' generated description for screen readers; every chart in the app also has a
- * table of its data next to it, so no value depends on hovering.
+ * SVG and named by its label for screen readers: ECharts' own generated description is in English
+ * and lists raw values, and it would replace that label. Every chart in the app also has a table of
+ * its data next to it, so no value depends on seeing or hovering.
  */
 @Component({
   selector: 'bd-chart',
@@ -61,7 +62,7 @@ export class Chart {
     });
 
     effect(() => {
-      this.chart()?.setOption({ aria: { enabled: true }, ...this.options() }, { notMerge: true });
+      this.chart()?.setOption(this.options(), { notMerge: true });
     });
   }
 }

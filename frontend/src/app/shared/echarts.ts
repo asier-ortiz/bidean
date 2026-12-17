@@ -4,7 +4,6 @@
  */
 import { BarChart, HeatmapChart } from 'echarts/charts';
 import {
-  AriaComponent,
   CalendarComponent,
   GridComponent,
   TooltipComponent,
@@ -16,7 +15,6 @@ import { SVGRenderer } from 'echarts/renderers';
 use([
   BarChart,
   HeatmapChart,
-  AriaComponent,
   CalendarComponent,
   GridComponent,
   TooltipComponent,
