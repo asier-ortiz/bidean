@@ -37,6 +37,7 @@ import { RoadBadge } from '../../shared/road-badge';
 import { LiveMap } from '../../map/live-map';
 import { CameraGrid } from '../../shared/camera-grid';
 import { PassList } from '../../shared/pass-list';
+import { ShareButton } from '../../shared/share-button';
 import { RoadHistory } from './road-history';
 import { RoadStrip } from './road-strip';
 
@@ -54,6 +55,7 @@ import { RoadStrip } from './road-strip';
     RoadHistory,
     RoadStrip,
     RouterLink,
+    ShareButton,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './road-page.html',
@@ -204,6 +206,13 @@ export class RoadPage {
 
   /** The municipalities along the road, from one end to the other. */
   protected readonly towns = computed(() => (this.road.hasValue() ? this.road.value().towns : []));
+  /** What sharing the page calls it: "AP-68 ahora", and the state of the road. */
+  protected readonly shareTitle = computed(
+    () => $localize`:@@road.shareTitle:${this.roadCode()}:road: ahora`,
+  );
+  protected readonly shareText = computed(
+    () => $localize`:@@road.shareText:Estado de la ${this.roadCode()}:road: ahora, en Bidean`,
+  );
   /** On a phone the municipalities show in two lines, all of them when asked. */
   protected readonly townsOpen = linkedSignal({ source: this.roadCode, computation: () => false });
 

@@ -142,6 +142,19 @@ test('a road page shows its cameras, how old each snapshot is, and none that has
   );
 });
 
+test('a road page shows a picture when its link is shared, and offers to share it', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/es/carretera/ap-68');
+  const image = await page.locator('meta[property="og:image"]').getAttribute('content');
+  expect(image).toMatch(/\/es\/og-image\.png$/);
+  const picture = await request.get(new URL(image!).pathname);
+  expect(picture.status()).toBe(200);
+  expect(picture.headers()['content-type']).toBe('image/png');
+  await expect(page.getByRole('button', { name: 'Compartir' })).toBeVisible();
+});
+
 test('search engines find every page through robots.txt and the sitemap', async ({ request }) => {
   const robots = await (await request.get('/robots.txt')).text();
   expect(robots).toContain('Disallow: /api/');

@@ -107,6 +107,7 @@
     "pass.cause.ice": "Hielo",
     "pass.cause.fog": "Niebla",
     "pass.cause.wind": "Viento",
+    "seo.imageAlt": "Bidean: las carreteras vascas, ahora.",
     "way.towards": "Hacia {$town}",
     "way.increasing": "Km crecientes",
     "way.decreasing": "Km decrecientes",
@@ -304,6 +305,8 @@
     "road.camerasTitle": "Cámaras ({$INTERPOLATION})",
     "road.upcoming.one": "1 programada",
     "road.upcoming.many": "{$count} programadas",
+    "road.shareTitle": "{$road} ahora",
+    "road.shareText": "Estado de la {$road} ahora, en Bidean",
     "road.notFound.pageTitle": "{$road} sin datos",
     "road.title": "{$road} ahora: incidencias, obras y cámaras",
     "road.descriptionEnds": "Estado de la {$road} ({$ends}) en tiempo real: accidentes, obras, cortes y cámaras de tráfico, con datos oficiales de la Dirección de Tráfico del Gobierno Vasco.",
@@ -375,6 +378,8 @@
     "search.placeholder": "AP-8, BI-631 o una localidad",
     "search.none": "sin incidencias",
     "search.count": "{VAR_PLURAL, plural, =1 {1 incidencia} other {{INTERPOLATION} incidencias}}",
-    "search.invalid": " Escribe un código de carretera, como AP-8 o GI-20, o el nombre de una localidad. "
+    "search.invalid": " Escribe un código de carretera, como AP-8 o GI-20, o el nombre de una localidad. ",
+    "share.button": "Compartir",
+    "share.copied": "Enlace copiado"
   }
 }

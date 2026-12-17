@@ -107,6 +107,7 @@
     "pass.cause.ice": "Izotza",
     "pass.cause.fog": "Lainoa",
     "pass.cause.wind": "Haizea",
+    "seo.imageAlt": "Bidean: euskal errepideak, orain.",
     "way.towards": "{$town} aldera",
     "way.increasing": "Km gorakorrak",
     "way.decreasing": "Km beherakorrak",
@@ -304,6 +305,8 @@
     "road.camerasTitle": "Kamerak ({$INTERPOLATION})",
     "road.upcoming.one": "1 programatuta",
     "road.upcoming.many": "{$count} programatuta",
+    "road.shareTitle": "{$road} orain",
+    "road.shareText": "{$road} errepidearen egoera orain, Bidean-en",
     "road.notFound.pageTitle": "{$road}, daturik gabe",
     "road.title": "{$road} orain: gorabeherak, obrak eta kamerak",
     "road.descriptionEnds": "{$road} errepidearen ({$ends}) egoera denbora errealean: istripuak, obrak, itxierak eta trafiko-kamerak, Eusko Jaurlaritzako Trafiko Zuzendaritzaren datu ofizialekin.",
@@ -375,6 +378,8 @@
     "search.placeholder": "AP-8, BI-631 edo herri bat",
     "search.none": "gorabeherarik gabe",
     "search.count": "{VAR_PLURAL, plural, =1 {gorabehera 1} other {{INTERPOLATION} gorabehera}}",
-    "search.invalid": " Idatzi errepide-kode bat, adibidez AP-8 edo GI-20, edo herri baten izena. "
+    "search.invalid": " Idatzi errepide-kode bat, adibidez AP-8 edo GI-20, edo herri baten izena. ",
+    "share.button": "Partekatu",
+    "share.copied": "Esteka kopiatuta"
   }
 }

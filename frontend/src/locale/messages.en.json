@@ -107,6 +107,7 @@
     "pass.cause.ice": "Ice",
     "pass.cause.fog": "Fog",
     "pass.cause.wind": "Wind",
+    "seo.imageAlt": "Bidean: Basque roads, right now.",
     "way.towards": "Towards {$town}",
     "way.increasing": "Increasing km",
     "way.decreasing": "Decreasing km",
@@ -304,6 +305,8 @@
     "road.camerasTitle": "Cameras ({$INTERPOLATION})",
     "road.upcoming.one": "1 planned",
     "road.upcoming.many": "{$count} planned",
+    "road.shareTitle": "The {$road} now",
+    "road.shareText": "The {$road} right now, on Bidean",
     "road.notFound.pageTitle": "{$road}: no data",
     "road.title": "{$road} now: incidents, roadworks and cameras",
     "road.descriptionEnds": "Live status of the {$road} ({$ends}): accidents, roadworks, closures and traffic cameras, from official data of the Basque Government Traffic Directorate.",
@@ -375,6 +378,8 @@
     "search.placeholder": "AP-8, BI-631 or a town",
     "search.none": "no incidents",
     "search.count": "{VAR_PLURAL, plural, =1 {1 incident} other {{INTERPOLATION} incidents}}",
-    "search.invalid": " Type a road code, such as AP-8 or GI-20, or the name of a town. "
+    "search.invalid": " Type a road code, such as AP-8 or GI-20, or the name of a town. ",
+    "share.button": "Share",
+    "share.copied": "Link copied"
   }
 }

@@ -10,8 +10,9 @@ export interface PageMeta {
 }
 
 /**
- * Title, description, canonical URL and the links to the same page in the other languages. Pages are
- * rendered on the server, so search engines see all of it without running the app.
+ * Title, description, canonical URL and the links to the same page in the other languages, and the
+ * picture a link shows when it is shared. Pages are rendered on the server, so search engines and
+ * messaging apps see all of it without running the app.
  */
 @Injectable({ providedIn: 'root' })
 export class Seo {
@@ -30,6 +31,14 @@ export class Seo {
     this.meta.updateTag({ property: 'og:description', content: page.description });
     this.meta.updateTag({ property: 'og:type', content: 'website' });
     this.meta.updateTag({ property: 'og:locale', content: OG_LOCALES[this.lang] });
+    this.meta.updateTag({ property: 'og:site_name', content: 'Bidean' });
+    // One picture for every page (public/og-image.png, copied into each language's build): the
+    // brand and the home page's line, in the three languages.
+    this.meta.updateTag({ property: 'og:image', content: this.url(`/${this.lang}/og-image.png`) });
+    this.meta.updateTag({ property: 'og:image:width', content: '1200' });
+    this.meta.updateTag({ property: 'og:image:height', content: '630' });
+    this.meta.updateTag({ property: 'og:image:alt', content: OG_IMAGE_ALT });
+    this.meta.updateTag({ name: 'twitter:card', content: 'summary_large_image' });
 
     const canonical = this.url(localizedPath(page.page, this.lang, page.param));
     this.meta.updateTag({ property: 'og:url', content: canonical });
@@ -70,3 +79,5 @@ export class Seo {
 }
 
 const OG_LOCALES: Record<Lang, string> = { es: 'es_ES', eu: 'eu_ES', en: 'en_GB' };
+
+const OG_IMAGE_ALT = $localize`:@@seo.imageAlt:Bidean: las carreteras vascas, ahora.`;
