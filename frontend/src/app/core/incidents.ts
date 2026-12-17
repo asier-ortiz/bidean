@@ -161,6 +161,74 @@ export function impactLevel(impact: string | null): 'ok' | 'slow' | 'stopped' | 
   }
 }
 
+/**
+ * Everything that makes two records one incident, but their way: each carriageway publishes the
+ * stretch from where it starts, so its kilometres in either order.
+ */
+function twinKey(p: Incident['properties']): string {
+  const to = p.kmTo ?? p.kmFrom;
+  return [
+    p.type,
+    p.detail,
+    p.road,
+    p.kmFrom === null ? null : Math.min(p.kmFrom, to!),
+    p.kmFrom === null ? null : Math.max(p.kmFrom, to!),
+    p.trafficImpact,
+    p.validFrom.slice(0, 16),
+    p.validUntil,
+    p.upcoming,
+  ].join('|');
+}
+
+/** Two records each way: their ways opposite, or neither known, and towards different places. */
+function twins(a: Incident['properties'], b: Incident['properties']): boolean {
+  const ways = new Set([a.travelDirection, b.travelDirection]);
+  const opposite =
+    (ways.has('INCREASING') && ways.has('DECREASING')) || (ways.size === 1 && ways.has('UNKNOWN'));
+  return opposite && (a.direction ?? '').toUpperCase() !== (b.direction ?? '').toUpperCase();
+}
+
+export interface MergedIncidents {
+  incidents: Incident[];
+  /** For each record left out, the one that stands for both. */
+  shownAs: ReadonlyMap<string, string>;
+}
+
+/**
+ * The feed publishes some incidents once per carriageway: the same works, on the same kilometres,
+ * from the same minute, with the same effect, one record each way. Shown twice they read as two works
+ * where there is one, in both ways. Each such pair becomes its record with the lower id, said to be in
+ * both ways, and the other is left out: the same one on every page, so that links between them hold.
+ */
+export function mergeBothWays(incidents: readonly Incident[]): MergedIncidents {
+  const candidates = new Map<string, Incident[]>();
+  for (const incident of incidents) {
+    if (incident.properties.travelDirection !== 'BOTH') {
+      const key = twinKey(incident.properties);
+      candidates.set(key, [...(candidates.get(key) ?? []), incident]);
+    }
+  }
+  const shownAs = new Map<string, string>();
+  const merged = new Map<string, Incident>();
+  for (const group of candidates.values()) {
+    if (group.length !== 2 || !twins(group[0].properties, group[1].properties)) {
+      continue;
+    }
+    const [kept, other] = [...group].sort((a, b) => a.id.localeCompare(b.id));
+    merged.set(kept.id, {
+      ...kept,
+      properties: { ...kept.properties, travelDirection: 'BOTH', direction: 'AMBOS' },
+    });
+    shownAs.set(other.id, kept.id);
+  }
+  return {
+    incidents: incidents
+      .filter((incident) => !shownAs.has(incident.id))
+      .map((incident) => merged.get(incident.id) ?? incident),
+    shownAs,
+  };
+}
+
 /** Puts what matters first: by type, then the most recent. */
 export function byImportance(a: Incident, b: Incident): number {
   return (

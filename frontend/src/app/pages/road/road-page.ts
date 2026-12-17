@@ -20,7 +20,7 @@ import { passes } from '../../api/fn/mountain-passes/passes';
 import { activeIncidents } from '../../api/fn/incidents/active-incidents';
 import { road } from '../../api/fn/roads/road';
 import { publishing, reloadCamerasEveryMinute } from '../../core/camera-snapshots';
-import { INCIDENT_TYPES, Incident, byImportance } from '../../core/incidents';
+import { INCIDENT_TYPES, Incident, byImportance, mergeBothWays } from '../../core/incidents';
 import { reloadOnLiveRevision } from '../../core/live';
 import { currentLang, pagePath } from '../../core/locale';
 import { Seo } from '../../core/seo';
@@ -117,10 +117,12 @@ export class RoadPage {
           incident.properties.travelDirection === 'DECREASING',
       ),
   );
+  /** One incident published once per carriageway is one card, in both ways. */
+  private readonly merged = computed(() =>
+    mergeBothWays(this.incidentCollection()?.features ?? []),
+  );
   private readonly inWay = computed(() =>
-    (this.incidentCollection()?.features ?? []).filter((incident) =>
-      concernsWay(incident, this.way()),
-    ),
+    this.merged().incidents.filter((incident) => concernsWay(incident, this.way())),
   );
 
   protected readonly inForce = computed(() =>
@@ -174,7 +176,9 @@ export class RoadPage {
     if (!fragment?.startsWith('incident-')) {
       return null;
     }
-    const id = fragment.slice('incident-'.length);
+    // A link may name either record of an incident published once per carriageway.
+    const named = fragment.slice('incident-'.length);
+    const id = this.merged().shownAs.get(named) ?? named;
     return [...this.inForce(), ...this.upcoming()].find((incident) => incident.id === id) ?? null;
   });
   protected readonly focusedId = computed(() => this.focused()?.id ?? null);

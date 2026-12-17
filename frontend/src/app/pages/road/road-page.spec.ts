@@ -66,6 +66,7 @@ describe('RoadPage', () => {
   function flushAp68(
     cameras: FeatureCollectionCameraProperties['features'] = [],
     passes: MountainPass[] = [],
+    collection: FeatureCollectionIncidentProperties = incidents(),
   ) {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('/api/v1/roads/AP-68').flush({
@@ -81,7 +82,7 @@ describe('RoadPage', () => {
       bounds: { minLon: -3.0, minLat: 42.6, maxLon: -2.8, maxLat: 43.3 },
       trace: null,
     });
-    http.expectOne('/api/v1/incidents/active?road=AP-68&includeUpcoming=true').flush(incidents());
+    http.expectOne('/api/v1/incidents/active?road=AP-68&includeUpcoming=true').flush(collection);
     http
       .expectOne('/api/v1/cameras?road=AP-68')
       .flush({ type: 'FeatureCollection', features: cameras });
@@ -193,6 +194,39 @@ describe('RoadPage', () => {
     expect(
       page.querySelector('bd-incident-card.focused .camera')?.getAttribute('aria-label') ?? '',
     ).not.toContain('Zuia');
+  });
+
+  it('shows works published once per carriageway as one, which a link to either opens', async () => {
+    const fixture = await open('ap-68');
+    const accident = incidents().features[0];
+    const works = (id: string, direction: string, kmFrom: number, kmTo: number) => ({
+      ...accident,
+      id,
+      properties: {
+        ...accident.properties,
+        type: 'ROADWORKS' as const,
+        detail: 'constructionWork',
+        direction,
+        travelDirection: 'UNKNOWN' as const,
+        kmFrom,
+        kmTo,
+      },
+    });
+    flushAp68([], [], {
+      type: 'FeatureCollection',
+      features: [works('GUID_8', 'ZARAGOZA', 17, 19), works('GUID_7', 'BILBAO', 19, 17)],
+    });
+    // A link from elsewhere may name the record left out.
+    await TestBed.inject(Router).navigate([], { fragment: 'incident-GUID_8' });
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+
+    const cards = page.querySelectorAll('bd-incident-card');
+    expect(cards).toHaveLength(1);
+    expect(cards[0].id).toBe('incident-GUID_7');
+    expect(cards[0].textContent).toContain('Ambos sentidos');
+    expect(cards[0].classList).toContain('focused');
+    expect(page.querySelector('.status')?.textContent).toContain('1 incidencia en vigor');
   });
 
   it("lists the road's mountain passes, as the latest bulletin says", async () => {
