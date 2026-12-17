@@ -41,7 +41,12 @@ test('a shared link offers the trip to save', async ({ page }) => {
   await expect(page.getByRole('listitem').filter({ hasText: 'Al puerto' })).toBeVisible();
 });
 
-test('a road taken one way leaves out what only concerns the other way', async ({ page }) => {
+test('a road taken one way leaves out what only concerns the other way', async ({
+  page,
+  request,
+}) => {
+  // Decreasing kilometres head for the road's first town, whatever names it in the test data.
+  const [firstTown] = (await (await request.get('/api/v1/roads/ap-68')).json()).towns;
   await page.goto('/es/carretera/ap-68');
   const ways = page.getByRole('group', { name: 'Sentido' });
   await expect(ways.getByRole('radio', { name: 'Los dos sentidos' })).toBeChecked();
@@ -49,7 +54,7 @@ test('a road taken one way leaves out what only concerns the other way', async (
   const towardsZaragoza = page.locator('bd-incident-card').filter({ hasText: 'Sentido Zaragoza' });
   await expect(towardsZaragoza.first()).toBeVisible();
 
-  await ways.getByRole('radio', { name: 'Km decrecientes' }).check();
+  await ways.getByRole('radio', { name: `Hacia ${firstTown}` }).check();
   await expect(towardsZaragoza).toHaveCount(0);
   await expectAccessible(page);
 
@@ -58,6 +63,6 @@ test('a road taken one way leaves out what only concerns the other way', async (
   await page.getByLabel('Nombre').fill('Vuelta a casa');
   await page.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.getByRole('listitem').filter({ hasText: 'Vuelta a casa' })).toContainText(
-    'Km decrecientes',
+    `Hacia ${firstTown}`,
   );
 });

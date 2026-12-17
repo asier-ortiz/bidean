@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
 import com.asierortiz.bidean.TestcontainersConfiguration;
+import com.asierortiz.bidean.feeds.FeedPlace;
 import com.asierortiz.bidean.feeds.FeedRoadWay;
 import com.asierortiz.bidean.feeds.RoadCourseFeed;
 import com.asierortiz.bidean.shared.RoadCode;
@@ -43,6 +44,7 @@ class CoursesModuleTests {
     @BeforeEach
     void startEmpty() {
         jdbc.sql("DELETE FROM road_course").update();
+        jdbc.sql("DELETE FROM place").update();
     }
 
     @Test
@@ -66,6 +68,24 @@ class CoursesModuleTests {
         assertThat(jdbc.sql("SELECT ways FROM road_course WHERE road = 'AP-68'")
                         .query(Integer.class)
                         .single())
+                .isEqualTo(2);
+    }
+
+    @Test
+    void namesEachEndOfARoadAfterThePlaceNearestToIt() {
+        given(feed.ways()).willReturn(List.of(new FeedRoadWay(AP68, 1, line(-2.900, 43.000, -2.880, 43.000))));
+        given(feed.places())
+                .willReturn(List.of(
+                        PlacesTests.place("Zuia", FeedPlace.Kind.VILLAGE, -2.901, 43.001),
+                        PlacesTests.place("Urkabustaiz", FeedPlace.Kind.VILLAGE, -2.879, 43.002)));
+
+        imports.importNow();
+
+        assertThat(courses.ends(AP68))
+                .hasValueSatisfying(ends -> assertThat(
+                                List.of(ends.one().place(), ends.other().place()))
+                        .containsExactlyInAnyOrder("Zuia", "Urkabustaiz"));
+        assertThat(jdbc.sql("SELECT count(*) FROM place").query(Integer.class).single())
                 .isEqualTo(2);
     }
 

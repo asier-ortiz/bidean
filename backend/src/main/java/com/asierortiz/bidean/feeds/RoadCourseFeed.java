@@ -2,7 +2,7 @@ package com.asierortiz.bidean.feeds;
 
 import java.util.List;
 
-/** The course of the Basque Country's roads, as OpenStreetMap maps them. */
+/** The course of the Basque Country's roads, and the places along them, as OpenStreetMap maps them. */
 public interface RoadCourseFeed {
 
     /**
@@ -12,4 +12,12 @@ public interface RoadCourseFeed {
      * @throws FeedUnavailableException when OpenStreetMap cannot be read
      */
     List<FeedRoadWay> ways();
+
+    /**
+     * Every city, town, village and hamlet, by the name it goes by, written as the feeds write
+     * bilingual names ({@code Arrasate/Mondragón}).
+     *
+     * @throws FeedUnavailableException when OpenStreetMap cannot be read
+     */
+    List<FeedPlace> places();
 }

@@ -198,6 +198,22 @@ Slip roads carry no road's code and are left out. A way's `ref` may name several
   of the GI-2634 is mapped as the GI-631 alone, leaving a 4.6 km gap in its course. Ways whose ends lie
   within 75 m (roundabouts, junctions, carriageways parting) are joined.
 
+**Places.** The same import reads every city, town, village and hamlet with a name (1,269 on 17 Dec
+2026, written as the feeds write bilingual names: `Arrasate/Mondragón`). A road whose history names
+fewer than two municipalities along it is named after the places at the ends of its course: the two
+ends farthest apart, each after the nearest town or village within 2 km, else the nearest hamlet
+within 1.5 km, else the nearest town or village within 10 km; the end nearer the road's first
+kilometre comes first. Villages rather than municipalities, because many roads of Álava join villages
+of one municipality. Roads without a name went from 175 of 623 to 7 (those without a course), and
+roads named after a single place from 270 to 160.
+
+The official alternatives were weighed first. Each Provincial Council publishes its own catalogue, in
+its own format (Álava none that is open), and the IGN's transport networks (IGR-RT), which gather
+every road of Spain, leave the denomination of the provincial roads empty (`Desconocido`). The IGN
+does hold the DGT's official kilometre posts: in Álava 1,438 on 258 roads, a median of 16 m from
+Bidean's index and 601 posts more, which could feed the index later (the CNIG serves them by
+province, downloaded by hand).
+
 **How Bidean uses them.** A road's page draws its course, exact at every zoom, instead of its rough
 kilometre trace. A stretch the feed publishes as a straight line between its ends is laid along the
 course, junction to junction; when the ends are not on one joined piece of it, the stretch goes

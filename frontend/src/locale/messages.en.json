@@ -72,7 +72,7 @@
     "about.sourcesTitle": "Where the data comes from",
     "about.sourcesIncidents": " Incidents are published by the Basque Government Traffic Directorate in DATEX II format, through the DGT National Access Point. Bidean reads that publication every five minutes and considers an incident over once it is missing from two publications in a row. ",
     "about.sourcesCameras": " Cameras come from the Open Data Euskadi traffic API, with the image each publisher provides. Only road cameras whose image is still available are shown. ",
-    "about.sourcesMap": " The base map is by OpenFreeMap, with data from OpenStreetMap and its contributors. The course of each road, on which incidents are drawn, also comes from OpenStreetMap (© OpenStreetMap contributors, ODbL licence) and is updated every month. ",
+    "about.sourcesMap": " The base map is by OpenFreeMap, with data from OpenStreetMap and its contributors. The course of each road, on which incidents are drawn, and the places that name its ends also come from OpenStreetMap (© OpenStreetMap contributors, ODbL licence) and are updated every month. ",
     "about.privacyTitle": "Privacy",
     "about.privacyBody": " No accounts, no cookies and no analytics: Bidean does not know who you are. Your trips, the roads you follow and the light or dark theme are stored in your browser only. If you share a trip, its roads and name travel in the link, as in any web address. ",
     "about.privacyLocation": " “Near you” uses your location in your browser only: Bidean downloads the same data for everyone and works out there what is near you, without receiving or storing your location. The map asks OpenFreeMap for the images of your area, as when you move it by hand. ",

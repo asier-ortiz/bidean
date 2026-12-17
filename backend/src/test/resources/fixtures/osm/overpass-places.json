@@ -1,0 +1,11 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API (fixture written by hand)",
+  "elements": [
+    {"type": "node", "id": 201, "lat": 43.0645, "lon": -2.4898, "tags": {"place": "town", "name": "Arrasate / Mondragón"}},
+    {"type": "node", "id": 202, "lat": 42.5703, "lon": -2.6399, "tags": {"place": "village", "name": "Leza"}},
+    {"type": "node", "id": 203, "lat": 42.8100, "lon": -2.6800, "tags": {"place": "hamlet", "name": " Gardelegi "}},
+    {"type": "node", "id": 204, "lat": 42.9000, "lon": -2.7000, "tags": {"place": "isolated_dwelling", "name": "Caserío"}},
+    {"type": "node", "id": 205, "lat": 42.9100, "lon": -2.7100, "tags": {"place": "village"}}
+  ]
+}

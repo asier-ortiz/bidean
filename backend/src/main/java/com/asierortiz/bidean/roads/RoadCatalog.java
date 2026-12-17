@@ -5,6 +5,7 @@ import com.asierortiz.bidean.cameras.RoadCameras;
 import com.asierortiz.bidean.courses.RoadCourses;
 import com.asierortiz.bidean.history.HistoryByRoad;
 import com.asierortiz.bidean.history.KilometreIndex;
+import com.asierortiz.bidean.history.KilometreLocation;
 import com.asierortiz.bidean.history.RoadHistorySummary;
 import com.asierortiz.bidean.incidents.IncidentsByRoad;
 import com.asierortiz.bidean.incidents.RoadIncidents;
@@ -20,7 +21,10 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
+import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Envelope;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.stereotype.Service;
 
 /** Every road with an incident, live or past, or a camera, merged from what each module knows about it. */
@@ -32,6 +36,8 @@ class RoadCatalog {
     private final HistoryByRoad history;
     private final KilometreIndex kilometres;
     private final RoadCourses courses;
+
+    private static final GeometryFactory WGS84 = new GeometryFactory(new PrecisionModel(), 4326);
 
     /** Around a road's extent, in degrees (about 500 m): a road with a single known point is still a rectangle. */
     static final double MARGIN = 0.005;
@@ -59,11 +65,20 @@ class RoadCatalog {
         Map<RoadCode, RoadHistorySummary> historyByRoad =
                 history.summarize().stream().collect(Collectors.toMap(RoadHistorySummary::road, Function.identity()));
 
+        // Each road's lowest kilometre point: which end of its course comes first.
+        Map<RoadCode, KilometreLocation> firstKilometres = kilometres.points().stream()
+                .collect(Collectors.toMap(KilometreLocation::road, Function.identity(), (first, later) -> first));
+
         TreeSet<RoadCode> codes = new TreeSet<>(incidentsByRoad.keySet());
         codes.addAll(camerasByRoad.keySet());
         codes.addAll(historyByRoad.keySet());
         return codes.stream()
-                .map(code -> merge(code, incidentsByRoad.get(code), camerasByRoad.get(code), historyByRoad.get(code)))
+                .map(code -> merge(
+                        code,
+                        incidentsByRoad.get(code),
+                        camerasByRoad.get(code),
+                        historyByRoad.get(code),
+                        firstKilometres.get(code)))
                 .toList();
     }
 
@@ -117,16 +132,18 @@ class RoadCatalog {
         return Math.round(degrees * 1e6) / 1e6;
     }
 
-    private static Road merge(
+    private Road merge(
             RoadCode code,
             @Nullable RoadIncidents incidents,
             @Nullable RoadCameras cameras,
-            @Nullable RoadHistorySummary history) {
+            @Nullable RoadHistorySummary history,
+            @Nullable KilometreLocation firstKilometre) {
+        Double kmMin = min(
+                min(incidents == null ? null : incidents.kmMin(), cameras == null ? null : cameras.kmMin()),
+                history == null ? null : history.kmMin());
         return Road.of(
                 code,
-                min(
-                        min(incidents == null ? null : incidents.kmMin(), cameras == null ? null : cameras.kmMin()),
-                        history == null ? null : history.kmMin()),
+                kmMin,
                 max(
                         max(incidents == null ? null : incidents.kmMax(), cameras == null ? null : cameras.kmMax()),
                         history == null ? null : history.kmMax()),
@@ -134,7 +151,30 @@ class RoadCatalog {
                 incidents == null ? 0 : incidents.upcoming(),
                 cameras == null ? 0 : cameras.cameras(),
                 history == null ? 0 : history.incidents(),
-                history == null ? List.of() : history.towns());
+                towns(code, firstKilometre, history == null ? List.of() : history.towns()));
+    }
+
+    /**
+     * The municipalities along the road from its history, from its first kilometre; when the history
+     * knows fewer than two, the towns or villages at the ends of its course, the one nearer the road's
+     * lowest kilometre point first. Without one, the order is the course's own: the road then has no
+     * known direction either, which is what that order would tell.
+     */
+    private List<String> towns(RoadCode code, @Nullable KilometreLocation firstKilometre, List<String> fromHistory) {
+        if (fromHistory.size() >= 2) {
+            return fromHistory;
+        }
+        return courses.ends(code)
+                .map(ends -> firstKilometre == null
+                        ? ends
+                        : ends.from(WGS84.createPoint(
+                                new Coordinate(firstKilometre.longitude(), firstKilometre.latitude()))))
+                .map(ends -> Stream.of(ends.one().place(), ends.other().place())
+                        .filter(java.util.Objects::nonNull)
+                        .distinct()
+                        .toList())
+                .filter(named -> named.size() > fromHistory.size())
+                .orElse(fromHistory);
     }
 
     private static @Nullable Double min(@Nullable Double a, @Nullable Double b) {

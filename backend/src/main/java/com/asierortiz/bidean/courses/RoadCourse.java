@@ -82,6 +82,30 @@ final class RoadCourse {
         return course;
     }
 
+    /** The two ends of the stretches that lie farthest apart: the ends of the road, whatever its pieces. */
+    Coordinate[] extremes() {
+        if (stretches.isEmpty()) {
+            return new Coordinate[0];
+        }
+        List<Coordinate> ends = new ArrayList<>();
+        for (LineString stretch : stretches) {
+            ends.add(stretch.getCoordinateN(0));
+            ends.add(stretch.getCoordinateN(stretch.getNumPoints() - 1));
+        }
+        Coordinate[] farthest = {ends.getFirst(), ends.getFirst()};
+        double best = -1;
+        for (int i = 0; i < ends.size(); i++) {
+            for (int j = i + 1; j < ends.size(); j++) {
+                double distance = metres(ends.get(i), ends.get(j));
+                if (distance > best) {
+                    best = distance;
+                    farthest = new Coordinate[] {ends.get(i), ends.get(j)};
+                }
+            }
+        }
+        return farthest;
+    }
+
     /** The point of the road nearest to one near it; empty when it is not near the road. */
     Optional<Point> onto(Point point) {
         return locate(point.getCoordinate()).map(at -> point.getFactory().createPoint(at.position()));

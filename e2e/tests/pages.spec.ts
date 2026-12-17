@@ -56,7 +56,7 @@ test('an incident on the home page opens on its road, shown in place', async ({ 
   await expectAccessible(page);
 });
 
-test('a road is drawn along its course, read from OpenStreetMap at startup', async ({
+test('a road is drawn along its course and named after its ends, from OpenStreetMap', async ({
   request,
 }) => {
   // The course comes from the stubbed Overpass API, imported in the background as the backend starts.
@@ -65,6 +65,9 @@ test('a road is drawn along its course, read from OpenStreetMap at startup', asy
       timeout: 30_000,
     })
     .toBe('OPENSTREETMAP');
+  // The GI-20 has no history: it is named after the places at the ends of its course.
+  const gi20 = await (await request.get('/api/v1/roads/gi-20')).json();
+  expect(gi20.towns).toHaveLength(2);
 });
 
 test('the map explains its marks on demand', async ({ page }) => {
@@ -87,7 +90,7 @@ test('the map explains its marks on demand', async ({ page }) => {
 
 test('the list of all roads leads to each road and back', async ({ page }) => {
   await page.goto('/es/carreteras');
-  await page.getByRole('searchbox', { name: 'Filtrar por código o municipio' }).fill('ap68');
+  await page.getByRole('searchbox', { name: 'Filtrar por código o localidad' }).fill('ap68');
   await page.getByRole('link', { name: /AP-68/ }).click();
   await expect(page).toHaveURL(/\/es\/carretera\/ap-68$/);
 

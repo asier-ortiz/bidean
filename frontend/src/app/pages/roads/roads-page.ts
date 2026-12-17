@@ -77,7 +77,7 @@ export class RoadsPage {
     inject(Seo).update({
       page: 'roads',
       title: $localize`:@@roads.title:Todas las carreteras`,
-      description: $localize`:@@roads.description:Las carreteras de Euskadi con incidencias o cámaras de tráfico, por red, con los municipios de sus extremos: autopistas, nacionales y las de Álava, Bizkaia y Gipuzkoa.`,
+      description: $localize`:@@roads.description:Las carreteras de Euskadi con incidencias o cámaras de tráfico, por red, con las localidades de sus extremos: autopistas, nacionales y las de Álava, Bizkaia y Gipuzkoa.`,
     });
   }
 

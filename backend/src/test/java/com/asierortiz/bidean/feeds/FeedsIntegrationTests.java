@@ -121,6 +121,23 @@ class FeedsIntegrationTests {
     }
 
     @Test
+    void readsThePlacesOfOpenStreetMapByTheNamesTheFeedsUse() throws IOException {
+        feeds.stubFor(get(urlPathEqualTo("/api/interpreter"))
+                .withQueryParam("data", com.github.tomakehurst.wiremock.client.WireMock.containing("place"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody(fixture("osm/overpass-places.json"))));
+
+        List<FeedPlace> places = courses.places();
+
+        // The slash of a bilingual name unspaced; a dwelling and a place without a name left out.
+        assertThat(places)
+                .extracting(place -> place.name() + "/" + place.kind())
+                .containsExactly("Arrasate/Mondragón/TOWN", "Leza/VILLAGE", "Gardelegi/HAMLET");
+        assertThat(places.getFirst().location().getX()).isEqualTo(-2.4898);
+    }
+
+    @Test
     void retriesWhenTheFeedFailsForAMoment() throws IOException {
         feeds.stubFor(get("/datex2/dt-gv/SituationPublication/all/content.xml")
                 .inScenario("flaky CDN")

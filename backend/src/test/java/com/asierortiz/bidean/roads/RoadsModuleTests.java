@@ -8,6 +8,7 @@ import com.asierortiz.bidean.TestcontainersConfiguration;
 import com.asierortiz.bidean.cameras.CamerasByRoad;
 import com.asierortiz.bidean.cameras.RoadCameras;
 import com.asierortiz.bidean.courses.RoadCourses;
+import com.asierortiz.bidean.courses.RoadEnds;
 import com.asierortiz.bidean.history.HistoryByRoad;
 import com.asierortiz.bidean.history.KilometreIndex;
 import com.asierortiz.bidean.history.KilometreLocation;
@@ -93,6 +94,28 @@ class RoadsModuleTests {
                          "towns": ["Bilbao", "Orozko", "Zambrana"], "bounds": null, "trace": null,
                          "traceSource": null}
                         """);
+    }
+
+    @Test
+    void namesARoadAfterThePlacesAtTheEndsOfItsCourseWhenTheHistoryDoesNot() {
+        var factory = new GeometryFactory(new PrecisionModel(), 4326);
+        var nearAstigarraga = factory.createPoint(new Coordinate(-1.95, 43.28));
+        var nearBerastegi = factory.createPoint(new Coordinate(-2.03, 43.11));
+        given(courses.ends(RoadCode.valueOf("A-15")))
+                .willReturn(Optional.of(new RoadEnds(
+                        new RoadEnds.End(nearAstigarraga, "Astigarraga"),
+                        new RoadEnds.End(nearBerastegi, "Berastegi"))));
+        // Its lowest kilometre point lies at Berastegi's end.
+        given(kilometres.points())
+                .willReturn(List.of(
+                        new KilometreLocation(RoadCode.valueOf("A-15"), 140, -2.02, 43.12),
+                        new KilometreLocation(RoadCode.valueOf("A-15"), 165, -1.96, 43.27)));
+
+        assertThat(mvc.get().uri("/api/v1/roads"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$[1].towns")
+                .isEqualTo(List.of("Berastegi", "Astigarraga"));
     }
 
     @Test
