@@ -19,11 +19,26 @@
     <div class="road-title">
       <h1 i18n="@@road.heading">Estado de la {{ roadCode() }} ahora</h1>
       @if (towns().length > 0) {
-        <p class="towns">
+        <p class="towns" id="road-towns" [class.expanded]="townsOpen()">
           <bd-icon name="location-on" />
           <span class="visually-hidden" i18n="@@road.towns">Municipios por los que pasa:</span>
-          {{ towns().join(' · ') }}
+          <span class="list">{{ towns().join(' · ') }}</span>
         </p>
+        @if (towns().length > 4) {
+          <button
+            type="button"
+            class="text-button towns-toggle"
+            aria-controls="road-towns"
+            [attr.aria-expanded]="townsOpen()"
+            (click)="townsOpen.set(!townsOpen())"
+          >
+            @if (townsOpen()) {
+              <span i18n="@@road.townsLess">Ver menos</span>
+            } @else {
+              <span i18n="@@road.townsAll">Ver los {{ towns().length }} municipios</span>
+            }
+          </button>
+        }
       }
       @if (incidentCollection()) {
         <p class="status" [attr.data-type]="worst()?.properties?.type ?? null">

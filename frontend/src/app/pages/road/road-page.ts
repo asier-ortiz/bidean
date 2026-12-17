@@ -204,6 +204,8 @@ export class RoadPage {
 
   /** The municipalities along the road, from one end to the other. */
   protected readonly towns = computed(() => (this.road.hasValue() ? this.road.value().towns : []));
+  /** On a phone the municipalities show in two lines, all of them when asked. */
+  protected readonly townsOpen = linkedSignal({ source: this.roadCode, computation: () => false });
 
   protected readonly roadsPath = '/' + pagePath('roads', currentLang());
 

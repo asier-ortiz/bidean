@@ -137,6 +137,14 @@ a {
     font-size: 1.1rem;
     padding: 0 0.4rem;
   }
+
+  // MapLibre's 29 px buttons are for a mouse; on a touch screen, larger.
+  @media (pointer: coarse) {
+    .maplibregl-ctrl-group button {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+  }
 }
 
 // Road codes drawn like their signs; used by <bd-road-badge> and the map popups.

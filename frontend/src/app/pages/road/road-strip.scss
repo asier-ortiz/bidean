@@ -122,6 +122,14 @@
     right: -0.6rem;
   }
 
+  // Small to look at, not to tap: the button reaches a few pixels past its circle.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -0.35rem;
+    border-radius: 50%;
+  }
+
   &:hover,
   &:focus-visible {
     color: var(--mat-sys-on-primary);

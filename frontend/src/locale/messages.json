@@ -288,6 +288,8 @@
     "road.notFound.home": "Ir al mapa",
     "road.heading": "Estado de la {$INTERPOLATION} ahora",
     "road.towns": "Municipios por los que pasa:",
+    "road.townsLess": "Ver menos",
+    "road.townsAll": "Ver los {$INTERPOLATION} municipios",
     "road.status": "{VAR_PLURAL, plural, =0 {Sin incidencias en vigor} =1 {1 incidencia en vigor} other {{INTERPOLATION} incidencias en vigor}}",
     "road.loadError": "No se han podido cargar las incidencias.",
     "road.ways": "Sentido",
