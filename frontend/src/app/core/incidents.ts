@@ -254,13 +254,21 @@ export function isNews(incident: Incident): boolean {
   return incident.properties.type !== 'ROADWORKS' || closesRoad(incident);
 }
 
-/** Puts what matters first: a closed road, then by type, then the most recent. */
+/**
+ * Puts what matters first: a closed road, then by type, within a type what holds traffic up, then the
+ * most recent. Lists fold past their first cards, so the order decides what is seen at a glance.
+ */
 export function byImportance(a: Incident, b: Incident): number {
   return (
     Number(closesRoad(b)) - Number(closesRoad(a)) ||
     INCIDENT_TYPES[a.properties.type].rank - INCIDENT_TYPES[b.properties.type].rank ||
+    Number(slowsTraffic(b)) - Number(slowsTraffic(a)) ||
     b.properties.validFrom.localeCompare(a.properties.validFrom)
   );
+}
+
+function slowsTraffic(incident: Incident): boolean {
+  return impactLevel(incident.properties.trafficImpact) === 'slow';
 }
 
 /** Cards a list of incidents shows before the rest fold away behind a button. */

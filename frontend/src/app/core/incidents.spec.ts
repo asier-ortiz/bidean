@@ -137,6 +137,24 @@ describe('incident presentation', () => {
     ]);
   });
 
+  it('puts what holds traffic up before the rest of its type, however recent', () => {
+    const flowing = incident('1', 'ROADWORKS', '2026-12-13T09:00:00Z');
+    const unsaid = incident('2', 'ROADWORKS', '2026-12-13T08:00:00Z');
+    const queues = {
+      ...incident('3', 'ROADWORKS', '2026-12-01T08:00:00Z'),
+      properties: { ...flowing.properties, trafficImpact: 'congested' },
+    };
+    flowing.properties.trafficImpact = 'freeFlow';
+    const accident = incident('4', 'ACCIDENT', '2026-12-13T07:00:00Z');
+
+    expect([flowing, unsaid, queues, accident].sort(byImportance).map((i) => i.id)).toEqual([
+      '4',
+      '3',
+      '1',
+      '2',
+    ]);
+  });
+
   it('puts a closed road before everything else, whatever closes it', () => {
     const accident = incident('1', 'ACCIDENT', '2026-12-13T09:00:00Z');
     const closedByWorks = withImpact('ROADWORKS', 'impossible');
