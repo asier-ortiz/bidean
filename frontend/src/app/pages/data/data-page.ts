@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  PLATFORM_ID,
+  afterRenderEffect,
+  computed,
+  inject,
+} from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -159,6 +167,20 @@ export class DataPage {
   );
 
   constructor() {
+    // On a phone each filter is a row that scrolls sideways: the chosen chip is brought into it.
+    const host = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
+    afterRenderEffect(() => {
+      this.period();
+      this.type();
+      this.years();
+      for (const chip of host.querySelectorAll<HTMLElement>('.chips [aria-pressed="true"]')) {
+        const row = chip.parentElement!;
+        if (row.scrollWidth > row.clientWidth) {
+          row.scrollLeft = chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2;
+        }
+      }
+    });
+
     inject(Seo).update({
       page: 'data',
       title: $localize`:@@data.title:Datos: el histórico de las carreteras vascas`,
