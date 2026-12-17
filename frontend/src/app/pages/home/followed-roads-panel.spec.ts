@@ -49,7 +49,50 @@ describe('FollowedRoadsPanel', () => {
     expect(rows[1]).toContain('Sin incidencias en vigor');
     expect(rows[0]).not.toContain('Cargando');
   });
+
+  it('puts the roads with something in force first and folds the clear ones past five', async () => {
+    follow(['N-1', 'N-622', 'A-8', 'A-1', 'GI-20', 'BI-631', 'AP-68']);
+    const fixture = TestBed.createComponent(FollowedRoadsPanel);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(badges(element)).toEqual(['AP-68', 'N-1', 'N-622', 'A-8', 'A-1']);
+    const toggle = element.querySelector<HTMLButtonElement>('.more-roads')!;
+    expect(toggle.textContent?.trim()).toBe('Y 2 carreteras más, sin incidencias');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+
+    toggle.click();
+    await fixture.whenStable();
+
+    expect(badges(element)).toEqual(['AP-68', 'N-1', 'N-622', 'A-8', 'A-1', 'GI-20', 'BI-631']);
+    expect(toggle.textContent?.trim()).toBe('Ver menos');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('never folds a road with something in force', async () => {
+    const codes = ['N-1', 'N-622', 'A-8', 'A-1', 'GI-20', 'BI-631'];
+    follow(codes);
+    TestBed.overrideProvider(IncidentStore, {
+      useValue: { loaded: () => true, inForce: () => codes.map((code) => accident(code, 3)) },
+    });
+    const fixture = TestBed.createComponent(FollowedRoadsPanel);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(badges(element)).toEqual(codes);
+    expect(element.querySelector('.more-roads')).toBeNull();
+  });
 });
+
+function follow(codes: string[]): void {
+  localStorage.setItem('bidean.roads', JSON.stringify({ version: 1, roads: codes }));
+}
+
+function badges(element: HTMLElement): (string | undefined)[] {
+  return [...element.querySelectorAll('.row bd-road-badge')].map((badge) =>
+    badge.textContent?.trim(),
+  );
+}
 
 function road(code: string, towns: string[]): Road {
   return {

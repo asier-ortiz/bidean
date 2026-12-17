@@ -24,9 +24,13 @@ interface FollowedRoad {
   inForce: Incident[];
 }
 
+/** Rows shown before the rest fold away, unless more roads than that have something in force. */
+const SHOWN = 5;
+
 /**
  * The roads the visitor follows, each with what is in force on it now in the way it is followed, and
- * their alerts.
+ * their alerts. Roads with something in force come first and are always shown; past five rows, the
+ * clear ones fold into one line that already says they are clear.
  */
 @Component({
   selector: 'bd-followed-roads-panel',
@@ -56,8 +60,8 @@ interface FollowedRoad {
         <bd-alert-editor (closed)="editing.set(false)" />
       </div>
     }
-    <ul class="list">
-      @for (entry of entries(); track entry.road) {
+    <ul class="list" id="followed-list">
+      @for (entry of shown(); track entry.road) {
         <li [attr.data-type]="entry.inForce[0]?.properties?.type ?? null">
           <a class="row" [routerLink]="roadPath(entry.road)">
             <bd-road-badge [code]="entry.road" />
@@ -92,6 +96,29 @@ interface FollowedRoad {
         </li>
       }
     </ul>
+    @if (foldable() > 0) {
+      <button
+        type="button"
+        class="text-button more-roads"
+        aria-controls="followed-list"
+        [attr.aria-expanded]="expanded()"
+        (click)="expanded.set(!expanded())"
+      >
+        @if (expanded()) {
+          <span i18n="@@home.roadsLess">Ver menos</span>
+        } @else if (store.loaded()) {
+          <ng-container i18n="@@home.roadsMoreClear">{foldable(), plural,
+            =1 {Y 1 carretera más, sin incidencias}
+            other {Y {{ foldable() }} carreteras más, sin incidencias}
+          }</ng-container>
+        } @else {
+          <ng-container i18n="@@home.roadsMore">{foldable(), plural,
+            =1 {Y 1 carretera más}
+            other {Y {{ foldable() }} carreteras más}
+          }</ng-container>
+        }
+      </button>
+    }
   `,
   styles: `
     :host {
@@ -189,6 +216,9 @@ interface FollowedRoad {
     .chevron {
       color: var(--mat-sys-on-surface-variant);
     }
+    .more-roads {
+      justify-self: start;
+    }
   `,
 })
 export class FollowedRoadsPanel {
@@ -202,6 +232,7 @@ export class FollowedRoadsPanel {
   private readonly weekdays = weekdayNames(this.lang);
 
   protected readonly editing = signal(false);
+  protected readonly expanded = signal(false);
 
   protected readonly summary = computed(() => {
     const alert = this.followed.alert();
@@ -220,6 +251,35 @@ export class FollowedRoadsPanel {
       };
     });
   });
+
+  /** Roads with something in force first; within each group, the order they were followed in. */
+  private readonly ordered = computed(() => {
+    const entries = this.entries();
+    if (!this.store.loaded()) {
+      return entries;
+    }
+    return [
+      ...entries.filter((entry) => entry.inForce.length > 0),
+      ...entries.filter((entry) => entry.inForce.length === 0),
+    ];
+  });
+
+  /** Rows shown while folded: five, or every road with something in force if there are more. */
+  private readonly unfolded = computed(() => {
+    const busy = this.store.loaded()
+      ? this.ordered().filter((entry) => entry.inForce.length > 0).length
+      : 0;
+    return Math.max(SHOWN, busy);
+  });
+
+  /** How many roads fold away, every one of them clear once the incidents have loaded. */
+  protected readonly foldable = computed(() =>
+    Math.max(0, this.ordered().length - this.unfolded()),
+  );
+
+  protected readonly shown = computed(() =>
+    this.expanded() ? this.ordered() : this.ordered().slice(0, this.unfolded()),
+  );
 
   protected roadPath(road: string): string {
     return '/' + pagePath('road', this.lang, roadSlug(road));
