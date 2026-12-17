@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Build: the localised, server-rendered app for es, eu and en.
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
@@ -11,7 +11,7 @@ RUN npm run build
 # Runtime: the server bundle carries its own dependencies, so no node_modules, and no package
 # managers either: npm, corepack and yarn are never run here, and npm's own dependencies are where
 # the image's known vulnerabilities were.
-FROM node:24-alpine
+FROM node:26-alpine
 RUN rm -rf /usr/local/lib/node_modules /opt/yarn-* \
     && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 ENV NODE_ENV=production PORT=4000

@@ -72,7 +72,7 @@ on GHCR with SBOM and provenance, scanned by Trivy.
 
 ## Getting Started
 
-Requirements: JDK 25, Node.js 24 and Docker (running).
+Requirements: JDK 25, Node.js 26 (24 works too; CI and the image run 26) and Docker (running).
 
 ```bash
 make backend    # API on http://localhost:8081 — starts a PostGIS container on its own
