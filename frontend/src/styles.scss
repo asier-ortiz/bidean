@@ -59,6 +59,14 @@ html {
   // surface it lies on, which is what tells it from a card.
   --bd-control-edge: light-dark(#857f75, #777a82);
 
+  // What a finger presses is 44 px at least along its shorter side; a mouse needs less, and chips and
+  // buttons are drawn for it. Each takes this as its least height, which is nothing but on a touch
+  // screen. A link counts its padding apart unless told otherwise (box-sizing), which a button does not.
+  --bd-target: 0px;
+  @media (pointer: coarse) {
+    --bd-target: 2.75rem;
+  }
+
   // Spanish road sign colours.
   --bd-sign-blue: #1557b0;
   --bd-sign-red: #c62828;
@@ -158,8 +166,8 @@ a {
   // MapLibre's 29 px buttons are for a mouse; on a touch screen, larger.
   @media (pointer: coarse) {
     .maplibregl-ctrl-group button {
-      width: 2.5rem;
-      height: 2.5rem;
+      width: 2.75rem;
+      height: 2.75rem;
     }
   }
 }
@@ -203,6 +211,8 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
+  box-sizing: border-box;
+  min-height: var(--bd-target);
   padding: 0.6rem 1.1rem;
   border-radius: 999px;
   background: var(--mat-sys-primary);
@@ -249,6 +259,8 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
+  box-sizing: border-box;
+  min-height: var(--bd-target);
   padding: 0.45rem 0.7rem;
   border: 0;
   border-radius: 999px;
@@ -272,8 +284,8 @@ a {
 .icon-button {
   display: grid;
   place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: max(2.5rem, var(--bd-target));
+  height: max(2.5rem, var(--bd-target));
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -311,7 +323,7 @@ a {
     position: relative;
     display: inline-flex;
     align-items: center;
-    min-height: 2.5rem;
+    min-height: max(2.5rem, var(--bd-target));
     padding: 0 0.9rem;
     font: var(--mat-sys-label-large);
     cursor: pointer;

@@ -59,6 +59,7 @@ import { Icon } from './icon';
       display: inline-flex;
       align-items: center;
       gap: 0.35rem;
+      min-height: var(--bd-target);
       padding: 0.45rem 0.9rem;
       border-radius: 999px;
       border: 1px solid var(--bd-control-edge);
@@ -102,7 +103,7 @@ import { Icon } from './icon';
       }
     }
     .way select {
-      min-height: 2.3rem;
+      min-height: max(2.3rem, var(--bd-target));
       padding: 0 0.6rem;
       border: 1px solid var(--bd-control-edge);
       border-radius: 999px;

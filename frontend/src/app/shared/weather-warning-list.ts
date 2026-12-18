@@ -115,7 +115,8 @@ import { IconName } from './icons';
 
     summary {
       width: fit-content;
-      padding: 0.25rem 0;
+      /* By its padding: as a flex box it would lose its triangle. */
+      padding: max(0.25rem, (var(--bd-target) - 1.25rem) / 2) 0;
       color: var(--mat-sys-primary);
       font: var(--mat-sys-label-large);
       cursor: pointer;

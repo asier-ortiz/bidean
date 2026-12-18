@@ -46,6 +46,7 @@ h4 {
 
   button {
     min-width: 2.75rem;
+    min-height: var(--bd-target);
     padding: 0.35rem 0.5rem;
     border: 1px solid var(--bd-control-edge);
     border-radius: 999px;

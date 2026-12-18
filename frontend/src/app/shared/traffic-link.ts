@@ -28,6 +28,8 @@ import { Icon } from './icon';
       display: inline-flex;
       align-items: center;
       gap: 0.4rem;
+      box-sizing: border-box;
+      min-height: var(--bd-target);
       padding: 0.35rem 0.25rem;
       color: var(--mat-sys-primary);
       font: var(--mat-sys-label-large);

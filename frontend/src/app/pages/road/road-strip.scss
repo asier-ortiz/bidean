@@ -106,8 +106,8 @@
   top: 0.3rem;
   display: grid;
   place-items: center;
-  width: 1.45rem;
-  height: 1.45rem;
+  width: 1.5rem;
+  height: 1.5rem;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -122,11 +122,12 @@
     right: -0.6rem;
   }
 
-  // Small to look at, not to tap: the button reaches a few pixels past its circle.
+  // Small to look at, not to tap: the button reaches a few pixels past its circle, and on a touch
+  // screen as far as a finger needs.
   &::after {
     content: '';
     position: absolute;
-    inset: -0.35rem;
+    inset: min(-0.35rem, (1.5rem - var(--bd-target)) / 2);
     border-radius: 50%;
   }
 

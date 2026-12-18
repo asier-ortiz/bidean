@@ -52,6 +52,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
+    min-height: var(--bd-target);
     padding: 0.35rem 0.8rem;
     border: 1px solid var(--bd-control-edge);
     border-radius: 999px;
@@ -172,6 +173,8 @@
     grid-template-columns: 4.5rem 1fr auto;
     align-items: center;
     gap: 0.6rem;
+    box-sizing: border-box;
+    min-height: var(--bd-target);
     padding: 0.2rem 0.25rem;
     border-radius: 0.5rem;
     color: inherit;
