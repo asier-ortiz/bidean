@@ -11,7 +11,8 @@ public interface FeedHealth {
 
     /**
      * @param feed the feed's name, e.g. DATEX_SITUATIONS
-     * @param stale no successful read for half an hour
+     * @param stale no successful read for two of the feed's own intervals (half an hour at least), or
+     *     ever
      */
     record State(
             String feed,
