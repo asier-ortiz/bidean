@@ -10,6 +10,8 @@
   overflow: hidden;
   background: var(--mat-sys-surface-container);
   border: 1px solid var(--mat-sys-outline-variant);
+  // The map's own width, not the screen's, says how much room its controls have.
+  container-type: inline-size;
 }
 
 .map {
@@ -130,6 +132,36 @@
   &:focus-visible {
     outline: 2px solid var(--mat-sys-primary);
     outline-offset: 2px;
+  }
+}
+
+// On a narrow map, a phone's, the four buttons with their names took three rows of it. There each is
+// its icon alone, and they fit in one row. The name stays for a screen reader; a layer that is off,
+// with no name left to strike through, is struck through itself.
+@container (max-width: 30rem) {
+  .layer {
+    justify-content: center;
+    min-width: max(2rem, var(--bd-target));
+    padding: 0.3rem;
+
+    span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    &[aria-pressed='false'] {
+      background-image: linear-gradient(
+        to top right,
+        transparent calc(50% - 1px),
+        currentColor calc(50% - 1px) calc(50% + 1px),
+        transparent calc(50% + 1px)
+      );
+    }
   }
 }
 
