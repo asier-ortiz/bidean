@@ -20,8 +20,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Geometry;
@@ -202,11 +204,23 @@ class IncidentController {
      * The towns an incident is in: those its position lies in or its stretch runs through, and the one
      * the feed names. The feed names one for a third of the incidents, and one only for works that
      * cross several; an incident it gives no position for is in the town it names, if any.
+     *
+     * <p>An incident left off the map, because its kilometre point lies away from what OpenStreetMap
+     * maps of its road, is in the town that kilometre point is in: on 18 Dec 2026 a landslide at km 33
+     * of the BI-3144, whose mapped course ends at km 32, belonged to no town, while the official post
+     * of that kilometre stands in Gatika, the town the Traffic Directorate's own page gives it. A point
+     * too far from a road to draw an incident on is near enough to tell the town.
      */
     private List<String> towns(Incident incident, @Nullable Geometry geometry) {
         Set<String> slugs = new LinkedHashSet<>();
         if (geometry != null) {
             towns.crossedBy(geometry).forEach(town -> slugs.add(town.slug()));
+        } else if (incident.road() != null && incident.kmFrom() != null) {
+            Stream.of(incident.kmFrom(), incident.kmTo())
+                    .filter(Objects::nonNull)
+                    .flatMap(km -> kilometres.locate(incident.road(), km).stream())
+                    .flatMap(point -> towns.crossedBy(point).stream())
+                    .forEach(town -> slugs.add(town.slug()));
         }
         String named = incident.municipality();
         if (named != null) {

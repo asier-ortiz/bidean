@@ -284,7 +284,13 @@ roads', a quarter of an hour after it.
 - **What is in a town.** An incident is in the towns its position lies in or its stretch runs
   through (of the 129 active that day, 81 in one town, 29 in two and 9 in three to five), joined to
   the one the feed names: the publisher's word counts where a point falls a few metres across a
-  limit. Ten had neither a position nor a name, and are on their road's page only. A camera is in
+  limit. Ten had neither a position nor a name. Eight of them were works on a junction's slip
+  roads, which the feed files under a name that was not read as a road (above); the other two were
+  left off the map because their kilometre point lies beyond what OpenStreetMap maps of their road
+  (the BI-3144's course ends at km 32, and a landslide at km 33 was in no town while the official
+  post of that kilometre stands in Gatika). An incident left off the map is now in the town its
+  kilometre point is in: a point too far from the mapped road to draw on is near enough to tell
+  the town. With both, on 18 Dec 2026 no incident was left without a town. A camera is in
   the town it stands in. A road runs through a town when more than 200 m of its course lie inside,
   so that one which follows the limit stays its neighbour's: 18 roads for Bilbao, 45 for
   Vitoria-Gasteiz with the lanes between its villages.

@@ -40,6 +40,7 @@ import org.junit.jupiter.api.Test;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.LineString;
+import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -476,6 +477,27 @@ class IncidentsModuleTests {
         assertThat(mvc.get().uri("/api/v1/incidents/GUID_19")).bodyJson().satisfies(json -> {
             json.assertThat().extractingPath("$.geometry").isNull();
             json.assertThat().extractingPath("$.properties.position").isNull();
+        });
+    }
+
+    @Test
+    void tellsTheTownOfWhatIsLeftOffTheMapByItsKilometrePoint() {
+        GeometryFactory wgs84 = new GeometryFactory(new PrecisionModel(), 4326);
+        RoadCode a1 = RoadCode.valueOf("A-1");
+        Town gasteiz = new Town("vitoria-gasteiz", "Vitoria-Gasteiz", List.of(), Province.ARABA);
+        // What is mapped of the road ends before these kilometres, whose points are known.
+        given(courses.course(a1)).willReturn(Optional.of(wgs84.createMultiLineString(new LineString[] {
+            wgs84.createLineString(new Coordinate[] {new Coordinate(-2.60, 42.80), new Coordinate(-2.50, 42.90)})
+        })));
+        Point km350 = wgs84.createPoint(new Coordinate(-2.70, 42.85));
+        given(kilometres.locate(a1, 350.0)).willReturn(Optional.of(km350));
+        given(townAreas.crossedBy(km350)).willReturn(List.of(gasteiz));
+        given(feed.fetch()).willReturn(snapshot(nextPublication(), roadworksWithoutPosition("GUID_33")));
+        ingestion.ingest();
+
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_33")).bodyJson().satisfies(json -> {
+            json.assertThat().extractingPath("$.geometry").isNull();
+            json.assertThat().extractingPath("$.properties.towns").isEqualTo(List.of("vitoria-gasteiz"));
         });
     }
 
