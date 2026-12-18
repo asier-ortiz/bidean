@@ -121,6 +121,21 @@
     "way.towards": "Hacia {$town}",
     "way.increasing": "Km crecientes",
     "way.decreasing": "Km decrecientes",
+    "weather.zone.bizkaiaCoast": "Costa de Bizkaia",
+    "weather.zone.bizkaiaInterior": "Interior de Bizkaia",
+    "weather.zone.gipuzkoaCoast": "Costa de Gipuzkoa",
+    "weather.zone.gipuzkoaInterior": "Interior de Gipuzkoa",
+    "weather.zone.transition": "Centro de Álava",
+    "weather.zone.core": "Sur de Álava, eje del Ebro",
+    "weather.severity.yellow": "Aviso amarillo",
+    "weather.severity.orange": "Alerta naranja",
+    "weather.severity.red": "Alarma roja",
+    "weather.cause.snow": "Nieve",
+    "weather.cause.frost": "Heladas",
+    "weather.cause.heavyRain": "Lluvia intensa",
+    "weather.cause.persistentRain": "Lluvia persistente",
+    "weather.cause.wind": "Viento",
+    "weather.cause.other": "Aviso meteorológico",
     "history.unit.incidents": "incidencias",
     "map.failed": "No se ha podido cargar el mapa.",
     "map.loading": "Cargando el mapa…",
@@ -261,6 +276,7 @@
     "home.provinces": "Por provincia",
     "home.passesTitle": "Puertos de montaña",
     "home.passesLead": "{VAR_PLURAL, plural, =1 {Un puerto pide precaución o cadenas, o está cerrado.} other {{INTERPOLATION} puertos piden precaución o cadenas, o están cerrados.}}",
+    "weather.title": "Avisos meteorológicos",
     "near.heading": "Cerca de ti",
     "near.lead": " Las incidencias, carreteras y cámaras a tu alrededor, en tiempo real. ",
     "near.locating": "Buscando tu ubicación…",
@@ -497,6 +513,7 @@
     "count.weather": "{VAR_PLURAL, plural, =1 {1 aviso meteorológico} other {{INTERPOLATION} avisos meteorológicos}}",
     "count.event": "{VAR_PLURAL, plural, =1 {1 evento} other {{INTERPOLATION} eventos}}",
     "count.roadworks": "{VAR_PLURAL, plural, =1 {1 obra} other {{INTERPOLATION} obras}}",
-    "count.other": "{VAR_PLURAL, plural, =1 {1 incidencia} other {{INTERPOLATION} incidencias}}"
+    "count.other": "{VAR_PLURAL, plural, =1 {1 incidencia} other {{INTERPOLATION} incidencias}}",
+    "weather.source": " Avisos de Euskalmet, la agencia vasca de meteorología. "
   }
 }

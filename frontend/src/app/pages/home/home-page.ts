@@ -27,6 +27,7 @@ import { currentLang, pagePath } from '../../core/locale';
 import { pageMemory } from '../../core/page-memory';
 import { RoadCatalogue } from '../../core/road-catalogue';
 import { TownDirectory } from '../../core/towns';
+import { WeatherWarnings } from '../../core/weather';
 import { roadSlug } from '../../core/road-code';
 import { Seo } from '../../core/seo';
 import { FollowedRoads } from '../../core/followed-roads';
@@ -42,6 +43,7 @@ import { PlannedClosuresPanel } from './planned-closures-panel';
 import { PassesLink } from '../../shared/passes-link';
 import { ProvinceLinks } from './province-links';
 import { RestrictedPassesPanel } from './restricted-passes-panel';
+import { WeatherPanel } from './weather-panel';
 
 /** The main corridors, offered as shortcuts under the search box when they have data. */
 const MAIN_ROADS = [
@@ -70,6 +72,7 @@ const MAIN_ROADS = [
     PassesLink,
     ProvinceLinks,
     RestrictedPassesPanel,
+    WeatherPanel,
     RoadSearch,
     RouterLink,
   ],
@@ -95,6 +98,7 @@ export class HomePage {
   });
 
   protected readonly roads = inject(RoadCatalogue).list;
+  protected readonly weather = inject(WeatherWarnings);
   private readonly townDirectory = inject(TownDirectory);
   protected readonly towns = this.townDirectory.list;
   protected readonly townsPending = this.townDirectory.pending;

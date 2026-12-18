@@ -28,6 +28,11 @@ A mobile-first web app that answers one question in two seconds: *how is my road
   camera, so what lies in each of the 252 towns is worked out from where things are, with the
   municipal limits from OpenStreetMap. The search finds a town as it finds a road, and each road's
   page leads to the towns along it.
+- **Weather warnings**: Euskalmet's official warnings for snow, frost, rain and wind, by the zones it
+  warns by, for today and the two days after, on the home page, on each province's and on the page of
+  the passes, in Euskalmet's own words. Bidean forecasts nothing itself. Its API asks who is calling:
+  the warnings are read once a key has been given (`BIDEAN_EUSKALMET_PRIVATE_KEY_FILE` and
+  `BIDEAN_EUSKALMET_LOGIN_ID`), and until then the pages say nothing of the weather.
 - **Where the traffic is slow**: no public feed says how fast the cars are going, so Bidean does not
   pretend to. Under the map of a road, a town and a province, a link opens Google Maps over the same
   ground with its traffic layer on: a plain link, with nothing loaded from Google until it is followed.

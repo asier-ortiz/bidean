@@ -38,6 +38,7 @@ import { roadGroup, roadSlug } from '../../core/road-code';
 import { roadEnds } from '../../core/road-finder';
 import { Seo } from '../../core/seo';
 import { provinceName } from '../../core/provinces';
+import { WeatherWarnings } from '../../core/weather';
 import { LiveMap } from '../../map/live-map';
 import { FollowButton } from '../../shared/follow-button';
 import { Icon } from '../../shared/icon';
@@ -46,6 +47,7 @@ import { PassList } from '../../shared/pass-list';
 import { PassesLink } from '../../shared/passes-link';
 import { RoadBadge } from '../../shared/road-badge';
 import { ShareButton } from '../../shared/share-button';
+import { WeatherWarningList } from '../../shared/weather-warning-list';
 import { TrafficLink } from '../../shared/traffic-link';
 
 /** Roads listed before "show all": a province has two hundred, most of them between its villages. */
@@ -86,6 +88,7 @@ interface ProvinceTownRow {
     RouterLink,
     ShareButton,
     TrafficLink,
+    WeatherWarningList,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './province-page.html',
@@ -101,6 +104,7 @@ export class ProvincePage {
   private readonly response = inject(RESPONSE_INIT, { optional: true });
   private readonly now = inject(Now);
   private readonly lang = currentLang();
+  private readonly weather = inject(WeatherWarnings);
 
   protected readonly province = rxResource({
     params: () => this.slug(),
@@ -134,6 +138,9 @@ export class ProvincePage {
     const which = this.which();
     return which ? provinceName(which) : null;
   });
+
+  /** Euskalmet's warnings for the province's zones. */
+  protected readonly warnings = computed(() => this.weather.in(this.which()));
 
   protected readonly incidentCollection = computed(() =>
     this.incidents.hasValue() ? this.incidents.value() : null,

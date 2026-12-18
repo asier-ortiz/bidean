@@ -10,10 +10,12 @@ import { Formats } from '../../core/format';
 import { currentLang } from '../../core/locale';
 import { matchesPass, passName, restricted } from '../../core/passes';
 import { Seo } from '../../core/seo';
+import { WeatherWarnings } from '../../core/weather';
 import { provinceName } from '../../core/provinces';
 import { LiveMap } from '../../map/live-map';
 import { Icon } from '../../shared/icon';
 import { PassList } from '../../shared/pass-list';
+import { WeatherWarningList } from '../../shared/weather-warning-list';
 
 type Province = NonNullable<MountainPass['province']>;
 
@@ -33,7 +35,7 @@ const PROVINCES: readonly Province[] = ['ARABA', 'BIZKAIA', 'GIPUZKOA'];
  */
 @Component({
   selector: 'bd-passes-page',
-  imports: [Icon, LiveMap, MatFormFieldModule, MatInputModule, PassList],
+  imports: [Icon, LiveMap, MatFormFieldModule, MatInputModule, PassList, WeatherWarningList],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './passes-page.html',
   styleUrl: './passes-page.scss',
@@ -42,6 +44,7 @@ export class PassesPage {
   private readonly api = inject(Api);
   private readonly lang = currentLang();
   protected readonly formats = new Formats(this.lang);
+  protected readonly weather = inject(WeatherWarnings);
 
   private readonly bulletin = rxResource({ stream: () => this.api.invoke(passes) });
 

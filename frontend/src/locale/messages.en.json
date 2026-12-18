@@ -121,6 +121,21 @@
     "way.towards": "Towards {$town}",
     "way.increasing": "Increasing km",
     "way.decreasing": "Decreasing km",
+    "weather.zone.bizkaiaCoast": "Coast of Bizkaia",
+    "weather.zone.bizkaiaInterior": "Interior of Bizkaia",
+    "weather.zone.gipuzkoaCoast": "Coast of Gipuzkoa",
+    "weather.zone.gipuzkoaInterior": "Interior of Gipuzkoa",
+    "weather.zone.transition": "Central Álava",
+    "weather.zone.core": "Southern Álava, the Ebro axis",
+    "weather.severity.yellow": "Yellow warning",
+    "weather.severity.orange": "Orange alert",
+    "weather.severity.red": "Red alarm",
+    "weather.cause.snow": "Snow",
+    "weather.cause.frost": "Frost",
+    "weather.cause.heavyRain": "Heavy rain",
+    "weather.cause.persistentRain": "Persistent rain",
+    "weather.cause.wind": "Wind",
+    "weather.cause.other": "Weather warning",
     "history.unit.incidents": "incidents",
     "map.failed": "The map could not be loaded.",
     "map.loading": "Loading the map…",
@@ -261,6 +276,7 @@
     "home.provinces": "By province",
     "home.passesTitle": "Mountain passes",
     "home.passesLead": "{VAR_PLURAL, plural, =1 {One pass calls for caution or chains, or is closed.} other {{INTERPOLATION} passes call for caution or chains, or are closed.}}",
+    "weather.title": "Weather warnings",
     "near.heading": "Near you",
     "near.lead": "Incidents, roads and cameras around you, in real time.",
     "near.locating": "Finding your location…",
@@ -497,6 +513,7 @@
     "count.weather": "{VAR_PLURAL, plural, =1 {1 weather warning} other {{INTERPOLATION} weather warnings}}",
     "count.event": "{VAR_PLURAL, plural, =1 {1 event} other {{INTERPOLATION} events}}",
     "count.roadworks": "{VAR_PLURAL, plural, =1 {1 work site} other {{INTERPOLATION} work sites}}",
-    "count.other": "{VAR_PLURAL, plural, =1 {1 incident} other {{INTERPOLATION} incidents}}"
+    "count.other": "{VAR_PLURAL, plural, =1 {1 incident} other {{INTERPOLATION} incidents}}",
+    "weather.source": " Warnings from Euskalmet, the Basque weather agency. "
   }
 }

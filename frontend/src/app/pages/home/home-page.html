@@ -94,6 +94,10 @@
 
   <section class="notable" aria-labelledby="notable-title">
     <h2 id="notable-title" i18n="@@home.notableTitle">Lo importante</h2>
+    <!-- Snow, frost, rain or wind that Euskalmet warns of: before what is on the roads now. -->
+    @if (weather.all().length > 0) {
+      <bd-weather-panel [warnings]="weather.all()" />
+    }
     @if (incidentCollection() && notable().length === 0) {
       <p class="all-clear">
         <bd-icon name="check-circle" />

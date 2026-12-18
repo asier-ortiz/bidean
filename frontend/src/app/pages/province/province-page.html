@@ -48,6 +48,14 @@
     </header>
 
     @if (name(); as name) {
+      <!-- What Euskalmet warns of in the province's zones: none most days. -->
+      @if (warnings().length > 0) {
+        <section class="weather" aria-labelledby="province-weather">
+          <h2 id="province-weather" i18n="@@weather.title">Avisos meteorológicos</h2>
+          <bd-weather-warning-list [warnings]="warnings()" />
+        </section>
+      }
+
       <section class="incidents" aria-labelledby="province-now">
         <h2 id="province-now" i18n="@@town.nowTitle">Ahora</h2>
         @if (inForce().length === 0 && incidentCollection()) {

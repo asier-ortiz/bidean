@@ -121,6 +121,21 @@
     "way.towards": "{$town} aldera",
     "way.increasing": "Km gorakorrak",
     "way.decreasing": "Km beherakorrak",
+    "weather.zone.bizkaiaCoast": "Bizkaiko kostaldea",
+    "weather.zone.bizkaiaInterior": "Bizkaiko barnealdea",
+    "weather.zone.gipuzkoaCoast": "Gipuzkoako kostaldea",
+    "weather.zone.gipuzkoaInterior": "Gipuzkoako barnealdea",
+    "weather.zone.transition": "Arabako erdialdea",
+    "weather.zone.core": "Arabako hegoaldea, Ebroko ardatza",
+    "weather.severity.yellow": "Abisu horia",
+    "weather.severity.orange": "Alerta laranja",
+    "weather.severity.red": "Alarma gorria",
+    "weather.cause.snow": "Elurra",
+    "weather.cause.frost": "Izozteak",
+    "weather.cause.heavyRain": "Euri zaparradak",
+    "weather.cause.persistentRain": "Euri iraunkorra",
+    "weather.cause.wind": "Haizea",
+    "weather.cause.other": "Eguraldi-abisua",
     "history.unit.incidents": "gorabehera",
     "map.failed": "Ezin izan da mapa kargatu.",
     "map.loading": "Mapa kargatzen…",
@@ -261,6 +276,7 @@
     "home.provinces": "Lurraldeka",
     "home.passesTitle": "Mendateak",
     "home.passesLead": "{VAR_PLURAL, plural, =1 {Mendate batek kontuz ibiltzea edo kateak eskatzen ditu, edo itxita dago.} other {{INTERPOLATION} mendatek kontuz ibiltzea edo kateak eskatzen dituzte, edo itxita daude.}}",
+    "weather.title": "Eguraldi-abisuak",
     "near.heading": "Zure inguruan",
     "near.lead": "Zure inguruko gorabeherak, errepideak eta kamerak, denbora errealean.",
     "near.locating": "Zure kokapena bilatzen…",
@@ -497,6 +513,7 @@
     "count.weather": "{VAR_PLURAL, plural, =1 {eguraldi-abisu 1} other {{INTERPOLATION} eguraldi-abisu}}",
     "count.event": "{VAR_PLURAL, plural, =1 {ekitaldi 1} other {{INTERPOLATION} ekitaldi}}",
     "count.roadworks": "{VAR_PLURAL, plural, =1 {obra 1} other {{INTERPOLATION} obra}}",
-    "count.other": "{VAR_PLURAL, plural, =1 {gorabehera 1} other {{INTERPOLATION} gorabehera}}"
+    "count.other": "{VAR_PLURAL, plural, =1 {gorabehera 1} other {{INTERPOLATION} gorabehera}}",
+    "weather.source": " Euskalmeten abisuak, Euskal Meteorologia Agentziarenak. "
   }
 }

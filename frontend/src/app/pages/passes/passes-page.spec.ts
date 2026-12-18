@@ -5,7 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Title } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { provideApiConfiguration } from '../../api/api-configuration';
-import { MountainPass } from '../../api/models';
+import { MountainPass, WeatherWarning } from '../../api/models';
 import { LiveMap } from '../../map/live-map';
 import { PassesPage } from './passes-page';
 
@@ -35,10 +35,12 @@ describe('PassesPage', () => {
     await TestBed.compileComponents();
   });
 
-  async function open(bulletin: MountainPass[]) {
+  async function open(bulletin: MountainPass[], warnings: WeatherWarning[] = []) {
     const fixture = TestBed.createComponent(PassesPage);
     fixture.detectChanges();
-    TestBed.inject(HttpTestingController).expectOne('/api/v1/passes').flush(bulletin);
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/v1/passes').flush(bulletin);
+    http.expectOne('/api/v1/weather/warnings').flush({ readAt: '2026-12-18T07:30:00Z', warnings });
     await fixture.whenStable();
     return { fixture, page: fixture.nativeElement as HTMLElement };
   }
@@ -138,6 +140,38 @@ describe('PassesPage', () => {
     expect(text(page.querySelector('.note'))).toBe(
       'Barezi e Iruzubieta no están en el mapa: el boletín no dice dónde están.',
     );
+  });
+
+  it('says what Euskalmet warns of, which is what closes a pass', async () => {
+    const { page } = await open(
+      [pass('Urkiola', 'BI-623', 'BIZKAIA')],
+      [
+        {
+          id: 'BIZKAIA_INTERIOR/2026-12-18/SNOW',
+          zone: 'BIZKAIA_INTERIOR',
+          province: 'BIZKAIA',
+          day: '2026-12-18',
+          severity: 'ORANGE',
+          cause: 'SNOW',
+          spanish: 'Alerta Naranja por nieve desde las 06 hasta las 18 hora local.',
+          basque: 'Alerta Laranja elurragatik 06etatik 18etara.',
+          issuedAt: '2026-12-18T06:00:00Z',
+        },
+      ],
+    );
+
+    const weather = page.querySelector('.weather')!;
+    expect(text(weather.querySelector('h2'))).toBe('Avisos meteorológicos');
+    expect(text(weather.querySelector('li'))).toContain('Nieve Alerta naranja Interior de Bizkaia');
+    expect(text(weather.querySelector('.words'))).toBe(
+      'Alerta Naranja por nieve desde las 06 hasta las 18 hora local.',
+    );
+  });
+
+  it('says nothing of the weather when Euskalmet warns of nothing', async () => {
+    const { page } = await open([pass('Urkiola', 'BI-623', 'BIZKAIA')]);
+
+    expect(page.querySelector('.weather')).toBeNull();
   });
 
   it('says so when there is no bulletin, as out of season', async () => {

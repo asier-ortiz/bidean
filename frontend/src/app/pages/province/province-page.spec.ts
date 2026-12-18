@@ -12,6 +12,7 @@ import {
   MountainPass,
   ProvinceDetail,
   Road,
+  WeatherWarning,
 } from '../../api/models';
 import { TypicalDurations } from '../../core/typical-durations';
 import { LiveMap } from '../../map/live-map';
@@ -91,6 +92,7 @@ describe('ProvincePage', () => {
     incidents: FeatureIncidentProperties[],
     roads: Road[],
     bulletin: MountainPass[] = [],
+    warnings: WeatherWarning[] = [],
   ): void {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(`/api/v1/provinces/${slug}`).flush(province);
@@ -102,6 +104,7 @@ describe('ProvincePage', () => {
       .expectOne(`/api/v1/cameras?province=${slug}`)
       .flush({ type: 'FeatureCollection', features: [] });
     http.expectOne('/api/v1/passes').flush(bulletin);
+    http.expectOne('/api/v1/weather/warnings').flush({ readAt: '2026-12-18T07:30:00Z', warnings });
   }
 
   it('shows what is in force in the province, what is announced, its roads and its towns', async () => {
@@ -190,6 +193,24 @@ describe('ProvincePage', () => {
     expect(link.getAttribute('href')).toBe('/puertos#province-BIZKAIA');
   });
 
+  it('says what Euskalmet warns of in its zones, and not in the other provinces', async () => {
+    const fixture = await open('bizkaia');
+    flush(
+      'bizkaia',
+      BIZKAIA,
+      [],
+      [],
+      [],
+      [warning('BIZKAIA_INTERIOR', 'BIZKAIA', 'SNOW'), warning('TRANSITION', 'ARABA', 'FROST')],
+    );
+    await fixture.whenStable();
+    const weather = (fixture.nativeElement as HTMLElement).querySelector('.weather')!;
+
+    expect(text(weather.querySelector('h2'))).toBe('Avisos meteorológicos');
+    expect([...weather.querySelectorAll('li strong')].map(text)).toEqual(['Nieve']);
+    expect(text(weather.querySelector('.where'))).toContain('Interior de Bizkaia');
+  });
+
   it('leaves the passes out when there is no bulletin, as out of season', async () => {
     const fixture = await open('bizkaia');
     flush('bizkaia', BIZKAIA, [], []);
@@ -213,11 +234,13 @@ describe('ProvincePage', () => {
   it('says so, with a 404, when no province goes by that name', async () => {
     const fixture = await open('navarra');
     const http = TestBed.inject(HttpTestingController);
-    // Every request the page makes for it, but the bulletin of the passes, which is no province's.
-    for (const request of http.match((sent) => sent.url !== '/api/v1/passes')) {
+    // Every request the page makes for it, but the passes and the warnings, which are no province's.
+    const others = ['/api/v1/passes', '/api/v1/weather/warnings'];
+    for (const request of http.match((sent) => !others.includes(sent.url))) {
       request.flush({ title: 'Province not found' }, { status: 404, statusText: 'Not Found' });
     }
     http.expectOne('/api/v1/passes').flush([]);
+    http.expectOne('/api/v1/weather/warnings').flush({ readAt: null, warnings: [] });
     await fixture.whenStable();
 
     expect((fixture.nativeElement as HTMLElement).querySelector('h1')?.textContent).toBe(
@@ -275,6 +298,24 @@ function road(code: string, towns: string[] = []): Road {
     pastIncidents: 0,
     inHistory: true,
     towns,
+  };
+}
+
+function warning(
+  zone: WeatherWarning['zone'],
+  province: WeatherWarning['province'],
+  cause: WeatherWarning['cause'],
+): WeatherWarning {
+  return {
+    id: `${zone}/2026-12-18/${cause}`,
+    zone,
+    province,
+    day: '2026-12-18',
+    severity: 'YELLOW',
+    cause,
+    spanish: 'Aviso Amarillo.',
+    basque: null,
+    issuedAt: '2026-12-18T06:00:00Z',
   };
 }
 

@@ -11,9 +11,10 @@
   // that is not there, the passes out of season, leaves no gap.
   @media (min-width: 960px) {
     grid-template-columns: minmax(20rem, 32rem) minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-rows: auto auto auto auto auto 1fr;
     grid-template-areas:
       'head map'
+      'weather map'
       'incidents map'
       'passes map'
       'roads map'
@@ -22,6 +23,9 @@
 
     .head {
       grid-area: head;
+    }
+    .weather {
+      grid-area: weather;
     }
     .incidents {
       grid-area: incidents;

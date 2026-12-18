@@ -44,6 +44,14 @@
     }
   </header>
 
+  <!-- What Euskalmet warns of, which is what closes a pass: none most days. -->
+  @if (weather.all().length > 0) {
+    <section class="weather" aria-labelledby="passes-weather">
+      <h2 id="passes-weather" i18n="@@weather.title">Avisos meteorológicos</h2>
+      <bd-weather-warning-list [warnings]="weather.all()" />
+    </section>
+  }
+
   @if (restricted().length > 0) {
     <section class="restricted" aria-labelledby="restricted-title">
       <h2 id="restricted-title" i18n="@@passes.restrictedTitle">
