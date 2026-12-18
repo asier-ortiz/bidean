@@ -13,6 +13,9 @@ const pages = [
   { path: '/eu/herria/zalla', lang: 'eu', heading: 'Zalla: trafikoa' },
   { path: '/es/cerca', lang: 'es', heading: 'Cerca de ti' },
   { path: '/eu/inguruan', lang: 'eu', heading: 'Zure inguruan' },
+  { path: '/es/puertos', lang: 'es', heading: 'Puertos de montaña' },
+  { path: '/eu/mendateak', lang: 'eu', heading: 'Mendateak' },
+  { path: '/en/mountain-passes', lang: 'en', heading: 'Mountain passes' },
   { path: '/es/datos', lang: 'es', heading: 'Datos' },
   { path: '/es/acerca', lang: 'es', heading: 'Acerca de Bidean' },
 ];

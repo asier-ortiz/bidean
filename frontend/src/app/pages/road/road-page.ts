@@ -192,6 +192,7 @@ export class RoadPage {
     params: () => this.parsed() ?? undefined,
     stream: ({ params }) => this.api.invoke(passes, { road: params }),
   });
+  protected readonly passesPath = '/' + pagePath('passes', this.lang);
   /** The road's mountain passes, as the latest bulletin says: none out of season. */
   protected readonly roadPasses = computed(() =>
     this.passList.hasValue() ? this.passList.value() : [],

@@ -45,6 +45,11 @@ export const routes: Routes = [
     data: { page: 'near' },
   },
   {
+    path: PAGE_SLUGS.passes[lang],
+    loadComponent: () => import('./pages/passes/passes-page').then((m) => m.PassesPage),
+    data: { page: 'passes' },
+  },
+  {
     path: PAGE_SLUGS.data[lang],
     loadComponent: () => import('./pages/data/data-page').then((m) => m.DataPage),
     data: { page: 'data' },

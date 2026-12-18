@@ -72,3 +72,49 @@ a.pass:focus-visible {
   color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-body-small);
 }
+
+// The list of them all: a row each, so that eighty fit a page worth scrolling.
+.compact {
+  gap: 0;
+
+  li + li .pass {
+    border-top: 0;
+  }
+
+  .pass {
+    align-items: center;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0;
+  }
+
+  li:first-child .pass {
+    border-radius: 0.75rem 0.75rem 0 0;
+  }
+
+  li:last-child .pass {
+    border-radius: 0 0 0.75rem 0.75rem;
+  }
+
+  li:only-child .pass {
+    border-radius: 0.75rem;
+  }
+
+  bd-icon {
+    margin-top: 0;
+  }
+
+  .body {
+    flex: 1;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.125rem 0.75rem;
+  }
+
+  .state {
+    text-align: right;
+  }
+
+  .meta {
+    grid-column: 1 / -1;
+  }
+}

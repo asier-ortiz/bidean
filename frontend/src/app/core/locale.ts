@@ -38,6 +38,7 @@ export const PAGE_SLUGS = {
   about: { es: 'acerca', eu: 'honi-buruz', en: 'about' },
   data: { es: 'datos', eu: 'datuak', en: 'data' },
   near: { es: 'cerca', eu: 'inguruan', en: 'near-me' },
+  passes: { es: 'puertos', eu: 'mendateak', en: 'mountain-passes' },
 } as const satisfies Record<string, Record<Lang, string>>;
 
 export type Page = 'home' | keyof typeof PAGE_SLUGS;

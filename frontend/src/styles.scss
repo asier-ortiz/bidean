@@ -238,6 +238,8 @@ a {
   background: none;
   color: var(--mat-sys-primary);
   font: var(--mat-sys-label-large);
+  // Also a link, under a list that goes on elsewhere: "Todos los puertos de montaña".
+  text-decoration: none;
   cursor: pointer;
 
   &:hover {

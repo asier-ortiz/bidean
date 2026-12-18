@@ -199,7 +199,8 @@ latest bulletin fills the first few pages: the `passes` module reads them every 
 bulletin has been read and an older one begins (about seven pages), keeps the latest state of each pass
 and merges the two directions of a pass. Before the day's first bulletin, yesterday's last stands; a
 bulletin over 36 hours old is not served. The web shows the passes that call for caution or chains, or
-are closed, on the home page and the map, and every pass of a road on its page.
+are closed, on the home page and the map, every pass of a road on its page, and all of them on a page
+of their own (`/es/puertos`), by province and on a map.
 
 **Names.** The Traffic Directorate's own page of the passes
 (`apps.trafikoa.euskadi.eus/lfr/web/trafikoa/estado-de-los-puertos`) gives each a name and a road, and

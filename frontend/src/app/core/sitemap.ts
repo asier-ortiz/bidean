@@ -1,7 +1,14 @@
 import { LANGS, Page, localizedPath } from './locale';
 
 /** The pages worth finding, besides each road's and each town's: the admin area and the 404 are left out. */
-const PAGES: readonly Exclude<Page, 'road' | 'town'>[] = ['home', 'roads', 'near', 'data', 'about'];
+const PAGES: readonly Exclude<Page, 'road' | 'town'>[] = [
+  'home',
+  'roads',
+  'near',
+  'passes',
+  'data',
+  'about',
+];
 
 function escapeXml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

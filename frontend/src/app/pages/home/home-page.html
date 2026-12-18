@@ -82,6 +82,10 @@
     } @else {
       <p class="loading" i18n="@@common.loading">Cargando…</p>
     }
+    <!-- In winter, how the mountain passes are, and the way to each of them. -->
+    @if (passCount() > 0) {
+      <bd-passes-link [total]="passCount()" [restricted]="restrictedPasses().length" />
+    }
   </section>
 
   <section class="notable" aria-labelledby="notable-title">

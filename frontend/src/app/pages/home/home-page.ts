@@ -39,6 +39,7 @@ import { RoadBadge } from '../../shared/road-badge';
 import { RoadSearch } from '../../shared/road-search';
 import { FollowedRoadsPanel } from './followed-roads-panel';
 import { PlannedClosuresPanel } from './planned-closures-panel';
+import { PassesLink } from './passes-link';
 import { RestrictedPassesPanel } from './restricted-passes-panel';
 
 /** The main corridors, offered as shortcuts under the search box when they have data. */
@@ -65,6 +66,7 @@ const MAIN_ROADS = [
     LiveMap,
     PlannedClosuresPanel,
     RoadBadge,
+    PassesLink,
     RestrictedPassesPanel,
     RoadSearch,
     RouterLink,
@@ -97,6 +99,10 @@ export class HomePage {
   protected readonly incidentCollection = this.store.inForceCollection;
   /** The cameras that still publish. */
   private readonly passList = rxResource({ stream: () => this.api.invoke(passes) });
+  /** How many passes the latest bulletin reports on: none out of season. */
+  protected readonly passCount = computed(() =>
+    this.passList.hasValue() ? this.passList.value().length : 0,
+  );
   /** The mountain passes that ask for caution or chains, or are closed: none out of season. */
   protected readonly restrictedPasses = computed(() =>
     this.passList.hasValue() ? this.passList.value().filter(restricted) : [],

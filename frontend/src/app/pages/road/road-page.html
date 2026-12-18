@@ -206,6 +206,10 @@
         <section aria-labelledby="passes-title">
           <h2 id="passes-title" i18n="@@road.passesTitle">Puertos de montaña</h2>
           <bd-pass-list [passes]="roadPasses()" />
+          <a class="text-button more-cards" [routerLink]="passesPath">
+            <span i18n="@@road.allPasses">Todos los puertos de montaña</span>
+            <bd-icon name="chevron-right" />
+          </a>
         </section>
       }
 

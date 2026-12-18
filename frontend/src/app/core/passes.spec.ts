@@ -1,5 +1,5 @@
 import { MountainPass } from '../api/models';
-import { passCause, passName, passStates, restricted, worstState } from './passes';
+import { matchesPass, passCause, passName, passStates, restricted, worstState } from './passes';
 
 function pass(overrides: Partial<MountainPass>): MountainPass {
   return {
@@ -56,6 +56,21 @@ describe('mountain passes', () => {
     );
     expect(passName(pass({ name: null, road: 'BI-3148', direction: null }))).toBe(
       'Puerto de la BI-3148',
+    );
+  });
+
+  it('finds a pass by its name or its road, whatever the case, the accents or the hyphens', () => {
+    const orduna = pass({ name: 'Urduñako mendatea/Puerto de Orduña', road: 'A-2625' });
+
+    expect(matchesPass(orduna, 'orduna')).toBe(true);
+    expect(matchesPass(orduna, 'URDUÑA')).toBe(true);
+    expect(matchesPass(orduna, 'a2625')).toBe(true);
+    expect(matchesPass(orduna, 'a-26')).toBe(true);
+    expect(matchesPass(orduna, '  ')).toBe(true);
+    expect(matchesPass(orduna, 'urkiola')).toBe(false);
+    // One the bulletin's page does not list goes by its road, and is found by it.
+    expect(matchesPass(pass({ name: null, road: 'BI-3148', direction: 'MORGA' }), 'morga')).toBe(
+      true,
     );
   });
 

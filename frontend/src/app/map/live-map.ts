@@ -38,6 +38,7 @@ import { INCIDENT_TYPES, IncidentType, directionLabel, incidentDetail } from '..
 import { currentLang, pagePath } from '../core/locale';
 import {
   PASS_COLORS,
+  PASS_OPEN_COLOR,
   PASS_STATES,
   passCause,
   passName,
@@ -130,6 +131,10 @@ export class LiveMap {
   readonly cameras = input<FeatureCollectionCameraProperties | null>(null);
   /** Mountain passes: those that ask for caution or chains, or are closed, show as triangles. */
   readonly passes = input<MountainPass[] | null>(null);
+  /** The open passes too, smaller: for the map of them all, where an open pass is what was asked. */
+  readonly openPasses = input(false);
+  /** The buttons that show and hide incidents, roadworks and cameras: none on a map that has none. */
+  readonly layerToggles = input(true);
   /** Whole region, or zoomed to what is on the map (a road's page). */
   readonly fit = input<'region' | 'features'>('region');
   /**
@@ -220,13 +225,25 @@ export class LiveMap {
     };
     return [...byColor].map(([color, labels]) => ({ color, label: list.format(labels) }));
   });
+  /**
+   * The passes on the map: those that ask something of a driver, and the open ones when asked for.
+   * The bulletin gives no place for a pass or two, which are then on the list and not on the map.
+   */
+  private readonly passesShown = computed(() =>
+    (this.passes() ?? []).filter(
+      (pass) =>
+        pass.longitude !== null &&
+        pass.latitude !== null &&
+        (this.openPasses() || restricted(pass)),
+    ),
+  );
   /** The states of the passes on the map, least restrictive first, for the legend. */
   protected readonly legendPasses = computed(() => {
-    const shown = new Set((this.passes() ?? []).filter(restricted).map(worstState));
-    return (['CAUTION', 'CHAINS', 'CLOSED'] as const)
+    const shown = new Set(this.passesShown().map(worstState));
+    return (['OPEN', 'CAUTION', 'CHAINS', 'CLOSED'] as const)
       .filter((state) => shown.has(state))
       .map((state) => ({
-        color: PASS_COLORS[state],
+        color: state === 'OPEN' ? PASS_OPEN_COLOR : PASS_COLORS[state],
         label: $localize`:@@map.legend.pass:Puerto: ${PASS_STATES[state].label.toLowerCase()}:state:`,
       }));
   });
@@ -293,7 +310,7 @@ export class LiveMap {
     });
 
     effect(() => {
-      const passes = this.passes();
+      const passes = this.passesShown();
       if (this.ready()) {
         this.setPasses(passes);
       }
@@ -368,7 +385,7 @@ export class LiveMap {
     map.on('style.load', () => {
       this.addLayers(map);
       this.setData(this.incidents(), this.cameras());
-      this.setPasses(this.passes());
+      this.setPasses(this.passesShown());
       this.applyVisibility(this.visible());
       this.ready.set(true);
     });
@@ -538,7 +555,16 @@ export class LiveMap {
         'icon-image': ['concat', 'pass-', ['get', 'worst']],
         'icon-allow-overlap': true,
         'icon-ignore-placement': true,
-        'icon-size': ['interpolate', ['linear'], ['zoom'], 7, 0.8, 14, 1.2],
+        // An open pass is there to be found, not to be seen first.
+        'icon-size': [
+          'interpolate',
+          ['linear'],
+          ['zoom'],
+          7,
+          ['case', ['==', ['get', 'worst'], 'OPEN'], 0.5, 0.8],
+          14,
+          ['case', ['==', ['get', 'worst'], 'OPEN'], 0.8, 1.2],
+        ],
         'symbol-sort-key': ['get', 'rank'],
       },
     });
@@ -595,7 +621,7 @@ export class LiveMap {
   /** A triangle per state, as a mountain is drawn, in the halo of the theme. */
   private addPassImages(map: MapLibreMap, halo: string): void {
     const size = 44;
-    for (const [state, color] of Object.entries(PASS_COLORS)) {
+    for (const [state, color] of Object.entries({ ...PASS_COLORS, OPEN: PASS_OPEN_COLOR })) {
       const id = `pass-${state}`;
       const context = this.document.createElement('canvas').getContext('2d');
       if (map.hasImage(id) || !context) {
@@ -618,12 +644,8 @@ export class LiveMap {
     }
   }
 
-  private setPasses(passes: MountainPass[] | null): void {
-    // The bulletin gives no place for a pass or two: on the lists, and not on the map.
-    const placed = (passes ?? []).filter(
-      (pass) => restricted(pass) && pass.longitude !== null && pass.latitude !== null,
-    );
-    const features = placed.map((pass) => {
+  private setPasses(passes: MountainPass[]): void {
+    const features = passes.map((pass) => {
       const worst = worstState(pass);
       return {
         type: 'Feature' as const,

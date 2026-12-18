@@ -28,6 +28,11 @@ A mobile-first web app that answers one question in two seconds: *how is my road
   camera, so what lies in each of the 252 towns is worked out from where things are, with the
   municipal limits from OpenStreetMap. The search finds a town as it finds a road, and each road's
   page leads to the towns along it.
+- **Mountain passes** (`/es/puertos`, `/eu/mendateak`, `/en/mountain-passes`): in winter, what each of
+  the 84 passes allows cars, lorries and articulated lorries, as the Traffic Directorate's bulletin
+  says: those that call for caution or chains, or are closed, first, then all of them by province and
+  on a map. The bulletin names no pass; each goes by the name the Directorate's own page gives it.
+  The home page and each road's page say how theirs are.
 - **What matters first**: lists show their most serious incidents (a closed road, then by kind, what
   holds traffic up before what does not) and fold the rest. An accident, a breakdown or an obstacle
   says how long its kind usually lasts, as Bidean has measured it, and when it has outlasted most.

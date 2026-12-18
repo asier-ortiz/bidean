@@ -11,7 +11,8 @@ describe('sitemap', () => {
     expect(xml).toContain('<loc>https://bidean.eus/eu/errepidea/bi-631</loc>');
     expect(xml).not.toContain('admin');
     // Five pages and two roads, in three languages.
-    expect(xml.match(/<url>/g)).toHaveLength(21);
+    expect(xml).toContain('<loc>https://bidean.eus/es/puertos</loc>');
+    expect(xml.match(/<url>/g)).toHaveLength(24);
   });
 
   it("lists every town's page too, under each language's own word for it", () => {
@@ -21,7 +22,7 @@ describe('sitemap', () => {
     expect(xml).toContain('<loc>https://bidean.eus/eu/herria/donostia-san-sebastian</loc>');
     expect(xml).toContain('<loc>https://bidean.eus/en/town/bilbao</loc>');
     // Five pages, a road and two towns, in three languages.
-    expect(xml.match(/<url>/g)).toHaveLength(24);
+    expect(xml.match(/<url>/g)).toHaveLength(27);
   });
 
   it('keeps crawlers out of the API and the admin area, and points them to the sitemap', () => {
