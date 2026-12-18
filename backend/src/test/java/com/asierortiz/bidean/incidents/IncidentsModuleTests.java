@@ -256,6 +256,25 @@ class IncidentsModuleTests {
     }
 
     @Test
+    void callsTheTownTheFeedNamesWhatItsOwnPageCallsIt() {
+        given(townAreas.named("Donostia-San Sebastián"))
+                .willReturn(Optional.of(
+                        new Town("donostia-san-sebastian", "Donostia/San Sebastián", List.of(), Province.GIPUZKOA)));
+        given(feed.fetch()).willReturn(snapshot(nextPublication(), worksAlongTheGi20("GUID_37"), accident("GUID_38")));
+        ingestion.ingest();
+
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_37"))
+                .bodyJson()
+                .extractingPath("$.properties.municipality")
+                .isEqualTo("Donostia/San Sebastián");
+        // A name no municipality goes by stays as the feed wrote it.
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_38"))
+                .bodyJson()
+                .extractingPath("$.properties.municipality")
+                .isEqualTo("Zuia");
+    }
+
+    @Test
     void filtersByRoadInAnySpellingAndByViewport() {
         given(feed.fetch())
                 .willReturn(snapshot(nextPublication(), accident("GUID_6"), roadworksWithoutPosition("GUID_7")));

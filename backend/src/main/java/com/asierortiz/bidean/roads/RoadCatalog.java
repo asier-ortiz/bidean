@@ -13,6 +13,7 @@ import com.asierortiz.bidean.roads.RoadDetail.TraceSource;
 import com.asierortiz.bidean.shared.BoundingBox;
 import com.asierortiz.bidean.shared.GeoJson.MultiLineStringGeometry;
 import com.asierortiz.bidean.shared.RoadCode;
+import com.asierortiz.bidean.towns.Town;
 import com.asierortiz.bidean.towns.TownAreas;
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -157,9 +158,21 @@ class RoadCatalog {
     }
 
     /**
-     * Which municipality each of the road's towns is, to link its page. The history names
-     * municipalities, in the feeds' spelling; the ends of a course are named after villages, which
-     * are towns of their own only sometimes.
+     * Each town under the name its own page gives it. The history names municipalities as the feeds
+     * spell them: Donostia-San Sebastián, Legutiano or Salvatierra/Agurain for what the municipal
+     * limits call Donostia/San Sebastián, Legutio and Agurain/Salvatierra. One town under two
+     * spellings is listed once, and a place that is no municipality keeps the name it came with.
+     */
+    private List<String> asTheyAreCalled(List<String> names) {
+        return names.stream()
+                .map(name -> towns.named(name).map(Town::name).orElse(name))
+                .distinct()
+                .toList();
+    }
+
+    /**
+     * Which municipality each of the road's towns is, to link its page. The ends of a course are
+     * named after villages, which are towns of their own only sometimes.
      */
     private Map<String, String> townSlugs(Road road) {
         Map<String, String> slugs = new LinkedHashMap<>();
@@ -218,7 +231,7 @@ class RoadCatalog {
                 cameras == null ? 0 : cameras.cameras(),
                 history == null ? 0 : history.incidents(),
                 incidents == null || incidents.started() < ENOUGH_TO_TELL || historySince * 10 >= incidents.started(),
-                towns(code, firstKilometre, lastKilometre, history));
+                asTheyAreCalled(towns(code, firstKilometre, lastKilometre, history)));
     }
 
     /**

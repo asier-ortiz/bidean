@@ -303,7 +303,9 @@ roads', a quarter of an hour after it.
   (`Legutiano` for Legutio, `Arrankudiaga`, `Garay`, `Bidegoian`); OpenStreetMap keeps those as
   `old_name` and `alt_name`, which are read too. Every name the history and the live feed have used
   for a Basque municipality (249 and 137) resolves to one of the 252; those that do not are in
-  Burgos and Cantabria.
+  Burgos and Cantabria. The API gives a town under the name its page goes by wherever it names
+  one, an incident's municipality and the towns along a road, so that a card does not say
+  `Donostia-San Sebastián` on the page of `Donostia/San Sebastián`.
 
 The official alternatives were weighed first. Each Provincial Council publishes its own catalogue, in
 its own format (Álava none that is open), and the IGN's transport networks (IGR-RT), which gather

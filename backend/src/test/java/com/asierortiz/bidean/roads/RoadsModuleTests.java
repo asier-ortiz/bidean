@@ -183,6 +183,30 @@ class RoadsModuleTests {
     }
 
     @Test
+    void callsARoadsTownsWhatTheirOwnPagesCallThem() {
+        // The history writes Orozko as the feeds do. Its Zambrana stands here for a second spelling of
+        // Bilbao: one town, listed once.
+        given(townAreas.named("Orozko"))
+                .willReturn(Optional.of(new Town("orozko", "Orozko/Orozco", List.of(), Province.BIZKAIA)));
+        given(townAreas.named("Orozko/Orozco"))
+                .willReturn(Optional.of(new Town("orozko", "Orozko/Orozco", List.of(), Province.BIZKAIA)));
+        given(townAreas.named("Zambrana"))
+                .willReturn(Optional.of(new Town("bilbao", "Bilbao", List.of(), Province.BIZKAIA)));
+        given(townAreas.named("Bilbao"))
+                .willReturn(Optional.of(new Town("bilbao", "Bilbao", List.of(), Province.BIZKAIA)));
+
+        assertThat(mvc.get().uri("/api/v1/roads/ap-68"))
+                .hasStatusOk()
+                .bodyJson()
+                .satisfies(json -> {
+                    json.assertThat().extractingPath("$.towns").isEqualTo(List.of("Bilbao", "Orozko/Orozco"));
+                    json.assertThat()
+                            .extractingPath("$.townSlugs")
+                            .isEqualTo(Map.of("Bilbao", "bilbao", "Orozko/Orozco", "orozko"));
+                });
+    }
+
+    @Test
     void namesARoadAfterThePlacesAtTheEndsOfItsCourseWhenTheHistoryDoesNot() {
         var factory = new GeometryFactory(new PrecisionModel(), 4326);
         var nearAstigarraga = factory.createPoint(new Coordinate(-1.95, 43.28));

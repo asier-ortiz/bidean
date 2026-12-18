@@ -197,7 +197,25 @@ class IncidentController {
         return Feature.of(
                 incident.id(),
                 geometry,
-                IncidentProperties.of(incident, now, position, directions.of(incident), towns(incident, geometry)));
+                IncidentProperties.of(
+                        incident,
+                        now,
+                        position,
+                        directions.of(incident),
+                        asItIsCalled(incident.municipality()),
+                        towns(incident, geometry)));
+    }
+
+    /**
+     * A municipality under the name its own page gives it: the feed writes Donostia-San Sebastián for
+     * what the municipal limits call Donostia/San Sebastián. A name no municipality goes by stays as
+     * the feed wrote it.
+     */
+    private @Nullable String asItIsCalled(@Nullable String municipality) {
+        if (municipality == null) {
+            return null;
+        }
+        return towns.named(municipality).map(Town::name).orElse(municipality);
     }
 
     /**
@@ -320,6 +338,7 @@ class IncidentController {
      * @param junction on the slip roads of the junction at {@code kmFrom}, not on the road itself
      * @param direction named direction of travel, e.g. {@code BILBAO}
      * @param travelDirection which way along the road that is, by kilometre points
+     * @param municipality the one the feed names, under the name its page goes by when it has one
      * @param validUntil planned end, for works and events
      * @param upcoming planned to start later: works or an event announced in advance
      * @param clearedAt when the incident left the feed, for cleared ones
@@ -354,6 +373,7 @@ class IncidentController {
                 Instant now,
                 @Nullable PositionSource position,
                 TravelDirection travelDirection,
+                @Nullable String municipality,
                 List<String> towns) {
             return new IncidentProperties(
                     incident.type(),
@@ -364,7 +384,7 @@ class IncidentController {
                     incident.junction(),
                     incident.direction(),
                     travelDirection,
-                    incident.municipality(),
+                    municipality,
                     incident.province(),
                     incident.trafficImpact(),
                     incident.validFrom(),

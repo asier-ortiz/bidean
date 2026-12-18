@@ -18,6 +18,7 @@ describe('incident presentation', () => {
     expect(placeName('KURTXES(BERANGO)')).toBe('Kurtxes (Berango)');
     expect(placeName('Kurtxes(Berango)')).toBe('Kurtxes (Berango)');
     expect(placeName('Donostia-San Sebastián')).toBe('Donostia-San Sebastián');
+    expect(placeName('Donostia/San Sebastián')).toBe('Donostia/San Sebastián');
     expect(placeName('Desconocida')).toBeNull();
     expect(placeName('  ')).toBeNull();
   });
