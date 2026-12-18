@@ -15,12 +15,18 @@ export interface Roads$Params {
  * A town's slug, e.g. bilbao: the roads that run through it
  */
   town?: (string | null);
+
+/**
+ * A province's slug, e.g. bizkaia: the roads that run through it
+ */
+  province?: (string | null);
 }
 
 export function roads(http: HttpClient, rootUrl: string, params?: Roads$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<Road>>> {
   const rb = new RequestBuilder(rootUrl, roads.PATH, 'get');
   if (params) {
     rb.query('town', params.town, {});
+    rb.query('province', params.province, {});
   }
 
   return http.request(

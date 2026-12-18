@@ -1,6 +1,7 @@
 package com.asierortiz.bidean.passes;
 
 import com.asierortiz.bidean.shared.RoadCode;
+import com.asierortiz.bidean.towns.Province;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -74,7 +75,7 @@ class JdbcMountainPasses {
                         rs.getString("id"),
                         rs.getString("name"),
                         rs.getString("road"),
-                        rs.getString("province") == null ? null : PassProvince.valueOf(rs.getString("province")),
+                        rs.getString("province") == null ? null : Province.valueOf(rs.getString("province")),
                         rs.getString("direction"),
                         rs.getString("cause"),
                         PassState.valueOf(rs.getString("cars")),

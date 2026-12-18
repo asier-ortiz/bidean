@@ -242,6 +242,43 @@ class IncidentsModuleTests {
     }
 
     @Test
+    void saysWhichProvincesAnIncidentIsInAndListsThoseOfAProvince() {
+        Town zuia = new Town("zuia", "Zuia", List.of(), Province.ARABA);
+        Town orozko = new Town("orozko", "Orozko", List.of(), Province.BIZKAIA);
+        // The accident lies on the limit between two towns of two provinces; the works have no place,
+        // and the feed says they are in Álava.
+        given(townAreas.crossedBy(argThat(geometry -> geometry != null && !geometry.isEmpty())))
+                .willReturn(List.of(orozko, zuia));
+        given(townAreas.named("Zuia")).willReturn(Optional.of(zuia));
+        given(feed.fetch())
+                .willReturn(snapshot(nextPublication(), accident("GUID_40"), roadworksWithoutPosition("GUID_41")));
+        ingestion.ingest();
+
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_40"))
+                .bodyJson()
+                .extractingPath("$.properties.provinces")
+                .isEqualTo(List.of("ARABA", "BIZKAIA"));
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_41"))
+                .bodyJson()
+                .extractingPath("$.properties.provinces")
+                .isEqualTo(List.of("ARABA"));
+        assertThat(mvc.get().uri("/api/v1/incidents/active?province=bizkaia"))
+                .bodyJson()
+                .extractingPath("$.features[*].id")
+                .isEqualTo(List.of("GUID_40"));
+        // Under any of its names.
+        assertThat(mvc.get().uri("/api/v1/incidents/active?province=alava"))
+                .bodyJson()
+                .extractingPath("$.features.length()")
+                .isEqualTo(2);
+        assertThat(mvc.get().uri("/api/v1/incidents/active?province=navarra"))
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .bodyJson()
+                .extractingPath("$.title")
+                .isEqualTo("Province not found");
+    }
+
+    @Test
     void namesATownOnceWhenThePositionAndTheFeedAgree() {
         Town zuia = new Town("zuia", "Zuia", List.of(), Province.ARABA);
         given(townAreas.crossedBy(any())).willReturn(List.of(zuia));

@@ -165,6 +165,7 @@ function accident(road: string | null): Incident {
       position: null,
       junction: false,
       towns: [],
+      provinces: [],
     },
   };
 }

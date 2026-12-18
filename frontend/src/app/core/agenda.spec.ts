@@ -81,6 +81,7 @@ function closure(id: string, validFrom: string, upcoming = true): Incident {
       position: null,
       junction: false,
       towns: [],
+      provinces: [],
     },
   };
 }

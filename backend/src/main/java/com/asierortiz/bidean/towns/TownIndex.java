@@ -13,13 +13,16 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.MultiPolygon;
+import org.locationtech.jts.geom.Polygon;
 import org.locationtech.jts.geom.prep.PreparedGeometry;
 import org.locationtech.jts.geom.prep.PreparedGeometryFactory;
 import org.locationtech.jts.index.strtree.STRtree;
+import org.locationtech.jts.operation.union.UnaryUnionOp;
 
 /**
  * The municipalities in memory: found by slug, by name and by place. Built once from what was
@@ -52,6 +55,8 @@ final class TownIndex {
     private final List<Entry> entries;
     private final Map<String, Entry> bySlug = new HashMap<>();
     private final STRtree byPlace = new STRtree();
+    /** Each province's ground, put together the first time it is asked for: a second or so of work. */
+    private final Map<Province, Optional<MultiPolygon>> provinces = new ConcurrentHashMap<>();
 
     TownIndex(List<Stored> stored) {
         Map<String, Set<String>> claimed = new HashMap<>();
@@ -121,6 +126,31 @@ final class TownIndex {
                 && halves.stream().allMatch(Objects::nonNull)
                 && halves.stream().distinct().count() == 1;
         return one ? Optional.of(halves.getFirst()) : Optional.empty();
+    }
+
+    /** The ground of a province's municipalities together; empty when it has none. */
+    Optional<MultiPolygon> area(Province province) {
+        return provinces.computeIfAbsent(province, this::together);
+    }
+
+    private Optional<MultiPolygon> together(Province province) {
+        List<Geometry> areas = entries.stream()
+                .filter(entry -> entry.town().province() == province)
+                .map(entry -> (Geometry) entry.area())
+                .toList();
+        if (areas.isEmpty()) {
+            return Optional.empty();
+        }
+        Geometry union = UnaryUnionOp.union(areas);
+        List<Polygon> polygons = new ArrayList<>();
+        for (int i = 0; i < union.getNumGeometries(); i++) {
+            if (union.getGeometryN(i) instanceof Polygon polygon) {
+                polygons.add(polygon);
+            }
+        }
+        return polygons.isEmpty()
+                ? Optional.empty()
+                : Optional.of(union.getFactory().createMultiPolygon(polygons.toArray(Polygon[]::new)));
     }
 
     @SuppressWarnings("unchecked")

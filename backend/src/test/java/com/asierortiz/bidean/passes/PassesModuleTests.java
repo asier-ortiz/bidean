@@ -16,6 +16,7 @@ import com.asierortiz.bidean.feeds.IncidenceFeed;
 import com.asierortiz.bidean.shared.IncidentType;
 import com.asierortiz.bidean.shared.KilometrePoint;
 import com.asierortiz.bidean.shared.RoadCode;
+import com.asierortiz.bidean.towns.Province;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -122,7 +123,7 @@ class PassesModuleTests {
         // Merged from both directions: no single destination.
         assertThat(stored.get(2).direction()).isNull();
         assertThat(stored.getFirst().direction()).isEqualTo("MORGA");
-        assertThat(stored.getFirst().province()).isEqualTo(PassProvince.BIZKAIA);
+        assertThat(stored.getFirst().province()).isEqualTo(Province.BIZKAIA);
     }
 
     @Test

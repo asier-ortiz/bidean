@@ -108,6 +108,7 @@ function closure(
       position: null,
       junction: false,
       towns: [],
+      provinces: [],
       ...properties,
     },
   };

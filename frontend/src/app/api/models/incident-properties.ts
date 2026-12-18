@@ -13,6 +13,7 @@ export interface IncidentProperties {
   municipality: (string | null);
   position: ('PUBLISHED' | 'TRACED' | 'ESTIMATED' | null);
   province: (string | null);
+  provinces: Array<'ARABA' | 'BIZKAIA' | 'GIPUZKOA'>;
   road: (string | null);
   status: 'ACTIVE' | 'CLEARED';
   towns: Array<string>;

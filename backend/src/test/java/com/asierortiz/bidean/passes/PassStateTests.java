@@ -35,16 +35,6 @@ class PassStateTests {
     }
 
     @Test
-    void readsTheProvinceAsTheBulletinSpellsIt() {
-        assertThat(PassProvince.parse("Alava-Araba")).isEqualTo(PassProvince.ARABA);
-        assertThat(PassProvince.parse("Araba/Álava")).isEqualTo(PassProvince.ARABA);
-        assertThat(PassProvince.parse("BIZKAIA")).isEqualTo(PassProvince.BIZKAIA);
-        assertThat(PassProvince.parse("Gipuzkoa")).isEqualTo(PassProvince.GIPUZKOA);
-        assertThat(PassProvince.parse("Navarra")).isNull();
-        assertThat(PassProvince.parse(null)).isNull();
-    }
-
-    @Test
     void namesAPassAfterTheNamedPassOpenStreetMapMapsBesideIt() {
         PassNames names = new PassNames();
 

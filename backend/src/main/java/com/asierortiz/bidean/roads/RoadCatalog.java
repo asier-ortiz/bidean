@@ -13,6 +13,7 @@ import com.asierortiz.bidean.roads.RoadDetail.TraceSource;
 import com.asierortiz.bidean.shared.BoundingBox;
 import com.asierortiz.bidean.shared.GeoJson.MultiLineStringGeometry;
 import com.asierortiz.bidean.shared.RoadCode;
+import com.asierortiz.bidean.towns.Province;
 import com.asierortiz.bidean.towns.Town;
 import com.asierortiz.bidean.towns.TownAreas;
 import java.text.Normalizer;
@@ -81,6 +82,21 @@ class RoadCatalog {
         return townRoads
                 .through(
                         town,
+                        all.stream().map(road -> new RoadCode(road.code())).toList())
+                .map(codes -> {
+                    Set<String> within = codes.stream().map(RoadCode::value).collect(Collectors.toSet());
+                    return all.stream()
+                            .filter(road -> within.contains(road.code()))
+                            .toList();
+                });
+    }
+
+    /** The roads that run through a province, in the catalogue's order; empty while its ground is not known. */
+    Optional<List<Road>> through(Province province) {
+        List<Road> all = all();
+        return townRoads
+                .through(
+                        province,
                         all.stream().map(road -> new RoadCode(road.code())).toList())
                 .map(codes -> {
                     Set<String> within = codes.stream().map(RoadCode::value).collect(Collectors.toSet());

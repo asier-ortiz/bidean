@@ -1,6 +1,7 @@
 package com.asierortiz.bidean.passes;
 
 import com.asierortiz.bidean.passes.PassState.ByVehicle;
+import com.asierortiz.bidean.towns.Province;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.stream.Stream;
@@ -24,7 +25,7 @@ record MountainPass(
         String id,
         @Nullable String name,
         @Nullable String road,
-        @Nullable PassProvince province,
+        @Nullable Province province,
         @Nullable String direction,
         @Nullable String cause,
         PassState cars,

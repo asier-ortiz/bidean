@@ -246,6 +246,7 @@ function incident(id: string, type: Incident['properties']['type'], validFrom: s
       position: null,
       junction: false,
       towns: [],
+      provinces: [],
     },
   };
 }

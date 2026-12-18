@@ -38,6 +38,8 @@ export type { OtherName } from './models/other-name';
 export type { Overview } from './models/overview';
 export type { PointGeometry } from './models/point-geometry';
 export type { PolygonGeometry } from './models/polygon-geometry';
+export type { ProvinceDetail } from './models/province-detail';
+export type { ProvinceTown } from './models/province-town';
 export type { PublicationMessage } from './models/publication-message';
 export type { Road } from './models/road';
 export type { RoadCount } from './models/road-count';

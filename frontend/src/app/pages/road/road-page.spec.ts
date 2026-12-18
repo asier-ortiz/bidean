@@ -87,6 +87,7 @@ describe('RoadPage', () => {
       pastIncidents: 0,
       inHistory: true,
       towns: ['Bilbao', 'Orozko', 'Zambrana'],
+      provinces: [],
       // Bilbao and Zambrana are towns with a page; Orozko stands here for a village that has none.
       townSlugs: { Bilbao: 'bilbao', Zambrana: 'zambrana' },
       bounds: { minLon: -3.0, minLat: 42.6, maxLon: -2.8, maxLat: 43.3 },
@@ -428,6 +429,7 @@ function incidents(): FeatureCollectionIncidentProperties {
     position: null,
     junction: false,
     towns: [],
+    provinces: [],
   };
   return {
     type: 'FeatureCollection',

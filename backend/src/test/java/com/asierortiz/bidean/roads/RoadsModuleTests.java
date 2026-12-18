@@ -140,6 +140,41 @@ class RoadsModuleTests {
     }
 
     @Test
+    void listsTheRoadsThatRunThroughAProvince() {
+        var factory = new GeometryFactory(new PrecisionModel(), 4326);
+        // A province as a square of a tenth of a degree.
+        var ground = factory.createMultiPolygon(new Polygon[] {
+            factory.createPolygon(new Coordinate[] {
+                new Coordinate(-2.9, 43.0),
+                new Coordinate(-2.8, 43.0),
+                new Coordinate(-2.8, 43.1),
+                new Coordinate(-2.9, 43.1),
+                new Coordinate(-2.9, 43.0)
+            })
+        });
+        given(townAreas.area(Province.BIZKAIA)).willReturn(Optional.of(ground));
+        // The AP-68 lies whole within it; the A-8 crosses it and goes on; the A-15 clips a corner by a
+        // hundred metres; the other two have no known course.
+        given(courses.course(RoadCode.valueOf("AP-68")))
+                .willReturn(Optional.of(course(factory, -2.88, 43.05, -2.82, 43.05)));
+        given(courses.course(RoadCode.valueOf("A-8")))
+                .willReturn(Optional.of(course(factory, -2.95, 43.02, -2.75, 43.02)));
+        given(courses.course(RoadCode.valueOf("A-15")))
+                .willReturn(Optional.of(course(factory, -2.801, 42.99, -2.801, 43.001)));
+
+        assertThat(mvc.get().uri("/api/v1/roads?province=bizkaia"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$[*].code")
+                .isEqualTo(List.of("A-8", "AP-68"));
+        assertThat(mvc.get().uri("/api/v1/roads?province=navarra"))
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .bodyJson()
+                .extractingPath("$.title")
+                .isEqualTo("Province not found");
+    }
+
+    @Test
     void answersTheRoadsOfAnUnknownTownWithProblemDetails() {
         assertThat(mvc.get().uri("/api/v1/roads?town=atlantis"))
                 .hasStatus(HttpStatus.NOT_FOUND)

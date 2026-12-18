@@ -191,6 +191,7 @@ function incident(
       position: geometry ? 'PUBLISHED' : 'UNKNOWN',
       junction: false,
       towns: [],
+      provinces: [],
     },
   } as unknown as Incident;
 }

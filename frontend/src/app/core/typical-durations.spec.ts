@@ -75,6 +75,7 @@ function incident(
       position: null,
       junction: false,
       towns: [],
+      provinces: [],
       ...properties,
     },
   };

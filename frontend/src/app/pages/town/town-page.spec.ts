@@ -314,6 +314,7 @@ function incident(
       clearedAt: null,
       position: 'PUBLISHED',
       towns: ['bilbao'],
+      provinces: [],
       ...properties,
     },
   };

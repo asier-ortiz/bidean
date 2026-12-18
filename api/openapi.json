@@ -39,6 +39,9 @@
   }, {
     "name" : "Incidents",
     "description" : "Incidents from the live DATEX II feed"
+  }, {
+    "name" : "Provinces",
+    "description" : "The three provinces of the Basque Country, and the ground each covers"
   } ],
   "paths" : {
     "/api/v1/push/subscriptions/{id}" : {
@@ -275,13 +278,21 @@
     "/api/v1/roads" : {
       "get" : {
         "tags" : [ "Roads" ],
-        "summary" : "Every known road, or those of a town",
-        "description" : "In natural order: A-1, A-8, A-15, AP-1… With a town, the roads whose course runs through it; a road that only follows its limit is left out.",
+        "summary" : "Every known road, or those of a town or a province",
+        "description" : "In natural order: A-1, A-8, A-15, AP-1… With a town or a province, the roads whose course runs through it; a road that only follows its limit is left out.",
         "operationId" : "roads",
         "parameters" : [ {
           "name" : "town",
           "in" : "query",
           "description" : "A town's slug, e.g. bilbao: the roads that run through it",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "name" : "province",
+          "in" : "query",
+          "description" : "A province's slug, e.g. bizkaia: the roads that run through it",
           "required" : false,
           "schema" : {
             "type" : [ "string", "null" ]
@@ -369,6 +380,35 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ServerKey"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/provinces/{slug}" : {
+      "get" : {
+        "tags" : [ "Provinces" ],
+        "summary" : "One province",
+        "description" : "With the rectangle it lies in and its limit, to frame it and draw it on a map, and its municipalities. Found under its shorter names too (alava, vizcaya): the answer carries the slug its page goes by.",
+        "operationId" : "province",
+        "parameters" : [ {
+          "name" : "slug",
+          "in" : "path",
+          "description" : "The province's slug: araba-alava, bizkaia or gipuzkoa",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProvinceDetail"
                 }
               }
             }
@@ -554,7 +594,7 @@
       "get" : {
         "tags" : [ "Incidents" ],
         "summary" : "Incidents active right now",
-        "description" : "GeoJSON features, newest first. Incidents whose position is unknown have a null geometry but still carry their road and kilometres. The feed also announces planned works and events days ahead; those are left out unless includeUpcoming is set. Filters combine. With a town, the incidents that lie in it or run through it, and those the feed says are in it.",
+        "description" : "GeoJSON features, newest first. Incidents whose position is unknown have a null geometry but still carry their road and kilometres. The feed also announces planned works and events days ahead; those are left out unless includeUpcoming is set. Filters combine. With a town, the incidents that lie in it or run through it, and those the feed says are in it; with a province, those in any of its towns.",
         "operationId" : "activeIncidents",
         "parameters" : [ {
           "name" : "road",
@@ -578,6 +618,14 @@
           "name" : "town",
           "in" : "query",
           "description" : "A town's slug, e.g. bilbao: the incidents within its limits",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "name" : "province",
+          "in" : "query",
+          "description" : "A province's slug, e.g. bizkaia: the incidents in its towns",
           "required" : false,
           "schema" : {
             "type" : [ "string", "null" ]
@@ -765,7 +813,7 @@
     "/api/v1/cameras" : {
       "get" : {
         "tags" : [ "Cameras" ],
-        "summary" : "Cameras on a road, in a viewport or in a town",
+        "summary" : "Cameras on a road, in a viewport, in a town or in a province",
         "description" : "Ordered by road and kilometre. Filters combine.",
         "operationId" : "cameras",
         "parameters" : [ {
@@ -790,6 +838,14 @@
           "name" : "town",
           "in" : "query",
           "description" : "A town's slug, e.g. bilbao: the cameras within its limits",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "name" : "province",
+          "in" : "query",
+          "description" : "A province's slug, e.g. bizkaia: the cameras within its limits",
           "required" : false,
           "schema" : {
             "type" : [ "string", "null" ]
@@ -1318,6 +1374,47 @@
         },
         "required" : [ "publicKey" ]
       },
+      "ProvinceDetail" : {
+        "type" : "object",
+        "properties" : {
+          "slug" : {
+            "type" : "string"
+          },
+          "province" : {
+            "type" : "string",
+            "enum" : [ "ARABA", "BIZKAIA", "GIPUZKOA" ]
+          },
+          "bounds" : {
+            "$ref" : "#/components/schemas/BoundingBox"
+          },
+          "outline" : {
+            "$ref" : "#/components/schemas/MultiLineStringGeometry"
+          },
+          "towns" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ProvinceTown"
+            }
+          }
+        },
+        "required" : [ "bounds", "outline", "province", "slug", "towns" ]
+      },
+      "ProvinceTown" : {
+        "type" : "object",
+        "properties" : {
+          "slug" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "population" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "name", "population", "slug" ]
+      },
       "MountainPass" : {
         "type" : "object",
         "properties" : {
@@ -1634,9 +1731,16 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "provinces" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "ARABA", "BIZKAIA", "GIPUZKOA" ]
+            }
           }
         },
-        "required" : [ "clearedAt", "detail", "direction", "firstSeenAt", "junction", "kmFrom", "kmTo", "lastSeenAt", "municipality", "position", "province", "road", "status", "towns", "trafficImpact", "travelDirection", "type", "upcoming", "validFrom", "validUntil" ]
+        "required" : [ "clearedAt", "detail", "direction", "firstSeenAt", "junction", "kmFrom", "kmTo", "lastSeenAt", "municipality", "position", "province", "provinces", "road", "status", "towns", "trafficImpact", "travelDirection", "type", "upcoming", "validFrom", "validUntil" ]
       },
       "LineStringGeometry" : {
         "type" : "object",

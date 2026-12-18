@@ -315,6 +315,14 @@ roads', a quarter of an hour after it.
   the town it stands in. A road runs through a town when more than 200 m of its course lie inside,
   so that one which follows the limit stays its neighbour's: 18 roads for Bilbao, 45 for
   Vitoria-Gasteiz with the lanes between its villages.
+- **Provinces.** A province is its towns: its ground is theirs put together (so an enclave another
+  province holds within it, such as Treviño in Álava, is a hole in it), its incidents are those in
+  any of its towns (a stretch across a provincial limit is in both), its cameras those within that
+  ground and its roads those whose course runs through it: 232 for Álava, 204 for Bizkaia and 175 for
+  Gipuzkoa on 18 Dec 2026, with 6, 35 and 72 incidents. An incident in no town is in the province the
+  feed gives it, which it writes in several ways (`Alava-Araba`, `BIZKAIA`, `Desconocida` for
+  none). A province's page goes by its official name as a URL writes it, as a town's does
+  (`/es/provincia/araba-alava`), and is found under its other names (`alava`, `vizcaya`).
 - **Names.** A town goes by OpenStreetMap's `name`, which is the official one (`Donostia/San
   Sebastián`, `Vitoria-Gasteiz`), and its slug is that name as a URL writes it
   (`donostia-san-sebastian`). It is also found under its Spanish and Basque names and each name of a

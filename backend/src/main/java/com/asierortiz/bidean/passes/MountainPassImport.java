@@ -8,6 +8,7 @@ import com.asierortiz.bidean.feeds.IncidenceFeed;
 import com.asierortiz.bidean.passes.PassState.ByVehicle;
 import com.asierortiz.bidean.shared.KilometrePoint;
 import com.asierortiz.bidean.shared.RoadCode;
+import com.asierortiz.bidean.towns.Province;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -187,7 +188,7 @@ class MountainPassImport {
                 (road == null ? "" : road) + "/" + (name != null ? name : position(report)),
                 name,
                 road,
-                PassProvince.parse(report.province()),
+                Province.parse(report.province()).orElse(null),
                 meaningful(report.direction(), "NO DISPONIBLE"),
                 meaningful(report.cause(), "Desconocida"),
                 states.cars(),
