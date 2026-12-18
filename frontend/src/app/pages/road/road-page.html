@@ -22,7 +22,17 @@
         <p class="towns" id="road-towns" [class.expanded]="townsOpen()">
           <bd-icon name="location-on" />
           <span class="visually-hidden" i18n="@@road.towns">Localidades por las que pasa:</span>
-          <span class="list">{{ towns().join(' · ') }}</span>
+          <span class="list">
+            @for (town of townLinks(); track town.name; let last = $last) {
+              @if (town.path) {
+                <a [routerLink]="town.path">{{ town.name }}</a>
+              } @else {
+                <span>{{ town.name }}</span>
+              }
+              <!-- The separator is a string, so that its spaces are kept. -->
+              <span aria-hidden="true">{{ last ? '' : ' · ' }}</span>
+            }
+          </span>
         </p>
         @if (towns().length > 4) {
           <button

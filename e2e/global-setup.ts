@@ -1,7 +1,7 @@
 import { request } from '@playwright/test';
 import { resetScenario } from './tests/support';
 
-/** Waits until the stack has read WireMock's feeds: incidents, cameras and the history. */
+/** Waits until the stack has read WireMock's feeds: incidents, cameras, the history and the towns. */
 export default async function globalSetup(): Promise<void> {
   await resetScenario();
   const api = await request.newContext({
@@ -10,12 +10,20 @@ export default async function globalSetup(): Promise<void> {
   });
   const ready = async (): Promise<boolean> => {
     try {
-      const [incidents, cameras, coverage] = await Promise.all(
-        ['/api/v1/incidents/active', '/api/v1/cameras', '/api/v1/history/coverage'].map(
-          async (path) => (await api.get(path)).json(),
-        ),
+      const [incidents, cameras, coverage, towns] = await Promise.all(
+        [
+          '/api/v1/incidents/active',
+          '/api/v1/cameras',
+          '/api/v1/history/coverage',
+          '/api/v1/towns',
+        ].map(async (path) => (await api.get(path)).json()),
       );
-      return incidents.features.length > 0 && cameras.features.length > 0 && coverage.incidents > 0;
+      return (
+        incidents.features.length > 0 &&
+        cameras.features.length > 0 &&
+        coverage.incidents > 0 &&
+        towns.length > 0
+      );
     } catch {
       return false;
     }

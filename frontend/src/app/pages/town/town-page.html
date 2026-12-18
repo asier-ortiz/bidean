@@ -1,0 +1,162 @@
+@if (notFound()) {
+  <section class="not-found">
+    <h1 i18n="@@town.notFound.title">No conocemos esa localidad</h1>
+    <p i18n="@@town.notFound.body">
+      Bidean tiene una página por cada municipio de Euskadi. Puede que este se escriba de otra
+      forma: búscalo por su nombre en la portada.
+    </p>
+    <a routerLink="/" class="button" i18n="@@town.notFound.home">Ir a la portada</a>
+  </section>
+} @else {
+  <div class="layout">
+    <header class="head">
+      @if (name(); as name) {
+        <p class="province">{{ province() }}</p>
+        <h1 i18n="@@town.heading">Tráfico en {{ name }}</h1>
+        @if (incidentCollection()) {
+          <p class="status" [attr.data-type]="worst()?.properties?.type ?? null">
+            @if (worstType(); as type) {
+              <bd-icon [name]="type.icon" />
+            } @else {
+              <bd-icon name="check-circle" />
+            }
+            <span i18n="@@town.status">{inForce().length, plural,
+              =0 {Sin incidencias en vigor}
+              =1 {1 incidencia en vigor}
+              other {{{inForce().length}} incidencias en vigor}
+            }</span>
+            @if (upcoming().length > 0) {
+              <!-- The space is kept (&ngsp;) for whoever hears the line read out: nothing draws it. -->
+              &ngsp;<span class="upcoming-count">· {{ upcomingNote() }}</span>
+            }
+          </p>
+        } @else if (incidents.error()) {
+          <p class="status error" i18n="@@town.loadError">
+            No se han podido cargar las incidencias.
+          </p>
+        } @else {
+          <p class="status loading" i18n="@@common.loading">Cargando…</p>
+        }
+        <div class="actions">
+          <bd-share-button [title]="shareTitle()" [text]="shareText()" />
+        </div>
+      } @else if (town.error()) {
+        <p class="status error" i18n="@@town.townError">No se ha podido cargar la localidad.</p>
+      } @else {
+        <p class="status loading" i18n="@@common.loading">Cargando…</p>
+      }
+    </header>
+
+    @if (name(); as name) {
+      <section class="incidents" aria-labelledby="town-now">
+        <h2 id="town-now" i18n="@@town.nowTitle">Ahora</h2>
+        @if (inForce().length === 0 && incidentCollection()) {
+          <p class="empty" i18n="@@town.nowEmpty">
+            Nada que destacar: no hay incidencias publicadas en {{ name }}.
+          </p>
+        }
+        <ul class="cards" id="town-now-list">
+          @for (incident of inForceShown(); track incident.id) {
+            <li><bd-incident-card [incident]="incident" /></li>
+          }
+        </ul>
+        @if (folded() > 0) {
+          <button
+            type="button"
+            class="text-button more"
+            aria-controls="town-now-list"
+            [attr.aria-expanded]="unfolded()"
+            (click)="unfolded.set(!unfolded())"
+          >
+            @if (unfolded()) {
+              <span i18n="@@common.showLess">Ver menos</span>
+            } @else {
+              <span i18n="@@town.worksMore">Ver {{ folded() }} obras más</span>
+            }
+          </button>
+        }
+
+        @if (upcoming().length > 0) {
+          <h2 id="town-upcoming" class="next" i18n="@@town.upcomingTitle">Próximamente</h2>
+          <ul class="cards" aria-labelledby="town-upcoming">
+            @for (incident of upcoming(); track incident.id) {
+              <li><bd-incident-card [incident]="incident" /></li>
+            }
+          </ul>
+        }
+      </section>
+
+      <bd-live-map
+        class="map"
+        fit="features"
+        [fitKey]="slug()"
+        [bounds]="bounds()"
+        [area]="outline()"
+        [incidents]="mapIncidents()"
+        [cameras]="mapCameras()"
+        i18n-label="@@town.mapLabel"
+        label="Mapa de la localidad"
+      />
+
+      @if (roads().length > 0) {
+        <section class="roads" aria-labelledby="town-roads">
+          <h2 id="town-roads" i18n="@@town.roadsTitle">Carreteras</h2>
+          <ul class="road-list" id="town-road-list">
+            @for (road of roadsShown(); track road.code) {
+              <li [attr.data-type]="road.incidents[0]?.properties?.type ?? null">
+                <a class="row" [routerLink]="roadPath(road.code)">
+                  <!-- The spaces are kept (&ngsp;) so that the row is read out word by word. -->
+                  <bd-road-badge [code]="road.code" />&ngsp;
+                  <span class="text">
+                    @if (road.ends) {
+                      <span class="ends">{{ road.ends }}</span>&ngsp;
+                    }
+                    <span class="where">
+                      @if (road.incidents[0]; as worst) {
+                        <span class="busy">
+                          <bd-icon [name]="icon(worst)" />
+                          <span i18n="@@town.roadIncidents">{road.incidents.length, plural,
+                            =1 {1 incidencia aquí}
+                            other {{{road.incidents.length}} incidencias aquí}
+                          }</span>
+                        </span>
+                      } @else {
+                        <span i18n="@@town.roadClear">sin incidencias aquí</span>
+                      }
+                    </span>
+                  </span>
+                  <bd-icon name="chevron-right" class="chevron" />
+                </a>
+                <bd-follow-button [road]="road.code" [compact]="true" />
+              </li>
+            }
+          </ul>
+          @if (roads().length > roadsShown().length) {
+            <button
+              type="button"
+              class="text-button more"
+              aria-controls="town-road-list"
+              (click)="allRoads.set(true)"
+            >
+              <span i18n="@@town.roadsAll">Ver las {{ roads().length }} carreteras</span>
+            </button>
+          }
+        </section>
+      }
+
+      @if (cameraFeatures().length > 0 || silentCameras() > 0) {
+        <section class="cameras" aria-labelledby="town-cameras">
+          <h2 id="town-cameras" i18n="@@town.camerasTitle">
+            Cámaras ({{ cameraFeatures().length }})
+          </h2>
+          <bd-camera-grid [cameras]="camerasShown()" [showRoad]="true" [silent]="silentCameras()" />
+          @if (cameraFeatures().length > camerasShown().length) {
+            <button type="button" class="text-button more" (click)="allCameras.set(true)">
+              <span i18n="@@town.camerasAll">Ver las {{ cameraFeatures().length }} cámaras</span>
+            </button>
+          }
+        </section>
+      }
+    }
+  </div>
+}

@@ -26,6 +26,7 @@ import { reloadOnLiveRevision } from '../../core/live';
 import { currentLang, pagePath } from '../../core/locale';
 import { pageMemory } from '../../core/page-memory';
 import { RoadCatalogue } from '../../core/road-catalogue';
+import { TownDirectory } from '../../core/towns';
 import { roadSlug } from '../../core/road-code';
 import { Seo } from '../../core/seo';
 import { FollowedRoads } from '../../core/followed-roads';
@@ -90,6 +91,7 @@ export class HomePage {
   });
 
   protected readonly roads = inject(RoadCatalogue).list;
+  protected readonly towns = inject(TownDirectory).list;
   protected readonly incidentCollection = this.store.inForceCollection;
   /** The cameras that still publish. */
   private readonly passList = rxResource({ stream: () => this.api.invoke(passes) });

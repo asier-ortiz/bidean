@@ -22,6 +22,11 @@ export interface ActiveIncidents$Params {
   bbox?: string;
 
 /**
+ * A town's slug, e.g. bilbao: the incidents within its limits
+ */
+  town?: (string | null);
+
+/**
  * Also return planned works and events that have not started yet
  */
   includeUpcoming?: boolean;
@@ -32,6 +37,7 @@ export function activeIncidents(http: HttpClient, rootUrl: string, params?: Acti
   if (params) {
     rb.query('road', params.road, {});
     rb.query('bbox', params.bbox, {});
+    rb.query('town', params.town, {});
     rb.query('includeUpcoming', params.includeUpcoming, {});
   }
 

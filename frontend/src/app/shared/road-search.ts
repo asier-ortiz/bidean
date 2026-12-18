@@ -15,10 +15,11 @@ import {
 } from '@angular/material/autocomplete';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { Road } from '../api/models';
+import { Road, TownSummary } from '../api/models';
 import { currentLang, pagePath } from '../core/locale';
 import { RoadMatch, matchRoads, roadEnds } from '../core/road-finder';
-import { parseRoadCode, roadSlug } from '../core/road-code';
+import { parseRoadCode, roadQuery, roadSlug } from '../core/road-code';
+import { TownMatch, matchTowns, provinceName, townSlug } from '../core/towns';
 import { Icon } from './icon';
 import { RoadBadge } from './road-badge';
 
@@ -26,9 +27,16 @@ import { RoadBadge } from './road-badge';
 const MAX_MATCHES = 12;
 const BUSIEST = 8;
 
+/** Towns suggested above the roads: the one meant is among the first, and the roads are what most look for. */
+const MAX_TOWNS = 3;
+
+/** What a town's suggestion carries as its value, before its slug: a road's is its code. */
+const TOWN = 'town:';
+
 /**
  * Finds a road by code, in any spelling ("ap68", "n 1", "N-I"), or by a town it runs through
- * ("mungia", "donosti"). Each suggestion names the towns at the road's ends.
+ * ("mungia", "donosti"), and the town itself, which has a page of its own. Each road's suggestion
+ * names the towns at its ends.
  */
 @Component({
   selector: 'bd-road-search',
@@ -55,6 +63,29 @@ const BUSIEST = 8;
           (optionSelected)="select($event)"
           [hideSingleSelectionIndicator]="true"
         >
+          @for (match of townMatches(); track match.town.slug) {
+            <mat-option [value]="townValue(match)">
+              <span class="option">
+                <span class="place"><bd-icon name="location-on" /></span>
+                <!-- The spaces are kept (&ngsp;) so that the option is read out word by word. -->
+                <span class="text">
+                  <span class="ends">{{ match.town.name }}</span>&ngsp;
+                  <span class="meta">
+                    <span i18n="@@search.town">Localidad</span>&ngsp;
+                    <span>{{ province(match) }}</span>
+                    @if (match.by) {
+                      &ngsp;<span class="town">
+                        <span class="visually-hidden" i18n="@@search.alsoCalled"
+                          >también llamada</span
+                        >
+                        {{ match.by }}
+                      </span>
+                    }
+                  </span>
+                </span>
+              </span>
+            </mat-option>
+          }
           @for (match of matches(); track match.road.code) {
             <mat-option [value]="match.road.code">
               <span class="option">
@@ -110,6 +141,14 @@ const BUSIEST = 8;
       gap: 0.75rem;
       padding: 0.35rem 0;
     }
+    // As wide as a road's badge, so that names line up down the list.
+    .place {
+      display: inline-flex;
+      justify-content: center;
+      flex: none;
+      width: 3.25rem;
+      color: var(--mat-sys-primary);
+    }
     .text {
       display: flex;
       flex-direction: column;
@@ -142,6 +181,8 @@ const BUSIEST = 8;
 })
 export class RoadSearch {
   readonly roads = input<Road[]>([]);
+  /** Every town, to offer the page of the one typed; none while they are not in yet. */
+  readonly towns = input<TownSummary[]>([]);
 
   private readonly router = inject(Router);
   private readonly lang = currentLang();
@@ -158,8 +199,13 @@ export class RoadSearch {
         .slice(0, BUSIEST)
         .map((road) => ({ road, town: null }));
     }
-    return matchRoads(this.roads(), this.query()).slice(0, MAX_MATCHES);
+    return matchRoads(this.roads(), this.query()).slice(0, MAX_MATCHES - this.townMatches().length);
   });
+
+  /** The towns what was typed may mean, the likeliest first. */
+  protected readonly townMatches = computed<TownMatch[]>(() =>
+    matchTowns(this.towns(), this.query()).slice(0, MAX_TOWNS),
+  );
 
   protected readonly ends = roadEnds;
 
@@ -168,24 +214,49 @@ export class RoadSearch {
     this.notFound.set(false);
   }
 
+  protected townValue(match: TownMatch): string {
+    return TOWN + match.town.slug;
+  }
+
+  protected province(match: TownMatch): string {
+    return provinceName(match.town.province);
+  }
+
   protected select(event: MatAutocompleteSelectedEvent): void {
-    this.go(event.option.value as string);
+    const value = event.option.value as string;
+    if (value.startsWith(TOWN)) {
+      this.goToTown(value.slice(TOWN.length));
+    } else {
+      this.go(value);
+    }
   }
 
   /**
-   * Enter opens the road typed, or the first whose code starts with it. A town is not a road: with
-   * several roads through it, the suggestions stay open to choose one.
+   * Enter opens the road typed, or the first whose code starts with it. Otherwise the town typed, when
+   * it can only be one: the only match, or one that goes by exactly that name. With several to choose
+   * from, towns or the roads through a village, the suggestions stay open.
    */
   protected submit(event: Event): void {
     event.preventDefault();
-    const matches = matchRoads(this.roads(), this.query());
-    const first = matches[0];
-    const code =
-      parseRoadCode(this.query()) ??
-      (first && (first.town === null || matches.length === 1) ? first.road.code : null);
+    const typed = this.query();
+    const roads = matchRoads(this.roads(), typed);
+    const prefix = roadQuery(typed);
+    const byCode = roads.find((match) => prefix !== '' && match.road.code.startsWith(prefix));
+    const code = parseRoadCode(typed) ?? byCode?.road.code ?? null;
     if (code) {
       this.go(code);
-    } else if (matches.length > 0) {
+      return;
+    }
+    const towns = matchTowns(this.towns(), typed);
+    const slug = townSlug(typed);
+    const town =
+      towns.find((match) => match.town.slug === slug || match.town.aliases.includes(slug)) ??
+      (towns.length === 1 ? towns[0] : null);
+    if (town) {
+      this.goToTown(town.town.slug);
+    } else if (towns.length === 0 && roads.length === 1) {
+      this.go(roads[0].road.code);
+    } else if (roads.length > 0 || towns.length > 0) {
       this.trigger().openPanel();
     } else {
       this.notFound.set(true);
@@ -193,8 +264,16 @@ export class RoadSearch {
   }
 
   private go(code: string): void {
+    this.leave('/' + pagePath('road', this.lang, roadSlug(code)));
+  }
+
+  private goToTown(slug: string): void {
+    this.leave('/' + pagePath('town', this.lang, slug));
+  }
+
+  private leave(path: string): void {
     this.notFound.set(false);
     this.query.set('');
-    void this.router.navigateByUrl('/' + pagePath('road', this.lang, roadSlug(code)));
+    void this.router.navigateByUrl(path);
   }
 }

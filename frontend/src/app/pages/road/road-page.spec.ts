@@ -12,6 +12,7 @@ import {
   FeatureCollectionIncidentProperties,
 } from '../../api/models';
 import { FollowedRoads } from '../../core/followed-roads';
+import { TownDirectory } from '../../core/towns';
 import { TypicalDurations } from '../../core/typical-durations';
 import { LiveMap } from '../../map/live-map';
 import { RoadPage } from './road-page';
@@ -54,6 +55,14 @@ describe('RoadPage', () => {
         { provide: SwPush, useValue: { isEnabled: false } },
         { provide: RESPONSE_INIT, useValue: response },
         { provide: TypicalDurations, useValue: { byType: () => new Map() } },
+        // Bilbao and Zambrana are towns with a page; Orozko stands for a village that has none.
+        {
+          provide: TownDirectory,
+          useValue: {
+            named: (name: string) =>
+              name === 'Orozko' ? null : { slug: name.toLowerCase(), name },
+          },
+        },
       ],
     }).overrideComponent(RoadPage, {
       remove: { imports: [LiveMap] },
@@ -105,7 +114,13 @@ describe('RoadPage', () => {
     const page = fixture.nativeElement as HTMLElement;
 
     expect(page.querySelector('h1')?.textContent).toContain('Estado de la AP-68 ahora');
-    expect(page.querySelector('.towns')?.textContent).toContain('Bilbao · Orozko · Zambrana');
+    expect(page.querySelector('.towns')?.textContent?.replace(/\s+/g, ' ')).toContain(
+      'Bilbao · Orozko · Zambrana',
+    );
+    // Each town leads to its page; a place that is not one is only named.
+    expect([...page.querySelectorAll('.towns a')].map((link) => link.getAttribute('href'))).toEqual(
+      ['/localidad/bilbao', '/localidad/zambrana'],
+    );
     // A stretch of the road that goes by another name, as the A-8's through Bilbao does.
     expect(page.querySelector('.other-name')?.textContent?.trim()).toBe(
       'Su nombre oficial en el tramo km 115–126,5 es BI-10.',

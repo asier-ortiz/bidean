@@ -46,6 +46,19 @@
     margin-top: 0.05rem;
   }
 
+  // A town's name leads to its page: underlined, in the colour of the line it is in.
+  a {
+    color: inherit;
+    text-decoration-color: var(--mat-sys-outline);
+    text-underline-offset: 0.15em;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--mat-sys-primary);
+      text-decoration-color: currentColor;
+    }
+  }
+
   // On a phone a long road's municipalities took four lines before the strip: two, until asked.
   @media (max-width: 599px) {
     &:not(.expanded) .list {

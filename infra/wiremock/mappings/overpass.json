@@ -19,6 +19,24 @@
       }
     },
     {
+      "name": "Municipalities (Overpass API)",
+      "priority": 1,
+      "request": {
+        "method": "GET",
+        "urlPath": "/overpass/api/interpreter",
+        "queryParameters": {
+          "data": { "contains": "admin_level" }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "bodyFileName": "osm/towns.json"
+      }
+    },
+    {
       "name": "Road courses (Overpass API)",
       "priority": 5,
       "request": {

@@ -554,7 +554,7 @@
       "get" : {
         "tags" : [ "Incidents" ],
         "summary" : "Incidents active right now",
-        "description" : "GeoJSON features, newest first. Incidents whose position is unknown have a null geometry but still carry their road and kilometres. The feed also announces planned works and events days ahead; those are left out unless includeUpcoming is set. Filters combine.",
+        "description" : "GeoJSON features, newest first. Incidents whose position is unknown have a null geometry but still carry their road and kilometres. The feed also announces planned works and events days ahead; those are left out unless includeUpcoming is set. Filters combine. With a town, the incidents that lie in it or run through it, and those the feed says are in it.",
         "operationId" : "activeIncidents",
         "parameters" : [ {
           "name" : "road",
@@ -573,6 +573,14 @@
           "schema" : {
             "type" : "string",
             "example" : "-2.75,42.80,-2.60,42.90"
+          }
+        }, {
+          "name" : "town",
+          "in" : "query",
+          "description" : "A town's slug, e.g. bilbao: the incidents within its limits",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
           }
         }, {
           "name" : "includeUpcoming",

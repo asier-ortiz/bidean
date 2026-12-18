@@ -40,7 +40,8 @@ export class App {
         }
         return {
           page: (route.data['page'] as Page | undefined) ?? 'home',
-          param: route.paramMap.get('code') ?? undefined,
+          // A road's code or a town's slug: both are the same in every language.
+          param: route.paramMap.get('code') ?? route.paramMap.get('slug') ?? undefined,
         };
       }),
     ),

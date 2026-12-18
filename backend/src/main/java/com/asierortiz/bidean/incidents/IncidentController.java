@@ -8,6 +8,7 @@ import com.asierortiz.bidean.shared.GeoJson.FeatureCollection;
 import com.asierortiz.bidean.shared.IncidentType;
 import com.asierortiz.bidean.shared.RoadCode;
 import com.asierortiz.bidean.shared.TravelDirection;
+import com.asierortiz.bidean.towns.Town;
 import com.asierortiz.bidean.towns.TownAreas;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -74,7 +75,8 @@ class IncidentController {
             summary = "Incidents active right now",
             description = "GeoJSON features, newest first. Incidents whose position is unknown have a null geometry "
                     + "but still carry their road and kilometres. The feed also announces planned works and events "
-                    + "days ahead; those are left out unless includeUpcoming is set. Filters combine.")
+                    + "days ahead; those are left out unless includeUpcoming is set. Filters combine. With a town, "
+                    + "the incidents that lie in it or run through it, and those the feed says are in it.")
     FeatureCollection<IncidentProperties> activeIncidents(
             @RequestParam(required = false)
                     @Parameter(
@@ -86,9 +88,13 @@ class IncidentController {
                             description = "Viewport: minLon,minLat,maxLon,maxLat (WGS 84)",
                             schema = @Schema(type = "string", example = "-2.75,42.80,-2.60,42.90"))
                     @Nullable BoundingBox bbox,
+            @RequestParam(required = false)
+                    @Parameter(description = "A town's slug, e.g. bilbao: the incidents within its limits")
+                    @Nullable String town,
             @RequestParam(defaultValue = "false")
                     @Parameter(description = "Also return planned works and events that have not started yet")
                     boolean includeUpcoming) {
+        String within = town == null ? null : towns.find(town).map(Town::slug).orElseThrow(() -> townNotFound(town));
         Instant now = clock.instant();
         List<Incident> found;
         if (road != null) {
@@ -107,6 +113,8 @@ class IncidentController {
                 .filter(incident -> includeUpcoming || !incident.validFrom().isAfter(now))
                 .sorted(Comparator.comparing(Incident::validFrom).reversed())
                 .map(incident -> feature(incident, now))
+                .filter(feature ->
+                        within == null || feature.properties().towns().contains(within))
                 .toList());
     }
 
@@ -276,6 +284,13 @@ class IncidentController {
         TRACED,
         /** The feed gives no coordinates; placed at its kilometres through the kilometre index. */
         ESTIMATED
+    }
+
+    private static ErrorResponseException townNotFound(String town) {
+        ProblemDetail problem =
+                ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "No municipality goes by " + town);
+        problem.setTitle("Town not found");
+        return new ErrorResponseException(HttpStatus.NOT_FOUND, problem, null);
     }
 
     private static ErrorResponseException notFound(String id) {

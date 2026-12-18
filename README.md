@@ -22,6 +22,12 @@ A mobile-first web app that answers one question in two seconds: *how is my road
   kilometres, the road's cameras, and its black spots, critical hours and how long each kind of
   incident usually lasts. Any incident, tapped anywhere in the app, opens there in place: on the
   strip, on the map and through the camera nearest to it.
+- **A page per town** (`/es/localidad/bilbao`, `/eu/herria/bilbao`, `/en/town/bilbao`): the incidents
+  within its limits, the works announced, the roads that run through it and its cameras, on a map
+  with the town's limit drawn. The feeds name a municipality for a third of the incidents and for no
+  camera, so what lies in each of the 252 towns is worked out from where things are, with the
+  municipal limits from OpenStreetMap. The search finds a town as it finds a road, and each road's
+  page leads to the towns along it.
 - **What matters first**: lists show their most serious incidents (a closed road, then by kind, what
   holds traffic up before what does not) and fold the rest. An accident, a breakdown or an obstacle
   says how long its kind usually lasts, as Bidean has measured it, and when it has outlasted most.

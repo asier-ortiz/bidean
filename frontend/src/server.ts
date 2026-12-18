@@ -122,18 +122,20 @@ function publicOrigin(req: express.Request): string | null {
   return allowed.includes(name) ? `${proto}://${host}` : null;
 }
 
-/** The roads, read once an hour: a sitemap need not be fresher. */
-let roadSlugs: { at: number; slugs: Promise<string[]> } | null = null;
-function roadsFor(origin: string): Promise<string[]> {
-  if (!roadSlugs || Date.now() - roadSlugs.at > 3_600_000) {
-    const slugs = fetch((apiUrl ?? origin) + '/api/v1/roads')
-      .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
-      .then((roads: { slug: string }[]) => roads.map((road) => road.slug));
-    roadSlugs = { at: Date.now(), slugs };
-    // A failed read is not kept: the next request tries again.
-    slugs.catch(() => (roadSlugs = null));
+/** The roads and the towns, read once an hour: a sitemap need not be fresher. */
+const sitemapSlugs = new Map<string, { at: number; slugs: Promise<string[]> }>();
+function slugsOf(what: 'roads' | 'towns', origin: string): Promise<string[]> {
+  const kept = sitemapSlugs.get(what);
+  if (kept && Date.now() - kept.at <= 3_600_000) {
+    return kept.slugs;
   }
-  return roadSlugs.slugs;
+  const slugs = fetch(`${apiUrl ?? origin}/api/v1/${what}`)
+    .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
+    .then((entries: { slug: string }[]) => entries.map((entry) => entry.slug));
+  sitemapSlugs.set(what, { at: Date.now(), slugs });
+  // A failed read is not kept: the next request tries again.
+  slugs.catch(() => sitemapSlugs.delete(what));
+  return slugs;
 }
 
 app.get('/sitemap.xml', async (req, res, next) => {
@@ -146,7 +148,7 @@ app.get('/sitemap.xml', async (req, res, next) => {
     res
       .type('application/xml')
       .setHeader('Cache-Control', 'public, max-age=3600')
-      .send(sitemapXml(origin, await roadsFor(origin)));
+      .send(sitemapXml(origin, await slugsOf('roads', origin), await slugsOf('towns', origin)));
   } catch (error) {
     next(error);
   }

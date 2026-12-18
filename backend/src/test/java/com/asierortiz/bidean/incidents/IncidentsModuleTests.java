@@ -213,6 +213,32 @@ class IncidentsModuleTests {
     }
 
     @Test
+    void listsTheIncidentsOfATownUnderAnyOfItsSlugs() {
+        Town zuia = new Town("zuia", "Zuia", List.of(), Province.ARABA);
+        given(townAreas.find("zuya")).willReturn(Optional.of(zuia));
+        given(townAreas.named("Zuia")).willReturn(Optional.of(zuia));
+        given(feed.fetch())
+                .willReturn(snapshot(nextPublication(), accident("GUID_33"), roadworksWithoutPosition("GUID_34")));
+        ingestion.ingest();
+
+        // The accident is published in Zuia; the works, on the A-1, name no town and have no position.
+        assertThat(mvc.get().uri("/api/v1/incidents/active?town=zuya"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.features[*].id")
+                .isEqualTo(List.of("GUID_33"));
+        assertThat(mvc.get().uri("/api/v1/incidents/active?town=zuya&road=a-1"))
+                .bodyJson()
+                .extractingPath("$.features.length()")
+                .isEqualTo(0);
+        assertThat(mvc.get().uri("/api/v1/incidents/active?town=atlantis"))
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .bodyJson()
+                .extractingPath("$.title")
+                .isEqualTo("Town not found");
+    }
+
+    @Test
     void namesATownOnceWhenThePositionAndTheFeedAgree() {
         Town zuia = new Town("zuia", "Zuia", List.of(), Province.ARABA);
         given(townAreas.crossedBy(any())).willReturn(List.of(zuia));

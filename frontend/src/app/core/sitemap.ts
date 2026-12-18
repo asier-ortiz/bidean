@@ -1,20 +1,26 @@
 import { LANGS, Page, localizedPath } from './locale';
 
-/** The pages worth finding, besides each road's: the admin area and the 404 are left out. */
-const PAGES: readonly Exclude<Page, 'road'>[] = ['home', 'roads', 'near', 'data', 'about'];
+/** The pages worth finding, besides each road's and each town's: the admin area and the 404 are left out. */
+const PAGES: readonly Exclude<Page, 'road' | 'town'>[] = ['home', 'roads', 'near', 'data', 'about'];
 
 function escapeXml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 /**
- * The sitemap search engines read to find every page, in every language: the main pages and one per
- * road, each road's page being what someone searching "AP-68 hoy" should land on.
+ * The sitemap search engines read to find every page, in every language: the main pages, one per
+ * road and one per town, a road's page being what someone searching "AP-68 hoy" should land on, and a
+ * town's what "tráfico Bilbao" should.
  */
-export function sitemapXml(origin: string, roadSlugs: readonly string[]): string {
+export function sitemapXml(
+  origin: string,
+  roadSlugs: readonly string[],
+  townSlugs: readonly string[] = [],
+): string {
   const paths = LANGS.flatMap((lang) => [
     ...PAGES.map((page) => localizedPath(page, lang)),
     ...roadSlugs.map((slug) => localizedPath('road', lang, slug)),
+    ...townSlugs.map((slug) => localizedPath('town', lang, slug)),
   ]);
   const urls = paths.map((path) => `  <url><loc>${escapeXml(origin + path)}</loc></url>`);
   return [
