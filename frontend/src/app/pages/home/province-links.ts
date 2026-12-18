@@ -41,7 +41,7 @@ import { PROVINCES, PROVINCE_SLUGS, provinceName } from '../../core/provinces';
       gap: 0.4rem;
       padding: 0.4rem 0.8rem;
       border-radius: 999px;
-      border: 1px solid var(--mat-sys-outline-variant);
+      border: 1px solid var(--bd-control-edge);
       color: inherit;
       font: var(--mat-sys-label-large);
       text-decoration: none;

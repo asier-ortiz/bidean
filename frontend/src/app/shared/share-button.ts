@@ -31,7 +31,7 @@ import { Icon } from './icon';
       gap: 0.35rem;
       padding: 0.45rem 0.9rem;
       border-radius: 999px;
-      border: 1px solid var(--mat-sys-outline-variant);
+      border: 1px solid var(--bd-control-edge);
       background: none;
       color: var(--mat-sys-primary);
       font: var(--mat-sys-label-large);
