@@ -10,7 +10,7 @@ import { WeatherWarningList } from '../../shared/weather-warning-list';
   host: { role: 'group', 'aria-labelledby': 'weather-title' },
   template: `
     <h3 id="weather-title" i18n="@@weather.title">Avisos meteorológicos</h3>
-    <bd-weather-warning-list [warnings]="warnings()" [compact]="true" />
+    <bd-weather-warning-list [warnings]="warnings()" />
   `,
   styles: `
     :host {
