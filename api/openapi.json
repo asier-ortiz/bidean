@@ -161,6 +161,28 @@
         }
       }
     },
+    "/api/v1/live/{stream}/close" : {
+      "post" : {
+        "tags" : [ "Live" ],
+        "summary" : "End a live stream at once",
+        "description" : "For the page that opened the stream, when it closes it: a hidden or closed tab. A POST with no body, so that navigator.sendBeacon() can send it while the page goes away. The answer is the same whether or not a stream had that name.",
+        "operationId" : "closeLive",
+        "parameters" : [ {
+          "name" : "stream",
+          "in" : "path",
+          "description" : "The name the stream was opened with",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/admin/history/imports" : {
       "post" : {
         "tags" : [ "Admin" ],
@@ -349,8 +371,17 @@
       "get" : {
         "tags" : [ "Live" ],
         "summary" : "Incident changes as they happen",
-        "description" : "A server-sent event stream. Each event is named after its message kind (incident-opened, incident-updated, incident-cleared, publication) and carries the message as JSON. A comment is sent every 25 seconds to keep the connection open.",
+        "description" : "A server-sent event stream. Each event is named after its message kind (incident-opened, incident-updated, incident-cleared, publication) and carries the message as JSON. A comment is sent every 25 seconds to keep the connection open. A page that names its stream can end it at once with POST /live/{stream}/close; the server otherwise learns that a stream was closed only when a write to it fails.",
         "operationId" : "live",
+        "parameters" : [ {
+          "name" : "stream",
+          "in" : "query",
+          "description" : "A name for this stream, chosen by the page: 16 to 64 letters, digits, hyphens or underscores, random and used for nothing else. Connecting again under the same name replaces the earlier stream.",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
         "responses" : {
           "200" : {
             "description" : "OK",

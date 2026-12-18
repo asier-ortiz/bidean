@@ -18,8 +18,8 @@ class LiveBroadcasterTests {
     void sendsEveryMessageToEveryStreamWithIncreasingIds() {
         RecordingSubscriber first = new RecordingSubscriber();
         RecordingSubscriber second = new RecordingSubscriber();
-        broadcaster.subscribe(first);
-        broadcaster.subscribe(second);
+        broadcaster.subscribe("first", first);
+        broadcaster.subscribe("second", second);
 
         broadcaster.broadcast(updated("GUID_1"));
         broadcaster.broadcast(updated("GUID_2"));
@@ -33,8 +33,8 @@ class LiveBroadcasterTests {
         RecordingSubscriber healthy = new RecordingSubscriber();
         RecordingSubscriber gone = new RecordingSubscriber();
         gone.broken = true;
-        broadcaster.subscribe(healthy);
-        broadcaster.subscribe(gone);
+        broadcaster.subscribe("healthy", healthy);
+        broadcaster.subscribe("gone", gone);
 
         broadcaster.broadcast(updated("GUID_1"));
         broadcaster.heartbeat();
@@ -50,12 +50,12 @@ class LiveBroadcasterTests {
         List<RecordingSubscriber> healthy = new ArrayList<>();
         for (int i = 0; i < 5; i++) {
             healthy.add(new RecordingSubscriber());
-            broadcaster.subscribe(healthy.getLast());
+            broadcaster.subscribe("healthy-" + i, healthy.getLast());
         }
         RecordingSubscriber errored = new RecordingSubscriber();
         errored.broken = true;
         errored.closeFails = true;
-        broadcaster.subscribe(errored);
+        broadcaster.subscribe("errored", errored);
 
         assertThatCode(broadcaster::heartbeat).doesNotThrowAnyException();
 
@@ -68,12 +68,12 @@ class LiveBroadcasterTests {
     void endsEveryStreamWhenTheApplicationShutsDown() {
         RecordingSubscriber first = new RecordingSubscriber();
         RecordingSubscriber second = new RecordingSubscriber();
-        broadcaster.subscribe(first);
-        broadcaster.subscribe(second);
+        broadcaster.subscribe("first", first);
+        broadcaster.subscribe("second", second);
 
         RecordingSubscriber errored = new RecordingSubscriber();
         errored.closeFails = true;
-        broadcaster.subscribe(errored);
+        broadcaster.subscribe("errored", errored);
 
         assertThatCode(broadcaster::closeAll).doesNotThrowAnyException();
 
@@ -85,10 +85,77 @@ class LiveBroadcasterTests {
     @Test
     void turnsStreamsAwayPastTheLimit() {
         for (int i = 0; i < LiveBroadcaster.MAX_SUBSCRIBERS; i++) {
-            assertThat(broadcaster.subscribe(new RecordingSubscriber())).isTrue();
+            assertThat(broadcaster.subscribe("stream-" + i, new RecordingSubscriber()))
+                    .isTrue();
         }
 
-        assertThat(broadcaster.subscribe(new RecordingSubscriber())).isFalse();
+        assertThat(broadcaster.subscribe("one-too-many", new RecordingSubscriber()))
+                .isFalse();
+    }
+
+    @Test
+    void stopsCountingAStreamTheMomentItsPageSaysItClosedIt() {
+        RecordingSubscriber stays = new RecordingSubscriber();
+        RecordingSubscriber leaves = new RecordingSubscriber();
+        broadcaster.subscribe("stays", stays);
+        broadcaster.subscribe("leaves", leaves);
+
+        broadcaster.close("leaves");
+
+        assertThat(broadcaster.size()).isEqualTo(1);
+        assertThat(leaves.closed).isTrue();
+        broadcaster.broadcast(updated("GUID_1"));
+        assertThat(stays.received).containsExactly("1:GUID_1");
+        assertThat(leaves.received).isEmpty();
+    }
+
+    @Test
+    void ignoresAGoodbyeForAStreamItDoesNotHave() {
+        broadcaster.subscribe("stays", new RecordingSubscriber());
+
+        assertThatCode(() -> broadcaster.close("never-opened")).doesNotThrowAnyException();
+
+        assertThat(broadcaster.size()).isEqualTo(1);
+    }
+
+    @Test
+    void countsAPageOnceWhenItReconnectsBeforeItsCutStreamIsNoticed() {
+        RecordingSubscriber cut = new RecordingSubscriber();
+        RecordingSubscriber back = new RecordingSubscriber();
+        broadcaster.subscribe("page", cut);
+
+        broadcaster.subscribe("page", back);
+
+        assertThat(broadcaster.size()).isEqualTo(1);
+        assertThat(cut.closed).isTrue();
+        broadcaster.broadcast(updated("GUID_1"));
+        assertThat(back.received).containsExactly("1:GUID_1");
+        assertThat(cut.received).isEmpty();
+    }
+
+    @Test
+    void keepsTheNewStreamWhenTheOneItReplacedFinishesEnding() {
+        RecordingSubscriber cut = new RecordingSubscriber();
+        RecordingSubscriber back = new RecordingSubscriber();
+        broadcaster.subscribe("page", cut);
+        broadcaster.subscribe("page", back);
+
+        // What the replaced stream's completion callback does, a moment later.
+        broadcaster.unsubscribe("page", cut);
+
+        assertThat(broadcaster.size()).isEqualTo(1);
+        broadcaster.heartbeat();
+        assertThat(back.heartbeats).isEqualTo(1);
+    }
+
+    @Test
+    void letsAPageReconnectEvenWhenTheServerIsFull() {
+        for (int i = 0; i < LiveBroadcaster.MAX_SUBSCRIBERS; i++) {
+            broadcaster.subscribe("stream-" + i, new RecordingSubscriber());
+        }
+
+        assertThat(broadcaster.subscribe("stream-7", new RecordingSubscriber())).isTrue();
+        assertThat(broadcaster.size()).isEqualTo(LiveBroadcaster.MAX_SUBSCRIBERS);
     }
 
     private static IncidentUpdatedMessage updated(String id) {
