@@ -293,6 +293,26 @@ class IncidentsModuleTests {
     }
 
     @Test
+    void callsThePlaceADirectionNamesWhatItsOwnPageCallsIt() {
+        // The feed's destination, in capitals and in a spelling of its own: IRÚN for Irun.
+        given(townAreas.named("DONOSTIA"))
+                .willReturn(Optional.of(
+                        new Town("donostia-san-sebastian", "Donostia/San Sebastián", List.of(), Province.GIPUZKOA)));
+        given(feed.fetch()).willReturn(snapshot(nextPublication(), worksAlongTheGi20("GUID_41"), accident("GUID_42")));
+        ingestion.ingest();
+
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_41"))
+                .bodyJson()
+                .extractingPath("$.properties.direction")
+                .isEqualTo("Donostia/San Sebastián");
+        // A destination that is no municipality stays as the feed wrote it.
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_42"))
+                .bodyJson()
+                .extractingPath("$.properties.direction")
+                .isEqualTo("BILBAO");
+    }
+
+    @Test
     void callsTheTownTheFeedNamesWhatItsOwnPageCallsIt() {
         given(townAreas.named("Donostia-San Sebastián"))
                 .willReturn(Optional.of(
