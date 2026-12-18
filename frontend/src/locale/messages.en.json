@@ -487,6 +487,8 @@
     "search.invalid": " Type a road code, such as AP-8 or GI-20, or the name of a town. ",
     "share.button": "Share",
     "share.copied": "Link copied",
+    "traffic.googleMaps": "See the traffic on Google Maps",
+    "common.newTab": "(opens in another tab)",
     "count.accident": "{VAR_PLURAL, plural, =1 {1 accident} other {{INTERPOLATION} accidents}}",
     "count.closure": "{VAR_PLURAL, plural, =1 {1 restriction} other {{INTERPOLATION} restrictions}}",
     "count.breakdown": "{VAR_PLURAL, plural, =1 {1 breakdown} other {{INTERPOLATION} breakdowns}}",

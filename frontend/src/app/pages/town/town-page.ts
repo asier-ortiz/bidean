@@ -43,6 +43,7 @@ import { Icon } from '../../shared/icon';
 import { IncidentCard } from '../../shared/incident-card';
 import { RoadBadge } from '../../shared/road-badge';
 import { ShareButton } from '../../shared/share-button';
+import { TrafficLink } from '../../shared/traffic-link';
 
 /** Roads listed before "show all": a large town has dozens, most of them lanes between its villages. */
 const ROADS_SHOWN = 8;
@@ -73,6 +74,7 @@ interface TownRoad {
     RoadBadge,
     RouterLink,
     ShareButton,
+    TrafficLink,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './town-page.html',

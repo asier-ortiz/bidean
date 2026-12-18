@@ -51,6 +51,7 @@ import { LiveMap } from '../../map/live-map';
 import { CameraGrid } from '../../shared/camera-grid';
 import { PassList } from '../../shared/pass-list';
 import { ShareButton } from '../../shared/share-button';
+import { TrafficLink } from '../../shared/traffic-link';
 import { TypeCount } from '../../shared/type-count';
 import { RoadHistory } from './road-history';
 import { RoadStrip } from './road-strip';
@@ -70,6 +71,7 @@ import { RoadStrip } from './road-strip';
     RoadStrip,
     RouterLink,
     ShareButton,
+    TrafficLink,
     TypeCount,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

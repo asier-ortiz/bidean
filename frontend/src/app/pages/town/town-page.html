@@ -88,17 +88,20 @@
         }
       </section>
 
-      <bd-live-map
-        class="map"
-        fit="features"
-        [fitKey]="slug()"
-        [bounds]="bounds()"
-        [area]="outline()"
-        [incidents]="mapIncidents()"
-        [cameras]="mapCameras()"
-        i18n-label="@@town.mapLabel"
-        label="Mapa de la localidad"
-      />
+      <div class="map-area">
+        <bd-live-map
+          class="map"
+          fit="features"
+          [fitKey]="slug()"
+          [bounds]="bounds()"
+          [area]="outline()"
+          [incidents]="mapIncidents()"
+          [cameras]="mapCameras()"
+          i18n-label="@@town.mapLabel"
+          label="Mapa de la localidad"
+        />
+        <bd-traffic-link [bounds]="bounds()" />
+      </div>
 
       @if (roads().length > 0) {
         <section class="roads" aria-labelledby="town-roads">

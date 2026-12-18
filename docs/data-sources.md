@@ -414,6 +414,21 @@ JDK's roots plus the Izenpe.com root (SHA-256 `25:30:CC:8E:…:53:1F`, pinned by
 | Position in the wrong place | Camera `1:128` (A-1, Abetxuko) at latitude `48.87984`, near Paris, instead of 42.88 | Positions outside the Basque Country and its surroundings are stored as unknown |
 | Same event, different classification | DATEX `Accident` ↔ REST `Otras incidencias` / `Otros` (AP-68 km 30, 23:46:31) | DATEX type wins for live incidents |
 
+## What no public feed says: how fast the traffic moves
+
+The feeds publish what happens on a road (an accident, works, a closed stretch), and a traffic jam
+only when the Traffic Directorate records one as an incident. None says how fast the cars are going.
+Open Data Euskadi's `/flows` gives counts of vehicles every fifteen minutes, but on 18 Dec 2026 only
+from the meters of the city councils of Vitoria-Gasteiz and Bilbao, and without speeds (a sample of
+140 of that day's 22,484 measurements). The maps that draw traffic by speed take it from phones on
+the move, which no open source gives.
+
+So Bidean does not draw it, and says where it is drawn: under the map of a road, a town and a
+province, a link opens Google Maps over the same ground with its traffic layer on
+(`https://www.google.com/maps/@?api=1&map_action=map&center=…&zoom=…&layer=traffic`, the address
+Google documents for links to its maps). It is a plain link: no key, nothing loaded from Google
+until it is followed, in another tab or, on a phone, in the app.
+
 ## How Bidean uses them
 
 - **Live incidents** come from DATEX snapshots fetched every 5 minutes. A situation that is missing

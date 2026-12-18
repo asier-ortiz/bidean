@@ -86,18 +86,21 @@
         }
       </section>
 
-      <bd-live-map
-        class="map"
-        fit="features"
-        [fitKey]="slug()"
-        [bounds]="bounds()"
-        [area]="outline()"
-        [incidents]="mapIncidents()"
-        [cameras]="mapCameras()"
-        [passes]="restrictedPasses()"
-        i18n-label="@@province.mapLabel"
-        label="Mapa de la provincia"
-      />
+      <div class="map-area">
+        <bd-live-map
+          class="map"
+          fit="features"
+          [fitKey]="slug()"
+          [bounds]="bounds()"
+          [area]="outline()"
+          [incidents]="mapIncidents()"
+          [cameras]="mapCameras()"
+          [passes]="restrictedPasses()"
+          i18n-label="@@province.mapLabel"
+          label="Mapa de la provincia"
+        />
+        <bd-traffic-link [bounds]="bounds()" />
+      </div>
 
       <!-- In winter, how the province's mountain passes are: none out of season. -->
       @if (passCount() > 0) {

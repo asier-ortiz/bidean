@@ -1,14 +1,24 @@
 // What a town's page and a province's share: the same parts, a status line, cards, a list of roads
 // and a map that stays in view beside them. Each lays its own parts out in its own grid.
 @mixin styles {
-  .map {
-    height: min(55vh, 24rem);
+  // The map and, under it, the way to a map of how the traffic moves: together they stay in view.
+  .map-area {
+    display: grid;
+    gap: 0.25rem;
+    align-content: start;
 
     @media (min-width: 960px) {
       position: sticky;
       top: 5rem;
       align-self: start;
-      height: calc(100dvh - 6.5rem);
+    }
+  }
+
+  .map {
+    height: min(55vh, 24rem);
+
+    @media (min-width: 960px) {
+      height: calc(100dvh - 9rem);
     }
   }
 

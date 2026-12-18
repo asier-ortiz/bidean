@@ -28,6 +28,9 @@ A mobile-first web app that answers one question in two seconds: *how is my road
   camera, so what lies in each of the 252 towns is worked out from where things are, with the
   municipal limits from OpenStreetMap. The search finds a town as it finds a road, and each road's
   page leads to the towns along it.
+- **Where the traffic is slow**: no public feed says how fast the cars are going, so Bidean does not
+  pretend to. Under the map of a road, a town and a province, a link opens Google Maps over the same
+  ground with its traffic layer on: a plain link, with nothing loaded from Google until it is followed.
 - **A page per province** (`/es/provincia/bizkaia`, `/eu/lurraldea/bizkaia`, `/en/province/bizkaia`):
   what is in force in Álava, Bizkaia or Gipuzkoa, the works announced, how its mountain passes are,
   its roads with what is on each and its towns, the largest first, on a map with the province's

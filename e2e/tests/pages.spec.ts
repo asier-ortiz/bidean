@@ -101,7 +101,25 @@ test("a town's page shows what is within its limits: incidents, roads and the ma
   const roads = page.getByRole('region', { name: 'Carreteras' });
   await expect(roads.getByRole('link', { name: /AP-68/ })).toContainText('1 incidencia aquí');
   await expect(page.locator('bd-live-map canvas')).toBeVisible();
+  // Under the map, the way to how the traffic moves, which no public feed says: Google Maps over
+  // the town, with its traffic layer, in another tab.
+  const traffic = page.getByRole('link', { name: /Ver el tráfico en Google Maps/ });
+  await expect(traffic).toHaveAttribute(
+    'href',
+    /^https:\/\/www\.google\.com\/maps\/@\?api=1&map_action=map&center=43\.\d+%2C-2\.\d+&zoom=\d+&layer=traffic$/,
+  );
+  await expect(traffic).toHaveAttribute('target', '_blank');
+  await expect(traffic).toHaveAttribute('rel', 'noopener');
   await expectAccessible(page);
+
+  // A road's page and a province's lead there too, each over its own ground.
+  for (const path of ['/es/carretera/ap-68', '/es/provincia/bizkaia']) {
+    await page.goto(path);
+    await expect(page.getByRole('link', { name: /Ver el tráfico en Google Maps/ })).toHaveAttribute(
+      'href',
+      /layer=traffic$/,
+    );
+  }
 
   // Zuia is the next town along the road: its page has the accident, and not Orozko's works.
   await page.goto('/es/localidad/zuia');

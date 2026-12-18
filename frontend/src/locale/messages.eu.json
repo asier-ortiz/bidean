@@ -487,6 +487,8 @@
     "search.invalid": " Idatzi errepide-kode bat, adibidez AP-8 edo GI-20, edo herri baten izena. ",
     "share.button": "Partekatu",
     "share.copied": "Esteka kopiatuta",
+    "traffic.googleMaps": "Ikusi trafikoa Google Maps-en",
+    "common.newTab": "(beste fitxa batean irekitzen da)",
     "count.accident": "{VAR_PLURAL, plural, =1 {istripu 1} other {{INTERPOLATION} istripu}}",
     "count.closure": "{VAR_PLURAL, plural, =1 {murrizketa 1} other {{INTERPOLATION} murrizketa}}",
     "count.breakdown": "{VAR_PLURAL, plural, =1 {matxura 1} other {{INTERPOLATION} matxura}}",

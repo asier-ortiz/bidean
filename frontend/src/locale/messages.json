@@ -487,6 +487,8 @@
     "search.invalid": " Escribe un código de carretera, como AP-8 o GI-20, o el nombre de una localidad. ",
     "share.button": "Compartir",
     "share.copied": "Enlace copiado",
+    "traffic.googleMaps": "Ver el tráfico en Google Maps",
+    "common.newTab": "(se abre en otra pestaña)",
     "count.accident": "{VAR_PLURAL, plural, =1 {1 accidente} other {{INTERPOLATION} accidentes}}",
     "count.closure": "{VAR_PLURAL, plural, =1 {1 restricción} other {{INTERPOLATION} restricciones}}",
     "count.breakdown": "{VAR_PLURAL, plural, =1 {1 avería} other {{INTERPOLATION} averías}}",

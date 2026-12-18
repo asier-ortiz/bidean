@@ -46,6 +46,7 @@ import { PassList } from '../../shared/pass-list';
 import { PassesLink } from '../../shared/passes-link';
 import { RoadBadge } from '../../shared/road-badge';
 import { ShareButton } from '../../shared/share-button';
+import { TrafficLink } from '../../shared/traffic-link';
 
 /** Roads listed before "show all": a province has two hundred, most of them between its villages. */
 const ROADS_SHOWN = 8;
@@ -84,6 +85,7 @@ interface ProvinceTownRow {
     RoadBadge,
     RouterLink,
     ShareButton,
+    TrafficLink,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './province-page.html',

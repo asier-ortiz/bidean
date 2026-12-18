@@ -192,12 +192,21 @@
   }
 }
 
-.map {
-  height: 22rem;
+// The map and, under it, the way to a map of how the traffic moves: together they stay in view.
+.map-area {
+  display: grid;
+  gap: 0.25rem;
 
   @media (min-width: 960px) {
     position: sticky;
     top: 5rem;
+  }
+}
+
+.map {
+  height: 22rem;
+
+  @media (min-width: 960px) {
     height: 32rem;
   }
 }
