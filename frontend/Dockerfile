@@ -12,7 +12,11 @@ RUN npm run build
 # managers either: npm, corepack and yarn are never run here, and npm's own dependencies are where
 # the image's known vulnerabilities were.
 FROM node:26-alpine
-RUN rm -rf /usr/local/lib/node_modules /opt/yarn-* \
+# The operating system's security fixes as of the build, rather than as of the base image's last
+# rebuild, as in the backend's image: the release refuses images with fixable HIGH or CRITICAL
+# vulnerabilities, and the base image can ship a BusyBox older than the one Alpine has fixed.
+RUN apk upgrade --no-cache \
+    && rm -rf /usr/local/lib/node_modules /opt/yarn-* \
     && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 ENV NODE_ENV=production PORT=4000
 WORKDIR /app
