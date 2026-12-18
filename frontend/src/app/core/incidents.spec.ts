@@ -120,6 +120,62 @@ describe('incident presentation', () => {
     ).toHaveLength(1);
   });
 
+  it('takes for one the two records an operator enters one after the other', () => {
+    const each = (
+      id: string,
+      since: string,
+      direction: string,
+      travelDirection: Incident['properties']['travelDirection'],
+      kmFrom: number,
+      kmTo: number,
+    ): Incident => {
+      const base = withImpact('ROADWORKS', 'impossible');
+      return {
+        ...base,
+        id,
+        properties: {
+          ...base.properties,
+          validFrom: since,
+          direction,
+          travelDirection,
+          kmFrom,
+          kmTo,
+        },
+      };
+    };
+    // The GI-636 closed for works at km 10 to 14 on 18 Dec 2026: 28 seconds and a minute apart.
+    const towardsDonostia = each(
+      'GUID_824385',
+      '2026-12-18T21:05:39Z',
+      'DONOSTIA/SAN SEBASTIÁN',
+      'DECREASING',
+      10,
+      14,
+    );
+    const towardsIrun = each('GUID_824386', '2026-12-18T21:06:07Z', 'IRÚN', 'INCREASING', 14, 10);
+
+    const merged = mergeBothWays([towardsIrun, towardsDonostia]);
+
+    expect(merged.incidents.map((i) => i.id)).toEqual(['GUID_824385']);
+    expect(merged.incidents[0].properties.travelDirection).toBe('BOTH');
+    expect(merged.shownAs.get('GUID_824386')).toBe('GUID_824385');
+    // Works that start a quarter of an hour apart are two works.
+    expect(
+      mergeBothWays([
+        towardsDonostia,
+        each('GUID_824390', '2026-12-18T21:21:00Z', 'IRÚN', 'INCREASING', 14, 10),
+      ]).incidents,
+    ).toHaveLength(2);
+    // And three that start together are not told apart: none stands for another.
+    expect(
+      mergeBothWays([
+        towardsDonostia,
+        towardsIrun,
+        each('GUID_824387', '2026-12-18T21:06:30Z', 'IRÚN', 'INCREASING', 14, 10),
+      ]).incidents,
+    ).toHaveLength(3);
+  });
+
   it('keeps apart what differs but in its way, goes the same way, or towards the same place', () => {
     const base = incident('1', 'ROADWORKS', '2026-12-17T04:00:00Z');
     const record = (id: string, changes: Partial<Incident['properties']>): Incident => ({

@@ -183,8 +183,15 @@ export function impactLevel(impact: string | null): 'ok' | 'slow' | 'stopped' | 
 }
 
 /**
- * Everything that makes two records one incident, but their way: each carriageway publishes the
- * stretch from where it starts, so its kilometres in either order.
+ * How far apart the two records of one incident may start. Most come in the same instant; those an
+ * operator enters by hand come one after the other (the GI-636 closed at km 10 to 14 on 18 Dec 2026:
+ * 21:05:39 one way, 21:06:07 the other).
+ */
+const TWINS_START_WITHIN_MS = 5 * 60_000;
+
+/**
+ * Everything that makes two records one incident, but their way and the moment they start: each
+ * carriageway publishes the stretch from where it starts, so its kilometres in either order.
  */
 function twinKey(p: Incident['properties']): string {
   const to = p.kmTo ?? p.kmFrom;
@@ -196,7 +203,6 @@ function twinKey(p: Incident['properties']): string {
     p.kmFrom === null ? null : Math.max(p.kmFrom, to!),
     p.junction,
     p.trafficImpact,
-    p.validFrom.slice(0, 16),
     p.validUntil,
     p.upcoming,
   ].join('|');
@@ -216,9 +222,27 @@ export interface MergedIncidents {
   shownAs: ReadonlyMap<string, string>;
 }
 
+/** The records of a group that start within a few minutes of its first, each such run apart. */
+function startingTogether(group: readonly Incident[]): Incident[][] {
+  const runs: Incident[][] = [];
+  const byStart = [...group].sort(
+    (a, b) => Date.parse(a.properties.validFrom) - Date.parse(b.properties.validFrom),
+  );
+  for (const incident of byStart) {
+    const run = runs.at(-1);
+    const start = Date.parse(incident.properties.validFrom);
+    if (run && start - Date.parse(run[0].properties.validFrom) <= TWINS_START_WITHIN_MS) {
+      run.push(incident);
+    } else {
+      runs.push([incident]);
+    }
+  }
+  return runs;
+}
+
 /**
  * The feed publishes some incidents once per carriageway: the same works, on the same kilometres,
- * from the same minute, with the same effect, one record each way. Shown twice they read as two works
+ * from the same moment, with the same effect, one record each way. Shown twice they read as two works
  * where there is one, in both ways. Each such pair becomes its record with the lower id, said to be in
  * both ways, and the other is left out: the same one on every page, so that links between them hold.
  */
@@ -232,7 +256,7 @@ export function mergeBothWays(incidents: readonly Incident[]): MergedIncidents {
   }
   const shownAs = new Map<string, string>();
   const merged = new Map<string, Incident>();
-  for (const group of candidates.values()) {
+  for (const group of [...candidates.values()].flatMap(startingTogether)) {
     if (group.length !== 2 || !twins(group[0].properties, group[1].properties)) {
       continue;
     }
