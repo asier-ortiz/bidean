@@ -1,0 +1,19 @@
+{
+  "oid": "euskalmet/alerts/zones/BIZKAIA_INTERIOR/forecast/at/2022/10/19/for/20221020",
+  "numericId": 0,
+  "entityVersion": 0,
+  "at": "2022-10-19T15:03:14Z",
+  "for": "2022-10-19T22:00:00Z",
+  "zoneId": "BIZKAIA_INTERIOR",
+  "severity": "YELLOW",
+  "nameByLanguage": {},
+  "items": [
+    {
+      "cause": "FOREST_FIRE_RISK",
+      "descriptionByLang": {
+        "SPANISH": "- Aviso Amarillo por riesgo de incendios forestales desde las 00 hasta las 24 hora local.  El riesgo de incendios forestales es alto, debido a la intensidad del viento sur, a las temperaturas altas y al estado de la vegetación. ",
+        "BASQUE": "- Abisu Horia baso-sute arriskuagatik 00etatik 24etara ordu lokala.  Baso-sute arriskua handia da, hegoaldeko haizearen indarragatik, tenperatura altuengatik eta landarediaren egoeragatik. "
+      }
+    }
+  ]
+}

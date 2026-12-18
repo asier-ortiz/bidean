@@ -10,5 +10,7 @@ public enum FeedName {
     EUSKADI_CAMERAS,
 
     /** Incident history by day, Open Data Euskadi. */
-    EUSKADI_INCIDENCES
+    EUSKADI_INCIDENCES,
+    /** Weather warnings by zone, Euskalmet; read only once a key to its API has been given. */
+    EUSKALMET_WARNINGS
 }

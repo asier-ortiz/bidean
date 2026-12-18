@@ -194,6 +194,7 @@ function twinKey(p: Incident['properties']): string {
     p.road,
     p.kmFrom === null ? null : Math.min(p.kmFrom, to!),
     p.kmFrom === null ? null : Math.max(p.kmFrom, to!),
+    p.junction,
     p.trafficImpact,
     p.validFrom.slice(0, 16),
     p.validUntil,
@@ -250,9 +251,12 @@ export function mergeBothWays(incidents: readonly Incident[]): MergedIncidents {
   };
 }
 
-/** Nothing gets through there, whatever the cause: an accident, an event or roadworks. */
+/**
+ * Nothing gets through there, whatever the cause: an accident, an event or roadworks. A junction's
+ * slip road that is closed leaves the road itself open.
+ */
 export function closesRoad(incident: Incident): boolean {
-  return incident.properties.trafficImpact === 'impossible';
+  return incident.properties.trafficImpact === 'impossible' && !incident.properties.junction;
 }
 
 /** Roadworks are many, planned and rarely news, unless they close the road. */

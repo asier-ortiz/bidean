@@ -33,6 +33,18 @@ requirement. The web names every code. `NonWeatherRelatedRoadConditions` are fue
 on the road: Bidean files them as obstructions, as the history files its spills under "Seguridad
 vial", not as the weather (on 17 Dec 2026 petrol on the GI-20 at Donostia, with long delays).
 
+**Junctions go by a name of their own where a road's code goes.** Works on the slip roads of a
+junction are filed under the road, the kilometre the junction is at and, at times, which slip road or
+the junction's name: `GI-20-5`, `N-634-63`, `AP-8-121-E`, `GI-636-10-E`, `GI-20-10-3-1`, `N-I-434`,
+`GI-20-7-Enlace Loiola,` and `RAMAL AP8 121 E` were all in the publication of 18 Dec 2026, on 8 of
+its 120 situations, with the province `Desconocida`, no coordinates and no municipality. Their
+distances are at times the junction's kilometre (`63000.0` on the `N-634-63`) and at times metres
+along the slip road (`0.0` to `180.0` on the `GI-20-10-3-1`). Bidean reads the road and the
+kilometre from the name, places the works at that kilometre and says they are on the junction
+(`junction` in the API, "enlace del km 10" on the web): a slip road closed by works leaves the road
+open, so it neither counts as a closed road nor sends an alert. Until 18 Dec 2026 they were incidents
+on no road: on no road's page, off the map and in no town.
+
 **Coordinates** come as a TPEG point or a from/to segment on 66 of 116 records. The other 50 only
 carry ALERT-C location codes (Spanish location table 17, v2.1), which Bidean does not resolve: those
 are placed on the road's kilometre strip and, once the history is loaded, on the map through the
@@ -179,18 +191,39 @@ pass or two in between. The level field holds the state per class of vehicle:
 lorries), each `Abierto`, `Precaución`, `Cadenas` or `Cerrado` (the four seen on the snowy days of 18
 and 19 Jan and 27 Feb 2023; most days every pass is open, and on 14 and 15 Dec 2026 two called for
 caution). The cause is mostly `Desconocida`, on snowy days `Nevando`, `Nieve` or `Nieve / Hielo`. Each
-pass has a road and coordinates but **no name** (the direction field holds a destination), and a few are
-listed once per direction.
+pass has a road, a kilometre range (`0.0` for 40 of the 85) and coordinates but **no name** (the
+direction field holds a destination), and a few are listed once per direction.
 
 The API lists a day's incidents publisher by publisher, the Traffic Directorate's newest first, so the
 latest bulletin fills the first few pages: the `passes` module reads them every 30 minutes until a whole
-bulletin has been read and an older one begins (about seven pages), keeps the latest state of each pass,
-merges the two directions of a pass, and names it after the nearest named mountain pass or saddle in
-OpenStreetMap within 800 m (`backend/src/main/resources/passes/osm-passes.tsv`, 287 names from the
-Geofabrik extract of 14 Dec 2026): 51 of the 81 passes. The others go by their road and destination
-("Puerto de la BI-3148 hacia Morga"). Before the day's first bulletin, yesterday's last stands; a
+bulletin has been read and an older one begins (about seven pages), keeps the latest state of each pass
+and merges the two directions of a pass. Before the day's first bulletin, yesterday's last stands; a
 bulletin over 36 hours old is not served. The web shows the passes that call for caution or chains, or
-are closed, on the home page and the map, and every pass of a road on its page.
+are closed, on the home page and the map, every pass of a road on its page, and all of them on a page
+of their own (`/es/puertos`), by province and on a map.
+
+**Names.** The Traffic Directorate's own page of the passes
+(`apps.trafikoa.euskadi.eus/lfr/web/trafikoa/estado-de-los-puertos`) gives each a name and a road, and
+no position; the bulletin gives a road, a kilometre and a position, and no name. On 18 Dec 2026 both
+listed the same passes on the same 72 roads: 62 roads with one pass, whose name is the page's, and ten
+with two to four, told apart by the kilometre the bulletin gives and, for the two of the BI-2224 that
+share even that, by where it places them. The 85 are in
+`backend/src/main/resources/passes/official-passes.tsv`, with their names as the page writes them.
+Until then a pass was named after the nearest named pass or saddle OpenStreetMap maps within 800 m
+(`osm-passes.tsv`, 287 names from the Geofabrik extract of 14 Dec 2026), which named 51 of 81, left 30
+to go by their road ("Puerto de la BI-3148 hacia Morga") and called a few by another's name: La Tejera
+for the Puerto de Salinas, Bianditz for Artikutza. It still names a pass the list does not hold.
+
+**Positions that are another pass's.** The bulletin gives Barezi (BI-631) the position of Sollube, on
+the same road, and Iruzubieta (BI-633, in Bizkaia) that of Iturburu, 32 km away in Gipuzkoa, both with
+no kilometre: nothing says where they are, and they are listed without a place and left off the map.
+It gives Bidania (GI-2634, km 5 to 7) Iturburu's position too, and places Eitzaga (GI-2632, km 11 to
+12) at the road's km 6; OpenStreetMap maps Bidania mendatea 306 m from the official post of km 7 and
+the Alto de Eizaga 131 m from that of km 12, and both passes go there. Reports were told apart by
+their position alone, so Barezi was lost in Sollube and the pass of Elgeta, which the bulletin lists
+on the road at either side of it (BI-2632 and GI-2632), was one: they are now told apart by road,
+kilometre and position, and the bulletin's 85 reports make 84 passes, the two directions of the
+AP-68 at Altube being one.
 
 ### Winter road sections
 
@@ -272,10 +305,24 @@ roads', a quarter of an hour after it.
 - **What is in a town.** An incident is in the towns its position lies in or its stretch runs
   through (of the 129 active that day, 81 in one town, 29 in two and 9 in three to five), joined to
   the one the feed names: the publisher's word counts where a point falls a few metres across a
-  limit. Ten had neither a position nor a name, and are on their road's page only. A camera is in
+  limit. Ten had neither a position nor a name. Eight of them were works on a junction's slip
+  roads, which the feed files under a name that was not read as a road (above); the other two were
+  left off the map because their kilometre point lies beyond what OpenStreetMap maps of their road
+  (the BI-3144's course ends at km 32, and a landslide at km 33 was in no town while the official
+  post of that kilometre stands in Gatika). An incident left off the map is now in the town its
+  kilometre point is in: a point too far from the mapped road to draw on is near enough to tell
+  the town. With both, on 18 Dec 2026 no incident was left without a town. A camera is in
   the town it stands in. A road runs through a town when more than 200 m of its course lie inside,
   so that one which follows the limit stays its neighbour's: 18 roads for Bilbao, 45 for
   Vitoria-Gasteiz with the lanes between its villages.
+- **Provinces.** A province is its towns: its ground is theirs put together (so an enclave another
+  province holds within it, such as Treviño in Álava, is a hole in it), its incidents are those in
+  any of its towns (a stretch across a provincial limit is in both), its cameras those within that
+  ground and its roads those whose course runs through it: 232 for Álava, 204 for Bizkaia and 175 for
+  Gipuzkoa on 18 Dec 2026, with 6, 35 and 72 incidents. An incident in no town is in the province the
+  feed gives it, which it writes in several ways (`Alava-Araba`, `BIZKAIA`, `Desconocida` for
+  none). A province's page goes by its official name as a URL writes it, as a town's does
+  (`/es/provincia/araba-alava`), and is found under its other names (`alava`, `vizcaya`).
 - **Names.** A town goes by OpenStreetMap's `name`, which is the official one (`Donostia/San
   Sebastián`, `Vitoria-Gasteiz`), and its slug is that name as a URL writes it
   (`donostia-san-sebastian`). It is also found under its Spanish and Basque names and each name of a
@@ -285,7 +332,9 @@ roads', a quarter of an hour after it.
   (`Legutiano` for Legutio, `Arrankudiaga`, `Garay`, `Bidegoian`); OpenStreetMap keeps those as
   `old_name` and `alt_name`, which are read too. Every name the history and the live feed have used
   for a Basque municipality (249 and 137) resolves to one of the 252; those that do not are in
-  Burgos and Cantabria.
+  Burgos and Cantabria. The API gives a town under the name its page goes by wherever it names
+  one, an incident's municipality and the towns along a road, so that a card does not say
+  `Donostia-San Sebastián` on the page of `Donostia/San Sebastián`.
 
 The official alternatives were weighed first. Each Provincial Council publishes its own catalogue, in
 its own format (Álava none that is open), and the IGN's transport networks (IGR-RT), which gather
@@ -364,6 +413,58 @@ JDK's roots plus the Izenpe.com root (SHA-256 `25:30:CC:8E:…:53:1F`, pinned by
 | Unknown position as zero | `latitude: "0.0"` | Treated as missing |
 | Position in the wrong place | Camera `1:128` (A-1, Abetxuko) at latitude `48.87984`, near Paris, instead of 42.88 | Positions outside the Basque Country and its surroundings are stored as unknown |
 | Same event, different classification | DATEX `Accident` ↔ REST `Otras incidencias` / `Otros` (AP-68 km 30, 23:46:31) | DATEX type wins for live incidents |
+
+## Weather warnings: Euskalmet
+
+| | |
+|---|---|
+| Base URL | `https://api.euskadi.eus/euskalmet` (a demo server, `api.sandbox.euskadi.eus`, answers without a key with the warnings of 19 Oct 2022) |
+| Publisher | Euskalmet, the Basque weather agency (Basque Government, Department of Security), on Open Data Euskadi |
+| Access | A key pair asked for at `https://api.euskadi.eus/opendata-apikey/`. Each request carries a JWT signed with the private key (RS256), with the claims the key application's instructions give: `aud` `met01.apikey` (Euskalmet, of the initiatives a key opens), `iss` `od00` (the application that issues the keys), `version` `1.0.0`, `exp`, and the owner by the fingerprint that comes with the key (`loginId`). The key comes once, as a private key and a public key in PEM and the fingerprint in a text file, and cannot be recovered |
+| Limits and licence | Not published where they could be found on 18 Dec 2026: the API's page, its guide and Open Data Euskadi's legal note say nothing of quotas, and the API's own description carries placeholders for its terms and licence. The key application shows a key's validity (from the day it was asked for, with no end) and counts the requests made with it for each initiative, without naming a ceiling. Bidean makes 24 requests each time it reads (the six zones' lists and the three days of each), and 30 before the day's first issue, when it asks for the day before as well: some 1,200 to 1,450 a day at one reading every half hour (`bidean.weather.poll-interval`). Open Data Euskadi's datasets are under CC BY 4.0 or a free reuse licence, with the source cited |
+
+Euskalmet warns by zone, seven of them: the coast and the interior of Bizkaia and of Gipuzkoa, the
+centre of Álava (`TRANSITION`), its south along the Ebro (`CORE`) and the sea. For each it issues, a
+few times a day, what it warns of for that day and the two after:
+`/alerts/zones/{zone}/forecast/at/{yyyy}/{mm}/{dd}` lists the days issued for, and each of those gives
+a level for the zone's day (`GREEN`, `YELLOW`, `ORANGE`, `RED`) and a warning for each cause, with the
+cause (`SNOW`, `LOW_TEMPERATURES_FROST`, `INTENSE_PRECIPITATIONS`, `WIND_ON_EXPOSED_ZONES`,
+`FOREST_FIRE_RISK`, `SEA_COAST_RISK_GALE`…) and the warning in words, in Spanish and Basque. The
+words carry what the fields do not: the warning's own level ("Aviso Amarillo", "Alerta Naranja",
+"Alarma Roja"), its hours and where within the zone. The answers come in ISO-8859-1.
+
+A warning for more than one zone comes once for each, with the same words. The first reading of the
+real service, on 18 Dec 2026, brought 16 warnings that were three: wind over the whole country the
+next day (six), wind again the day after (six) and persistent rain on the Cantabrian side (the four
+zones of Bizkaia and Gipuzkoa). The web shows each once and says where it is for in as few words as
+say it (the whole country, a province when both its zones have it, a zone otherwise), with the hours
+its words give.
+
+Bidean reads the six zones on land every half hour and keeps the warnings that matter on the road:
+snow, frost, intense and persistent rain, wind (the two kinds the service tells apart, as one) and
+what it files under other causes. The state of the sea, heat and the risk of forest fires are left
+out. Each warning takes its level from its own words, since the level the service gives is that of
+the zone's most serious warning, which may be the sea's. Before a zone's first issue of the day, what
+was issued the day before for today and after stands. Warnings not read for three hours are not
+served: one lifted since would be worse than none, and the API tells not knowing from there being
+none. While no key has been given nothing is read, and the pages say nothing of the weather. Bidean
+forecasts nothing itself: a modelled forecast at a pass is not an official word, and may contradict
+the bulletin of the passes.
+
+## What no public feed says: how fast the traffic moves
+
+The feeds publish what happens on a road (an accident, works, a closed stretch), and a traffic jam
+only when the Traffic Directorate records one as an incident. None says how fast the cars are going.
+Open Data Euskadi's `/flows` gives counts of vehicles every fifteen minutes, but on 18 Dec 2026 only
+from the meters of the city councils of Vitoria-Gasteiz and Bilbao, and without speeds (a sample of
+140 of that day's 22,484 measurements). The maps that draw traffic by speed take it from phones on
+the move, which no open source gives.
+
+So Bidean does not draw it, and says where it is drawn: under the map of a road, a town and a
+province, a link opens Google Maps over the same ground with its traffic layer on
+(`https://www.google.com/maps/@?api=1&map_action=map&center=…&zoom=…&layer=traffic`, the address
+Google documents for links to its maps). It is a plain link: no key, nothing loaded from Google
+until it is followed, in another tab or, on a phone, in the app.
 
 ## How Bidean uses them
 

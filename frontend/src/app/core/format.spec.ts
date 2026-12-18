@@ -11,6 +11,13 @@ describe('Formats', () => {
     expect(formats.kmRange(null, null)).toBeNull();
   });
 
+  it('says when an incident is on the slip roads of a junction, not on the road', () => {
+    expect(formats.place({ kmFrom: 30, kmTo: null, junction: false })).toBe('km 30');
+    expect(formats.place({ kmFrom: 22.5, kmTo: 19 })).toBe('km 19–22,5');
+    expect(formats.place({ kmFrom: 10, kmTo: null, junction: true })).toBe('enlace del km 10');
+    expect(formats.place({ kmFrom: null, kmTo: null, junction: true })).toBeNull();
+  });
+
   it('groups every count alike, in each language', () => {
     expect(formats.amount(847)).toBe('847');
     expect(formats.amount(3007)).toBe('3.007');

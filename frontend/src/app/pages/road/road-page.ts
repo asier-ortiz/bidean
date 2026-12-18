@@ -51,6 +51,7 @@ import { LiveMap } from '../../map/live-map';
 import { CameraGrid } from '../../shared/camera-grid';
 import { PassList } from '../../shared/pass-list';
 import { ShareButton } from '../../shared/share-button';
+import { TrafficLink } from '../../shared/traffic-link';
 import { TypeCount } from '../../shared/type-count';
 import { RoadHistory } from './road-history';
 import { RoadStrip } from './road-strip';
@@ -70,6 +71,7 @@ import { RoadStrip } from './road-strip';
     RoadStrip,
     RouterLink,
     ShareButton,
+    TrafficLink,
     TypeCount,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -192,6 +194,7 @@ export class RoadPage {
     params: () => this.parsed() ?? undefined,
     stream: ({ params }) => this.api.invoke(passes, { road: params }),
   });
+  protected readonly passesPath = '/' + pagePath('passes', this.lang);
   /** The road's mountain passes, as the latest bulletin says: none out of season. */
   protected readonly roadPasses = computed(() =>
     this.passList.hasValue() ? this.passList.value() : [],
@@ -251,7 +254,7 @@ export class RoadPage {
       return null;
     }
     const what = incidentDetail(properties.detail) ?? INCIDENT_TYPES[properties.type].one;
-    const km = this.formats.kmRange(properties.kmFrom, properties.kmTo);
+    const km = this.formats.place(properties);
     return {
       what: km ? `${what}, ${km}` : what,
       ago: this.formats.relativeTime(properties.clearedAt, this.now.value()),

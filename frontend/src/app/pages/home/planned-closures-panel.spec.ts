@@ -106,7 +106,9 @@ function closure(
       lastSeenAt: '2026-12-17T20:55:00Z',
       clearedAt: null,
       position: null,
+      junction: false,
       towns: [],
+      provinces: [],
       ...properties,
     },
   };

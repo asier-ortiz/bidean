@@ -19,7 +19,7 @@ import { RoadBadge } from './road-badge';
   imports: [Icon, NgTemplateOutlet, RoadBadge, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ul class="passes">
+    <ul class="passes" [class.compact]="compact()">
       @for (pass of passes(); track pass.id) {
         <li [attr.data-state]="worst(pass)">
           @if (linked() && pass.road) {
@@ -41,20 +41,22 @@ import { RoadBadge } from './road-badge';
         <span class="title">
           <strong>{{ name(pass) }}</strong>
           @if (showRoad() && pass.road) {
-            <bd-road-badge [code]="pass.road" />
+            &ngsp;<bd-road-badge [code]="pass.road" />
           }
         </span>
-        <span class="state">{{ states(pass) }}</span>
-        <span class="meta">
-          @if (cause(pass); as cause) {
-            <span>{{ cause }}</span>
-          }
-          @if (browser) {
-            <span i18n="@@pass.reported"
-              >Boletín de {{ formats.relativeTime(pass.reportedAt, now.value()) }}</span
-            >
-          }
-        </span>
+        &ngsp;<span class="state">{{ states(pass) }}</span>
+        @if (!compact() || cause(pass)) {
+          <span class="meta">
+            @if (cause(pass); as cause) {
+              <span>{{ cause }}</span>
+            }
+            @if (browser && !compact()) {
+              <span i18n="@@pass.reported"
+                >Boletín de {{ formats.relativeTime(pass.reportedAt, now.value()) }}</span
+              >
+            }
+          </span>
+        }
       </span>
     </ng-template>
   `,
@@ -66,6 +68,11 @@ export class PassList {
   readonly showRoad = input(false);
   /** Each pass leads to its road's page. */
   readonly linked = input(false);
+  /**
+   * A row each, name and state side by side, without the bulletin's time: for the list of them all,
+   * which says once when the bulletin is from.
+   */
+  readonly compact = input(false);
 
   protected readonly now = inject(Now);
   protected readonly browser = isPlatformBrowser(inject(PLATFORM_ID));

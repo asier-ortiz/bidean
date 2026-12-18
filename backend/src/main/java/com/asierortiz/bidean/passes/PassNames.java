@@ -13,9 +13,10 @@ import org.springframework.stereotype.Component;
 
 /**
  * Names a pass after the nearest named mountain pass or saddle OpenStreetMap maps, shipped with the
- * application ({@value #RESOURCE}). Within {@value #WITHIN_METRES} m 54 of the bulletin's 84 passes find
- * theirs (Urkiola, Azazeta, Opakua, Barazar, Kanpazar, Etxegarate…); further out a name is as likely
- * another pass's, and the pass goes by its road.
+ * application ({@value #RESOURCE}): for a pass the Traffic Directorate's list does not hold
+ * ({@link OfficialPasses}), which names every pass of the bulletin as it was on 18 Dec 2026. Within
+ * {@value #WITHIN_METRES} m a pass finds its own (Urkiola, Azazeta, Opakua, Barazar…); further out a
+ * name is as likely another pass's, and the pass goes by its road.
  */
 @Component
 class PassNames {

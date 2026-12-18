@@ -35,7 +35,7 @@ import { Now } from '../../core/now';
 import { roadGroup, roadSlug } from '../../core/road-code';
 import { roadEnds } from '../../core/road-finder';
 import { Seo } from '../../core/seo';
-import { provinceName } from '../../core/towns';
+import { PROVINCE_SLUGS, provinceName } from '../../core/provinces';
 import { LiveMap } from '../../map/live-map';
 import { CameraGrid } from '../../shared/camera-grid';
 import { FollowButton } from '../../shared/follow-button';
@@ -43,6 +43,7 @@ import { Icon } from '../../shared/icon';
 import { IncidentCard } from '../../shared/incident-card';
 import { RoadBadge } from '../../shared/road-badge';
 import { ShareButton } from '../../shared/share-button';
+import { TrafficLink } from '../../shared/traffic-link';
 
 /** Roads listed before "show all": a large town has dozens, most of them lanes between its villages. */
 const ROADS_SHOWN = 8;
@@ -73,6 +74,7 @@ interface TownRoad {
     RoadBadge,
     RouterLink,
     ShareButton,
+    TrafficLink,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './town-page.html',
@@ -115,6 +117,12 @@ export class TownPage {
   protected readonly name = computed(() => (this.town.hasValue() ? this.town.value().name : null));
   protected readonly province = computed(() =>
     this.town.hasValue() ? provinceName(this.town.value().province) : null,
+  );
+  /** The page of the province the town is in. */
+  protected readonly provincePath = computed(() =>
+    this.town.hasValue()
+      ? '/' + pagePath('province', this.lang, PROVINCE_SLUGS[this.town.value().province])
+      : null,
   );
 
   protected readonly incidentCollection = computed(() =>

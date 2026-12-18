@@ -166,6 +166,57 @@ class TownsModuleTests {
     }
 
     @Test
+    void putsTogetherTheGroundOfAProvincesTowns() {
+        // Bilbao and a neighbour that shares a side with it: one ground, without the limit between them.
+        given(feed.towns())
+                .willReturn(List.of(
+                        BILBAO,
+                        DONOSTIA,
+                        LEGUTIO,
+                        new FeedTown("48013", "Barakaldo", List.of(), 100_000, square(-3.1, 43.2, 0.1))));
+        imports.importNow();
+
+        assertThat(towns.in(Province.BIZKAIA)).extracting(Town::name).containsExactly("Barakaldo", "Bilbao");
+        assertThat(towns.area(Province.BIZKAIA)).hasValueSatisfying(area -> {
+            assertThat(area.getNumGeometries()).isEqualTo(1);
+            assertThat(area.getArea()).isCloseTo(0.02, org.assertj.core.api.Assertions.within(1e-9));
+            assertThat(area.getEnvelopeInternal().getMinX()).isEqualTo(-3.1);
+            assertThat(area.getEnvelopeInternal().getMaxX()).isEqualTo(-2.9);
+        });
+        assertThat(towns.area(Province.GIPUZKOA))
+                .map(area -> area.getArea())
+                .hasValue(square(-2.0, 43.2, 0.1).getArea());
+    }
+
+    @Test
+    void servesAProvinceWithItsLimitAndItsTownsUnderAnyOfItsNames() {
+        assertThat(mvc.get().uri("/api/v1/provinces/bizkaia"))
+                .hasStatusOk()
+                .bodyJson()
+                .isEqualTo("""
+                        {"slug": "bizkaia", "province": "BIZKAIA",
+                         "bounds": {"minLon": -3.02, "minLat": 43.18, "maxLon": -2.88, "maxLat": 43.32},
+                         "outline": {"type": "MultiLineString", "coordinates": [
+                           [[-3.0, 43.2], [-2.9, 43.2], [-2.9, 43.3], [-3.0, 43.3], [-3.0, 43.2]]]},
+                         "towns": [{"slug": "bilbao", "name": "Bilbao", "population": 350975}]}
+                        """);
+        // Álava's page goes by its official name, and is found under either half of it.
+        assertThat(mvc.get().uri("/api/v1/provinces/alava"))
+                .hasStatusOk()
+                .bodyJson()
+                .satisfies(json -> {
+                    json.assertThat().extractingPath("$.slug").isEqualTo("araba-alava");
+                    json.assertThat().extractingPath("$.province").isEqualTo("ARABA");
+                    json.assertThat().extractingPath("$.towns[*].name").isEqualTo(List.of("Legutio"));
+                });
+        assertThat(mvc.get().uri("/api/v1/provinces/navarra"))
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .bodyJson()
+                .extractingPath("$.title")
+                .isEqualTo("Province not found");
+    }
+
+    @Test
     void answersAnUnknownTownWithProblemDetails() {
         assertThat(mvc.get().uri("/api/v1/towns/atlantis"))
                 .hasStatus(HttpStatus.NOT_FOUND)

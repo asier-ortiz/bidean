@@ -27,6 +27,7 @@ import { currentLang, pagePath } from '../../core/locale';
 import { pageMemory } from '../../core/page-memory';
 import { RoadCatalogue } from '../../core/road-catalogue';
 import { TownDirectory } from '../../core/towns';
+import { WeatherWarnings } from '../../core/weather';
 import { roadSlug } from '../../core/road-code';
 import { Seo } from '../../core/seo';
 import { FollowedRoads } from '../../core/followed-roads';
@@ -39,7 +40,10 @@ import { RoadBadge } from '../../shared/road-badge';
 import { RoadSearch } from '../../shared/road-search';
 import { FollowedRoadsPanel } from './followed-roads-panel';
 import { PlannedClosuresPanel } from './planned-closures-panel';
+import { PassesLink } from '../../shared/passes-link';
+import { ProvinceLinks } from './province-links';
 import { RestrictedPassesPanel } from './restricted-passes-panel';
+import { WeatherPanel } from './weather-panel';
 
 /** The main corridors, offered as shortcuts under the search box when they have data. */
 const MAIN_ROADS = [
@@ -65,7 +69,10 @@ const MAIN_ROADS = [
     LiveMap,
     PlannedClosuresPanel,
     RoadBadge,
+    PassesLink,
+    ProvinceLinks,
     RestrictedPassesPanel,
+    WeatherPanel,
     RoadSearch,
     RouterLink,
   ],
@@ -91,10 +98,17 @@ export class HomePage {
   });
 
   protected readonly roads = inject(RoadCatalogue).list;
-  protected readonly towns = inject(TownDirectory).list;
+  protected readonly weather = inject(WeatherWarnings);
+  private readonly townDirectory = inject(TownDirectory);
+  protected readonly towns = this.townDirectory.list;
+  protected readonly townsPending = this.townDirectory.pending;
   protected readonly incidentCollection = this.store.inForceCollection;
   /** The cameras that still publish. */
   private readonly passList = rxResource({ stream: () => this.api.invoke(passes) });
+  /** How many passes the latest bulletin reports on: none out of season. */
+  protected readonly passCount = computed(() =>
+    this.passList.hasValue() ? this.passList.value().length : 0,
+  );
   /** The mountain passes that ask for caution or chains, or are closed: none out of season. */
   protected readonly restrictedPasses = computed(() =>
     this.passList.hasValue() ? this.passList.value().filter(restricted) : [],

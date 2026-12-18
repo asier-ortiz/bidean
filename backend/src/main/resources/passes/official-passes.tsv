@@ -1,0 +1,102 @@
+# The mountain passes of the Traffic Directorate's bulletin, by the names its own page gives them
+# (https://apps.trafikoa.euskadi.eus/lfr/web/trafikoa/estado-de-los-puertos, read on 18 December 2026).
+# The bulletin on Open Data Euskadi gives each pass a road, a kilometre and a position, and no name; the
+# page gives a name and a road, and no position. Both list the same passes on the same 72 roads. On 62
+# roads there is one pass and its name is the page's; on the other ten the passes were told apart by
+# the kilometre the bulletin gives (0 when it gives none) and, for the two of the BI-2224 that share
+# even that, by where it places them. The names are the page's, in lower case.
+#
+# road, km, latitude, longitude: the bulletin's own, to know the pass by.
+# place: where the pass is when the bulletin's position is not it; "-" when it is not known.
+#   BI-631 Barezi and BI-633 Iruzubieta come with the position of another pass (Sollube; Iturburu, 32 km
+#   away in Gipuzkoa) and no kilometre: nothing says where they are.
+#   GI-2632 Eitzaga comes at the road's km 6 while its kilometres are 11 to 12, where OpenStreetMap maps
+#   the Alto de Eizaga, 131 m from the official post of km 12; GI-2634 Bidania comes with Iturburu's
+#   position while its kilometres are 5 to 7, where OpenStreetMap maps Bidania mendatea, 306 m from the
+#   post of km 7. Both go where OpenStreetMap has them (© OpenStreetMap contributors, ODbL).
+road	km	latitude	longitude	name	place
+A-132	17.6	42.78961	-2.50994	Azazeta	
+A-2124	4.1	42.77994	-2.68026	Gasteizko mendatea/Puerto de Vitoria	
+A-2124	21.6	42.59599	-2.68236	Herrerako mendatea/Puerto de Herrera	
+A-2126	0	42.59693	-2.47761	Bernedoko mendatea/Puerto de Bernedo	
+A-2128	28	42.81479	-2.33180	Opakua	
+A-2521	32.5	42.98948	-2.95541	Barrerilla	
+A-2620	27	43.02734	-2.58044	Kurtzeta	
+A-2622	0	42.79394	-2.95708	Gatzagako mendatea (Puerto de Salinas)	
+A-2625	346.7	42.95611	-3.02093	Urduñako mendatea/Puerto de Orduña	
+A-3102	5.5	42.79067	-2.72843	Zaldiaran	
+A-3600	16.6	42.94734	-2.78823	Aiurdin	
+A-3632	0	43.16468	-2.99024	Garate	
+A-624	24.3	42.97685	-2.87056	Altube	
+A-636	14	43.08818	-2.35014	Deskarga	
+AP-68	35.8	42.95619	-2.87355	Altube	
+AP-68	35.8	42.95671	-2.87328	Altube	
+BI-2120	20	43.39793	-2.90827	Andraka	
+BI-2224	0	43.25226	-2.57207	Gorontzugarai	
+BI-2224	0	43.27245	-2.60715	Astorkigana	
+BI-2405	0	43.32484	-2.49352	Merelludi (Milloi)	
+BI-2543	30	43.07546	-2.68445	Dima	
+BI-2632	39.8	43.13654	-2.48750	Pagatza (Elgeta)	
+BI-2636	50	43.24138	-2.44397	Urkaregi (San Migel)	
+BI-2701	0	43.22867	-3.16083	Avellaneda	
+BI-2704	9.5	43.33895	-2.92713	Unbe	
+BI-3101	0	43.44556	-2.75519	San Pelaio	
+BI-3148	0	43.28338	-2.75744	Morga	
+BI-3231	0	43.25052	-2.62500	Bizkaiko behatokia/Balcón de Bizkaia	
+BI-3321	0	43.14558	-2.55503	Miota	
+BI-3325	25	43.24371	-2.71834	Autzagana	
+BI-3332	0	43.22270	-2.67200	Muniketa (Montecalvo)	
+BI-3448	0	43.27733	-2.54226	Lekoizgana (Santa Eufemia)	
+BI-3513	39	43.11052	-2.82888	Bikosgana	
+BI-3524	0	43.13694	-2.79875	Sarasola	
+BI-3601	33.3	43.29998	-3.17067	Ilsogana (Las Muñecas)	
+BI-3621	0	43.18779	-3.09278	Berbikiz (San Cosme)	
+BI-3622	0	43.21646	-3.41185	Ubal	
+BI-3631	0	43.23439	-3.09558	Umaran	
+BI-3732	0	43.27361	-2.92047	Ganguren (El Vivero)	
+BI-3741	0	43.27274	-2.91561	Artxanda	
+BI-3755	0	43.29050	-3.04923	Larreineta	
+BI-604	92	43.29214	-2.95953	Enekuri	
+BI-623	39.6	43.10103	-2.64611	Urkiola	
+BI-630	42.6	43.23720	-3.29316	Escrita/La Escrita	
+BI-631	0	43.40450	-2.76024	Barezi	-
+BI-631	8.1	43.26947	-2.90585	Agirleta/Santo Domingo	
+BI-631	8.6	43.32093	-2.87457	Artebakarra	
+BI-631	28	43.40450	-2.76024	Sollube	
+BI-633	0	43.15236	-2.16203	Iruzubieta	-
+BI-633	39.3	43.20058	-2.55292	Arrangizgana (Trabakua)	
+BI-636	0	43.26224	-2.97054	Kastrexana	
+BI-636	14.5	43.20313	-3.17326	Herrera	
+GI-2120	47.7	42.96017	-2.09886	Lizarrusti	
+GI-2130	0	43.10260	-1.95572	Urto	
+GI-2630	0	43.01489	-2.35887	Udana	
+GI-2631	0	43.20257	-2.13434	Andatzarrate	
+GI-2632	11	43.05027	-2.26169	Eitzaga	43.0863,-2.3102
+GI-2632	27	43.13654	-2.48750	Pagatza (Elgeta)	
+GI-2633	0	43.28109	-2.20987	Meaga	
+GI-2634	0	43.15241	-2.16166	Iturburu	
+GI-2634	5	43.15233	-2.16201	Bidania	43.1255,-2.1572
+GI-2634	32	43.20256	-2.35859	Azkarate	
+GI-2635	0	43.08693	-2.24505	Mandubia	
+GI-2637	15	42.93844	-2.25927	Otsaurte	
+GI-2639	0	43.14825	-2.48012	Karabieta	
+GI-3210	0	43.20311	-2.36208	Azurki	
+GI-3301	0	43.20534	-2.44673	Arrate	
+GI-3310	5	42.97721	-2.57182	Gatzaga	
+GI-3420	0	43.27287	-1.79623	Aritxulegi	
+GI-3421	0	43.13873	-2.06388	Izaskun	
+GI-3440	0	43.35037	-1.85191	Jaizkibel	
+GI-3454	18	43.30523	-1.75661	Erlaitz	
+GI-3591	0	42.97943	-2.40105	Arantzazu	
+GI-3631	9	43.24702	-1.81529	Artikutza	
+GI-3720	0	43.12249	-2.18343	Olloki	
+GI-3740	0	43.15072	-2.18842	Urraki	
+GI-3750	0	43.12795	-2.37735	Elosua	
+GI-627	18	42.97571	-2.57162	Arlaban	
+GI-636	6.4	43.32983	-1.84956	Gaintxurizketa	
+N-1	405.5	42.94600	-2.22672	Etzegarate	
+N-240	38.5	43.06570	-2.71158	Barazar	
+N-634	0	43.27259	-2.13740	Zudugaraigain (Alto de Orio)	
+N-634	5	43.27872	-2.32911	Itziar	
+N-634	70.1	43.18245	-2.53198	Areitio	
+N-636	0	43.09673	-2.50561	Kanpanzar	

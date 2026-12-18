@@ -1,0 +1,311 @@
+<?xml version="1.0" encoding="UTF-8"?><d2LogicalModel modelBaseVersion="1.0" xsi:schemaLocation="http://datex2.eu/schema/1_0/1_0 http://datex2.eu/schema/1_0/1_0/DATEXIISchema_1_0_1_0.xsd" xmlns="http://datex2.eu/schema/1_0/1_0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <exchange>
+    <supplierIdentification>
+      <country>es</country>
+      <nationalIdentifier>dgt</nationalIdentifier>
+    </supplierIdentification>
+  </exchange>
+  <payloadPublication lang="es" xsi:type="_0:SituationPublication" xmlns:_0="http://datex2.eu/schema/1_0/1_0">
+    <_0:publicationTime>2026-12-18T16:58:38.402+01:00</_0:publicationTime>
+    <_0:publicationCreator>
+      <_0:country>es</_0:country>
+      <_0:nationalIdentifier>dt</_0:nationalIdentifier>
+    </_0:publicationCreator>
+    <_0:situation id="GUID_264945">
+      <_0:headerInformation>
+        <_0:confidentiality>noRestriction</_0:confidentiality>
+        <_0:informationStatus>real</_0:informationStatus>
+      </_0:headerInformation>
+      <_0:situationRecord id="GUID_264945_94945" xsi:type="_0:MaintenanceWorks">
+        <_0:situationRecordCreationReference>264945_94945</_0:situationRecordCreationReference>
+        <_0:situationRecordCreationTime>2026-11-04T00:00:00.000+01:00</_0:situationRecordCreationTime>
+        <_0:situationRecordVersion>1</_0:situationRecordVersion>
+        <_0:situationRecordVersionTime>2026-11-04T00:00:00.000+01:00</_0:situationRecordVersionTime>
+        <_0:situationRecordFirstSupplierVersionTime>2026-11-04T00:00:00.000+01:00</_0:situationRecordFirstSupplierVersionTime>
+        <_0:probabilityOfOccurrence>certain</_0:probabilityOfOccurrence>
+        <_0:validity>
+          <_0:validityStatus>active</_0:validityStatus>
+          <_0:validityTimeSpecification>
+            <_0:overallStartTime>2026-11-04T00:00:00.000+01:00</_0:overallStartTime>
+            <_0:overallEndTime>2027-09-30T00:00:00.000+02:00</_0:overallEndTime>
+          </_0:validityTimeSpecification>
+        </_0:validity>
+        <_0:impact>
+          <_0:impactDetails>
+            <_0:numberOfLanesRestricted>1</_0:numberOfLanesRestricted>
+            <_0:trafficRestrictionType>roadPartiallyObstructed</_0:trafficRestrictionType>
+          </_0:impactDetails>
+        </_0:impact>
+        <_0:cause xsi:type="_0:NonManagedCause">
+          <_0:causeDescription>
+            <_0:value>ESTRECHAMIENTO DE ACCESO EN PASO INFERIOR 11,95 PARA PROTECCION DE CIMBRAS Y ANDAMIOS</_0:value>
+          </_0:causeDescription>
+        </_0:cause>
+        <_0:groupOfLocations>
+          <_0:locationContainedInGroup xsi:type="_0:Linear">
+            <_0:referencePointLinear>
+              <_0:referencePointPrimaryLocation>
+                <_0:referencePoint>
+                  <_0:referencePointIdentifier>RAMAL AP8 121 E-0.1</_0:referencePointIdentifier>
+                  <_0:administrativeArea>
+                    <_0:value>Desconocida</_0:value>
+                  </_0:administrativeArea>
+                  <_0:roadNumber>RAMAL AP8 121 E</_0:roadNumber>
+                  <_0:directionRelative>positive</_0:directionRelative>
+                  <_0:referencePointDistance>100.0</_0:referencePointDistance>
+                  <_0:referencePointExtension>
+                    <_0:ExtendedReferencePoint>
+                      <_0:referencePointIdentifier>RAMAL AP8 121 E-0.1</_0:referencePointIdentifier>
+                      <_0:directionNamed>BILBO</_0:directionNamed>
+                    </_0:ExtendedReferencePoint>
+                  </_0:referencePointExtension>
+                </_0:referencePoint>
+              </_0:referencePointPrimaryLocation>
+              <_0:referencePointSecondaryLocation>
+                <_0:referencePoint>
+                  <_0:referencePointIdentifier>RAMAL AP8 121 E-0.2</_0:referencePointIdentifier>
+                  <_0:administrativeArea>
+                    <_0:value>Desconocida</_0:value>
+                  </_0:administrativeArea>
+                  <_0:roadNumber>RAMAL AP8 121 E</_0:roadNumber>
+                  <_0:directionRelative>positive</_0:directionRelative>
+                  <_0:referencePointDistance>200.0</_0:referencePointDistance>
+                  <_0:referencePointExtension>
+                    <_0:ExtendedReferencePoint>
+                      <_0:referencePointIdentifier>RAMAL AP8 121 E-0.2</_0:referencePointIdentifier>
+                      <_0:directionNamed>BILBO</_0:directionNamed>
+                    </_0:ExtendedReferencePoint>
+                  </_0:referencePointExtension>
+                </_0:referencePoint>
+              </_0:referencePointSecondaryLocation>
+            </_0:referencePointLinear>
+          </_0:locationContainedInGroup>
+        </_0:groupOfLocations>
+        <_0:effectOnRoadLayout>lanesDeviated</_0:effectOnRoadLayout>
+        <_0:roadMaintenanceType>roadworks</_0:roadMaintenanceType>
+      </_0:situationRecord>
+    </_0:situation>
+<_0:situation id="GUID_265684">
+      <_0:headerInformation>
+        <_0:confidentiality>noRestriction</_0:confidentiality>
+        <_0:informationStatus>real</_0:informationStatus>
+      </_0:headerInformation>
+      <_0:situationRecord id="GUID_265684_95288" xsi:type="_0:MaintenanceWorks">
+        <_0:situationRecordCreationReference>265684_95288</_0:situationRecordCreationReference>
+        <_0:situationRecordCreationTime>2026-11-26T00:00:00.000+01:00</_0:situationRecordCreationTime>
+        <_0:situationRecordVersion>1</_0:situationRecordVersion>
+        <_0:situationRecordVersionTime>2026-11-26T00:00:00.000+01:00</_0:situationRecordVersionTime>
+        <_0:situationRecordFirstSupplierVersionTime>2026-11-26T00:00:00.000+01:00</_0:situationRecordFirstSupplierVersionTime>
+        <_0:probabilityOfOccurrence>certain</_0:probabilityOfOccurrence>
+        <_0:validity>
+          <_0:validityStatus>active</_0:validityStatus>
+          <_0:validityTimeSpecification>
+            <_0:overallStartTime>2026-11-26T00:00:00.000+01:00</_0:overallStartTime>
+            <_0:overallEndTime>2027-02-24T00:00:00.000+01:00</_0:overallEndTime>
+          </_0:validityTimeSpecification>
+        </_0:validity>
+        <_0:impact>
+          <_0:impactDetails>
+            <_0:numberOfLanesRestricted>1</_0:numberOfLanesRestricted>
+            <_0:trafficRestrictionType>lanesBlocked</_0:trafficRestrictionType>
+          </_0:impactDetails>
+        </_0:impact>
+        <_0:cause xsi:type="_0:NonManagedCause">
+          <_0:causeDescription>
+            <_0:value>COLOCACIÓN DE PRISMA DE ALUMBRADO Y CAMARAS DE REGISTRO</_0:value>
+          </_0:causeDescription>
+        </_0:cause>
+        <_0:groupOfLocations>
+          <_0:locationContainedInGroup xsi:type="_0:Linear">
+            <_0:referencePointLinear>
+              <_0:referencePointPrimaryLocation>
+                <_0:referencePoint>
+                  <_0:referencePointIdentifier>GI-20-10-3-1-0.0</_0:referencePointIdentifier>
+                  <_0:administrativeArea>
+                    <_0:value>Desconocida</_0:value>
+                  </_0:administrativeArea>
+                  <_0:roadNumber>GI-20-10-3-1</_0:roadNumber>
+                  <_0:directionRelative>positive</_0:directionRelative>
+                  <_0:referencePointDistance>0.0</_0:referencePointDistance>
+                  <_0:referencePointExtension>
+                    <_0:ExtendedReferencePoint>
+                      <_0:referencePointIdentifier>GI-20-10-3-1-0.0</_0:referencePointIdentifier>
+                      <_0:directionNamed>AÑORGA</_0:directionNamed>
+                    </_0:ExtendedReferencePoint>
+                  </_0:referencePointExtension>
+                </_0:referencePoint>
+              </_0:referencePointPrimaryLocation>
+              <_0:referencePointSecondaryLocation>
+                <_0:referencePoint>
+                  <_0:referencePointIdentifier>GI-20-10-3-1-0.18</_0:referencePointIdentifier>
+                  <_0:administrativeArea>
+                    <_0:value>Desconocida</_0:value>
+                  </_0:administrativeArea>
+                  <_0:roadNumber>GI-20-10-3-1</_0:roadNumber>
+                  <_0:directionRelative>positive</_0:directionRelative>
+                  <_0:referencePointDistance>180.0</_0:referencePointDistance>
+                  <_0:referencePointExtension>
+                    <_0:ExtendedReferencePoint>
+                      <_0:referencePointIdentifier>GI-20-10-3-1-0.18</_0:referencePointIdentifier>
+                      <_0:directionNamed>AÑORGA</_0:directionNamed>
+                    </_0:ExtendedReferencePoint>
+                  </_0:referencePointExtension>
+                </_0:referencePoint>
+              </_0:referencePointSecondaryLocation>
+            </_0:referencePointLinear>
+          </_0:locationContainedInGroup>
+        </_0:groupOfLocations>
+        <_0:effectOnRoadLayout>laneClosures</_0:effectOnRoadLayout>
+        <_0:roadMaintenanceType>roadworks</_0:roadMaintenanceType>
+      </_0:situationRecord>
+    </_0:situation>
+<_0:situation id="GUID_266097">
+      <_0:headerInformation>
+        <_0:confidentiality>noRestriction</_0:confidentiality>
+        <_0:informationStatus>real</_0:informationStatus>
+      </_0:headerInformation>
+      <_0:situationRecord id="GUID_266097_95486" xsi:type="_0:MaintenanceWorks">
+        <_0:situationRecordCreationReference>266097_95486</_0:situationRecordCreationReference>
+        <_0:situationRecordCreationTime>2026-12-14T00:00:00.000+01:00</_0:situationRecordCreationTime>
+        <_0:situationRecordVersion>1</_0:situationRecordVersion>
+        <_0:situationRecordVersionTime>2026-12-14T00:00:00.000+01:00</_0:situationRecordVersionTime>
+        <_0:situationRecordFirstSupplierVersionTime>2026-12-14T00:00:00.000+01:00</_0:situationRecordFirstSupplierVersionTime>
+        <_0:probabilityOfOccurrence>certain</_0:probabilityOfOccurrence>
+        <_0:validity>
+          <_0:validityStatus>active</_0:validityStatus>
+          <_0:validityTimeSpecification>
+            <_0:overallStartTime>2026-12-14T00:00:00.000+01:00</_0:overallStartTime>
+            <_0:overallEndTime>2026-12-18T00:00:00.000+01:00</_0:overallEndTime>
+          </_0:validityTimeSpecification>
+        </_0:validity>
+        <_0:impact>
+          <_0:impactDetails>
+            <_0:numberOfLanesRestricted>1</_0:numberOfLanesRestricted>
+            <_0:trafficRestrictionType>roadPartiallyObstructed</_0:trafficRestrictionType>
+          </_0:impactDetails>
+        </_0:impact>
+        <_0:cause xsi:type="_0:NonManagedCause">
+          <_0:causeDescription>
+            <_0:value>TRABAJO DE LIMPIEZA DE BARANDILLA</_0:value>
+          </_0:causeDescription>
+        </_0:cause>
+        <_0:groupOfLocations>
+          <_0:locationContainedInGroup xsi:type="_0:Linear">
+            <_0:referencePointLinear>
+              <_0:referencePointPrimaryLocation>
+                <_0:referencePoint>
+                  <_0:referencePointIdentifier>N-634-63-63.0</_0:referencePointIdentifier>
+                  <_0:administrativeArea>
+                    <_0:value>Desconocida</_0:value>
+                  </_0:administrativeArea>
+                  <_0:roadNumber>N-634-63</_0:roadNumber>
+                  <_0:directionRelative>both</_0:directionRelative>
+                  <_0:referencePointDistance>63000.0</_0:referencePointDistance>
+                  <_0:referencePointExtension>
+                    <_0:ExtendedReferencePoint>
+                      <_0:referencePointIdentifier>N-634-63-63.0</_0:referencePointIdentifier>
+                      <_0:directionNamed>ENLACE</_0:directionNamed>
+                    </_0:ExtendedReferencePoint>
+                  </_0:referencePointExtension>
+                </_0:referencePoint>
+              </_0:referencePointPrimaryLocation>
+              <_0:referencePointSecondaryLocation>
+                <_0:referencePoint>
+                  <_0:referencePointIdentifier>N-634-63-63.0</_0:referencePointIdentifier>
+                  <_0:administrativeArea>
+                    <_0:value>Desconocida</_0:value>
+                  </_0:administrativeArea>
+                  <_0:roadNumber>N-634-63</_0:roadNumber>
+                  <_0:directionRelative>both</_0:directionRelative>
+                  <_0:referencePointDistance>63000.0</_0:referencePointDistance>
+                  <_0:referencePointExtension>
+                    <_0:ExtendedReferencePoint>
+                      <_0:referencePointIdentifier>N-634-63-63.0</_0:referencePointIdentifier>
+                      <_0:directionNamed>ENLACE</_0:directionNamed>
+                    </_0:ExtendedReferencePoint>
+                  </_0:referencePointExtension>
+                </_0:referencePoint>
+              </_0:referencePointSecondaryLocation>
+            </_0:referencePointLinear>
+          </_0:locationContainedInGroup>
+        </_0:groupOfLocations>
+        <_0:effectOnRoadLayout>lanesDeviated</_0:effectOnRoadLayout>
+        <_0:roadMaintenanceType>roadworks</_0:roadMaintenanceType>
+      </_0:situationRecord>
+    </_0:situation>
+<_0:situation id="GUID_266235">
+      <_0:headerInformation>
+        <_0:confidentiality>noRestriction</_0:confidentiality>
+        <_0:informationStatus>real</_0:informationStatus>
+      </_0:headerInformation>
+      <_0:situationRecord id="GUID_266235_95547" xsi:type="_0:MaintenanceWorks">
+        <_0:situationRecordCreationReference>266235_95547</_0:situationRecordCreationReference>
+        <_0:situationRecordCreationTime>2026-12-22T00:00:00.000+01:00</_0:situationRecordCreationTime>
+        <_0:situationRecordVersion>1</_0:situationRecordVersion>
+        <_0:situationRecordVersionTime>2026-12-22T00:00:00.000+01:00</_0:situationRecordVersionTime>
+        <_0:situationRecordFirstSupplierVersionTime>2026-12-22T00:00:00.000+01:00</_0:situationRecordFirstSupplierVersionTime>
+        <_0:probabilityOfOccurrence>probable</_0:probabilityOfOccurrence>
+        <_0:validity>
+          <_0:validityStatus>active</_0:validityStatus>
+          <_0:validityTimeSpecification>
+            <_0:overallStartTime>2026-12-22T00:00:00.000+01:00</_0:overallStartTime>
+            <_0:overallEndTime>2026-12-23T00:00:00.000+01:00</_0:overallEndTime>
+          </_0:validityTimeSpecification>
+        </_0:validity>
+        <_0:impact>
+          <_0:impactDetails>
+            <_0:numberOfLanesRestricted>1</_0:numberOfLanesRestricted>
+            <_0:trafficRestrictionType>roadPartiallyObstructed</_0:trafficRestrictionType>
+          </_0:impactDetails>
+        </_0:impact>
+        <_0:cause xsi:type="_0:NonManagedCause">
+          <_0:causeDescription>
+            <_0:value>TRABAJOS CORRECTIVOS ALUMBRADO</_0:value>
+          </_0:causeDescription>
+        </_0:cause>
+        <_0:groupOfLocations>
+          <_0:locationContainedInGroup xsi:type="_0:Linear">
+            <_0:referencePointLinear>
+              <_0:referencePointPrimaryLocation>
+                <_0:referencePoint>
+                  <_0:referencePointIdentifier>GI-20-7-Enlace Loiola,-7.0</_0:referencePointIdentifier>
+                  <_0:administrativeArea>
+                    <_0:value>Desconocida</_0:value>
+                  </_0:administrativeArea>
+                  <_0:roadNumber>GI-20-7-Enlace Loiola,</_0:roadNumber>
+                  <_0:directionRelative>both</_0:directionRelative>
+                  <_0:referencePointDistance>7000.0</_0:referencePointDistance>
+                  <_0:referencePointExtension>
+                    <_0:ExtendedReferencePoint>
+                      <_0:referencePointIdentifier>GI-20-7-Enlace Loiola,-7.0</_0:referencePointIdentifier>
+                      <_0:directionNamed>IRUN</_0:directionNamed>
+                    </_0:ExtendedReferencePoint>
+                  </_0:referencePointExtension>
+                </_0:referencePoint>
+              </_0:referencePointPrimaryLocation>
+              <_0:referencePointSecondaryLocation>
+                <_0:referencePoint>
+                  <_0:referencePointIdentifier>GI-20-7-Enlace Loiola,-7.0</_0:referencePointIdentifier>
+                  <_0:administrativeArea>
+                    <_0:value>Desconocida</_0:value>
+                  </_0:administrativeArea>
+                  <_0:roadNumber>GI-20-7-Enlace Loiola,</_0:roadNumber>
+                  <_0:directionRelative>both</_0:directionRelative>
+                  <_0:referencePointDistance>7000.0</_0:referencePointDistance>
+                  <_0:referencePointExtension>
+                    <_0:ExtendedReferencePoint>
+                      <_0:referencePointIdentifier>GI-20-7-Enlace Loiola,-7.0</_0:referencePointIdentifier>
+                      <_0:directionNamed>IRUN</_0:directionNamed>
+                    </_0:ExtendedReferencePoint>
+                  </_0:referencePointExtension>
+                </_0:referencePoint>
+              </_0:referencePointSecondaryLocation>
+            </_0:referencePointLinear>
+          </_0:locationContainedInGroup>
+        </_0:groupOfLocations>
+        <_0:effectOnRoadLayout>lanesDeviated</_0:effectOnRoadLayout>
+        <_0:roadMaintenanceType>roadworks</_0:roadMaintenanceType>
+      </_0:situationRecord>
+    </_0:situation>
+  </payloadPublication>
+</d2LogicalModel>

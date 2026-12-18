@@ -1,0 +1,26 @@
+{
+  "oid": "euskalmet/alerts/zones/{{request.pathSegments.[3]}}/forecast/at/{{request.pathSegments.[6]}}/{{request.pathSegments.[7]}}/{{request.pathSegments.[8]}}/for/{{request.pathSegments.[10]}}",
+  "numericId": 0,
+  "entityVersion": 0,
+  "at": "{{now offset='-20 minutes' timezone='GMT' format="yyyy-MM-dd'T'HH:mm:ss'Z'"}}",
+  "for": "{{now timezone='Europe/Madrid' format='yyyy-MM-dd'}}T11:00:00Z",
+  "zoneId": "{{request.pathSegments.[3]}}",
+  "severity": "YELLOW",
+  "nameByLanguage": {},
+  "items": [
+    {
+      "cause": "SNOW",
+      "descriptionByLang": {
+        "SPANISH": "- Aviso Amarillo por nieve desde las 06 hasta las 18 hora local.  La cota de nieve bajará hasta los 600 m. Se esperan espesores de 5 cm a 900 m. ",
+        "BASQUE": "- Abisu Horia elurragatik 06etatik 18etara ordu lokala.  Elur-kota 600 m-raino jaitsiko da. 5 cm-ko lodierak espero dira 900 m-tan. "
+      }
+    },
+    {
+      "cause": "SEA_COAST_RISK_GALE",
+      "descriptionByLang": {
+        "SPANISH": "- Aviso Amarillo por riesgo marítimo-costero: Galerna desde las 18 hasta las 21 hora local. ",
+        "BASQUE": "- Abisu Horia itsasertzeko arriskuagatik: Galerna 18etatik 21etara ordu lokala. "
+      }
+    }
+  ]
+}

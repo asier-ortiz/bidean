@@ -234,6 +234,19 @@ class CamerasModuleTests {
                 .bodyJson()
                 .extractingPath("$.title")
                 .isEqualTo("Town not found");
+
+        // A province's cameras are those within the ground of its towns, under any of its names.
+        given(townAreas.area(Province.BIZKAIA)).willReturn(Optional.of(ground));
+        assertThat(mvc.get().uri("/api/v1/cameras?province=vizcaya"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.features[*].id")
+                .isEqualTo(List.of("2:77"));
+        assertThat(mvc.get().uri("/api/v1/cameras?province=navarra"))
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .bodyJson()
+                .extractingPath("$.title")
+                .isEqualTo("Province not found");
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.asierortiz.bidean.roads;
 
 import com.asierortiz.bidean.courses.RoadCourses;
 import com.asierortiz.bidean.shared.RoadCode;
+import com.asierortiz.bidean.towns.Province;
 import com.asierortiz.bidean.towns.TownAreas;
 import java.util.List;
 import java.util.Optional;
@@ -10,10 +11,12 @@ import org.locationtech.jts.geom.Envelope;
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.MultiLineString;
 import org.locationtech.jts.geom.MultiPolygon;
+import org.locationtech.jts.geom.prep.PreparedGeometry;
+import org.locationtech.jts.geom.prep.PreparedGeometryFactory;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Component;
 
-/** Which roads run through each town: those whose course crosses its ground. */
+/** Which roads run through each town, and each province: those whose course crosses its ground. */
 @Component
 class TownRoads {
 
@@ -46,6 +49,24 @@ class TownRoads {
                                 .map(course -> metresWithin(course, area) >= ENOUGH_METRES)
                                 .orElse(false))
                         .toList());
+    }
+
+    /**
+     * Of the roads given, those that run through the province; empty while none of its municipalities
+     * is known. A province's ground is large and its limit long: a course that lies whole within it, as
+     * most of its own roads do, is told without cutting one with the other.
+     */
+    @Cacheable("town-roads")
+    public Optional<List<RoadCode>> through(Province province, List<RoadCode> roads) {
+        return towns.area(province).map(area -> {
+            PreparedGeometry ground = PreparedGeometryFactory.prepare(area);
+            return roads.stream()
+                    .filter(road -> courses.course(road)
+                            .map(course -> ground.intersects(course)
+                                    && (ground.covers(course) || metresWithin(course, area) >= ENOUGH_METRES))
+                            .orElse(false))
+                    .toList();
+        });
     }
 
     /** How much of a course lies within an area, in metres. */

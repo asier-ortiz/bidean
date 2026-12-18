@@ -12,7 +12,8 @@ class StaleLimitsTests {
     static final Instant NOW = Instant.parse("2026-12-18T10:00:00Z");
 
     /** The intervals of application.yaml: DATEX every five minutes, cameras daily, history half-hourly. */
-    final StaleLimits limits = new StaleLimits(Duration.ofMinutes(5), Duration.ofHours(24), Duration.ofMinutes(30));
+    final StaleLimits limits = new StaleLimits(
+            Duration.ofMinutes(5), Duration.ofHours(24), Duration.ofMinutes(30), Duration.ofMinutes(30));
 
     @Test
     void allowsEachFeedTwoOfItsOwnReads() {
@@ -27,7 +28,8 @@ class StaleLimitsTests {
 
     @Test
     void followsAChangedSchedule() {
-        StaleLimits weekly = new StaleLimits(Duration.ofMinutes(5), Duration.ofDays(7), Duration.ofMinutes(30));
+        StaleLimits weekly = new StaleLimits(
+                Duration.ofMinutes(5), Duration.ofDays(7), Duration.ofMinutes(30), Duration.ofMinutes(30));
 
         assertThat(weekly.of(FeedName.EUSKADI_CAMERAS)).isEqualTo(Duration.ofDays(14));
     }

@@ -25,6 +25,11 @@ export interface Cameras$Params {
  * A town's slug, e.g. bilbao: the cameras within its limits
  */
   town?: (string | null);
+
+/**
+ * A province's slug, e.g. bizkaia: the cameras within its limits
+ */
+  province?: (string | null);
 }
 
 export function cameras(http: HttpClient, rootUrl: string, params?: Cameras$Params, context?: HttpContext): Observable<StrictHttpResponse<FeatureCollectionCameraProperties>> {
@@ -33,6 +38,7 @@ export function cameras(http: HttpClient, rootUrl: string, params?: Cameras$Para
     rb.query('road', params.road, {});
     rb.query('bbox', params.bbox, {});
     rb.query('town', params.town, {});
+    rb.query('province', params.province, {});
   }
 
   return http.request(

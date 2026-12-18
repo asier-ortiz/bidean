@@ -56,18 +56,6 @@ export function matchTowns(all: readonly TownSummary[], typed: string): TownMatc
   );
 }
 
-/** A province's name in the language of the page. */
-export function provinceName(province: TownSummary['province']): string {
-  switch (province) {
-    case 'ARABA':
-      return $localize`:@@province.araba:Álava`;
-    case 'BIZKAIA':
-      return $localize`:@@province.bizkaia:Bizkaia`;
-    case 'GIPUZKOA':
-      return $localize`:@@province.gipuzkoa:Gipuzkoa`;
-  }
-}
-
 /**
  * Every town, for the search to offer the page of the one typed; fetched once, and in the browser
  * only: nobody types into a page the server is rendering, and the list would weigh on every page it
@@ -86,4 +74,10 @@ export class TownDirectory {
   readonly list = computed<TownSummary[]>(() =>
     this.resource.hasValue() ? this.resource.value() : [],
   );
+
+  /**
+   * On their way: asked for and not in yet, as in the first moments of a page. A search made then has
+   * not been told the towns, which is not the same as there being none by that name.
+   */
+  readonly pending = computed(() => this.resource.isLoading() && !this.resource.hasValue());
 }

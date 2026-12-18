@@ -1,0 +1,26 @@
+{
+  "oid": "euskalmet/alerts/zones/BIZKAIA_INTERIOR/forecast/at/2022/10/19/for/20221019",
+  "numericId": 0,
+  "entityVersion": 0,
+  "at": "2022-10-19T15:03:16Z",
+  "for": "2022-10-18T22:00:00Z",
+  "zoneId": "BIZKAIA_INTERIOR",
+  "severity": "ORANGE",
+  "nameByLanguage": {},
+  "items": [
+    {
+      "cause": "SNOW",
+      "descriptionByLang": {
+        "SPANISH": "- Alerta Naranja por nieve desde las 06 hasta las 18 hora local.  La cota de nieve bajará hasta los 400 m. Se esperan espesores de 10 cm a 700 m. ",
+        "BASQUE": "- Alerta Laranja elurragatik 06etatik 18etara ordu lokala.  Elur-kota 400 m-raino jaitsiko da. 10 cm-ko lodierak espero dira 700 m-tan. "
+      }
+    },
+    {
+      "cause": "SEA_COAST_RISK_GALE",
+      "descriptionByLang": {
+        "SPANISH": "- Aviso Amarillo por riesgo marítimo-costero: Galerna desde las 18 hasta las 21 hora local. ",
+        "BASQUE": "- Abisu Horia itsasertzeko arriskuagatik: Galerna 18etatik 21etara ordu lokala. "
+      }
+    }
+  ]
+}

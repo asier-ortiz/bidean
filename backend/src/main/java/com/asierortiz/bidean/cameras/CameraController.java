@@ -5,6 +5,7 @@ import com.asierortiz.bidean.shared.BoundingBox;
 import com.asierortiz.bidean.shared.GeoJson.Feature;
 import com.asierortiz.bidean.shared.GeoJson.FeatureCollection;
 import com.asierortiz.bidean.shared.RoadCode;
+import com.asierortiz.bidean.towns.Province;
 import com.asierortiz.bidean.towns.TownAreas;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -48,7 +49,7 @@ class CameraController {
 
     @GetMapping(version = "v1")
     @Operation(
-            summary = "Cameras on a road, in a viewport or in a town",
+            summary = "Cameras on a road, in a viewport, in a town or in a province",
             description = "Ordered by road and kilometre. Filters combine.")
     FeatureCollection<CameraProperties> cameras(
             @RequestParam(required = false)
@@ -63,8 +64,11 @@ class CameraController {
                     @Nullable BoundingBox bbox,
             @RequestParam(required = false)
                     @Parameter(description = "A town's slug, e.g. bilbao: the cameras within its limits")
-                    @Nullable String town) {
-        MultiPolygon within = town == null ? null : area(town);
+                    @Nullable String town,
+            @RequestParam(required = false)
+                    @Parameter(description = "A province's slug, e.g. bizkaia: the cameras within its limits")
+                    @Nullable String province) {
+        MultiPolygon within = town != null ? area(town) : province != null ? provinceArea(province) : null;
         List<Camera> found = road != null
                 ? cameras.findByRoadOrderByKmAsc(road)
                 : bbox != null
@@ -94,6 +98,15 @@ class CameraController {
                             camera.road() == null ? null : camera.road().value(),
                     Comparator.nullsLast(Comparator.naturalOrder()))
             .thenComparing(Camera::km, Comparator.nullsLast(Comparator.naturalOrder()));
+
+    private MultiPolygon provinceArea(String province) {
+        return Province.find(province).flatMap(towns::area).orElseThrow(() -> {
+            ProblemDetail problem =
+                    ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "No province goes by " + province);
+            problem.setTitle("Province not found");
+            return new ErrorResponseException(HttpStatus.NOT_FOUND, problem, null);
+        });
+    }
 
     private MultiPolygon area(String town) {
         return towns.find(town).flatMap(found -> towns.area(found.slug())).orElseThrow(() -> {

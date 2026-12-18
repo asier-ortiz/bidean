@@ -312,6 +312,6 @@ export class FollowedRoadsPanel {
   protected readonly impact = trafficImpact;
 
   protected km(incident: Incident): string | null {
-    return this.formats.kmRange(incident.properties.kmFrom, incident.properties.kmTo);
+    return this.formats.place(incident.properties);
   }
 }

@@ -12,6 +12,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.locationtech.jts.geom.Geometry;
 
@@ -34,6 +35,7 @@ class Incident {
     private @Nullable RoadCode road;
     private @Nullable Double kmFrom;
     private @Nullable Double kmTo;
+    private boolean junction;
     private @Nullable String direction;
     private @Nullable String municipality;
     private @Nullable String province;
@@ -84,6 +86,9 @@ class Incident {
         missingSince = null;
         missedSnapshots = 0;
         if (situation.version() == version) {
+            if (readDifferently(situation)) {
+                copyFrom(situation);
+            }
             return false;
         }
         copyFrom(situation);
@@ -118,12 +123,28 @@ class Incident {
         return true;
     }
 
+    /**
+     * The same version of the situation, read otherwise than when it was stored: a later Bidean reads
+     * the feed better, as when it learnt the names the feed gives a junction's slip roads, and what it
+     * stored before must not wait for the publisher to edit the situation.
+     */
+    private boolean readDifferently(DatexSituation situation) {
+        return type != situation.type()
+                || !detail.equals(situation.detail())
+                || !Objects.equals(road, situation.road())
+                || !Objects.equals(kmFrom, km(situation.from()))
+                || !Objects.equals(kmTo, km(situation.to()))
+                || junction != situation.junction()
+                || !Objects.equals(municipality, situation.municipality());
+    }
+
     private void copyFrom(DatexSituation situation) {
         type = situation.type();
         detail = situation.detail();
         road = situation.road();
         kmFrom = km(situation.from());
         kmTo = km(situation.to());
+        junction = situation.junction();
         direction = situation.direction();
         municipality = situation.municipality();
         province = situation.province();
@@ -140,7 +161,8 @@ class Incident {
     }
 
     IncidentOpened openedEvent(TravelDirection travelDirection) {
-        return new IncidentOpened(id, type, road, kmFrom, kmTo, direction, travelDirection, validFrom, trafficImpact);
+        return new IncidentOpened(
+                id, type, road, kmFrom, kmTo, direction, travelDirection, validFrom, trafficImpact, junction);
     }
 
     IncidentCleared clearedEvent() {
@@ -170,6 +192,11 @@ class Incident {
 
     @Nullable Double kmTo() {
         return kmTo;
+    }
+
+    /** On the slip roads of the junction at {@link #kmFrom()}, not on the road itself. */
+    boolean junction() {
+        return junction;
     }
 
     @Nullable String direction() {

@@ -14,6 +14,9 @@ NPM := cd frontend && npm
 # The end-to-end stack: compose.yaml with WireMock in place of the real feeds, under its own project name.
 # Its passwords are generated once into a git-ignored file, which the tests read too.
 E2E_SECRETS := e2e/.secrets.env
+# Euskalmet's API asks for a token signed with a private key: one made for the stack, which WireMock
+# does not check. Readable by all, since the backend's user in the container has to read it.
+E2E_KEY := e2e/.euskalmet-key.pem
 E2E := docker compose -p bidean-e2e --env-file e2e/e2e.env --env-file $(E2E_SECRETS) -f compose.yaml -f compose.e2e.yaml
 
 help: ## List the available tasks
@@ -77,7 +80,10 @@ $(E2E_SECRETS):
 	@umask 077 && printf 'POSTGRES_PASSWORD=%s\nBIDEAN_ADMIN_PASSWORD=%s\n' \
 		"$$(openssl rand -hex 16)" "$$(openssl rand -hex 16)" > $@
 
-e2e-up: $(E2E_SECRETS) ## Start the end-to-end stack (https://localhost:8443, WireMock admin on :8089)
+$(E2E_KEY):
+	@openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out $@ 2>/dev/null && chmod 644 $@
+
+e2e-up: $(E2E_SECRETS) $(E2E_KEY) ## Start the end-to-end stack (https://localhost:8443, WireMock admin on :8089)
 	$(E2E) up --build --detach --wait
 
 e2e-test: $(E2E_SECRETS) ## Run Playwright against a running end-to-end stack (PW_CHANNEL=chrome uses your Chrome)

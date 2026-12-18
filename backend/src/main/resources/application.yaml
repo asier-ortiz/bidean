@@ -45,6 +45,14 @@ spring:
           User-Agent: Bidean
         ssl:
           bundle: outbound
+      # Euskalmet's API asks who is calling: see bidean.feeds.euskalmet.
+      euskalmet:
+        base-url: https://api.euskadi.eus
+        read-timeout: 20s
+        default-header:
+          User-Agent: Bidean
+        ssl:
+          bundle: outbound
       # OpenStreetMap's query service: a few MB, once a month, for the course of each road.
       overpass:
         base-url: https://overpass-api.de/api
@@ -76,6 +84,14 @@ bidean:
     retry:
       max-retries: 3
       delay: 2s
+    # Euskalmet's weather warnings need a key pair asked for at https://api.euskadi.eus/opendata-apikey/:
+    # the private key in a file outside the repository, and who owns it, by the fingerprint of the
+    # public key (login-id) or by the e-mail it was asked for with. While none is given, no warning
+    # is read and the pages say nothing of the weather.
+    euskalmet:
+      private-key-file: ${BIDEAN_EUSKALMET_PRIVATE_KEY_FILE:}
+      login-id: ${BIDEAN_EUSKALMET_LOGIN_ID:}
+      email: ${BIDEAN_EUSKALMET_EMAIL:}
   incidents:
     # The DATEX publication changes every ten minutes; polling twice as often catches each one.
     poll-interval: 5m
@@ -84,6 +100,9 @@ bidean:
     # How often each camera is asked when its latest snapshot was taken (a HEAD request): the
     # quickest publish every four minutes.
     snapshot-interval: 2m
+  weather:
+    # Euskalmet issues its warnings a few times a day, and changes them as the weather does.
+    poll-interval: 30m
   passes:
     # The mountain pass bulletin comes two to seven times a day, in winter.
     poll-interval: 30m

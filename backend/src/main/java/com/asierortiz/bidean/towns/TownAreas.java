@@ -27,6 +27,16 @@ public interface TownAreas {
     /** The municipalities a point lies in, or a line runs through; in WGS 84. Empty outside all of them. */
     List<Town> crossedBy(Geometry geometry);
 
+    /** The municipalities of a province, by name. */
+    List<Town> in(Province province);
+
+    /**
+     * The ground a province covers, in WGS 84: that of its municipalities together, so without the
+     * enclaves other provinces hold within it or the common lands no municipality does. Empty while
+     * none of its municipalities is known.
+     */
+    Optional<MultiPolygon> area(Province province);
+
     /** The ground a municipality covers, in WGS 84; empty for a slug that is not one's own. */
     Optional<MultiPolygon> area(String slug);
 }

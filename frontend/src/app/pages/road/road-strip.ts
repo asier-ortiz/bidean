@@ -89,7 +89,7 @@ export class RoadStrip {
       .filter((incident) => incident.properties.kmFrom !== null)
       .map((incident) => {
         const type = INCIDENT_TYPES[incident.properties.type];
-        const km = this.formats.kmRange(incident.properties.kmFrom, incident.properties.kmTo);
+        const km = this.formats.place(incident.properties);
         return {
           id: incident.id,
           from: incident.properties.kmFrom!,

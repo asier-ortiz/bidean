@@ -1,0 +1,19 @@
+{
+  "oid": "euskalmet/alerts/zones/BIZKAIA_INTERIOR/forecast/at/2022/10/19/for/20221019",
+  "numericId": 0,
+  "entityVersion": 0,
+  "at": "2022-10-19T15:03:16Z",
+  "for": "2022-10-18T22:00:00Z",
+  "zoneId": "BIZKAIA_INTERIOR",
+  "severity": "YELLOW",
+  "nameByLanguage": {},
+  "items": [
+    {
+      "cause": "FOREST_FIRE_RISK",
+      "descriptionByLang": {
+        "SPANISH": "- Aviso Amarillo por riesgo de incendios forestales en Bizkaia y en el oeste de Álava desde las 12 hasta las 24 hora local.  El riesgo de incendios forestales es relativamente alto en Bizkaia y en el oeste de Álava, debido a la intensidad del viento sur, a las temperaturas altas y al estado de la vegetación. ",
+        "BASQUE": "- Abisu Horia baso-sute arriskuagatik Bizkaian eta Araba mendebaldean 12etatik 24etara ordu lokala.  Baso-sute arriskua nahiko handia da Bizkaian eta Araba mendebaldean, hegoaldeko haizearen indarragatik, tenperatura altuengatik eta landarediaren egoeragatik. "
+      }
+    }
+  ]
+}

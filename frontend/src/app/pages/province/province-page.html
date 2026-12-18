@@ -1,0 +1,211 @@
+@if (notFound()) {
+  <section class="not-found">
+    <h1 i18n="@@province.notFound.title">No conocemos esa provincia</h1>
+    <p i18n="@@province.notFound.body">
+      Bidean tiene una página para Álava, otra para Bizkaia y otra para Gipuzkoa.
+    </p>
+    <a routerLink="/" class="button" i18n="@@town.notFound.home">Ir a la portada</a>
+  </section>
+} @else {
+  <div class="layout">
+    <header class="head">
+      @if (name(); as name) {
+        <h1 i18n="@@province.heading">Tráfico en {{ name }}</h1>
+        @if (incidentCollection()) {
+          <p class="status" [attr.data-type]="worst()?.properties?.type ?? null">
+            @if (worstType(); as type) {
+              <bd-icon [name]="type.icon" />
+            } @else {
+              <bd-icon name="check-circle" />
+            }
+            <span i18n="@@town.status">{inForce().length, plural,
+              =0 {Sin incidencias en vigor}
+              =1 {1 incidencia en vigor}
+              other {{{inForce().length}} incidencias en vigor}
+            }</span>
+            @if (upcoming().length > 0) {
+              <!-- The space is kept (&ngsp;) for whoever hears the line read out: nothing draws it. -->
+              &ngsp;<span class="upcoming-count">· {{ upcomingNote() }}</span>
+            }
+          </p>
+        } @else if (incidents.error()) {
+          <p class="status error" i18n="@@town.loadError">
+            No se han podido cargar las incidencias.
+          </p>
+        } @else {
+          <p class="status loading" i18n="@@common.loading">Cargando…</p>
+        }
+        <div class="actions">
+          <bd-share-button [title]="shareTitle()" [text]="shareText()" />
+        </div>
+      } @else if (province.error()) {
+        <p class="status error" i18n="@@province.provinceError">
+          No se ha podido cargar la provincia.
+        </p>
+      } @else {
+        <p class="status loading" i18n="@@common.loading">Cargando…</p>
+      }
+    </header>
+
+    @if (name(); as name) {
+      <!-- What Euskalmet warns of in the province's zones: none most days. -->
+      @if (warnings().length > 0) {
+        <section class="weather" aria-labelledby="province-weather">
+          <h2 id="province-weather" i18n="@@weather.title">Avisos meteorológicos</h2>
+          <bd-weather-warning-list [warnings]="warnings()" />
+        </section>
+      }
+
+      <section class="incidents" aria-labelledby="province-now">
+        <h2 id="province-now" i18n="@@town.nowTitle">Ahora</h2>
+        @if (inForce().length === 0 && incidentCollection()) {
+          <p class="empty" i18n="@@province.nowEmpty">
+            Nada que destacar: no hay incidencias publicadas en {{ name }}.
+          </p>
+        }
+        <ul class="cards" id="province-now-list">
+          @for (incident of inForceShown(); track incident.id) {
+            <li><bd-incident-card [incident]="incident" /></li>
+          }
+        </ul>
+        @if (folded() > 0) {
+          <button
+            type="button"
+            class="text-button more"
+            aria-controls="province-now-list"
+            [attr.aria-expanded]="unfolded()"
+            (click)="unfolded.set(!unfolded())"
+          >
+            @if (unfolded()) {
+              <span i18n="@@common.showLess">Ver menos</span>
+            } @else {
+              <span i18n="@@town.worksMore">Ver {{ folded() }} obras más</span>
+            }
+          </button>
+        }
+
+        @if (upcoming().length > 0) {
+          <h2 id="province-upcoming" class="next" i18n="@@town.upcomingTitle">Próximamente</h2>
+          <ul class="cards" aria-labelledby="province-upcoming">
+            @for (incident of upcoming(); track incident.id) {
+              <li><bd-incident-card [incident]="incident" /></li>
+            }
+          </ul>
+        }
+      </section>
+
+      <div class="map-area">
+        <bd-live-map
+          class="map"
+          fit="features"
+          [fitKey]="slug()"
+          [bounds]="bounds()"
+          [area]="outline()"
+          [incidents]="mapIncidents()"
+          [cameras]="mapCameras()"
+          [passes]="restrictedPasses()"
+          i18n-label="@@province.mapLabel"
+          label="Mapa de la provincia"
+        />
+        <bd-traffic-link [bounds]="bounds()" />
+      </div>
+
+      <!-- In winter, how the province's mountain passes are: none out of season. -->
+      @if (passCount() > 0) {
+        <section class="passes" aria-labelledby="province-passes">
+          <h2 id="province-passes" i18n="@@road.passesTitle">Puertos de montaña</h2>
+          @if (restrictedPasses().length > 0) {
+            <bd-pass-list [passes]="restrictedPasses()" [showRoad]="true" [linked]="true" />
+          }
+          <bd-passes-link
+            [total]="passCount()"
+            [restricted]="restrictedPasses().length"
+            [fragment]="passesFragment()"
+          />
+        </section>
+      }
+
+      @if (roads().length > 0) {
+        <section class="roads" aria-labelledby="province-roads">
+          <h2 id="province-roads" i18n="@@town.roadsTitle">Carreteras</h2>
+          <ul class="road-list" id="province-road-list">
+            @for (road of roadsShown(); track road.code) {
+              <li [attr.data-type]="road.incidents[0]?.properties?.type ?? null">
+                <a class="row" [routerLink]="roadPath(road.code)">
+                  <!-- The spaces are kept (&ngsp;) so that the row is read out word by word. -->
+                  <bd-road-badge [code]="road.code" />&ngsp;
+                  <span class="text">
+                    @if (road.ends) {
+                      <span class="ends">{{ road.ends }}</span>&ngsp;
+                    }
+                    <span class="where">
+                      @if (road.incidents[0]; as worst) {
+                        <span class="busy">
+                          <bd-icon [name]="icon(worst)" />
+                          <span i18n="@@town.roadIncidents">{road.incidents.length, plural,
+                            =1 {1 incidencia aquí}
+                            other {{{road.incidents.length}} incidencias aquí}
+                          }</span>
+                        </span>
+                      } @else {
+                        <span i18n="@@town.roadClear">sin incidencias aquí</span>
+                      }
+                    </span>
+                  </span>
+                  <bd-icon name="chevron-right" class="chevron" />
+                </a>
+                <bd-follow-button [road]="road.code" [compact]="true" />
+              </li>
+            }
+          </ul>
+          @if (roads().length > roadsShown().length) {
+            <button
+              type="button"
+              class="text-button more"
+              aria-controls="province-road-list"
+              (click)="allRoads.set(true)"
+            >
+              <span i18n="@@town.roadsAll">Ver las {{ roads().length }} carreteras</span>
+            </button>
+          }
+        </section>
+      }
+
+      @if (towns().length > 0) {
+        <section class="towns" aria-labelledby="province-towns">
+          <h2 id="province-towns" i18n="@@province.townsTitle">Localidades</h2>
+          <ul class="road-list" id="province-town-list">
+            @for (town of townsShown(); track town.slug) {
+              <li>
+                <a class="row" [routerLink]="townPath(town.slug)">
+                  <span class="text">
+                    <span class="ends">{{ town.name }}</span>&ngsp;
+                    @if (town.incidents > 0) {
+                      <span class="where">
+                        <span i18n="@@roads.active">{town.incidents, plural,
+                          =1 {1 incidencia}
+                          other {{{town.incidents}} incidencias}
+                        }</span>
+                      </span>
+                    }
+                  </span>
+                  <bd-icon name="chevron-right" class="chevron" />
+                </a>
+              </li>
+            }
+          </ul>
+          @if (towns().length > townsShown().length) {
+            <button
+              type="button"
+              class="text-button more"
+              aria-controls="province-town-list"
+              (click)="allTowns.set(true)"
+            >
+              <span i18n="@@province.townsAll">Ver las {{ towns().length }} localidades</span>
+            </button>
+          }
+        </section>
+      }
+    }
+  </div>
+}

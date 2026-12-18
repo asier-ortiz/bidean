@@ -52,6 +52,33 @@ class FeedsIntegrationTests {
         registry.add("spring.http.serviceclient.euskadi.base-url", () -> feeds.baseUrl() + "/traffic/v1.0");
         registry.add("spring.http.serviceclient.overpass.base-url", () -> feeds.baseUrl() + "/api");
         registry.add("bidean.feeds.overpass.retry-delay", () -> "10ms");
+        registry.add("spring.http.serviceclient.euskalmet.base-url", feeds::baseUrl);
+        registry.add("bidean.feeds.euskalmet.private-key-file", () -> EUSKALMET_KEY.toString());
+        registry.add("bidean.feeds.euskalmet.login-id", () -> "0xfingerprint");
+    }
+
+    /** A key made for the tests, in a file as the service's would be: none is kept in the repository. */
+    static final java.nio.file.Path EUSKALMET_KEY = euskalmetKey();
+
+    private static java.nio.file.Path euskalmetKey() {
+        try {
+            java.security.KeyPairGenerator generator = java.security.KeyPairGenerator.getInstance("RSA");
+            generator.initialize(2048);
+            java.nio.file.Path file = java.nio.file.Files.createTempFile("euskalmet", ".pem");
+            file.toFile().deleteOnExit();
+            java.nio.file.Files.writeString(
+                    file,
+                    "-----BEGIN PRIVATE KEY-----\n"
+                            + java.util.Base64.getMimeEncoder()
+                                    .encodeToString(generator
+                                            .generateKeyPair()
+                                            .getPrivate()
+                                            .getEncoded())
+                            + "\n-----END PRIVATE KEY-----\n");
+            return file;
+        } catch (java.security.GeneralSecurityException | IOException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @Autowired
@@ -68,6 +95,9 @@ class FeedsIntegrationTests {
 
     @Autowired
     TownFeed towns;
+
+    @Autowired
+    WeatherWarningFeed warnings;
 
     @Autowired
     JdbcClient jdbc;
@@ -254,6 +284,76 @@ class FeedsIntegrationTests {
         assertThat(accident.startedAt()).isEqualTo(Instant.parse("2026-12-12T22:46:31Z"));
     }
 
+    @Test
+    void readsEuskalmetsWarningsZoneByZoneWithASignedToken() throws IOException {
+        // Answers recorded from the service's demo server for 19 Oct 2022, the first of them turned into
+        // a snow warning; in the charset the service answers in.
+        String zone = "/euskalmet/alerts/zones/BIZKAIA_INTERIOR/forecast/at/2022/10/19";
+        feeds.stubFor(get(com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching(
+                        "/euskalmet/alerts/zones/[A-Z_]+/forecast/at/2022/10/19"))
+                .willReturn(latin1("[ ]")));
+        feeds.stubFor(get(zone).willReturn(latin1(fixture("euskalmet/issued-bizkaia-interior.json"))));
+        feeds.stubFor(get(zone + "/for/20221019").willReturn(latin1(fixture("euskalmet/forecast-snow.json"))));
+        feeds.stubFor(get(zone + "/for/20221020")
+                .willReturn(latin1(fixture("euskalmet/forecast-bizkaia-interior-20221020.json"))));
+        feeds.stubFor(get(zone + "/for/20221021")
+                .willReturn(latin1(fixture("euskalmet/forecast-bizkaia-interior-20221021.json"))));
+
+        assertThat(warnings.configured()).isTrue();
+        List<FeedWarningForecast> forecasts = warnings.issuedOn(java.time.LocalDate.of(2022, 10, 19));
+
+        // The day each is for, in the Basque Country's time: the service gives its start in UTC.
+        assertThat(forecasts)
+                .extracting(FeedWarningForecast::zone, FeedWarningForecast::day, FeedWarningForecast::severity)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple(
+                                "BIZKAIA_INTERIOR", java.time.LocalDate.of(2022, 10, 19), "ORANGE"),
+                        org.assertj.core.groups.Tuple.tuple(
+                                "BIZKAIA_INTERIOR", java.time.LocalDate.of(2022, 10, 20), "YELLOW"),
+                        org.assertj.core.groups.Tuple.tuple(
+                                "BIZKAIA_INTERIOR", java.time.LocalDate.of(2022, 10, 21), "GREEN"));
+        FeedWarningForecast snow = forecasts.getFirst();
+        assertThat(snow.items())
+                .extracting(FeedWarningForecast.Item::cause)
+                .containsExactly("SNOW", "SEA_COAST_RISK_GALE");
+        // Its own words, without the dash they open with, and with their accents.
+        assertThat(snow.items().getFirst().spanish())
+                .isEqualTo("Alerta Naranja por nieve desde las 06 hasta las 18 hora local. La cota de nieve bajará"
+                        + " hasta los 400 m. Se esperan espesores de 10 cm a 700 m.");
+        assertThat(snow.items().getFirst().basque()).startsWith("Alerta Laranja elurragatik");
+        assertThat(forecasts.getLast().items()).isEmpty();
+        assertThat(publishedAt("EUSKALMET_WARNINGS")).isEqualTo(Instant.parse("2022-10-19T15:03:16Z"));
+
+        // Every zone on land was asked, each request with a token of three parts and the name Bidean goes by.
+        for (String asked : List.of(
+                "BIZKAIA_COAST", "BIZKAIA_INTERIOR", "GIPUZKOA_COAST", "GIPUZKOA_INTERIOR", "TRANSITION", "CORE")) {
+            feeds.verify(getRequestedFor(urlPathEqualTo("/euskalmet/alerts/zones/" + asked + "/forecast/at/2022/10/19"))
+                    .withHeader(
+                            "Authorization",
+                            com.github.tomakehurst.wiremock.client.WireMock.matching(
+                                    "Bearer [\\w-]+\\.[\\w-]+\\.[\\w-]+"))
+                    .withHeader("User-Agent", equalTo("Bidean")));
+        }
+        feeds.verify(
+                0,
+                getRequestedFor(com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching(
+                        "/euskalmet/alerts/zones/SEA/.*")));
+    }
+
+    @Test
+    void remembersThatEuskalmetDidNotAnswer() {
+        feeds.stubFor(get(com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching("/euskalmet/.*"))
+                .willReturn(aResponse().withStatus(403).withBody("{\"code\":\"NULL_JWT_BEARER\"}")));
+
+        assertThatExceptionOfType(FeedUnavailableException.class)
+                .isThrownBy(() -> warnings.issuedOn(java.time.LocalDate.of(2022, 10, 19)));
+
+        assertThat(jdbc.sql("SELECT consecutive_failures FROM feed_status WHERE feed = 'EUSKALMET_WARNINGS'")
+                        .query(Integer.class)
+                        .single())
+                .isEqualTo(1);
+    }
+
     private Instant publishedAt(String feed) {
         return jdbc.sql("SELECT published_at FROM feed_status WHERE feed = :feed")
                 .param("feed", feed)
@@ -264,6 +364,13 @@ class FeedsIntegrationTests {
 
     private static String fixture(String path) throws IOException {
         return new ClassPathResource("fixtures/" + path).getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /** As Euskalmet answers: JSON in ISO-8859-1, which it says in the header. */
+    private static com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder latin1(String body) {
+        return aResponse()
+                .withHeader("Content-Type", "application/json;charset=ISO-8859-1")
+                .withBody(body.getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
     }
 
     private static com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder json(String body) {

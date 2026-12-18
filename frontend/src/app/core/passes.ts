@@ -18,6 +18,9 @@ export const PASS_COLORS: Record<Exclude<PassState, 'UNKNOWN' | 'OPEN'>, string>
   CLOSED: '#c62828',
 };
 
+/** An open pass, on the map of them all: green, and smaller than those that ask something. */
+export const PASS_OPEN_COLOR = '#2e7d32';
+
 const VEHICLES = () => ({
   cars: $localize`:@@pass.cars:Turismos`,
   lorries: $localize`:@@pass.lorries:Camiones`,
@@ -42,7 +45,10 @@ export function restricted(pass: Pick<MountainPass, 'cars' | 'lorries' | 'articu
   return rank(worstState(pass)) > PASS_STATES.OPEN.rank;
 }
 
-/** "Urkiola"; the bulletin names no pass, so one OpenStreetMap does not name goes by its road. */
+/**
+ * "Urkiola", as the Traffic Directorate's page calls it; the bulletin names no pass, so one that
+ * page does not list, and OpenStreetMap names none near, goes by its road.
+ */
 export function passName(pass: Pick<MountainPass, 'name' | 'road' | 'direction'>): string {
   if (pass.name) {
     return pass.name;
@@ -80,6 +86,23 @@ const CAUSES: Record<string, string> = {
   niebla: $localize`:@@pass.cause.fog:Niebla`,
   viento: $localize`:@@pass.cause.wind:Viento`,
 };
+
+/** Whether the pass's name, its road's code or the place it leads to holds what was typed, whatever the case or accents. */
+export function matchesPass(
+  pass: Pick<MountainPass, 'name' | 'road' | 'direction'>,
+  typed: string,
+): boolean {
+  const fold = (text: string) =>
+    text
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '');
+  const wanted = fold(typed);
+  return (
+    wanted === '' || [passName(pass), pass.road ?? ''].some((text) => fold(text).includes(wanted))
+  );
+}
 
 /** Why, when the bulletin says: "Nevando". Causes it does not know are shown as published. */
 export function passCause(cause: string | null): string | null {

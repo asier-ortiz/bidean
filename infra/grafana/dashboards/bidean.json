@@ -10,9 +10,9 @@
   },
   "panels": [
     {
-      "type": "stat",
+      "type": "table",
       "title": "Feed age",
-      "description": "Seconds since each feed was last read successfully. DATEX publishes every ten minutes.",
+      "description": "How long ago each feed was last read successfully, against the age at which that feed counts as stale: two of its own reads missed, half an hour at least. The DATEX publication is read every five minutes and the camera list once a day, so one limit does not fit both. The bar fills as a feed nears its limit and turns red past it.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -21,49 +21,168 @@
         "x": 0,
         "y": 0,
         "w": 8,
-        "h": 5
+        "h": 6
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "bidean_feed_age_seconds",
-          "legendFormat": "{{feed}}"
+          "expr": "sum by (feed) (bidean_feed_age_seconds)",
+          "format": "table",
+          "instant": true
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (feed) (bidean_feed_stale_after_seconds)",
+          "format": "table",
+          "instant": true
+        },
+        {
+          "refId": "C",
+          "expr": "sum by (feed) (bidean_feed_age_seconds) / sum by (feed) (bidean_feed_stale_after_seconds)",
+          "format": "table",
+          "instant": true
+        }
+      ],
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "feed",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time 1": true,
+              "Time 2": true,
+              "Time 3": true
+            },
+            "indexByName": {
+              "feed": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3
+            },
+            "renameByName": {
+              "feed": "Feed",
+              "Value #A": "Age",
+              "Value #B": "Stale after",
+              "Value #C": "Of its limit"
+            }
+          }
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "s",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Feed"
+            },
+            "properties": [
               {
-                "color": "green",
-                "value": null
+                "id": "custom.width",
+                "value": 175
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Age"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
               },
               {
-                "color": "orange",
-                "value": 900
+                "id": "custom.width",
+                "value": 85
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Stale after"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
               },
               {
-                "color": "red",
-                "value": 1800
+                "id": "custom.width",
+                "value": 105
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Of its limit"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.6
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
               }
             ]
           }
-        },
-        "overrides": []
+        ]
       },
       "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "value_and_name",
-        "graphMode": "none",
-        "colorMode": "value"
+        "showHeader": true,
+        "cellHeight": "sm"
       }
     },
     {
@@ -78,7 +197,7 @@
         "x": 8,
         "y": 0,
         "w": 4,
-        "h": 5
+        "h": 6
       },
       "targets": [
         {
@@ -116,7 +235,7 @@
         "x": 12,
         "y": 0,
         "w": 4,
-        "h": 5
+        "h": 6
       },
       "targets": [
         {
@@ -154,7 +273,7 @@
         "x": 16,
         "y": 0,
         "w": 8,
-        "h": 5
+        "h": 6
       },
       "targets": [
         {
@@ -208,7 +327,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 5,
+        "y": 6,
         "w": 12,
         "h": 8
       },
@@ -240,7 +359,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 5,
+        "y": 6,
         "w": 12,
         "h": 8
       },
@@ -272,7 +391,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 13,
+        "y": 14,
         "w": 12,
         "h": 8
       },
@@ -305,7 +424,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 13,
+        "y": 14,
         "w": 12,
         "h": 8
       },
@@ -338,7 +457,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 21,
+        "y": 22,
         "w": 12,
         "h": 8
       },
@@ -371,7 +490,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 21,
+        "y": 22,
         "w": 12,
         "h": 8
       },

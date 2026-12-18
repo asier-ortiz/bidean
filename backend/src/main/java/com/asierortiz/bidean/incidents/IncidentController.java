@@ -8,6 +8,7 @@ import com.asierortiz.bidean.shared.GeoJson.FeatureCollection;
 import com.asierortiz.bidean.shared.IncidentType;
 import com.asierortiz.bidean.shared.RoadCode;
 import com.asierortiz.bidean.shared.TravelDirection;
+import com.asierortiz.bidean.towns.Province;
 import com.asierortiz.bidean.towns.Town;
 import com.asierortiz.bidean.towns.TownAreas;
 import io.swagger.v3.oas.annotations.Operation;
@@ -20,8 +21,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Geometry;
@@ -76,7 +79,8 @@ class IncidentController {
             description = "GeoJSON features, newest first. Incidents whose position is unknown have a null geometry "
                     + "but still carry their road and kilometres. The feed also announces planned works and events "
                     + "days ahead; those are left out unless includeUpcoming is set. Filters combine. With a town, "
-                    + "the incidents that lie in it or run through it, and those the feed says are in it.")
+                    + "the incidents that lie in it or run through it, and those the feed says are in it; with a "
+                    + "province, those in any of its towns.")
     FeatureCollection<IncidentProperties> activeIncidents(
             @RequestParam(required = false)
                     @Parameter(
@@ -91,10 +95,14 @@ class IncidentController {
             @RequestParam(required = false)
                     @Parameter(description = "A town's slug, e.g. bilbao: the incidents within its limits")
                     @Nullable String town,
+            @RequestParam(required = false)
+                    @Parameter(description = "A province's slug, e.g. bizkaia: the incidents in its towns")
+                    @Nullable String province,
             @RequestParam(defaultValue = "false")
                     @Parameter(description = "Also return planned works and events that have not started yet")
                     boolean includeUpcoming) {
         String within = town == null ? null : towns.find(town).map(Town::slug).orElseThrow(() -> townNotFound(town));
+        Province in = province == null ? null : Province.find(province).orElseThrow(() -> provinceNotFound(province));
         Instant now = clock.instant();
         List<Incident> found;
         if (road != null) {
@@ -115,6 +123,8 @@ class IncidentController {
                 .map(incident -> feature(incident, now))
                 .filter(feature ->
                         within == null || feature.properties().towns().contains(within))
+                .filter(feature ->
+                        in == null || feature.properties().provinces().contains(in))
                 .toList());
     }
 
@@ -192,27 +202,70 @@ class IncidentController {
                 }
             }
         }
+        List<Town> in = towns(incident, geometry);
         return Feature.of(
                 incident.id(),
                 geometry,
-                IncidentProperties.of(incident, now, position, directions.of(incident), towns(incident, geometry)));
+                IncidentProperties.of(
+                        incident,
+                        now,
+                        position,
+                        directions.of(incident),
+                        asItIsCalled(incident.municipality()),
+                        in.stream().map(Town::slug).toList(),
+                        provinces(incident, in)));
+    }
+
+    /**
+     * A municipality under the name its own page gives it: the feed writes Donostia-San Sebastián for
+     * what the municipal limits call Donostia/San Sebastián. A name no municipality goes by stays as
+     * the feed wrote it.
+     */
+    private @Nullable String asItIsCalled(@Nullable String municipality) {
+        if (municipality == null) {
+            return null;
+        }
+        return towns.named(municipality).map(Town::name).orElse(municipality);
     }
 
     /**
      * The towns an incident is in: those its position lies in or its stretch runs through, and the one
      * the feed names. The feed names one for a third of the incidents, and one only for works that
      * cross several; an incident it gives no position for is in the town it names, if any.
+     *
+     * <p>An incident left off the map, because its kilometre point lies away from what OpenStreetMap
+     * maps of its road, is in the town that kilometre point is in: on 18 Dec 2026 a landslide at km 33
+     * of the BI-3144, whose mapped course ends at km 32, belonged to no town, while the official post
+     * of that kilometre stands in Gatika, the town the Traffic Directorate's own page gives it. A point
+     * too far from a road to draw an incident on is near enough to tell the town.
      */
-    private List<String> towns(Incident incident, @Nullable Geometry geometry) {
-        Set<String> slugs = new LinkedHashSet<>();
+    private List<Town> towns(Incident incident, @Nullable Geometry geometry) {
+        Set<Town> in = new LinkedHashSet<>();
         if (geometry != null) {
-            towns.crossedBy(geometry).forEach(town -> slugs.add(town.slug()));
+            in.addAll(towns.crossedBy(geometry));
+        } else if (incident.road() != null && incident.kmFrom() != null) {
+            Stream.of(incident.kmFrom(), incident.kmTo())
+                    .filter(Objects::nonNull)
+                    .flatMap(km -> kilometres.locate(incident.road(), km).stream())
+                    .flatMap(point -> towns.crossedBy(point).stream())
+                    .forEach(in::add);
         }
         String named = incident.municipality();
         if (named != null) {
-            towns.named(named).ifPresent(town -> slugs.add(town.slug()));
+            towns.named(named).ifPresent(in::add);
         }
-        return List.copyOf(slugs);
+        return List.copyOf(in);
+    }
+
+    /**
+     * The provinces an incident is in: those of its towns, a stretch across a provincial limit being in
+     * both. One in no town is in the province the feed gives it, when it gives one of the three.
+     */
+    private static List<Province> provinces(Incident incident, List<Town> in) {
+        if (in.isEmpty()) {
+            return Province.parse(incident.province()).map(List::of).orElse(List.of());
+        }
+        return in.stream().map(Town::province).distinct().sorted().toList();
     }
 
     /** A kilometre point: on the road's course when it is known and near it, nowhere when known and far. */
@@ -286,6 +339,13 @@ class IncidentController {
         ESTIMATED
     }
 
+    private static ErrorResponseException provinceNotFound(String province) {
+        ProblemDetail problem =
+                ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "No province goes by " + province);
+        problem.setTitle("Province not found");
+        return new ErrorResponseException(HttpStatus.NOT_FOUND, problem, null);
+    }
+
     private static ErrorResponseException townNotFound(String town) {
         ProblemDetail problem =
                 ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "No municipality goes by " + town);
@@ -303,14 +363,17 @@ class IncidentController {
      * @param detail the publisher's own sub-type, e.g. {@code brokenDownVehicle}
      * @param kmFrom kilometre point, or start of the stretch
      * @param kmTo end of the stretch, null for a single point
+     * @param junction on the slip roads of the junction at {@code kmFrom}, not on the road itself
      * @param direction named direction of travel, e.g. {@code BILBAO}
      * @param travelDirection which way along the road that is, by kilometre points
+     * @param municipality the one the feed names, under the name its page goes by when it has one
      * @param validUntil planned end, for works and events
      * @param upcoming planned to start later: works or an event announced in advance
      * @param clearedAt when the incident left the feed, for cleared ones
      * @param position where the geometry comes from; null when there is none
      * @param towns the slugs of the municipalities the incident is in: where it lies or runs through, and
      *     the one the feed names; empty when neither says
+     * @param provinces the provinces of those municipalities; with none, the one the feed gives
      */
     record IncidentProperties(
             IncidentType type,
@@ -318,6 +381,7 @@ class IncidentController {
             @Nullable String road,
             @Nullable Double kmFrom,
             @Nullable Double kmTo,
+            boolean junction,
             @Nullable String direction,
             TravelDirection travelDirection,
             @Nullable String municipality,
@@ -331,23 +395,27 @@ class IncidentController {
             Instant lastSeenAt,
             @Nullable Instant clearedAt,
             @Nullable PositionSource position,
-            List<String> towns) {
+            List<String> towns,
+            List<Province> provinces) {
 
         static IncidentProperties of(
                 Incident incident,
                 Instant now,
                 @Nullable PositionSource position,
                 TravelDirection travelDirection,
-                List<String> towns) {
+                @Nullable String municipality,
+                List<String> towns,
+                List<Province> provinces) {
             return new IncidentProperties(
                     incident.type(),
                     incident.detail(),
                     incident.road() == null ? null : incident.road().value(),
                     incident.kmFrom(),
                     incident.kmTo(),
+                    incident.junction(),
                     incident.direction(),
                     travelDirection,
-                    incident.municipality(),
+                    municipality,
                     incident.province(),
                     incident.trafficImpact(),
                     incident.validFrom(),
@@ -358,7 +426,8 @@ class IncidentController {
                     incident.lastSeenAt(),
                     incident.clearedAt(),
                     position,
-                    towns);
+                    towns,
+                    provinces);
         }
     }
 }

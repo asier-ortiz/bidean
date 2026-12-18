@@ -87,6 +87,7 @@ describe('RoadPage', () => {
       pastIncidents: 0,
       inHistory: true,
       towns: ['Bilbao', 'Orozko', 'Zambrana'],
+      provinces: [],
       // Bilbao and Zambrana are towns with a page; Orozko stands here for a village that has none.
       townSlugs: { Bilbao: 'bilbao', Zambrana: 'zambrana' },
       bounds: { minLon: -3.0, minLat: 42.6, maxLon: -2.8, maxLat: 43.3 },
@@ -361,9 +362,10 @@ describe('RoadPage', () => {
       [],
       [
         {
-          id: 'AP-68/Puerto de Altube',
-          name: 'Puerto de Altube',
+          id: 'AP-68/Altube',
+          name: 'Altube',
           road: 'AP-68',
+          province: 'ARABA',
           direction: null,
           cause: 'Nevando',
           cars: 'CHAINS',
@@ -381,7 +383,7 @@ describe('RoadPage', () => {
       .querySelector('#passes-title')
       ?.closest('section');
 
-    expect(section?.textContent).toContain('Puerto de Altube');
+    expect(section?.textContent).toContain('Altube');
     expect(section?.textContent).toContain(
       'Turismos: cadenas · Camiones: cerrado · Articulados: cerrado',
     );
@@ -425,7 +427,9 @@ function incidents(): FeatureCollectionIncidentProperties {
     lastSeenAt: '2026-12-13T09:00:00Z',
     clearedAt: null,
     position: null,
+    junction: false,
     towns: [],
+    provinces: [],
   };
   return {
     type: 'FeatureCollection',

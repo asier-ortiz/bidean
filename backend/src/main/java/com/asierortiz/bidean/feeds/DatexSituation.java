@@ -22,6 +22,8 @@ import org.locationtech.jts.geom.Geometry;
  * @param direction named direction of travel ({@code BILBAO}), when given
  * @param trafficImpact DATEX impact on traffic ({@code freeFlow}, {@code congested}, ...)
  * @param geometry point or line in WGS 84 (SRID 4326); null when the feed only gives ALERT-C codes
+ * @param junction on the slip roads of a junction rather than on the road itself: the feed names it
+ *     by the road and the junction's kilometre ({@code GI-20-10-3-1}), which is then {@code from}
  */
 public record DatexSituation(
         String id,
@@ -38,4 +40,5 @@ public record DatexSituation(
         @Nullable String municipality,
         @Nullable String province,
         @Nullable String trafficImpact,
-        @Nullable Geometry geometry) {}
+        @Nullable Geometry geometry,
+        boolean junction) {}

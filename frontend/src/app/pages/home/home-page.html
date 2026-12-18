@@ -5,7 +5,7 @@
       Accidentes, obras y cámaras de las carreteras de Euskadi, con los datos oficiales de tráfico
       en tiempo real.
     </p>
-    <bd-road-search [roads]="roads()" [towns]="towns()" />
+    <bd-road-search [roads]="roads()" [towns]="towns()" [townsPending]="townsPending()" />
     <a class="button tonal near-link" [routerLink]="nearPath">
       <bd-icon name="near-me" />
       <span i18n="@@home.near">Qué hay cerca de mí</span>
@@ -82,10 +82,22 @@
     } @else {
       <p class="loading" i18n="@@common.loading">Cargando…</p>
     }
+    <!-- Where it is: each province with what is in force in it, and the way to its page. -->
+    @if (incidentCollection(); as collection) {
+      <bd-province-links [incidents]="collection.features" />
+    }
+    <!-- In winter, how the mountain passes are, and the way to each of them. -->
+    @if (passCount() > 0) {
+      <bd-passes-link [total]="passCount()" [restricted]="restrictedPasses().length" />
+    }
   </section>
 
   <section class="notable" aria-labelledby="notable-title">
     <h2 id="notable-title" i18n="@@home.notableTitle">Lo importante</h2>
+    <!-- Snow, frost, rain or wind that Euskalmet warns of: before what is on the roads now. -->
+    @if (weather.all().length > 0) {
+      <bd-weather-panel [warnings]="weather.all()" />
+    }
     @if (incidentCollection() && notable().length === 0) {
       <p class="all-clear">
         <bd-icon name="check-circle" />

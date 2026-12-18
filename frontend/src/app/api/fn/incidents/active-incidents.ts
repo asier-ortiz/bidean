@@ -27,6 +27,11 @@ export interface ActiveIncidents$Params {
   town?: (string | null);
 
 /**
+ * A province's slug, e.g. bizkaia: the incidents in its towns
+ */
+  province?: (string | null);
+
+/**
  * Also return planned works and events that have not started yet
  */
   includeUpcoming?: boolean;
@@ -38,6 +43,7 @@ export function activeIncidents(http: HttpClient, rootUrl: string, params?: Acti
     rb.query('road', params.road, {});
     rb.query('bbox', params.bbox, {});
     rb.query('town', params.town, {});
+    rb.query('province', params.province, {});
     rb.query('includeUpcoming', params.includeUpcoming, {});
   }
 

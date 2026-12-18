@@ -32,6 +32,13 @@ services:
       BIDEAN_ADMIN_PASSWORD: ${BIDEAN_ADMIN_PASSWORD:-}
       BIDEAN_PUSH_PUBLIC_KEY: ${BIDEAN_PUSH_PUBLIC_KEY:-}
       BIDEAN_PUSH_PRIVATE_KEY: ${BIDEAN_PUSH_PRIVATE_KEY:-}
+      # Euskalmet's weather warnings, read only once a key has been given (see .env.example). The
+      # backend is told where the key is only when there is one: it is mounted just below.
+      BIDEAN_EUSKALMET_LOGIN_ID: ${BIDEAN_EUSKALMET_LOGIN_ID:-}
+      BIDEAN_EUSKALMET_PRIVATE_KEY_FILE: ${BIDEAN_EUSKALMET_PRIVATE_KEY_FILE:+/run/secrets/euskalmet-private-key.pem}
+    volumes:
+      # The private key from where .env says it is on this machine, read-only; nothing when it says nothing.
+      - ${BIDEAN_EUSKALMET_PRIVATE_KEY_FILE:-/dev/null}:/run/secrets/euskalmet-private-key.pem:ro
     depends_on:
       postgis:
         condition: service_healthy
@@ -69,7 +76,7 @@ services:
     restart: unless-stopped
 
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     profiles: [observability]
     volumes:
       - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro

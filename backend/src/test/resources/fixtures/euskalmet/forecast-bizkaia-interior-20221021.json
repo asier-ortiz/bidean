@@ -1,0 +1,10 @@
+{
+  "oid": "euskalmet/alerts/zones/BIZKAIA_INTERIOR/forecast/at/2022/10/19/for/20221021",
+  "numericId": 0,
+  "entityVersion": 0,
+  "at": "2022-10-19T15:03:15Z",
+  "for": "2022-10-20T22:00:00Z",
+  "zoneId": "BIZKAIA_INTERIOR",
+  "severity": "GREEN",
+  "nameByLanguage": {}
+}

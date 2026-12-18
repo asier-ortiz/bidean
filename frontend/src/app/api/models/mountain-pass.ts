@@ -7,11 +7,12 @@ export interface MountainPass {
   cause: (string | null);
   direction: (string | null);
   id: string;
-  latitude: number;
+  latitude: (number | null);
   level: string;
-  longitude: number;
+  longitude: (number | null);
   lorries: 'OPEN' | 'CAUTION' | 'CHAINS' | 'CLOSED' | 'UNKNOWN';
   name: (string | null);
+  province: ('ARABA' | 'BIZKAIA' | 'GIPUZKOA' | null);
   reportedAt: string;
   road: (string | null);
 }

@@ -1,6 +1,7 @@
 package com.asierortiz.bidean.roads;
 
 import com.asierortiz.bidean.shared.RoadCode;
+import com.asierortiz.bidean.towns.Province;
 import com.asierortiz.bidean.towns.TownAreas;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -35,13 +36,24 @@ class RoadController {
 
     @GetMapping(version = "v1")
     @Operation(
-            summary = "Every known road, or those of a town",
-            description = "In natural order: A-1, A-8, A-15, AP-1… With a town, the roads whose course runs "
-                    + "through it; a road that only follows its limit is left out.")
+            summary = "Every known road, or those of a town or a province",
+            description = "In natural order: A-1, A-8, A-15, AP-1… With a town or a province, the roads whose "
+                    + "course runs through it; a road that only follows its limit is left out.")
     List<Road> roads(
             @RequestParam(required = false)
                     @Parameter(description = "A town's slug, e.g. bilbao: the roads that run through it")
-                    @Nullable String town) {
+                    @Nullable String town,
+            @RequestParam(required = false)
+                    @Parameter(description = "A province's slug, e.g. bizkaia: the roads that run through it")
+                    @Nullable String province) {
+        if (province != null) {
+            return Province.find(province).flatMap(catalog::through).orElseThrow(() -> {
+                ProblemDetail problem =
+                        ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "No province goes by " + province);
+                problem.setTitle("Province not found");
+                return new ErrorResponseException(HttpStatus.NOT_FOUND, problem, null);
+            });
+        }
         if (town == null) {
             return catalog.all();
         }

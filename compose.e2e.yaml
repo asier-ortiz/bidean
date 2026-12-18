@@ -1,13 +1,14 @@
 # The stack of compose.yaml with WireMock in place of the real feeds, for the end-to-end tests:
 #   make e2e
-# which generates the stack's passwords into e2e/.secrets.env and then runs
+# which generates the stack's passwords into e2e/.secrets.env, and a key for Euskalmet's warnings into
+# e2e/.euskalmet-key.pem, and then runs
 #   docker compose -p bidean-e2e --env-file e2e/e2e.env --env-file e2e/.secrets.env \
 #     -f compose.yaml -f compose.e2e.yaml up -d --wait
 # The site is then at https://localhost:8443 and WireMock's admin API at http://localhost:8089/__admin,
 # which the tests use to make an accident appear and clear (infra/wiremock/mappings/datex.json).
 services:
   wiremock:
-    image: wiremock/wiremock:3.13.2
+    image: wiremock/wiremock:3.13.3-1
     command: ["--disable-banner", "--port", "8080"]
     ports:
       - "127.0.0.1:8089:8080"
@@ -24,6 +25,10 @@ services:
       SPRING_HTTP_SERVICECLIENT_DATEX_BASEURL: http://wiremock:8080/datex2/dt-gv
       SPRING_HTTP_SERVICECLIENT_EUSKADI_BASEURL: http://wiremock:8080/traffic/v1.0
       SPRING_HTTP_SERVICECLIENT_OVERPASS_BASEURL: http://wiremock:8080/overpass/api
+      # Euskalmet asks for a signed token: e2e/e2e.env names a key made for the stack, and WireMock
+      # answers any request that carries one. Snow in both zones of Bizkaia today, nothing elsewhere.
+      SPRING_HTTP_SERVICECLIENT_EUSKALMET_BASEURL: http://wiremock:8080
+      BIDEAN_WEATHER_INITIALDELAY: 1s
       # Fast enough for a test to watch an incident open and clear.
       BIDEAN_INCIDENTS_POLLINTERVAL: 3s
       BIDEAN_INCIDENTS_INITIALDELAY: 1s

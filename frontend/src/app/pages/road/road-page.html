@@ -206,6 +206,10 @@
         <section aria-labelledby="passes-title">
           <h2 id="passes-title" i18n="@@road.passesTitle">Puertos de montaña</h2>
           <bd-pass-list [passes]="roadPasses()" />
+          <a class="text-button more-cards" [routerLink]="passesPath">
+            <span i18n="@@road.allPasses">Todos los puertos de montaña</span>
+            <bd-icon name="chevron-right" />
+          </a>
         </section>
       }
 
@@ -229,21 +233,24 @@
       }
     </div>
 
-    <bd-live-map
-      class="map"
-      fit="features"
-      [fitKey]="roadCode()"
-      [road]="roadCode()"
-      [bounds]="roadBounds()"
-      [trace]="road.hasValue() ? road.value().trace : null"
-      [traceExact]="road.hasValue() && road.value().traceSource === 'OPENSTREETMAP'"
-      [incidents]="mapIncidents()"
-      [cameras]="cameraCollection()"
-      [passes]="restrictedPasses()"
-      [focus]="focusedId()"
-      i18n-label="@@road.mapLabel"
-      label="Mapa de la carretera"
-    />
+    <div class="map-area">
+      <bd-live-map
+        class="map"
+        fit="features"
+        [fitKey]="roadCode()"
+        [road]="roadCode()"
+        [bounds]="roadBounds()"
+        [trace]="road.hasValue() ? road.value().trace : null"
+        [traceExact]="road.hasValue() && road.value().traceSource === 'OPENSTREETMAP'"
+        [incidents]="mapIncidents()"
+        [cameras]="cameraCollection()"
+        [passes]="restrictedPasses()"
+        [focus]="focusedId()"
+        i18n-label="@@road.mapLabel"
+        label="Mapa de la carretera"
+      />
+      <bd-traffic-link [bounds]="roadBounds()" />
+    </div>
   </div>
 
   <!-- Below the fold, and charts are heavy: loaded only when scrolled to, never on the server. -->

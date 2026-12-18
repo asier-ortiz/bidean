@@ -7,16 +7,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
-import org.locationtech.jts.geom.Envelope;
-import org.locationtech.jts.geom.GeometryFactory;
-import org.locationtech.jts.geom.LineString;
-import org.locationtech.jts.geom.MultiPolygon;
-import org.locationtech.jts.geom.Polygon;
-import org.locationtech.jts.geom.PrecisionModel;
-import org.locationtech.jts.simplify.DouglasPeuckerSimplifier;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -41,8 +33,6 @@ class TownController {
 
     /** Around a town's ground, in degrees (about 500 m), so that its limit is not drawn on the map's edge. */
     static final double MARGIN = 0.005;
-
-    private static final GeometryFactory WGS84 = new GeometryFactory(new PrecisionModel(), 4326);
 
     private final JdbcTownAreas towns;
 
@@ -117,48 +107,13 @@ class TownController {
 
         static TownDetail of(Entry entry) {
             Town town = entry.town();
-            Envelope extent = new Envelope(entry.area().getEnvelopeInternal());
-            extent.expandBy(MARGIN);
             return new TownDetail(
                     town.slug(),
                     town.name(),
                     town.otherNames(),
                     town.province(),
-                    new BoundingBox(
-                            round(extent.getMinX()),
-                            round(extent.getMinY()),
-                            round(extent.getMaxX()),
-                            round(extent.getMaxY())),
-                    outline(entry.area()));
-        }
-
-        private static MultiLineStringGeometry outline(MultiPolygon area) {
-            List<LineString> rings = new ArrayList<>();
-            for (int i = 0; i < area.getNumGeometries(); i++) {
-                Polygon polygon = (Polygon) area.getGeometryN(i);
-                rings.add(simplified(polygon.getExteriorRing()));
-                for (int hole = 0; hole < polygon.getNumInteriorRing(); hole++) {
-                    rings.add(simplified(polygon.getInteriorRingN(hole)));
-                }
-            }
-            MultiLineStringGeometry outline = MultiLineStringGeometry.from(WGS84.createMultiLineString(
-                    rings.stream().filter(ring -> ring.getNumPoints() >= 2).toArray(LineString[]::new)));
-            if (outline == null) {
-                throw new IllegalStateException("A town without a limit");
-            }
-            return outline;
-        }
-
-        private static LineString simplified(LineString ring) {
-            return DouglasPeuckerSimplifier.simplify(ring, OUTLINE_DEGREES) instanceof LineString line
-                            && line.getNumPoints() >= 4
-                    ? line
-                    : ring;
-        }
-
-        /** To a tenth of a metre or so: more digits would only be the noise of the arithmetic. */
-        private static double round(double degrees) {
-            return Math.round(degrees * 1e6) / 1e6;
+                    Limits.around(entry.area(), MARGIN),
+                    Limits.outline(entry.area(), OUTLINE_DEGREES));
         }
     }
 }

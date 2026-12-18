@@ -1,0 +1,121 @@
+<div class="layout">
+  <header class="head">
+    <h1 i18n="@@passes.heading">Puertos de montaña</h1>
+    @if (loaded()) {
+      @if (all().length === 0) {
+        <p class="lead" i18n="@@passes.none">
+          Ahora no hay boletín de puertos. La Dirección de Tráfico lo publica en la temporada de
+          invierno, de noviembre a marzo.
+        </p>
+      } @else {
+        <p class="status" [class.clear]="restricted().length === 0">
+          @if (restricted().length === 0) {
+            <bd-icon name="check-circle" />
+            <span i18n="@@passes.allOpen">Los {{ all().length }} puertos están abiertos.</span>
+          } @else {
+            <bd-icon name="ac-unit" />
+            <!-- One or several: two messages, which a line break leaves as they are, where the cases of a
+                 plural would keep it. -->
+            @if (restricted().length === 1) {
+              <span i18n="@@passes.restrictedOne"
+                >Un puerto de los {{ all().length }} pide precaución o cadenas, o está
+                cerrado.</span
+              >
+            } @else {
+              <span i18n="@@passes.restrictedMany"
+                >{{ restricted().length }} puertos de los {{ all().length }} piden precaución o
+                cadenas, o están cerrados.</span
+              >
+            }
+          }
+        </p>
+        @if (reportedAt(); as at) {
+          <p class="bulletin" i18n="@@passes.bulletin">
+            Según el boletín de la Dirección de Tráfico del {{ formats.dateTime(at) }}.
+          </p>
+        }
+      }
+    } @else if (failed()) {
+      <p class="error" i18n="@@passes.loadError">
+        No se han podido cargar los puertos. Vuelve a intentarlo en un momento.
+      </p>
+    } @else {
+      <p class="loading" i18n="@@common.loading">Cargando…</p>
+    }
+  </header>
+
+  <!-- What Euskalmet warns of, which is what closes a pass: none most days. -->
+  @if (weather.all().length > 0) {
+    <section class="weather" aria-labelledby="passes-weather">
+      <h2 id="passes-weather" i18n="@@weather.title">Avisos meteorológicos</h2>
+      <bd-weather-warning-list [warnings]="weather.all()" />
+    </section>
+  }
+
+  @if (restricted().length > 0) {
+    <section class="restricted" aria-labelledby="restricted-title">
+      <h2 id="restricted-title" i18n="@@passes.restrictedTitle">
+        Con precaución, cadenas o cerrados
+      </h2>
+      <bd-pass-list [passes]="restricted()" [showRoad]="true" [linked]="true" />
+    </section>
+  }
+
+  @if (all().length > 0) {
+    <div class="map-area">
+      <bd-live-map
+        class="map"
+        [passes]="all()"
+        [openPasses]="true"
+        [layerToggles]="false"
+        i18n-label="@@passes.mapLabel"
+        label="Mapa de los puertos de montaña de Euskadi"
+      />
+      @if (unplaced().count > 0) {
+        @if (unplaced().count === 1) {
+          <p class="note" i18n="@@passes.unplacedOne">
+            {{ unplaced().names }} no está en el mapa: el boletín no dice dónde está.
+          </p>
+        } @else {
+          <p class="note" i18n="@@passes.unplacedMany">
+            {{ unplaced().names }} no están en el mapa: el boletín no dice dónde están.
+          </p>
+        }
+      }
+    </div>
+
+    <section class="all" aria-labelledby="all-title">
+      <h2 id="all-title" i18n="@@passes.allTitle">Todos los puertos</h2>
+      <mat-form-field class="filter" appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n="@@passes.filter">Filtrar por nombre o carretera</mat-label>
+        <bd-icon matPrefix name="search" class="prefix" />
+        <input
+          matInput
+          type="search"
+          autocomplete="off"
+          spellcheck="false"
+          [value]="query()"
+          (input)="query.set($any($event.target).value)"
+        />
+      </mat-form-field>
+
+      @for (group of groups(); track group.id) {
+        <section class="province" [attr.aria-labelledby]="'province-' + group.id">
+          <h3 [id]="'province-' + group.id">
+            {{ group.name }}&ngsp;<span class="count">{{ group.passes.length }}</span>
+          </h3>
+          <bd-pass-list
+            [passes]="group.passes"
+            [showRoad]="true"
+            [linked]="true"
+            [compact]="true"
+          />
+        </section>
+      } @empty {
+        <p class="empty" i18n="@@passes.noMatch">
+          Ningún puerto con ese nombre ni en esa carretera.
+        </p>
+      }
+    </section>
+  }
+</div>

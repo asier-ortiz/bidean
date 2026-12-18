@@ -117,7 +117,8 @@ export class LiveNotices {
 
   private opened(message: IncidentOpenedMessage): void {
     const age = Date.now() - Date.parse(message.validFrom);
-    const closes = message.trafficImpact === 'impossible';
+    // A junction's slip road that is closed leaves the road open: not news of the road.
+    const closes = message.trafficImpact === 'impossible' && !message.junction;
     if (
       (message.type === 'ROADWORKS' && !closes) ||
       age > NEWS_WINDOW_MS ||
@@ -137,9 +138,7 @@ export class LiveNotices {
       return;
     }
     this.onFollowed.add(message.id);
-    const where = [message.road, this.formats.kmRange(message.kmFrom, message.kmTo)]
-      .filter((part) => part)
-      .join(' ');
+    const where = [message.road, this.formats.place(message)].filter((part) => part).join(' ');
     const type = INCIDENT_TYPES[message.type].one;
     if (closes) {
       this.closures.add(message.id);

@@ -114,7 +114,9 @@ describe('TownPage', () => {
     await fixture.whenStable();
     const page = fixture.nativeElement as HTMLElement;
 
-    expect(page.querySelector('.province')?.textContent).toBe('Bizkaia');
+    // Its province, which leads to the province's own page.
+    expect(text(page.querySelector('.province'))).toBe('Bizkaia');
+    expect(page.querySelector('.province a')?.getAttribute('href')).toBe('/provincia/bizkaia');
     expect(page.querySelector('h1')?.textContent).toBe('Tráfico en Bilbao');
     expect(text(page.querySelector('.status'))).toBe('2 incidencias en vigor · 1 programada');
     // The accident before the works, whatever order they came in.
@@ -299,6 +301,7 @@ function incident(
     properties: {
       detail: properties.type === 'ACCIDENT' ? 'accident' : 'roadworks',
       kmTo: null,
+      junction: false,
       direction: null,
       travelDirection: 'UNKNOWN',
       municipality: null,
@@ -313,6 +316,7 @@ function incident(
       clearedAt: null,
       position: 'PUBLISHED',
       towns: ['bilbao'],
+      provinces: [],
       ...properties,
     },
   };

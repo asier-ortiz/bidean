@@ -69,6 +69,23 @@ class JdbcTownAreas implements TownAreas {
                 .map(Entry::area);
     }
 
+    @Override
+    public List<Town> in(Province province) {
+        return entries(province).stream().map(Entry::town).toList();
+    }
+
+    @Override
+    public Optional<MultiPolygon> area(Province province) {
+        return index.get().area(province);
+    }
+
+    /** The municipalities of a province with what the index knows of each, by name. */
+    List<Entry> entries(Province province) {
+        return index.get().entries().stream()
+                .filter(entry -> entry.town().province() == province)
+                .toList();
+    }
+
     /** Every municipality with what the index knows of it besides. */
     List<Entry> entries() {
         return index.get().entries();

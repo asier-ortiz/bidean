@@ -178,7 +178,7 @@ export class IncidentCard {
   protected readonly p = computed(() => this.incident().properties);
   protected readonly type = computed(() => INCIDENT_TYPES[this.p().type]);
   protected readonly detail = computed(() => incidentDetail(this.p().detail));
-  protected readonly km = computed(() => this.formats.kmRange(this.p().kmFrom, this.p().kmTo));
+  protected readonly km = computed(() => this.formats.place(this.p()));
   protected readonly direction = computed(() => directionLabel(this.p().direction));
   protected readonly place = computed(() =>
     [placeName(this.p().municipality), placeName(this.p().province)]

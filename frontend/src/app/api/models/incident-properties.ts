@@ -6,12 +6,14 @@ export interface IncidentProperties {
   detail: string;
   direction: (string | null);
   firstSeenAt: string;
+  junction: boolean;
   kmFrom: (number | null);
   kmTo: (number | null);
   lastSeenAt: string;
   municipality: (string | null);
   position: ('PUBLISHED' | 'TRACED' | 'ESTIMATED' | null);
   province: (string | null);
+  provinces: Array<'ARABA' | 'BIZKAIA' | 'GIPUZKOA'>;
   road: (string | null);
   status: 'ACTIVE' | 'CLEARED';
   towns: Array<string>;

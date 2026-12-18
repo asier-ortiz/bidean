@@ -4,6 +4,8 @@ import static com.asierortiz.bidean.incidents.Situations.accident;
 import static com.asierortiz.bidean.incidents.Situations.roadworksWithoutPosition;
 import static com.asierortiz.bidean.incidents.Situations.snapshot;
 import static com.asierortiz.bidean.incidents.Situations.worksAlongTheGi20;
+import static com.asierortiz.bidean.incidents.Situations.worksOnAJunction;
+import static com.asierortiz.bidean.incidents.Situations.worksOnAJunctionReadAsNoRoad;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -38,6 +40,7 @@ import org.junit.jupiter.api.Test;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.LineString;
+import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -239,6 +242,43 @@ class IncidentsModuleTests {
     }
 
     @Test
+    void saysWhichProvincesAnIncidentIsInAndListsThoseOfAProvince() {
+        Town zuia = new Town("zuia", "Zuia", List.of(), Province.ARABA);
+        Town orozko = new Town("orozko", "Orozko", List.of(), Province.BIZKAIA);
+        // The accident lies on the limit between two towns of two provinces; the works have no place,
+        // and the feed says they are in Álava.
+        given(townAreas.crossedBy(argThat(geometry -> geometry != null && !geometry.isEmpty())))
+                .willReturn(List.of(orozko, zuia));
+        given(townAreas.named("Zuia")).willReturn(Optional.of(zuia));
+        given(feed.fetch())
+                .willReturn(snapshot(nextPublication(), accident("GUID_40"), roadworksWithoutPosition("GUID_41")));
+        ingestion.ingest();
+
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_40"))
+                .bodyJson()
+                .extractingPath("$.properties.provinces")
+                .isEqualTo(List.of("ARABA", "BIZKAIA"));
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_41"))
+                .bodyJson()
+                .extractingPath("$.properties.provinces")
+                .isEqualTo(List.of("ARABA"));
+        assertThat(mvc.get().uri("/api/v1/incidents/active?province=bizkaia"))
+                .bodyJson()
+                .extractingPath("$.features[*].id")
+                .isEqualTo(List.of("GUID_40"));
+        // Under any of its names.
+        assertThat(mvc.get().uri("/api/v1/incidents/active?province=alava"))
+                .bodyJson()
+                .extractingPath("$.features.length()")
+                .isEqualTo(2);
+        assertThat(mvc.get().uri("/api/v1/incidents/active?province=navarra"))
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .bodyJson()
+                .extractingPath("$.title")
+                .isEqualTo("Province not found");
+    }
+
+    @Test
     void namesATownOnceWhenThePositionAndTheFeedAgree() {
         Town zuia = new Town("zuia", "Zuia", List.of(), Province.ARABA);
         given(townAreas.crossedBy(any())).willReturn(List.of(zuia));
@@ -250,6 +290,25 @@ class IncidentsModuleTests {
                 .bodyJson()
                 .extractingPath("$.features[0].properties.towns")
                 .isEqualTo(List.of("zuia"));
+    }
+
+    @Test
+    void callsTheTownTheFeedNamesWhatItsOwnPageCallsIt() {
+        given(townAreas.named("Donostia-San Sebastián"))
+                .willReturn(Optional.of(
+                        new Town("donostia-san-sebastian", "Donostia/San Sebastián", List.of(), Province.GIPUZKOA)));
+        given(feed.fetch()).willReturn(snapshot(nextPublication(), worksAlongTheGi20("GUID_37"), accident("GUID_38")));
+        ingestion.ingest();
+
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_37"))
+                .bodyJson()
+                .extractingPath("$.properties.municipality")
+                .isEqualTo("Donostia/San Sebastián");
+        // A name no municipality goes by stays as the feed wrote it.
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_38"))
+                .bodyJson()
+                .extractingPath("$.properties.municipality")
+                .isEqualTo("Zuia");
     }
 
     @Test
@@ -474,6 +533,90 @@ class IncidentsModuleTests {
         assertThat(mvc.get().uri("/api/v1/incidents/GUID_19")).bodyJson().satisfies(json -> {
             json.assertThat().extractingPath("$.geometry").isNull();
             json.assertThat().extractingPath("$.properties.position").isNull();
+        });
+    }
+
+    @Test
+    void tellsTheTownOfWhatIsLeftOffTheMapByItsKilometrePoint() {
+        GeometryFactory wgs84 = new GeometryFactory(new PrecisionModel(), 4326);
+        RoadCode a1 = RoadCode.valueOf("A-1");
+        Town gasteiz = new Town("vitoria-gasteiz", "Vitoria-Gasteiz", List.of(), Province.ARABA);
+        // What is mapped of the road ends before these kilometres, whose points are known.
+        given(courses.course(a1)).willReturn(Optional.of(wgs84.createMultiLineString(new LineString[] {
+            wgs84.createLineString(new Coordinate[] {new Coordinate(-2.60, 42.80), new Coordinate(-2.50, 42.90)})
+        })));
+        Point km350 = wgs84.createPoint(new Coordinate(-2.70, 42.85));
+        given(kilometres.locate(a1, 350.0)).willReturn(Optional.of(km350));
+        given(townAreas.crossedBy(km350)).willReturn(List.of(gasteiz));
+        given(feed.fetch()).willReturn(snapshot(nextPublication(), roadworksWithoutPosition("GUID_33")));
+        ingestion.ingest();
+
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_33")).bodyJson().satisfies(json -> {
+            json.assertThat().extractingPath("$.geometry").isNull();
+            json.assertThat().extractingPath("$.properties.towns").isEqualTo(List.of("vitoria-gasteiz"));
+        });
+    }
+
+    @Test
+    void placesWorksOnAJunctionsSlipRoadsAtTheJunction() {
+        GeometryFactory wgs84 = new GeometryFactory(new PrecisionModel(), 4326);
+        given(kilometres.locate(RoadCode.valueOf("GI-20"), 10.0))
+                .willReturn(Optional.of(wgs84.createPoint(new Coordinate(-1.98, 43.29))));
+        given(feed.fetch()).willReturn(snapshot(nextPublication(), worksOnAJunction("GUID_34")));
+        ingestion.ingest();
+
+        assertThat(mvc.get().uri("/api/v1/incidents/active?road=gi-20"))
+                .bodyJson()
+                .satisfies(json -> {
+                    json.assertThat().extractingPath("$.features[0].id").isEqualTo("GUID_34");
+                    json.assertThat()
+                            .extractingPath("$.features[0].properties.kmFrom")
+                            .isEqualTo(10.0);
+                    json.assertThat()
+                            .extractingPath("$.features[0].properties.kmTo")
+                            .isNull();
+                    json.assertThat()
+                            .extractingPath("$.features[0].properties.junction")
+                            .isEqualTo(true);
+                    json.assertThat()
+                            .extractingPath("$.features[0].properties.position")
+                            .isEqualTo("ESTIMATED");
+                    json.assertThat()
+                            .extractingPath("$.features[0].geometry.coordinates")
+                            .isEqualTo(List.of(-1.98, 43.29));
+                });
+        // What is on the road itself says so.
+        given(feed.fetch()).willReturn(snapshot(nextPublication(), accident("GUID_35")));
+        ingestion.ingest();
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_35"))
+                .bodyJson()
+                .extractingPath("$.properties.junction")
+                .isEqualTo(false);
+    }
+
+    @Test
+    void readsAgainWhatItStoredBeforeItReadTheFeedBetter(Scenario scenario) {
+        // Stored by a Bidean that took a junction's name for no road at all.
+        given(feed.fetch()).willReturn(snapshot(nextPublication(), worksOnAJunctionReadAsNoRoad("GUID_36")));
+        ingestion.ingest();
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_36"))
+                .bodyJson()
+                .extractingPath("$.properties.road")
+                .isNull();
+
+        // The publisher has not edited it: the same version, which this Bidean reads as the GI-20's.
+        Instant second = nextPublication();
+        given(feed.fetch()).willReturn(snapshot(second, worksOnAJunction("GUID_36")));
+        scenario.stimulate(() -> ingestion.ingest())
+                .andWaitForEventOfType(PublicationApplied.class)
+                .matching(applied -> applied.publishedAt().equals(second))
+                .toArriveAndVerify(applied -> assertThat(applied.updated()).isZero());
+
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_36")).bodyJson().satisfies(json -> {
+            json.assertThat().extractingPath("$.properties.road").isEqualTo("GI-20");
+            json.assertThat().extractingPath("$.properties.kmFrom").isEqualTo(10.0);
+            json.assertThat().extractingPath("$.properties.kmTo").isNull();
+            json.assertThat().extractingPath("$.properties.junction").isEqualTo(true);
         });
     }
 

@@ -57,12 +57,16 @@ jobs:
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,mode=max,scope=frontend
 
-      # Passwords for this run only, never committed.
-      - name: Generate the stack's passwords
+      # Passwords for this run only, never committed, and a key for Euskalmet's warnings: its API asks
+      # for a signed token, and WireMock, which stands for it, does not check whose key signed it. The
+      # backend's user in the container has to be able to read the key.
+      - name: Generate the stack's passwords and key
         run: |
           umask 077
           printf 'POSTGRES_PASSWORD=%s\nBIDEAN_ADMIN_PASSWORD=%s\n' \
             "$(openssl rand -hex 16)" "$(openssl rand -hex 16)" > e2e/.secrets.env
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out e2e/.euskalmet-key.pem
+          chmod 644 e2e/.euskalmet-key.pem
 
       - name: Start the stack
         run: $COMPOSE up --no-build --detach --wait --wait-timeout 300

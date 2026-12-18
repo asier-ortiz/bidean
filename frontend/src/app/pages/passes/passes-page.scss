@@ -1,0 +1,135 @@
+// One column on phones, the map after the passes that ask something. From tablet width the map takes
+// the right side and stays in view while the list scrolls, as on a town's page.
+.layout {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+
+  // Placed by name from tablet width only: on a phone each part follows the one before, and a part
+  // that is not there, the passes that ask something on a day none does, leaves no gap.
+  @media (min-width: 960px) {
+    grid-template-columns: minmax(20rem, 32rem) minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      'head map'
+      'weather map'
+      'restricted map'
+      'all map';
+    column-gap: 2rem;
+
+    .head {
+      grid-area: head;
+    }
+    .weather {
+      grid-area: weather;
+    }
+    .restricted {
+      grid-area: restricted;
+    }
+    .all {
+      grid-area: all;
+    }
+    .map-area {
+      grid-area: map;
+      position: sticky;
+      top: 5rem;
+      align-self: start;
+    }
+  }
+}
+
+.head {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.all {
+  display: grid;
+  gap: 1rem;
+}
+
+.map-area {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+}
+
+.map {
+  height: min(55vh, 24rem);
+
+  @media (min-width: 960px) {
+    height: calc(100dvh - 9rem);
+  }
+}
+
+h1 {
+  margin: 0;
+  font-family: var(--bd-font-condensed);
+  font-weight: 700;
+  font-size: 2.25rem;
+}
+
+h2 {
+  margin: 0 0 0.75rem;
+  font-family: var(--bd-font-condensed);
+  font-weight: 600;
+  font-size: 1.5rem;
+}
+
+.all h2 {
+  margin: 0;
+}
+
+h3 {
+  margin: 0 0 0.5rem;
+  font: var(--mat-sys-title-medium);
+}
+
+.count {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-large);
+}
+
+.lead,
+.bulletin,
+.note,
+.empty,
+.loading {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.lead {
+  font: var(--mat-sys-body-large);
+}
+
+.note {
+  font: var(--mat-sys-body-small);
+}
+
+.status {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+  color: light-dark(#c2410c, #fb923c);
+
+  &.clear {
+    color: var(--bd-ok);
+  }
+
+  bd-icon {
+    flex: none;
+  }
+}
+
+.error {
+  margin: 0;
+  color: var(--mat-sys-error);
+}
+
+.prefix {
+  margin: 0 0.25rem 0 0.75rem;
+  color: var(--mat-sys-on-surface-variant);
+}

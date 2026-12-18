@@ -28,6 +28,23 @@ A mobile-first web app that answers one question in two seconds: *how is my road
   camera, so what lies in each of the 252 towns is worked out from where things are, with the
   municipal limits from OpenStreetMap. The search finds a town as it finds a road, and each road's
   page leads to the towns along it.
+- **Weather warnings**: Euskalmet's official warnings for snow, frost, rain and wind, by the zones it
+  warns by, for today and the two days after, on the home page, on each province's and on the page of
+  the passes, in Euskalmet's own words. Bidean forecasts nothing itself. Its API asks who is calling:
+  the warnings are read once a key has been given (`BIDEAN_EUSKALMET_PRIVATE_KEY_FILE` and
+  `BIDEAN_EUSKALMET_LOGIN_ID`), and until then the pages say nothing of the weather.
+- **Where the traffic is slow**: no public feed says how fast the cars are going, so Bidean does not
+  pretend to. Under the map of a road, a town and a province, a link opens Google Maps over the same
+  ground with its traffic layer on: a plain link, with nothing loaded from Google until it is followed.
+- **A page per province** (`/es/provincia/bizkaia`, `/eu/lurraldea/bizkaia`, `/en/province/bizkaia`):
+  what is in force in Álava, Bizkaia or Gipuzkoa, the works announced, how its mountain passes are,
+  its roads with what is on each and its towns, the largest first, on a map with the province's
+  limit. The home page says how many incidents each province has, and each town leads to its own.
+- **Mountain passes** (`/es/puertos`, `/eu/mendateak`, `/en/mountain-passes`): in winter, what each of
+  the 84 passes allows cars, lorries and articulated lorries, as the Traffic Directorate's bulletin
+  says: those that call for caution or chains, or are closed, first, then all of them by province and
+  on a map. The bulletin names no pass; each goes by the name the Directorate's own page gives it.
+  The home page and each road's page say how theirs are.
 - **What matters first**: lists show their most serious incidents (a closed road, then by kind, what
   holds traffic up before what does not) and fold the rest. An accident, a breakdown or an obstacle
   says how long its kind usually lasts, as Bidean has measured it, and when it has outlasted most.
@@ -121,7 +138,8 @@ and 443 open, and `BIDEAN_IMAGES`/`BIDEAN_VERSION` pointing at a release (`docke
 while the images are private).
 
 **Metrics** (`/actuator/prometheus`, internal): besides the JVM, HTTP and Spring Batch ones,
-`bidean_feed_age_seconds` and `bidean_feed_failures` per feed, `bidean_incidents_active`,
+`bidean_feed_age_seconds`, `bidean_feed_stale_after_seconds` (each feed's own limit) and
+`bidean_feed_failures` per feed, `bidean_incidents_active`,
 `bidean_incidents_changes_total` (opened, updated, cleared), `bidean_live_streams` and
 `bidean_push_notifications_total` (sent, gone, failed). Grafana's dashboard is provisioned from
 `infra/grafana`.

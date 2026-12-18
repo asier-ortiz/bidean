@@ -189,7 +189,7 @@ export class PlannedClosuresPanel {
   }
 
   protected km(incident: Incident): string | null {
-    return this.formats.kmRange(incident.properties.kmFrom, incident.properties.kmTo);
+    return this.formats.place(incident.properties);
   }
 
   /** "Prueba ciclista · Erandio": what closes the road, and where or which way. */
