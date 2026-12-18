@@ -107,6 +107,35 @@ class DatexParserTests {
     }
 
     @Test
+    void readsTheSlipRoadsOfAJunctionAsTheirRoadAtTheJunctionsKilometre() throws IOException {
+        // Recorded on 18 Dec 2026: four of the eight roadworks the feed filed under a junction's name.
+        byte[] xml = new ClassPathResource("fixtures/datex/junctions.xml").getContentAsByteArray();
+        Map<String, DatexSituation> junctions = new DatexParser()
+                .parse(xml).situations().stream().collect(Collectors.toMap(DatexSituation::id, Function.identity()));
+
+        // GI-20-10-3-1, from 0 to 180 m along the slip road: the junction of km 10.
+        DatexSituation slipRoad = junctions.get("GUID_265684");
+        assertThat(slipRoad.road()).isEqualTo(RoadCode.valueOf("GI-20"));
+        assertThat(slipRoad.from()).isEqualTo(new KilometrePoint(10));
+        assertThat(slipRoad.to()).isNull();
+        assertThat(slipRoad.junction()).isTrue();
+        assertThat(slipRoad.direction()).isEqualTo("AÑORGA");
+        // N-634-63, which gives the junction's own kilometre as its distance.
+        assertThat(junctions.get("GUID_266097"))
+                .extracting(DatexSituation::road, DatexSituation::from, DatexSituation::to, DatexSituation::junction)
+                .containsExactly(RoadCode.valueOf("N-634"), new KilometrePoint(63), null, true);
+        // RAMAL AP8 121 E and GI-20-7-Enlace Loiola,
+        assertThat(junctions.get("GUID_264945"))
+                .extracting(DatexSituation::road, DatexSituation::from, DatexSituation::junction)
+                .containsExactly(RoadCode.valueOf("AP-8"), new KilometrePoint(121), true);
+        assertThat(junctions.get("GUID_266235"))
+                .extracting(DatexSituation::road, DatexSituation::from, DatexSituation::junction)
+                .containsExactly(RoadCode.valueOf("GI-20"), new KilometrePoint(7), true);
+        // What is on a road itself is not on a junction.
+        assertThat(byId.values()).noneMatch(DatexSituation::junction);
+    }
+
+    @Test
     void filesFuelOnTheRoadAsAnObstructionNotAsTheWeather() throws IOException {
         // Recorded on 17 Dec 2026: petrol on the GI-20 at Donostia, with long delays.
         byte[] xml = new ClassPathResource("fixtures/datex/road-conditions.xml").getContentAsByteArray();

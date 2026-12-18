@@ -873,10 +873,11 @@ export class LiveMap {
     if (road) {
       const line = this.element('span', 'popup-road');
       line.append(this.element('span', `road-badge ${roadNetwork(road)}`, road));
-      const km = this.formats.kmRange(
-        (props['km'] ?? props['kmFrom'] ?? null) as number | null,
-        (props['kmTo'] ?? null) as number | null,
-      );
+      const km = this.formats.place({
+        kmFrom: (props['km'] ?? props['kmFrom'] ?? null) as number | null,
+        kmTo: (props['kmTo'] ?? null) as number | null,
+        junction: props['junction'] === true,
+      });
       if (km) {
         line.append(this.element('span', '', km));
       }

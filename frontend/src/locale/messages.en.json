@@ -14,6 +14,7 @@
     "live.off": "Offline",
     "alerts.roadsName": "Your roads",
     "alerts.everyDay": "every day",
+    "incident.junction": "junction at km {$km}",
     "type.accident.one": "Accident",
     "type.accident.many": "Accidents",
     "type.closure.one": "Restriction",

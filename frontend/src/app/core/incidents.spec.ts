@@ -1,6 +1,7 @@
 import {
   Incident,
   byImportance,
+  closesRoad,
   directionLabel,
   incidentDetail,
   isNews,
@@ -61,6 +62,26 @@ describe('incident presentation', () => {
     expect(isNews(withImpact('ROADWORKS', 'congested'))).toBe(false);
     expect(isNews(withImpact('ROADWORKS', 'impossible'))).toBe(true);
     expect(isNews(withImpact('BREAKDOWN', null))).toBe(true);
+  });
+
+  it('does not take a closed slip road for a closed road', () => {
+    const closedByWorks = withImpact('ROADWORKS', 'impossible');
+    const slipRoad = onJunction(closedByWorks);
+    const accident = incident('1', 'ACCIDENT', '2026-12-13T09:00:00Z');
+
+    expect(closesRoad(closedByWorks)).toBe(true);
+    expect(closesRoad(slipRoad)).toBe(false);
+    expect(isNews(slipRoad)).toBe(false);
+    expect([slipRoad, accident].sort(byImportance)[0]).toBe(accident);
+    // It still says that nothing gets through: the card names the junction.
+    expect(trafficImpact(slipRoad)).toBe('Paso cortado');
+  });
+
+  it('keeps works on a junction apart from works on the road at the same kilometre', () => {
+    const onTheRoad = incident('1', 'ROADWORKS', '2026-12-13T08:00:00Z');
+    const onTheJunction = onJunction(incident('2', 'ROADWORKS', '2026-12-13T08:00:00Z'));
+
+    expect(mergeBothWays([onTheRoad, onTheJunction]).incidents).toHaveLength(2);
   });
 
   it('shows works published once per carriageway as one, in both ways', () => {
@@ -189,6 +210,10 @@ describe('incident presentation', () => {
   });
 });
 
+function onJunction(incident: Incident): Incident {
+  return { ...incident, properties: { ...incident.properties, junction: true } };
+}
+
 function withImpact(type: Incident['properties']['type'], impact: string | null): Incident {
   const base = incident('impact', type, '2026-12-13T08:00:00Z');
   return { ...base, properties: { ...base.properties, trafficImpact: impact } };
@@ -218,6 +243,7 @@ function incident(id: string, type: Incident['properties']['type'], validFrom: s
       lastSeenAt: validFrom,
       clearedAt: null,
       position: null,
+      junction: false,
       towns: [],
     },
   };

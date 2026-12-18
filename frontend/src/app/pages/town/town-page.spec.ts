@@ -299,6 +299,7 @@ function incident(
     properties: {
       detail: properties.type === 'ACCIDENT' ? 'accident' : 'roadworks',
       kmTo: null,
+      junction: false,
       direction: null,
       travelDirection: 'UNKNOWN',
       municipality: null,

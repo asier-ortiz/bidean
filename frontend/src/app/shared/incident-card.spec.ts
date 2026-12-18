@@ -53,6 +53,16 @@ describe('IncidentCard', () => {
     expect(card.classList).toContain('focused');
   });
 
+  it('says when it is on the slip roads of a junction rather than on the road', async () => {
+    const onTheRoad = accident('AP-68');
+    const { card } = await create({
+      ...onTheRoad,
+      properties: { ...onTheRoad.properties, junction: true },
+    });
+
+    expect(card.querySelector('a')!.textContent).toMatch(/Accidente\s*AP-68\s*enlace del km 30/);
+  });
+
   it('is no link when the feed gives no road', async () => {
     const { card } = await create(accident(null));
 
@@ -153,6 +163,7 @@ function accident(road: string | null): Incident {
       lastSeenAt: '2026-12-13T09:00:00Z',
       clearedAt: null,
       position: null,
+      junction: false,
       towns: [],
     },
   };

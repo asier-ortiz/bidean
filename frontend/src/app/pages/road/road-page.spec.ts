@@ -425,6 +425,7 @@ function incidents(): FeatureCollectionIncidentProperties {
     lastSeenAt: '2026-12-13T09:00:00Z',
     clearedAt: null,
     position: null,
+    junction: false,
     towns: [],
   };
   return {

@@ -37,6 +37,7 @@ describe('LiveNotices', () => {
         road: 'AP-8',
         kmFrom: 82,
         kmTo: null,
+        junction: false,
         direction: null,
         travelDirection: 'UNKNOWN',
         validFrom: new Date().toISOString(),
@@ -78,5 +79,16 @@ describe('LiveNotices', () => {
     send({ type: 'ROADWORKS', kmFrom: 82, kmTo: 84, trafficImpact: 'impossible' });
 
     expect(await notices()).toEqual(['Paso cortado en AP-8 km 82–84 (obras)']);
+  });
+
+  it('takes a closed slip road for what it is: works on a junction, with the road open', async () => {
+    const { send, notices } = await create();
+
+    send({ type: 'ROADWORKS', kmFrom: 82, junction: true, trafficImpact: 'impossible' });
+    expect(await notices()).toEqual([]);
+
+    // An accident there is news, and says where it is.
+    send({ id: 'GUID_2', kmFrom: 82, junction: true });
+    expect(await notices()).toEqual(['Accidente en AP-8 enlace del km 82']);
   });
 });

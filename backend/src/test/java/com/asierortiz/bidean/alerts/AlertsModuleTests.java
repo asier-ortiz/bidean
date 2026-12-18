@@ -169,6 +169,41 @@ class AlertsModuleTests {
     }
 
     @Test
+    void saysNothingOfAClosedSlipRoadWhichLeavesTheRoadOpen() throws Exception {
+        subscribe(allDay());
+
+        IncidentOpened slipRoad = new IncidentOpened(
+                "GUID_12",
+                IncidentType.ROADWORKS,
+                RoadCode.valueOf("AP-68"),
+                30.0,
+                null,
+                null,
+                TravelDirection.UNKNOWN,
+                Instant.now(),
+                "impossible",
+                true);
+        assertThat(slipRoad.closesRoad()).isFalse();
+        publish(slipRoad);
+        awaitHandled("GUID_12");
+
+        assertThat(requests()).isEmpty();
+    }
+
+    @Test
+    void readsAnOpenedIncidentStoredBeforeJunctionsWereTold() {
+        // Events wait in the publication log as JSON, and one written by an earlier release is read by this one.
+        IncidentOpened stored = json.readValue("""
+                {"incidentId":"GUID_13","type":"ROADWORKS","road":{"value":"AP-68"},"kmFrom":30.0,"kmTo":null,
+                 "direction":null,"travelDirection":"UNKNOWN","validFrom":"2026-12-17T08:00:00Z",
+                 "trafficImpact":"impossible"}
+                """, IncidentOpened.class);
+
+        assertThat(stored.junction()).isFalse();
+        assertThat(stored.closesRoad()).isTrue();
+    }
+
+    @Test
     void saysNothingOfWhatIsAnnouncedAheadUntilItBegins() throws Exception {
         subscribe(allDay());
         // A race that closes the road, published days before: nothing yet.
@@ -181,7 +216,8 @@ class AlertsModuleTests {
                 null,
                 TravelDirection.UNKNOWN,
                 Instant.now().plus(Duration.ofDays(2)),
-                "impossible");
+                "impossible",
+                false);
         publish(race);
         awaitHandled("GUID_11");
         assertThat(requests()).isEmpty();
@@ -196,7 +232,8 @@ class AlertsModuleTests {
                 null,
                 TravelDirection.UNKNOWN,
                 Instant.now(),
-                "impossible")));
+                "impossible",
+                false)));
         await(() -> requests().size() == 1);
 
         assertThat(decrypt(requests().get(0))).contains("\"title\":\"Cortada la AP-68: evento\"");
@@ -372,7 +409,8 @@ class AlertsModuleTests {
                 "BILBAO",
                 direction,
                 Instant.now(),
-                "congested");
+                "congested",
+                false);
     }
 
     private static IncidentOpened roadworks(String id, String trafficImpact, Instant validFrom) {
@@ -385,7 +423,8 @@ class AlertsModuleTests {
                 null,
                 TravelDirection.UNKNOWN,
                 validFrom,
-                trafficImpact);
+                trafficImpact,
+                false);
     }
 
     private void publish(Object event) {

@@ -14,6 +14,7 @@
     "live.off": "Konexiorik gabe",
     "alerts.roadsName": "Zure errepideak",
     "alerts.everyDay": "egunero",
+    "incident.junction": "{$km}. km-ko lotunea",
     "type.accident.one": "Istripua",
     "type.accident.many": "Istripuak",
     "type.closure.one": "Murrizketa",

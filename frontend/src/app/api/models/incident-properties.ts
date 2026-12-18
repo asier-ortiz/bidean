@@ -6,6 +6,7 @@ export interface IncidentProperties {
   detail: string;
   direction: (string | null);
   firstSeenAt: string;
+  junction: boolean;
   kmFrom: (number | null);
   kmTo: (number | null);
   lastSeenAt: string;

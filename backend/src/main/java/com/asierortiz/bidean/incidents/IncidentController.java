@@ -303,6 +303,7 @@ class IncidentController {
      * @param detail the publisher's own sub-type, e.g. {@code brokenDownVehicle}
      * @param kmFrom kilometre point, or start of the stretch
      * @param kmTo end of the stretch, null for a single point
+     * @param junction on the slip roads of the junction at {@code kmFrom}, not on the road itself
      * @param direction named direction of travel, e.g. {@code BILBAO}
      * @param travelDirection which way along the road that is, by kilometre points
      * @param validUntil planned end, for works and events
@@ -318,6 +319,7 @@ class IncidentController {
             @Nullable String road,
             @Nullable Double kmFrom,
             @Nullable Double kmTo,
+            boolean junction,
             @Nullable String direction,
             TravelDirection travelDirection,
             @Nullable String municipality,
@@ -345,6 +347,7 @@ class IncidentController {
                     incident.road() == null ? null : incident.road().value(),
                     incident.kmFrom(),
                     incident.kmTo(),
+                    incident.junction(),
                     incident.direction(),
                     travelDirection,
                     incident.municipality(),

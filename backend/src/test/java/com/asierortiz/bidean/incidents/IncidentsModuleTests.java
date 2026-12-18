@@ -4,6 +4,8 @@ import static com.asierortiz.bidean.incidents.Situations.accident;
 import static com.asierortiz.bidean.incidents.Situations.roadworksWithoutPosition;
 import static com.asierortiz.bidean.incidents.Situations.snapshot;
 import static com.asierortiz.bidean.incidents.Situations.worksAlongTheGi20;
+import static com.asierortiz.bidean.incidents.Situations.worksOnAJunction;
+import static com.asierortiz.bidean.incidents.Situations.worksOnAJunctionReadAsNoRoad;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -474,6 +476,69 @@ class IncidentsModuleTests {
         assertThat(mvc.get().uri("/api/v1/incidents/GUID_19")).bodyJson().satisfies(json -> {
             json.assertThat().extractingPath("$.geometry").isNull();
             json.assertThat().extractingPath("$.properties.position").isNull();
+        });
+    }
+
+    @Test
+    void placesWorksOnAJunctionsSlipRoadsAtTheJunction() {
+        GeometryFactory wgs84 = new GeometryFactory(new PrecisionModel(), 4326);
+        given(kilometres.locate(RoadCode.valueOf("GI-20"), 10.0))
+                .willReturn(Optional.of(wgs84.createPoint(new Coordinate(-1.98, 43.29))));
+        given(feed.fetch()).willReturn(snapshot(nextPublication(), worksOnAJunction("GUID_34")));
+        ingestion.ingest();
+
+        assertThat(mvc.get().uri("/api/v1/incidents/active?road=gi-20"))
+                .bodyJson()
+                .satisfies(json -> {
+                    json.assertThat().extractingPath("$.features[0].id").isEqualTo("GUID_34");
+                    json.assertThat()
+                            .extractingPath("$.features[0].properties.kmFrom")
+                            .isEqualTo(10.0);
+                    json.assertThat()
+                            .extractingPath("$.features[0].properties.kmTo")
+                            .isNull();
+                    json.assertThat()
+                            .extractingPath("$.features[0].properties.junction")
+                            .isEqualTo(true);
+                    json.assertThat()
+                            .extractingPath("$.features[0].properties.position")
+                            .isEqualTo("ESTIMATED");
+                    json.assertThat()
+                            .extractingPath("$.features[0].geometry.coordinates")
+                            .isEqualTo(List.of(-1.98, 43.29));
+                });
+        // What is on the road itself says so.
+        given(feed.fetch()).willReturn(snapshot(nextPublication(), accident("GUID_35")));
+        ingestion.ingest();
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_35"))
+                .bodyJson()
+                .extractingPath("$.properties.junction")
+                .isEqualTo(false);
+    }
+
+    @Test
+    void readsAgainWhatItStoredBeforeItReadTheFeedBetter(Scenario scenario) {
+        // Stored by a Bidean that took a junction's name for no road at all.
+        given(feed.fetch()).willReturn(snapshot(nextPublication(), worksOnAJunctionReadAsNoRoad("GUID_36")));
+        ingestion.ingest();
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_36"))
+                .bodyJson()
+                .extractingPath("$.properties.road")
+                .isNull();
+
+        // The publisher has not edited it: the same version, which this Bidean reads as the GI-20's.
+        Instant second = nextPublication();
+        given(feed.fetch()).willReturn(snapshot(second, worksOnAJunction("GUID_36")));
+        scenario.stimulate(() -> ingestion.ingest())
+                .andWaitForEventOfType(PublicationApplied.class)
+                .matching(applied -> applied.publishedAt().equals(second))
+                .toArriveAndVerify(applied -> assertThat(applied.updated()).isZero());
+
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_36")).bodyJson().satisfies(json -> {
+            json.assertThat().extractingPath("$.properties.road").isEqualTo("GI-20");
+            json.assertThat().extractingPath("$.properties.kmFrom").isEqualTo(10.0);
+            json.assertThat().extractingPath("$.properties.kmTo").isNull();
+            json.assertThat().extractingPath("$.properties.junction").isEqualTo(true);
         });
     }
 

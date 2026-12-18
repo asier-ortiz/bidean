@@ -18,6 +18,9 @@ import org.jspecify.annotations.Nullable;
  * @param trafficImpact what it does to traffic, as the feed says it: {@code freeFlow},
  *     {@code congested}, {@code impossible}…; null when the feed does not say, and in events stored
  *     before it existed
+ * @param junction on the slip roads of the junction at {@code kmFrom}, not on the road itself; events
+ *     stored before it existed read as false, which is why it is not a primitive: Jackson refuses to
+ *     read a missing value into one
  */
 public record IncidentOpened(
         String incidentId,
@@ -28,16 +31,23 @@ public record IncidentOpened(
         @Nullable String direction,
         TravelDirection travelDirection,
         Instant validFrom,
-        @Nullable String trafficImpact) {
+        @Nullable String trafficImpact,
+        Boolean junction) {
 
     public IncidentOpened {
         if (travelDirection == null) {
             travelDirection = TravelDirection.UNKNOWN;
         }
+        if (junction == null) {
+            junction = false;
+        }
     }
 
-    /** Nothing gets through there, whatever the cause: an accident, a race or roadworks. */
+    /**
+     * Nothing gets through there, whatever the cause: an accident, a race or roadworks. A junction's
+     * slip road that is closed leaves the road itself open.
+     */
     public boolean closesRoad() {
-        return "impossible".equals(trafficImpact);
+        return "impossible".equals(trafficImpact) && !junction;
     }
 }

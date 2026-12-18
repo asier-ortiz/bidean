@@ -30,6 +30,8 @@ sealed interface LiveMessage {
     /**
      * A new incident, or one announced ahead that has begun; on its own it is enough for a notice such
      * as "accident on the AP-68, km 30".
+     *
+     * @param junction on the slip roads of the junction at {@code kmFrom}, not on the road itself
      */
     record IncidentOpenedMessage(
             @Schema(allowableValues = "incident-opened") String kind,
@@ -41,7 +43,8 @@ sealed interface LiveMessage {
             @Nullable String direction,
             TravelDirection travelDirection,
             Instant validFrom,
-            @Nullable String trafficImpact)
+            @Nullable String trafficImpact,
+            boolean junction)
             implements LiveMessage {
 
         static IncidentOpenedMessage of(IncidentOpened event) {
@@ -55,7 +58,8 @@ sealed interface LiveMessage {
                     event.direction(),
                     event.travelDirection(),
                     event.validFrom(),
-                    event.trafficImpact());
+                    event.trafficImpact(),
+                    event.junction());
         }
     }
 

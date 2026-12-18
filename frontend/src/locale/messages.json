@@ -14,6 +14,7 @@
     "live.off": "Sin conexión",
     "alerts.roadsName": "Tus carreteras",
     "alerts.everyDay": "todos los días",
+    "incident.junction": "enlace del km {$km}",
     "type.accident.one": "Accidente",
     "type.accident.many": "Accidentes",
     "type.closure.one": "Restricción",

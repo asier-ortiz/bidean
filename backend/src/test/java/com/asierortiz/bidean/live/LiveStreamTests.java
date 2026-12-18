@@ -77,7 +77,8 @@ class LiveStreamTests {
                     "BILBAO",
                     TravelDirection.DECREASING,
                     Instant.parse("2026-12-13T08:00:00Z"),
-                    "congested"));
+                    "congested",
+                    false));
             events.publishEvent(new PublicationApplied(Instant.parse("2026-12-13T08:05:00Z"), 1, 0, 0, 42));
         });
 

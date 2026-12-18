@@ -1461,9 +1461,12 @@
           },
           "trafficImpact" : {
             "type" : [ "string", "null" ]
+          },
+          "junction" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "direction", "id", "kind", "kmFrom", "kmTo", "road", "trafficImpact", "travelDirection", "type", "validFrom" ]
+        "required" : [ "direction", "id", "junction", "kind", "kmFrom", "kmTo", "road", "trafficImpact", "travelDirection", "type", "validFrom" ]
       },
       "IncidentUpdatedMessage" : {
         "type" : "object",
@@ -1572,6 +1575,9 @@
             "type" : [ "number", "null" ],
             "format" : "double"
           },
+          "junction" : {
+            "type" : "boolean"
+          },
           "direction" : {
             "type" : [ "string", "null" ]
           },
@@ -1626,7 +1632,7 @@
             }
           }
         },
-        "required" : [ "clearedAt", "detail", "direction", "firstSeenAt", "kmFrom", "kmTo", "lastSeenAt", "municipality", "position", "province", "road", "status", "towns", "trafficImpact", "travelDirection", "type", "upcoming", "validFrom", "validUntil" ]
+        "required" : [ "clearedAt", "detail", "direction", "firstSeenAt", "junction", "kmFrom", "kmTo", "lastSeenAt", "municipality", "position", "province", "road", "status", "towns", "trafficImpact", "travelDirection", "type", "upcoming", "validFrom", "validUntil" ]
       },
       "LineStringGeometry" : {
         "type" : "object",

@@ -189,6 +189,7 @@ function incident(
       lastSeenAt: '2026-12-14T08:00:00Z',
       clearedAt: null,
       position: geometry ? 'PUBLISHED' : 'UNKNOWN',
+      junction: false,
       towns: [],
     },
   } as unknown as Incident;

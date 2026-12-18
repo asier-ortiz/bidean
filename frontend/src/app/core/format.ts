@@ -119,6 +119,21 @@ export class Formats {
     return `km ${this.km.format(low)}–${this.km.format(high)}`;
   }
 
+  /**
+   * Where along its road an incident is: "km 30", "km 19–22,5" or, on the slip roads of a junction
+   * rather than on the road itself, "enlace del km 10".
+   */
+  place(at: {
+    kmFrom: number | null;
+    kmTo: number | null;
+    junction?: boolean | null;
+  }): string | null {
+    if (at.junction && at.kmFrom !== null) {
+      return $localize`:@@incident.junction:enlace del km ${this.km.format(at.kmFrom)}:km:`;
+    }
+    return this.kmRange(at.kmFrom, at.kmTo);
+  }
+
   /** "350 m", "2,4 km", "18 km": no more precise than a position from a phone is. */
   distance(metres: number): string {
     if (metres < 950) {

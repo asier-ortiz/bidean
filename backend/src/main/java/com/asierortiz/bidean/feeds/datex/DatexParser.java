@@ -103,8 +103,17 @@ final class DatexParser {
                 .map(metres -> KilometrePoint.ofMetres(Double.parseDouble(metres)))
                 .flatMap(Optional::stream)
                 .toList();
-        KilometrePoint from = kilometres.isEmpty() ? null : kilometres.getFirst();
-        KilometrePoint to = kilometres.size() > 1 && !kilometres.get(1).equals(from) ? kilometres.get(1) : null;
+        Optional<String> roadName = text(record, "roadNumber").or(() -> tpegName(record, "linkName"));
+        Optional<RoadCode> road = roadName.flatMap(RoadCode::parse);
+        // A junction's slip roads go by the road and the junction's kilometre: that is where they are.
+        Optional<JunctionRoad> junction = road.isPresent() ? Optional.empty() : roadName.flatMap(JunctionRoad::parse);
+        KilometrePoint from =
+                junction.map(JunctionRoad::km).orElse(kilometres.isEmpty() ? null : kilometres.getFirst());
+        KilometrePoint to = junction.isEmpty()
+                        && kilometres.size() > 1
+                        && !kilometres.get(1).equals(from)
+                ? kilometres.get(1)
+                : null;
 
         return new DatexSituation(
                 id,
@@ -118,10 +127,7 @@ final class DatexParser {
                         .flatMap(Optional::stream)
                         .findFirst()
                         .orElse(decapitalize(recordType)),
-                text(record, "roadNumber")
-                        .or(() -> tpegName(record, "linkName"))
-                        .flatMap(RoadCode::parse)
-                        .orElse(null),
+                road.or(() -> junction.map(JunctionRoad::road)).orElse(null),
                 from,
                 to,
                 text(record, "directionNamed")
@@ -132,7 +138,8 @@ final class DatexParser {
                         .or(() -> tpegName(record, "other"))
                         .orElse(null),
                 text(record, "impactOnTraffic").orElse(null),
-                geometry(record));
+                geometry(record),
+                junction.isPresent());
     }
 
     private static IncidentType classify(String recordType, Element record) {

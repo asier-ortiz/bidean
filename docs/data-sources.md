@@ -33,6 +33,18 @@ requirement. The web names every code. `NonWeatherRelatedRoadConditions` are fue
 on the road: Bidean files them as obstructions, as the history files its spills under "Seguridad
 vial", not as the weather (on 17 Dec 2026 petrol on the GI-20 at Donostia, with long delays).
 
+**Junctions go by a name of their own where a road's code goes.** Works on the slip roads of a
+junction are filed under the road, the kilometre the junction is at and, at times, which slip road or
+the junction's name: `GI-20-5`, `N-634-63`, `AP-8-121-E`, `GI-636-10-E`, `GI-20-10-3-1`, `N-I-434`,
+`GI-20-7-Enlace Loiola,` and `RAMAL AP8 121 E` were all in the publication of 18 Dec 2026, on 8 of
+its 120 situations, with the province `Desconocida`, no coordinates and no municipality. Their
+distances are at times the junction's kilometre (`63000.0` on the `N-634-63`) and at times metres
+along the slip road (`0.0` to `180.0` on the `GI-20-10-3-1`). Bidean reads the road and the
+kilometre from the name, places the works at that kilometre and says they are on the junction
+(`junction` in the API, "enlace del km 10" on the web): a slip road closed by works leaves the road
+open, so it neither counts as a closed road nor sends an alert. Until 18 Dec 2026 they were incidents
+on no road: on no road's page, off the map and in no town.
+
 **Coordinates** come as a TPEG point or a from/to segment on 66 of 116 records. The other 50 only
 carry ALERT-C location codes (Spanish location table 17, v2.1), which Bidean does not resolve: those
 are placed on the road's kilometre strip and, once the history is loaded, on the map through the

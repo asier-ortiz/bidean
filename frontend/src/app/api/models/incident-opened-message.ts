@@ -4,6 +4,7 @@
 export interface IncidentOpenedMessage {
   direction: (string | null);
   id: string;
+  junction: boolean;
   kind: 'incident-opened';
   kmFrom: (number | null);
   kmTo: (number | null);

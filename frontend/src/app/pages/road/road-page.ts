@@ -251,7 +251,7 @@ export class RoadPage {
       return null;
     }
     const what = incidentDetail(properties.detail) ?? INCIDENT_TYPES[properties.type].one;
-    const km = this.formats.kmRange(properties.kmFrom, properties.kmTo);
+    const km = this.formats.place(properties);
     return {
       what: km ? `${what}, ${km}` : what,
       ago: this.formats.relativeTime(properties.clearedAt, this.now.value()),
