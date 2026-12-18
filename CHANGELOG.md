@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.14.0](https://github.com/asier-ortiz/bidean/compare/v0.13.0...v0.14.0) (2026-12-18)
+
+### Features
+
+* a page for each town ([f50792b](https://github.com/asier-ortiz/bidean/commit/f50792b179f222dfbc30c9fbd07e4e154c1ce23d))
+* **backend:** which town each incident, camera and road is in ([8d6d0a6](https://github.com/asier-ortiz/bidean/commit/8d6d0a6986ea45b6cec38551fa0e0936ae7d80c1))
+* draw where incidents happen on the roads the history leaves out ([18ce8e0](https://github.com/asier-ortiz/bidean/commit/18ce8e0d854868b9ae3251213963c1269f37c28e))
+* **frontend:** fold long lists of incidents past the first six cards ([d99db11](https://github.com/asier-ortiz/bidean/commit/d99db11715b63dd2260dc3dacc706b4b6241c8e6))
+* **frontend:** list the roads that are going to be closed, day by day ([75024b5](https://github.com/asier-ortiz/bidean/commit/75024b5d114d7a479ead9b80c9a0a109b67626c0))
+* **frontend:** put what holds traffic up first among its kind ([1ff9af7](https://github.com/asier-ortiz/bidean/commit/1ff9af7ee0daa9a384b0da0d466f9ff472a8491d))
+* **frontend:** say on each card how long its kind of incident usually lasts ([15f85e5](https://github.com/asier-ortiz/bidean/commit/15f85e5ffe5bb789e28e4d355020572b556847a7))
+* **frontend:** say what each way of a road has ahead ([1785263](https://github.com/asier-ortiz/bidean/commit/17852631edbc0d267c3dc99efd067187a79332c0))
+* **frontend:** say what kind of accident it was, when the feed does ([4f11c00](https://github.com/asier-ortiz/bidean/commit/4f11c0083dd7c06e719f3a8c1e72ef76b45e1d39))
+* **frontend:** share one incident, and say so when its link has gone stale ([2b6031c](https://github.com/asier-ortiz/bidean/commit/2b6031c4b227553e182dd0a28b917721bdcc1b81))
+
+### Bug Fixes
+
+* **backend:** each feed is stale by its own clock ([3a95c70](https://github.com/asier-ortiz/bidean/commit/3a95c703f5acd36aba082fa0b9efb64c0cb912f6))
+* count a live page only while it is listening ([2a544e5](https://github.com/asier-ortiz/bidean/commit/2a544e5ba7739e8c42850145411412a50752624f))
+* **frontend:** keep each chart's own name for screen readers ([f566fce](https://github.com/asier-ortiz/bidean/commit/f566fce43826ae5507f9dea2c1bb3945e0b20641))
+* **frontend:** name the cycling races as the feed publishes them ([7ba7ea1](https://github.com/asier-ortiz/bidean/commit/7ba7ea1e7c09edc79dd077ac816479b5316237b0))
+* **frontend:** put the missing space before a bracket in place names ([18eb400](https://github.com/asier-ortiz/bidean/commit/18eb400d165bf02f3abdc4e1679bb2746a32f53f))
+* **frontend:** shorten the About page and say what alerts really keep ([13fe1ed](https://github.com/asier-ortiz/bidean/commit/13fe1ed5613e857c85d89d02957d3f78b4f3a1fc))
+* **frontend:** write every count the same way ([8194a05](https://github.com/asier-ortiz/bidean/commit/8194a0546b9055c167ec3c9e5c0a4c200a05a4d3))
+* **frontend:** write hours with their space ([0b0b698](https://github.com/asier-ortiz/bidean/commit/0b0b69857600d27c9ac26318f729c3e710d8c179))
+
+### Performance Improvements
+
+* a road's towns link to their pages without the list of all towns ([ae6f2ca](https://github.com/asier-ortiz/bidean/commit/ae6f2cae49d1998307c3d815b4632a8fcb5b1b08))
+* **backend:** keep typical durations for a minute ([0e94810](https://github.com/asier-ortiz/bidean/commit/0e94810bb57ccc6f895d638031999e62ca69e1bf))
+
 ## [0.13.0](https://github.com/asier-ortiz/bidean/compare/v0.12.1...v0.13.0) (2026-12-17)
 
 ### Features
