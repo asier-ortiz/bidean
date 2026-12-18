@@ -121,7 +121,8 @@ and 443 open, and `BIDEAN_IMAGES`/`BIDEAN_VERSION` pointing at a release (`docke
 while the images are private).
 
 **Metrics** (`/actuator/prometheus`, internal): besides the JVM, HTTP and Spring Batch ones,
-`bidean_feed_age_seconds` and `bidean_feed_failures` per feed, `bidean_incidents_active`,
+`bidean_feed_age_seconds`, `bidean_feed_stale_after_seconds` (each feed's own limit) and
+`bidean_feed_failures` per feed, `bidean_incidents_active`,
 `bidean_incidents_changes_total` (opened, updated, cleared), `bidean_live_streams` and
 `bidean_push_notifications_total` (sent, gone, failed). Grafana's dashboard is provisioned from
 `infra/grafana`.

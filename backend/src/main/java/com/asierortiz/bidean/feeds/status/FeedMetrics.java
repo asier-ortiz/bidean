@@ -9,16 +9,21 @@ import org.springframework.stereotype.Component;
 
 /**
  * {@code bidean.feed.age}: seconds since each feed was last read successfully, the one number that
- * says whether the pages are telling the truth. {@code bidean.feed.failures}: failures in a row.
+ * says whether the pages are telling the truth. {@code bidean.feed.stale.after}: the age at which that
+ * feed counts as stale, which differs from feed to feed as their schedules do ({@link StaleLimits}),
+ * so that a dashboard can weigh each age against its own limit. {@code bidean.feed.failures}: failures
+ * in a row.
  */
 @Component
 class FeedMetrics implements MeterBinder {
 
     private final FeedStatusRepository statuses;
+    private final StaleLimits limits;
     private final Clock clock;
 
-    FeedMetrics(FeedStatusRepository statuses, Clock clock) {
+    FeedMetrics(FeedStatusRepository statuses, StaleLimits limits, Clock clock) {
         this.statuses = statuses;
+        this.limits = limits;
         this.clock = clock;
     }
 
@@ -27,6 +32,11 @@ class FeedMetrics implements MeterBinder {
         for (FeedName feed : FeedName.values()) {
             Gauge.builder("bidean.feed.age", () -> age(feed))
                     .description("Seconds since the feed was last read successfully")
+                    .baseUnit("seconds")
+                    .tag("feed", feed.name())
+                    .register(registry);
+            Gauge.builder("bidean.feed.stale.after", () -> limits.of(feed).toSeconds())
+                    .description("Seconds without a successful read after which the feed counts as stale")
                     .baseUnit("seconds")
                     .tag("feed", feed.name())
                     .register(registry);
