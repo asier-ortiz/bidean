@@ -31,6 +31,9 @@
     "name" : "Admin",
     "description" : "Operations, behind a login"
   }, {
+    "name" : "Towns",
+    "description" : "The municipalities of the Basque Country, and the ground each covers"
+  }, {
     "name" : "History",
     "description" : "What the Traffic Directorate's incident history says"
   }, {
@@ -217,12 +220,73 @@
         }
       }
     },
+    "/api/v1/towns" : {
+      "get" : {
+        "tags" : [ "Towns" ],
+        "summary" : "Every municipality",
+        "description" : "By name. Enough to search them and to tell which one a name means: the incidents, cameras and roads of each are asked for with its slug.",
+        "operationId" : "towns",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TownSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/towns/{slug}" : {
+      "get" : {
+        "tags" : [ "Towns" ],
+        "summary" : "One municipality",
+        "description" : "With the rectangle it lies in and its limit, to frame it and draw it on a map. Found under its shorter slugs too: the answer carries the one its page goes by.",
+        "operationId" : "town",
+        "parameters" : [ {
+          "name" : "slug",
+          "in" : "path",
+          "description" : "The town's slug, e.g. donostia-san-sebastian, or donostia",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TownDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/roads" : {
       "get" : {
         "tags" : [ "Roads" ],
-        "summary" : "Every known road",
-        "description" : "In natural order: A-1, A-8, A-15, AP-1…",
+        "summary" : "Every known road, or those of a town",
+        "description" : "In natural order: A-1, A-8, A-15, AP-1… With a town, the roads whose course runs through it; a road that only follows its limit is left out.",
         "operationId" : "roads",
+        "parameters" : [ {
+          "name" : "town",
+          "in" : "query",
+          "description" : "A town's slug, e.g. bilbao: the roads that run through it",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -693,8 +757,8 @@
     "/api/v1/cameras" : {
       "get" : {
         "tags" : [ "Cameras" ],
-        "summary" : "Cameras on a road or in a viewport",
-        "description" : "Ordered by road and kilometre.",
+        "summary" : "Cameras on a road, in a viewport or in a town",
+        "description" : "Ordered by road and kilometre. Filters combine.",
         "operationId" : "cameras",
         "parameters" : [ {
           "name" : "road",
@@ -713,6 +777,14 @@
           "schema" : {
             "type" : "string",
             "example" : "-3.05,43.20,-2.85,43.35"
+          }
+        }, {
+          "name" : "town",
+          "in" : "query",
+          "description" : "A town's slug, e.g. bilbao: the cameras within its limits",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
           }
         } ],
         "responses" : {
@@ -949,50 +1021,37 @@
         },
         "required" : [ "from", "to" ]
       },
-      "Road" : {
+      "TownSummary" : {
         "type" : "object",
         "properties" : {
-          "code" : {
-            "type" : "string"
-          },
           "slug" : {
             "type" : "string"
           },
-          "kmFrom" : {
-            "type" : [ "number", "null" ],
-            "format" : "double"
+          "name" : {
+            "type" : "string"
           },
-          "kmTo" : {
-            "type" : [ "number", "null" ],
-            "format" : "double"
-          },
-          "activeIncidents" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "upcomingIncidents" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "cameras" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "pastIncidents" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "inHistory" : {
-            "type" : "boolean"
-          },
-          "towns" : {
+          "otherNames" : {
             "type" : "array",
             "items" : {
               "type" : "string"
             }
+          },
+          "province" : {
+            "type" : "string",
+            "enum" : [ "ARABA", "BIZKAIA", "GIPUZKOA" ]
+          },
+          "aliases" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "population" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "activeIncidents", "cameras", "code", "inHistory", "kmFrom", "kmTo", "pastIncidents", "slug", "towns", "upcomingIncidents" ]
+        "required" : [ "aliases", "name", "otherNames", "population", "province", "slug" ]
       },
       "BoundingBox" : {
         "type" : "object",
@@ -1039,6 +1098,79 @@
           }
         },
         "required" : [ "coordinates", "type" ]
+      },
+      "TownDetail" : {
+        "type" : "object",
+        "properties" : {
+          "slug" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "otherNames" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "province" : {
+            "type" : "string",
+            "enum" : [ "ARABA", "BIZKAIA", "GIPUZKOA" ]
+          },
+          "bounds" : {
+            "$ref" : "#/components/schemas/BoundingBox"
+          },
+          "outline" : {
+            "$ref" : "#/components/schemas/MultiLineStringGeometry"
+          }
+        },
+        "required" : [ "bounds", "name", "otherNames", "outline", "province", "slug" ]
+      },
+      "Road" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "kmFrom" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "kmTo" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "activeIncidents" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "upcomingIncidents" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cameras" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pastIncidents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "inHistory" : {
+            "type" : "boolean"
+          },
+          "towns" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "activeIncidents", "cameras", "code", "inHistory", "kmFrom", "kmTo", "pastIncidents", "slug", "towns", "upcomingIncidents" ]
       },
       "OtherName" : {
         "type" : "object",
@@ -1472,9 +1604,15 @@
           "position" : {
             "type" : [ "string", "null" ],
             "enum" : [ "PUBLISHED", "TRACED", "ESTIMATED" ]
+          },
+          "towns" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         },
-        "required" : [ "clearedAt", "detail", "direction", "firstSeenAt", "kmFrom", "kmTo", "lastSeenAt", "municipality", "position", "province", "road", "status", "trafficImpact", "travelDirection", "type", "upcoming", "validFrom", "validUntil" ]
+        "required" : [ "clearedAt", "detail", "direction", "firstSeenAt", "kmFrom", "kmTo", "lastSeenAt", "municipality", "position", "province", "road", "status", "towns", "trafficImpact", "travelDirection", "type", "upcoming", "validFrom", "validUntil" ]
       },
       "LineStringGeometry" : {
         "type" : "object",

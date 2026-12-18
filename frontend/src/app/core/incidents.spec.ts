@@ -218,6 +218,7 @@ function incident(id: string, type: Incident['properties']['type'], validFrom: s
       lastSeenAt: validFrom,
       clearedAt: null,
       position: null,
+      towns: [],
     },
   };
 }

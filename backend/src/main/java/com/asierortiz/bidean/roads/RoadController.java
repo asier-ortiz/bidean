@@ -1,12 +1,14 @@
 package com.asierortiz.bidean.roads;
 
 import com.asierortiz.bidean.shared.RoadCode;
+import com.asierortiz.bidean.towns.TownAreas;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.Duration;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -15,6 +17,7 @@ import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -23,15 +26,31 @@ import org.springframework.web.bind.annotation.RestController;
 class RoadController {
 
     private final RoadCatalog catalog;
+    private final TownAreas towns;
 
-    RoadController(RoadCatalog catalog) {
+    RoadController(RoadCatalog catalog, TownAreas towns) {
         this.catalog = catalog;
+        this.towns = towns;
     }
 
     @GetMapping(version = "v1")
-    @Operation(summary = "Every known road", description = "In natural order: A-1, A-8, A-15, AP-1…")
-    List<Road> roads() {
-        return catalog.all();
+    @Operation(
+            summary = "Every known road, or those of a town",
+            description = "In natural order: A-1, A-8, A-15, AP-1… With a town, the roads whose course runs "
+                    + "through it; a road that only follows its limit is left out.")
+    List<Road> roads(
+            @RequestParam(required = false)
+                    @Parameter(description = "A town's slug, e.g. bilbao: the roads that run through it")
+                    @Nullable String town) {
+        if (town == null) {
+            return catalog.all();
+        }
+        return towns.find(town).flatMap(found -> catalog.through(found.slug())).orElseThrow(() -> {
+            ProblemDetail problem =
+                    ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "No municipality goes by " + town);
+            problem.setTitle("Town not found");
+            return new ErrorResponseException(HttpStatus.NOT_FOUND, problem, null);
+        });
     }
 
     /**

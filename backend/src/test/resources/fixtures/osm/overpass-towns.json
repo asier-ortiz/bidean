@@ -1,0 +1,67 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API (fixture written by hand)",
+  "elements": [
+    {
+      "type": "relation",
+      "id": 301,
+      "bounds": {"minlat": 43.0, "minlon": -2.6, "maxlat": 43.1, "maxlon": -2.4},
+      "members": [
+        {"type": "node", "ref": 9001, "role": "admin_centre", "lat": 43.0645, "lon": -2.4898},
+        {"type": "way", "ref": 501, "role": "outer", "geometry": [
+          {"lat": 43.0, "lon": -2.6}, {"lat": 43.0, "lon": -2.4}, {"lat": 43.1, "lon": -2.4}]},
+        {"type": "way", "ref": 502, "role": "outer", "geometry": [
+          {"lat": 43.0, "lon": -2.6}, {"lat": 43.1, "lon": -2.6}, {"lat": 43.1, "lon": -2.4}]}
+      ],
+      "tags": {
+        "admin_level": "8", "boundary": "administrative", "type": "boundary",
+        "ine:municipio": "20055", "name": "Arrasate / Mondragón",
+        "name:es": "Mondragón", "name:eu": "Arrasate", "name:ru": "Мондрагон", "population": "22411"
+      }
+    },
+    {
+      "type": "relation",
+      "id": 302,
+      "members": [
+        {"type": "way", "ref": 503, "role": "outer", "geometry": [
+          {"lat": 42.9, "lon": -2.8}, {"lat": 42.9, "lon": -2.6}, {"lat": 43.0, "lon": -2.6},
+          {"lat": 43.0, "lon": -2.8}, {"lat": 42.9, "lon": -2.8}]},
+        {"type": "way", "ref": 504, "role": "inner", "geometry": [
+          {"lat": 42.94, "lon": -2.72}, {"lat": 42.94, "lon": -2.68}, {"lat": 42.96, "lon": -2.68},
+          {"lat": 42.96, "lon": -2.72}, {"lat": 42.94, "lon": -2.72}]},
+        {"type": "way", "ref": 505, "role": "outer", "geometry": [
+          {"lat": 42.80, "lon": -2.70}, {"lat": 42.80, "lon": -2.69}, {"lat": 42.81, "lon": -2.69},
+          {"lat": 42.81, "lon": -2.70}, {"lat": 42.80, "lon": -2.70}]}
+      ],
+      "tags": {
+        "admin_level": "8", "boundary": "administrative", "type": "boundary",
+        "ine:municipio": "01058", "name": "Legutio", "name:es": "Villarreal de Álava", "name:eu": "Legutio",
+        "alt_name:es": "Legutiano", "old_name:-2010": "Legutiano", "alt_name:ru": "Легутиано",
+        "population": "about 1900"
+      }
+    },
+    {
+      "type": "relation",
+      "id": 303,
+      "members": [
+        {"type": "way", "ref": 506, "role": "outer", "geometry": [
+          {"lat": 42.7, "lon": -2.8}, {"lat": 42.7, "lon": -2.7}, {"lat": 42.8, "lon": -2.7},
+          {"lat": 42.7, "lon": -2.8}]}
+      ],
+      "tags": {
+        "admin_level": "8", "boundary": "administrative", "ine:municipio": "09109",
+        "name": "Condado de Treviño", "name:eu": "Trebiñu"
+      }
+    },
+    {
+      "type": "relation",
+      "id": 304,
+      "members": [
+        {"type": "way", "ref": 507, "role": "outer", "geometry": [
+          {"lat": 43.2, "lon": -2.9}, {"lat": 43.2, "lon": -2.8}, {"lat": 43.3, "lon": -2.8}]}
+      ],
+      "tags": {"admin_level": "8", "boundary": "administrative", "ine:municipio": "48900", "name": "Sin cerrar"}
+    },
+    {"type": "way", "id": 508, "tags": {"name": "A stray way"}, "geometry": [{"lat": 43.0, "lon": -2.0}, {"lat": 43.1, "lon": -2.0}]}
+  ]
+}

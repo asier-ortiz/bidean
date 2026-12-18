@@ -75,6 +75,7 @@ function incident(
       lastSeenAt: '2026-12-13T08:00:00Z',
       clearedAt: null,
       position: null,
+      towns: [],
     },
   };
 }

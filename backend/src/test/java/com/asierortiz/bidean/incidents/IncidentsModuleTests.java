@@ -24,6 +24,9 @@ import com.asierortiz.bidean.history.Towns;
 import com.asierortiz.bidean.shared.IncidentType;
 import com.asierortiz.bidean.shared.RoadCode;
 import com.asierortiz.bidean.shared.TravelDirection;
+import com.asierortiz.bidean.towns.Province;
+import com.asierortiz.bidean.towns.Town;
+import com.asierortiz.bidean.towns.TownAreas;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -77,6 +80,10 @@ class IncidentsModuleTests {
 
     @MockitoBean
     Towns towns;
+
+    /** Knows no town's ground or name unless a test says so. */
+    @MockitoBean
+    TownAreas townAreas;
 
     @Autowired
     TravelDirections directions;
@@ -180,6 +187,43 @@ class IncidentsModuleTests {
                 .bodyJson()
                 .extractingPath("$.geometry")
                 .isNull();
+    }
+
+    @Test
+    void saysWhichTownsAnIncidentIsInByWhereItLiesAndByTheOneTheFeedNames() {
+        Town zuia = new Town("zuia", "Zuia", List.of(), Province.ARABA);
+        Town urkabustaiz = new Town("urkabustaiz", "Urkabustaiz", List.of(), Province.ARABA);
+        // The accident is published in Zuia, at a point that lies just inside its neighbour.
+        given(townAreas.crossedBy(argThat(geometry -> geometry != null && !geometry.isEmpty())))
+                .willReturn(List.of(urkabustaiz));
+        given(townAreas.named("Zuia")).willReturn(Optional.of(zuia));
+        given(feed.fetch())
+                .willReturn(snapshot(nextPublication(), accident("GUID_30"), roadworksWithoutPosition("GUID_31")));
+        ingestion.ingest();
+
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_30"))
+                .bodyJson()
+                .extractingPath("$.properties.towns")
+                .isEqualTo(List.of("urkabustaiz", "zuia"));
+        // Works with no position, in no town the feed names: on their road's page, and on no town's.
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_31"))
+                .bodyJson()
+                .extractingPath("$.properties.towns")
+                .isEqualTo(List.of());
+    }
+
+    @Test
+    void namesATownOnceWhenThePositionAndTheFeedAgree() {
+        Town zuia = new Town("zuia", "Zuia", List.of(), Province.ARABA);
+        given(townAreas.crossedBy(any())).willReturn(List.of(zuia));
+        given(townAreas.named("Zuia")).willReturn(Optional.of(zuia));
+        given(feed.fetch()).willReturn(snapshot(nextPublication(), accident("GUID_32")));
+        ingestion.ingest();
+
+        assertThat(mvc.get().uri("/api/v1/incidents/active"))
+                .bodyJson()
+                .extractingPath("$.features[0].properties.towns")
+                .isEqualTo(List.of("zuia"));
     }
 
     @Test

@@ -41,6 +41,7 @@ class RoadCatalog {
     private final HistoryByRoad history;
     private final KilometreIndex kilometres;
     private final RoadCourses courses;
+    private final TownRoads townRoads;
 
     private static final GeometryFactory WGS84 = new GeometryFactory(new PrecisionModel(), 4326);
 
@@ -58,12 +59,29 @@ class RoadCatalog {
             CamerasByRoad cameras,
             HistoryByRoad history,
             KilometreIndex kilometres,
-            RoadCourses courses) {
+            RoadCourses courses,
+            TownRoads townRoads) {
         this.incidents = incidents;
         this.cameras = cameras;
         this.history = history;
         this.kilometres = kilometres;
         this.courses = courses;
+        this.townRoads = townRoads;
+    }
+
+    /** The roads that run through a town, in the catalogue's order; empty for a slug that is not a town's. */
+    Optional<List<Road>> through(String town) {
+        List<Road> all = all();
+        return townRoads
+                .through(
+                        town,
+                        all.stream().map(road -> new RoadCode(road.code())).toList())
+                .map(codes -> {
+                    Set<String> within = codes.stream().map(RoadCode::value).collect(Collectors.toSet());
+                    return all.stream()
+                            .filter(road -> within.contains(road.code()))
+                            .toList();
+                });
     }
 
     /** In natural order: A-1, A-8, A-15, AP-1… */

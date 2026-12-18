@@ -8,6 +8,7 @@ import com.asierortiz.bidean.shared.GeoJson.FeatureCollection;
 import com.asierortiz.bidean.shared.IncidentType;
 import com.asierortiz.bidean.shared.RoadCode;
 import com.asierortiz.bidean.shared.TravelDirection;
+import com.asierortiz.bidean.towns.TownAreas;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -16,8 +17,10 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Geometry;
@@ -44,6 +47,7 @@ class IncidentController {
     private final IncidentDurations durations;
     private final IncidentsSeen seen;
     private final TravelDirections directions;
+    private final TownAreas towns;
     private final Clock clock;
 
     IncidentController(
@@ -53,6 +57,7 @@ class IncidentController {
             IncidentDurations durations,
             IncidentsSeen seen,
             TravelDirections directions,
+            TownAreas towns,
             Clock clock) {
         this.incidents = incidents;
         this.kilometres = kilometres;
@@ -60,6 +65,7 @@ class IncidentController {
         this.durations = durations;
         this.seen = seen;
         this.directions = directions;
+        this.towns = towns;
         this.clock = clock;
     }
 
@@ -179,7 +185,26 @@ class IncidentController {
             }
         }
         return Feature.of(
-                incident.id(), geometry, IncidentProperties.of(incident, now, position, directions.of(incident)));
+                incident.id(),
+                geometry,
+                IncidentProperties.of(incident, now, position, directions.of(incident), towns(incident, geometry)));
+    }
+
+    /**
+     * The towns an incident is in: those its position lies in or its stretch runs through, and the one
+     * the feed names. The feed names one for a third of the incidents, and one only for works that
+     * cross several; an incident it gives no position for is in the town it names, if any.
+     */
+    private List<String> towns(Incident incident, @Nullable Geometry geometry) {
+        Set<String> slugs = new LinkedHashSet<>();
+        if (geometry != null) {
+            towns.crossedBy(geometry).forEach(town -> slugs.add(town.slug()));
+        }
+        String named = incident.municipality();
+        if (named != null) {
+            towns.named(named).ifPresent(town -> slugs.add(town.slug()));
+        }
+        return List.copyOf(slugs);
     }
 
     /** A kilometre point: on the road's course when it is known and near it, nowhere when known and far. */
@@ -269,6 +294,8 @@ class IncidentController {
      * @param upcoming planned to start later: works or an event announced in advance
      * @param clearedAt when the incident left the feed, for cleared ones
      * @param position where the geometry comes from; null when there is none
+     * @param towns the slugs of the municipalities the incident is in: where it lies or runs through, and
+     *     the one the feed names; empty when neither says
      */
     record IncidentProperties(
             IncidentType type,
@@ -288,10 +315,15 @@ class IncidentController {
             Instant firstSeenAt,
             Instant lastSeenAt,
             @Nullable Instant clearedAt,
-            @Nullable PositionSource position) {
+            @Nullable PositionSource position,
+            List<String> towns) {
 
         static IncidentProperties of(
-                Incident incident, Instant now, @Nullable PositionSource position, TravelDirection travelDirection) {
+                Incident incident,
+                Instant now,
+                @Nullable PositionSource position,
+                TravelDirection travelDirection,
+                List<String> towns) {
             return new IncidentProperties(
                     incident.type(),
                     incident.detail(),
@@ -310,7 +342,8 @@ class IncidentController {
                     incident.firstSeenAt(),
                     incident.lastSeenAt(),
                     incident.clearedAt(),
-                    position);
+                    position,
+                    towns);
         }
     }
 }
