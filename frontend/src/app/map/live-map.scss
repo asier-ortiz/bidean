@@ -118,7 +118,7 @@
   cursor: pointer;
 
   bd-icon {
-    color: var(--bd-type-color, var(--mat-sys-on-surface-variant));
+    color: var(--bd-type-line, var(--mat-sys-on-surface-variant));
   }
 
   &[aria-pressed='false'] {

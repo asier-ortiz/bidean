@@ -73,7 +73,7 @@
     font: var(--mat-sys-title-medium);
 
     bd-icon {
-      color: var(--bd-type-color, var(--bd-ok));
+      color: var(--bd-type-line, var(--bd-ok));
     }
 
     &.loading,
@@ -167,7 +167,7 @@
 
     bd-icon {
       font-size: 1.05rem;
-      color: var(--bd-type-color);
+      color: var(--bd-type-line);
     }
   }
 

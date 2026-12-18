@@ -117,7 +117,7 @@
 
   // Type colours are for marks: on text, the yellow of roadworks would be unreadable.
   bd-icon {
-    color: var(--bd-type-color, var(--bd-ok));
+    color: var(--bd-type-line, var(--bd-ok));
   }
 
   &.loading {

@@ -81,6 +81,11 @@ html {
   --bd-type-other: #757575;
   // An icon on a type's colour: white, but dark on the light amber of roadworks (3:1 at least).
   --bd-type-ink: #fff;
+  // A type's colour as a line on a plain surface (an icon, a dot): its own, unless it falls short of
+  // 3:1 there. The amber of roadworks did on the light surfaces (2.3 to 2.8:1) and the violet of
+  // events on the dark ones (2.0 to 2.7:1). On the map and as a fill they stay as they are.
+  --bd-type-roadworks-line: light-dark(#9f6c00, #c98a00);
+  --bd-type-event-line: light-dark(#8e24aa, #a94cc4);
 }
 
 body {
@@ -96,6 +101,9 @@ a {
   color: var(--mat-sys-primary);
 }
 
+[data-type] {
+  --bd-type-line: var(--bd-type-color);
+}
 [data-type='ACCIDENT'] {
   --bd-type-color: var(--bd-type-accident);
 }
@@ -116,9 +124,11 @@ a {
 }
 [data-type='EVENT'] {
   --bd-type-color: var(--bd-type-event);
+  --bd-type-line: var(--bd-type-event-line);
 }
 [data-type='ROADWORKS'] {
   --bd-type-color: var(--bd-type-roadworks);
+  --bd-type-line: var(--bd-type-roadworks-line);
   --bd-type-ink: #1d1d1f;
 }
 [data-type='OTHER'] {
