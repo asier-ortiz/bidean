@@ -131,6 +131,13 @@ in `/api/v1/roads`); their page says that the history leaves the road out and sh
 what Bidean itself has seen published on it (`/api/v1/incidents/seen`), and the data page names the
 roads its figures do not count. Their kilometres are learnt from the live feed instead (below).
 
+That own record is drawn as the history is, once it can be without misleading. Where incidents
+happen, by kilometre, from 30 incidents that have begun on the road, roadworks apart: fewer are a
+handful of dots. When, by weekday and hour, only once Bidean has watched for four weeks: in its
+first days the record has seen some weekdays once and others never, and a chart of it showed empty
+Fridays that it simply had not lived through. Until then the page says what is missing and how far
+along it is. Month by month stays the history's alone.
+
 **Kilometre-point index.** The official posts of the IGN (section 4) come first; where they say
 nothing, two more sources place a road's kilometres:
 
@@ -249,6 +256,36 @@ An end more than 8 km past the history's last town is named after the place at t
 kilometre point (Egino), unless that is one of its towns under another spelling. Five roads of the
 178 the history names: A-1, AP-8 (to Ortuella), N-240, A-2622 and A-3226. Not after the end of the
 course, which may leave the Basque Country: the A-1's is by Etxegarate, in Gipuzkoa.
+
+**Municipalities.** A page for each town (`/es/localidad/bilbao`) needs to know what lies within it,
+and the feeds barely say: of the 123 incidents active on 18 Dec 2026 they named a municipality for
+39, one only for works that cross several, and none for a camera. So the limits of the 252
+municipalities of Araba, Bizkaia and Gipuzkoa come from OpenStreetMap too: the boundary relations of
+administrative level 8 that carry a code of the National Statistics Institute (`ine:municipio`),
+whose first two digits tell the province and leave out the neighbours that share a limit, the
+Treviño enclave and the common lands no municipality holds (the *parzonerías*). The answer brings
+each limit as the ways that draw it (112,000 points in all, in 40 to 60 s); they are joined into the
+ground each town covers and kept whole, so that neighbours share their limit to the metre, and only
+the outline sent to the map is simplified (20 m). It is an import of its own, monthly like the
+roads', a quarter of an hour after it.
+
+- **What is in a town.** An incident is in the towns its position lies in or its stretch runs
+  through (of the 129 active that day, 81 in one town, 29 in two and 9 in three to five), joined to
+  the one the feed names: the publisher's word counts where a point falls a few metres across a
+  limit. Ten had neither a position nor a name, and are on their road's page only. A camera is in
+  the town it stands in. A road runs through a town when more than 200 m of its course lie inside,
+  so that one which follows the limit stays its neighbour's: 18 roads for Bilbao, 45 for
+  Vitoria-Gasteiz with the lanes between its villages.
+- **Names.** A town goes by OpenStreetMap's `name`, which is the official one (`Donostia/San
+  Sebastián`, `Vitoria-Gasteiz`), and its slug is that name as a URL writes it
+  (`donostia-san-sebastian`). It is also found under its Spanish and Basque names and each name of a
+  bilingual one (`/localidad/donostia` leads to it), as long as no other town could be meant. The
+  feeds spell towns their own way (`Donostia-San Sebastián`, `ARRASATE/MONDRAGÓN`,
+  `Salvatierra/Agurain` for Agurain/Salvatierra) and still use names that changed years ago
+  (`Legutiano` for Legutio, `Arrankudiaga`, `Garay`, `Bidegoian`); OpenStreetMap keeps those as
+  `old_name` and `alt_name`, which are read too. Every name the history and the live feed have used
+  for a Basque municipality (249 and 137) resolves to one of the 252; those that do not are in
+  Burgos and Cantabria.
 
 The official alternatives were weighed first. Each Provincial Council publishes its own catalogue, in
 its own format (Álava none that is open), and the IGN's transport networks (IGR-RT), which gather

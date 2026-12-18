@@ -6,6 +6,7 @@ import {
   isNews,
   mergeBothWays,
   placeName,
+  shownFolded,
   trafficImpact,
 } from './incidents';
 
@@ -13,6 +14,8 @@ describe('incident presentation', () => {
   it('writes place names published in capitals in title case', () => {
     expect(placeName('VITORIA-GASTEIZ')).toBe('Vitoria-Gasteiz');
     expect(placeName('MALABRIGO (POR ZALLA)')).toBe('Malabrigo (por Zalla)');
+    expect(placeName('KURTXES(BERANGO)')).toBe('Kurtxes (Berango)');
+    expect(placeName('Kurtxes(Berango)')).toBe('Kurtxes (Berango)');
     expect(placeName('Donostia-San Sebastián')).toBe('Donostia-San Sebastián');
     expect(placeName('Desconocida')).toBeNull();
     expect(placeName('  ')).toBeNull();
@@ -22,6 +25,14 @@ describe('incident presentation', () => {
     expect(directionLabel('BILBAO')).toBe('Sentido Bilbao');
     expect(directionLabel('AMBOS')).toBe('Ambos sentidos');
     expect(directionLabel(null)).toBeNull();
+  });
+
+  it('says what kind of accident it was, when the feed does', () => {
+    expect(incidentDetail('rearCollision')).toBe('Colisión por alcance');
+    expect(incidentDetail('collisionWithPerson')).toBe('Atropello');
+    expect(incidentDetail('vehicleOffRoad')).toBe('Salida de vía');
+    // A plain "accident" says no more than its type, which the card then shows.
+    expect(incidentDetail('accident')).toBeNull();
   });
 
   it('says what the road is like, rather than just "the weather"', () => {
@@ -134,11 +145,47 @@ describe('incident presentation', () => {
     ]);
   });
 
+  it('puts what holds traffic up before the rest of its type, however recent', () => {
+    const flowing = incident('1', 'ROADWORKS', '2026-12-13T09:00:00Z');
+    const unsaid = incident('2', 'ROADWORKS', '2026-12-13T08:00:00Z');
+    const queues = {
+      ...incident('3', 'ROADWORKS', '2026-12-01T08:00:00Z'),
+      properties: { ...flowing.properties, trafficImpact: 'congested' },
+    };
+    flowing.properties.trafficImpact = 'freeFlow';
+    const accident = incident('4', 'ACCIDENT', '2026-12-13T07:00:00Z');
+
+    expect([flowing, unsaid, queues, accident].sort(byImportance).map((i) => i.id)).toEqual([
+      '4',
+      '3',
+      '1',
+      '2',
+    ]);
+  });
+
   it('puts a closed road before everything else, whatever closes it', () => {
     const accident = incident('1', 'ACCIDENT', '2026-12-13T09:00:00Z');
     const closedByWorks = withImpact('ROADWORKS', 'impossible');
 
     expect([accident, closedByWorks].sort(byImportance)[0]).toBe(closedByWorks);
+  });
+
+  it('folds a long list past its first six, never what must always show', () => {
+    const list = (accidents: number, works: number) => [
+      ...Array.from({ length: accidents }, (_, i) => incident(`a${i}`, 'ACCIDENT', '')),
+      ...Array.from({ length: works }, (_, i) => incident(`w${i}`, 'ROADWORKS', '')),
+    ];
+
+    // Short lists show whole, and so do those that would hide only one or two.
+    expect(shownFolded(list(2, 3), isNews)).toBe(5);
+    expect(shownFolded(list(2, 6), isNews)).toBe(8);
+    // Six show and the rest fold away...
+    expect(shownFolded(list(2, 7), isNews)).toBe(6);
+    expect(shownFolded(list(1, 20), isNews)).toBe(6);
+    // ...unless more than six are news: then all of those show.
+    expect(shownFolded(list(9, 5), isNews)).toBe(9);
+    expect(shownFolded(list(9, 2), isNews)).toBe(11);
+    expect(shownFolded([], isNews)).toBe(0);
   });
 });
 
@@ -171,6 +218,7 @@ function incident(id: string, type: Incident['properties']['type'], validFrom: s
       lastSeenAt: validFrom,
       clearedAt: null,
       position: null,
+      towns: [],
     },
   };
 }

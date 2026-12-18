@@ -11,6 +11,30 @@ describe('Formats', () => {
     expect(formats.kmRange(null, null)).toBeNull();
   });
 
+  it('groups every count alike, in each language', () => {
+    expect(formats.amount(847)).toBe('847');
+    expect(formats.amount(3007)).toBe('3.007');
+    expect(formats.amount(21909)).toBe('21.909');
+    expect(new Formats('eu').amount(3007)).toBe('3.007');
+    expect(new Formats('en').amount(3007)).toBe('3,007');
+    // A kilometre point is not a count.
+    expect(formats.number(22.5)).toBe('22,5');
+  });
+
+  it('writes how long something lasts, each unit with its space', () => {
+    expect(formats.duration(35)).toBe('35 min');
+    expect(formats.duration(60)).toBe('1 h');
+    expect(formats.duration(130)).toBe('2 h 10 min');
+    expect(formats.duration(3 * 1440)).toBe('3 días');
+    expect(new Formats('en').duration(130)).toBe('2 hrs 10 mins');
+  });
+
+  it('names a day of the coming weeks by its weekday, in each language', () => {
+    expect(formats.weekDay('2026-12-19')).toBe('sábado, 19 de diciembre');
+    expect(new Formats('eu').weekDay('2026-12-19')).toBe('larunbata, abenduaren 19');
+    expect(new Formats('en').weekDay('2026-12-19')).toBe('Saturday 19 December');
+  });
+
   it('writes distances no more precisely than a phone knows them', () => {
     expect(formats.distance(12)).toBe('50 m');
     expect(formats.distance(324)).toBe('300 m');

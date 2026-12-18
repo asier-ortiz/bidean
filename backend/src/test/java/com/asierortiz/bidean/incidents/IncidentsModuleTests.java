@@ -24,9 +24,13 @@ import com.asierortiz.bidean.history.Towns;
 import com.asierortiz.bidean.shared.IncidentType;
 import com.asierortiz.bidean.shared.RoadCode;
 import com.asierortiz.bidean.shared.TravelDirection;
+import com.asierortiz.bidean.towns.Province;
+import com.asierortiz.bidean.towns.Town;
+import com.asierortiz.bidean.towns.TownAreas;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,6 +41,7 @@ import org.locationtech.jts.geom.LineString;
 import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.modulith.test.ApplicationModuleTest;
@@ -76,6 +81,10 @@ class IncidentsModuleTests {
     @MockitoBean
     Towns towns;
 
+    /** Knows no town's ground or name unless a test says so. */
+    @MockitoBean
+    TownAreas townAreas;
+
     @Autowired
     TravelDirections directions;
 
@@ -91,10 +100,14 @@ class IncidentsModuleTests {
     @Autowired
     MockMvcTester mvc;
 
+    @Autowired
+    CacheManager caches;
+
     @BeforeEach
     void startEmpty() {
         incidents.deleteAll();
         directions.forget();
+        caches.getCacheNames().forEach(name -> caches.getCache(name).clear());
     }
 
     @Test
@@ -174,6 +187,69 @@ class IncidentsModuleTests {
                 .bodyJson()
                 .extractingPath("$.geometry")
                 .isNull();
+    }
+
+    @Test
+    void saysWhichTownsAnIncidentIsInByWhereItLiesAndByTheOneTheFeedNames() {
+        Town zuia = new Town("zuia", "Zuia", List.of(), Province.ARABA);
+        Town urkabustaiz = new Town("urkabustaiz", "Urkabustaiz", List.of(), Province.ARABA);
+        // The accident is published in Zuia, at a point that lies just inside its neighbour.
+        given(townAreas.crossedBy(argThat(geometry -> geometry != null && !geometry.isEmpty())))
+                .willReturn(List.of(urkabustaiz));
+        given(townAreas.named("Zuia")).willReturn(Optional.of(zuia));
+        given(feed.fetch())
+                .willReturn(snapshot(nextPublication(), accident("GUID_30"), roadworksWithoutPosition("GUID_31")));
+        ingestion.ingest();
+
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_30"))
+                .bodyJson()
+                .extractingPath("$.properties.towns")
+                .isEqualTo(List.of("urkabustaiz", "zuia"));
+        // Works with no position, in no town the feed names: on their road's page, and on no town's.
+        assertThat(mvc.get().uri("/api/v1/incidents/GUID_31"))
+                .bodyJson()
+                .extractingPath("$.properties.towns")
+                .isEqualTo(List.of());
+    }
+
+    @Test
+    void listsTheIncidentsOfATownUnderAnyOfItsSlugs() {
+        Town zuia = new Town("zuia", "Zuia", List.of(), Province.ARABA);
+        given(townAreas.find("zuya")).willReturn(Optional.of(zuia));
+        given(townAreas.named("Zuia")).willReturn(Optional.of(zuia));
+        given(feed.fetch())
+                .willReturn(snapshot(nextPublication(), accident("GUID_33"), roadworksWithoutPosition("GUID_34")));
+        ingestion.ingest();
+
+        // The accident is published in Zuia; the works, on the A-1, name no town and have no position.
+        assertThat(mvc.get().uri("/api/v1/incidents/active?town=zuya"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.features[*].id")
+                .isEqualTo(List.of("GUID_33"));
+        assertThat(mvc.get().uri("/api/v1/incidents/active?town=zuya&road=a-1"))
+                .bodyJson()
+                .extractingPath("$.features.length()")
+                .isEqualTo(0);
+        assertThat(mvc.get().uri("/api/v1/incidents/active?town=atlantis"))
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .bodyJson()
+                .extractingPath("$.title")
+                .isEqualTo("Town not found");
+    }
+
+    @Test
+    void namesATownOnceWhenThePositionAndTheFeedAgree() {
+        Town zuia = new Town("zuia", "Zuia", List.of(), Province.ARABA);
+        given(townAreas.crossedBy(any())).willReturn(List.of(zuia));
+        given(townAreas.named("Zuia")).willReturn(Optional.of(zuia));
+        given(feed.fetch()).willReturn(snapshot(nextPublication(), accident("GUID_32")));
+        ingestion.ingest();
+
+        assertThat(mvc.get().uri("/api/v1/incidents/active"))
+                .bodyJson()
+                .extractingPath("$.features[0].properties.towns")
+                .isEqualTo(List.of("zuia"));
     }
 
     @Test
@@ -287,6 +363,25 @@ class IncidentsModuleTests {
                     json.assertThat().extractingPath("$.incidents").isEqualTo(2);
                     json.assertThat().extractingPath("$.byType.ACCIDENT").isEqualTo(2);
                     json.assertThat().extractingPath("$.since").isNotNull();
+                    // Both accidents began at km 30, on a Saturday night in the Basque Country.
+                    json.assertThat()
+                            .extractingPath("$.kilometres")
+                            .isEqualTo(List.of(Map.of(
+                                    "km",
+                                    30,
+                                    "accidents",
+                                    2,
+                                    "breakdowns",
+                                    0,
+                                    "obstructions",
+                                    0,
+                                    "roadworks",
+                                    0,
+                                    "other",
+                                    0)));
+                    json.assertThat()
+                            .extractingPath("$.hours")
+                            .isEqualTo(List.of(Map.of("weekday", 6, "hour", 23, "count", 2)));
                 });
     }
 
@@ -470,6 +565,18 @@ class IncidentsModuleTests {
                     json.assertThat().extractingPath("$[0].incidents").isEqualTo(1);
                     json.assertThat().extractingPath("$[0].medianMinutes").isEqualTo((int) minutes);
                 });
+
+        // Every card on every page asks for these: the answer is kept, not worked out each time.
+        incidents.deleteAll();
+        assertThat(mvc.get().uri("/api/v1/incidents/durations?road=ap68"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$[0].incidents")
+                .isEqualTo(1);
+        assertThat(mvc.get().uri("/api/v1/incidents/durations"))
+                .hasStatusOk()
+                .bodyJson()
+                .isLenientlyEqualTo("[]");
     }
 
     @Test

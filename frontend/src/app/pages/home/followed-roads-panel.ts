@@ -114,7 +114,7 @@ const SHOWN = 5;
         (click)="expanded.set(!expanded())"
       >
         @if (expanded()) {
-          <span i18n="@@home.roadsLess">Ver menos</span>
+          <span i18n="@@common.showLess">Ver menos</span>
         } @else if (store.loaded()) {
           <ng-container i18n="@@home.roadsMoreClear">{foldable(), plural,
             =1 {Y 1 carretera más, sin incidencias}

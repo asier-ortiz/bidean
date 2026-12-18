@@ -34,6 +34,7 @@ function asLang(code: string | undefined): Lang {
 export const PAGE_SLUGS = {
   road: { es: 'carretera', eu: 'errepidea', en: 'road' },
   roads: { es: 'carreteras', eu: 'errepideak', en: 'roads' },
+  town: { es: 'localidad', eu: 'herria', en: 'town' },
   about: { es: 'acerca', eu: 'honi-buruz', en: 'about' },
   data: { es: 'datos', eu: 'datuak', en: 'data' },
   near: { es: 'cerca', eu: 'inguruan', en: 'near-me' },

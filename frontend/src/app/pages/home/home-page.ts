@@ -1,16 +1,32 @@
-import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  PLATFORM_ID,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
+import { plannedClosures } from '../../core/agenda';
 import { cameras } from '../../api/fn/cameras/cameras';
 import { passes } from '../../api/fn/mountain-passes/passes';
 import { publishing, reloadCamerasEveryMinute } from '../../core/camera-snapshots';
-import { INCIDENT_TYPES, IncidentType, isNews } from '../../core/incidents';
+import {
+  INCIDENT_TYPES,
+  IncidentType,
+  closesRoad,
+  isNews,
+  shownFolded,
+} from '../../core/incidents';
 import { IncidentStore } from '../../core/incident-store';
 import { reloadOnLiveRevision } from '../../core/live';
 import { currentLang, pagePath } from '../../core/locale';
+import { pageMemory } from '../../core/page-memory';
 import { RoadCatalogue } from '../../core/road-catalogue';
+import { TownDirectory } from '../../core/towns';
 import { roadSlug } from '../../core/road-code';
 import { Seo } from '../../core/seo';
 import { FollowedRoads } from '../../core/followed-roads';
@@ -22,6 +38,7 @@ import { IncidentCard } from '../../shared/incident-card';
 import { RoadBadge } from '../../shared/road-badge';
 import { RoadSearch } from '../../shared/road-search';
 import { FollowedRoadsPanel } from './followed-roads-panel';
+import { PlannedClosuresPanel } from './planned-closures-panel';
 import { RestrictedPassesPanel } from './restricted-passes-panel';
 
 /** The main corridors, offered as shortcuts under the search box when they have data. */
@@ -46,6 +63,7 @@ const MAIN_ROADS = [
     Icon,
     IncidentCard,
     LiveMap,
+    PlannedClosuresPanel,
     RoadBadge,
     RestrictedPassesPanel,
     RoadSearch,
@@ -73,6 +91,7 @@ export class HomePage {
   });
 
   protected readonly roads = inject(RoadCatalogue).list;
+  protected readonly towns = inject(TownDirectory).list;
   protected readonly incidentCollection = this.store.inForceCollection;
   /** The cameras that still publish. */
   private readonly passList = rxResource({ stream: () => this.api.invoke(passes) });
@@ -134,6 +153,22 @@ export class HomePage {
     (this.incidentCollection()?.features ?? []).filter(isNews),
   );
 
+  private readonly memory = pageMemory<{ unfolded: boolean; agenda: boolean }>('bideanHome');
+  /** On a busy afternoon there are thirty of them: past the most serious, the rest wait folded. */
+  protected readonly unfolded = signal(this.memory.saved?.unfolded ?? false);
+  /** Shown while folded: the most serious six, and every closed road if there are more. */
+  private readonly kept = computed(() => shownFolded(this.notable(), closesRoad));
+  protected readonly folded = computed(() => this.notable().length - this.kept());
+  protected readonly notableShown = computed(() =>
+    this.unfolded() ? this.notable() : this.notable().slice(0, this.kept()),
+  );
+
+  /** The roads announced to close in the coming days, by day. */
+  protected readonly closures = computed(() =>
+    plannedClosures(this.store.upcoming(), this.now.value()),
+  );
+  protected readonly agendaUnfolded = signal(this.memory.saved?.agenda ?? false);
+
   /** Roads with the most works in force. */
   protected readonly works = computed(() => {
     const perRoad = new Map<string, number>();
@@ -150,6 +185,7 @@ export class HomePage {
   });
 
   constructor() {
+    this.memory.keep(() => ({ unfolded: this.unfolded(), agenda: this.agendaUnfolded() }));
     // Reloaded with the incidents, as the shared road catalogue is.
     reloadOnLiveRevision(() => this.passList.reload());
     reloadCamerasEveryMinute(() => this.cameraList.reload());

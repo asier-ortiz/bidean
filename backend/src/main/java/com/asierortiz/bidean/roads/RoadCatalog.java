@@ -13,9 +13,11 @@ import com.asierortiz.bidean.roads.RoadDetail.TraceSource;
 import com.asierortiz.bidean.shared.BoundingBox;
 import com.asierortiz.bidean.shared.GeoJson.MultiLineStringGeometry;
 import com.asierortiz.bidean.shared.RoadCode;
+import com.asierortiz.bidean.towns.TownAreas;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -41,6 +43,8 @@ class RoadCatalog {
     private final HistoryByRoad history;
     private final KilometreIndex kilometres;
     private final RoadCourses courses;
+    private final TownRoads townRoads;
+    private final TownAreas towns;
 
     private static final GeometryFactory WGS84 = new GeometryFactory(new PrecisionModel(), 4326);
 
@@ -58,12 +62,31 @@ class RoadCatalog {
             CamerasByRoad cameras,
             HistoryByRoad history,
             KilometreIndex kilometres,
-            RoadCourses courses) {
+            RoadCourses courses,
+            TownRoads townRoads,
+            TownAreas towns) {
         this.incidents = incidents;
         this.cameras = cameras;
         this.history = history;
         this.kilometres = kilometres;
         this.courses = courses;
+        this.townRoads = townRoads;
+        this.towns = towns;
+    }
+
+    /** The roads that run through a town, in the catalogue's order; empty for a slug that is not a town's. */
+    Optional<List<Road>> through(String town) {
+        List<Road> all = all();
+        return townRoads
+                .through(
+                        town,
+                        all.stream().map(road -> new RoadCode(road.code())).toList())
+                .map(codes -> {
+                    Set<String> within = codes.stream().map(RoadCode::value).collect(Collectors.toSet());
+                    return all.stream()
+                            .filter(road -> within.contains(road.code()))
+                            .toList();
+                });
     }
 
     /** In natural order: A-1, A-8, A-15, AP-1… */
@@ -117,15 +140,33 @@ class RoadCatalog {
             var course = courses.course(code);
             if (course.isPresent()) {
                 return RoadDetail.of(
-                        road, bounds(code), MultiLineStringGeometry.from(course.get()), TraceSource.OPENSTREETMAP);
+                        road,
+                        bounds(code),
+                        MultiLineStringGeometry.from(course.get()),
+                        TraceSource.OPENSTREETMAP,
+                        townSlugs(road));
             }
             var outline = kilometres.outline(code);
             return RoadDetail.of(
                     road,
                     bounds(code),
                     MultiLineStringGeometry.from(outline.orElse(null)),
-                    outline.isPresent() ? TraceSource.KILOMETRE_POINTS : null);
+                    outline.isPresent() ? TraceSource.KILOMETRE_POINTS : null,
+                    townSlugs(road));
         });
+    }
+
+    /**
+     * Which municipality each of the road's towns is, to link its page. The history names
+     * municipalities, in the feeds' spelling; the ends of a course are named after villages, which
+     * are towns of their own only sometimes.
+     */
+    private Map<String, String> townSlugs(Road road) {
+        Map<String, String> slugs = new LinkedHashMap<>();
+        for (String name : road.towns()) {
+            towns.named(name).ifPresent(town -> slugs.put(name, town.slug()));
+        }
+        return java.util.Collections.unmodifiableMap(slugs);
     }
 
     /** Where every road's known kilometre points are, road by road. */

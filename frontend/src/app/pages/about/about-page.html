@@ -1,51 +1,49 @@
 <article>
   <h1 i18n="@@about.heading">Acerca de Bidean</h1>
   <p class="lead" i18n="@@about.lead">
-    <em>Bidean</em> significa «en camino» en euskera. Reúne en una página lo que pasa ahora en las
-    carreteras de Euskadi: accidentes, averías, obras, cortes y cámaras de tráfico. Está pensada
-    para mirarla en el móvil antes de salir.
+    <em>Bidean</em> significa «en camino» en euskera. Reúne lo que pasa ahora en las carreteras de
+    Euskadi, para mirarlo en el móvil antes de salir.
   </p>
 
   <section aria-labelledby="sources-title">
     <h2 id="sources-title" i18n="@@about.sourcesTitle">De dónde salen los datos</h2>
-    <p i18n="@@about.sourcesIncidents">
-      Las incidencias las publica la Dirección de Tráfico del Gobierno Vasco en formato DATEX II, a
-      través del Punto de Acceso Nacional de la DGT. Bidean lee esa publicación cada cinco minutos y
-      da una incidencia por terminada cuando deja de aparecer en dos publicaciones seguidas.
-    </p>
-    <p i18n="@@about.sourcesCameras">
-      Las cámaras salen de la API de tráfico de Open Data Euskadi, con la imagen que publica cada
-      organismo. Solo se muestran las cámaras de carretera que han publicado alguna imagen en el
-      último día.
-    </p>
-    <p i18n="@@about.sourcesPasses">
-      El estado de los puertos de montaña es el del boletín que la Dirección de Tráfico publica en
-      Open Data Euskadi varias veces al día durante el invierno. El boletín no los nombra: sus
-      nombres salen de OpenStreetMap.
-    </p>
-    <p i18n="@@about.sourcesMap">
-      El mapa base es de OpenFreeMap, con datos de OpenStreetMap. De OpenStreetMap (© colaboradores
-      de OpenStreetMap, licencia ODbL) salen también el trazado de cada carretera, sobre el que se
-      dibujan las incidencias, las localidades que dan nombre a sus extremos y el contorno de
-      Euskadi. Los trazados y las localidades se actualizan cada mes.
-    </p>
-    <p i18n="@@about.sourcesKilometres">
-      Para situar en el mapa las incidencias que se publican sin coordenadas, Bidean usa los puntos
-      kilométricos oficiales de la DGT, que recogen las redes de transporte del Instituto Geográfico
-      Nacional (© Instituto Geográfico Nacional, CC BY 4.0).
-    </p>
+    <ul class="sources">
+      <li i18n="@@about.source.incidents">
+        <strong>Incidencias:</strong> Dirección de Tráfico del Gobierno Vasco, a través del punto de
+        acceso de datos de la DGT. Bidean las lee cada cinco minutos.
+      </li>
+      <li i18n="@@about.source.openData">
+        <strong>Histórico, cámaras y puertos de montaña:</strong> Open Data Euskadi.
+      </li>
+      <li i18n="@@about.source.map">
+        <strong>Mapa, trazados, límites municipales y nombres de lugares:</strong> OpenStreetMap (©
+        colaboradores de OpenStreetMap, licencia ODbL), con el mapa base de OpenFreeMap.
+      </li>
+      <li i18n="@@about.source.kilometres">
+        <strong>Puntos kilométricos:</strong> redes de transporte del Instituto Geográfico Nacional
+        (© Instituto Geográfico Nacional, CC BY 4.0).
+      </li>
+      <li i18n="@@about.source.own">
+        <strong>Cuánto suelen durar las incidencias:</strong> lo mide Bidean con las que ha visto
+        terminar.
+      </li>
+    </ul>
   </section>
 
   <section aria-labelledby="privacy-title">
     <h2 id="privacy-title" i18n="@@about.privacyTitle">Privacidad</h2>
     <p i18n="@@about.privacyBody">
-      Sin cuentas, sin cookies y sin analítica: Bidean no sabe quién eres. Las carreteras que
-      sigues, en qué sentido, y el tema claro u oscuro se guardan solo en tu navegador.
+      Sin cuentas, sin cookies y sin analítica: Bidean no sabe quién eres. Las carreteras que sigues
+      y el tema claro u oscuro se guardan en tu navegador.
+    </p>
+    <p i18n="@@about.privacyAlerts">
+      Si activas los avisos, el servidor guarda lo necesario para enviártelos: la dirección que da
+      tu navegador para recibirlos, tus carreteras y tus horas. No lleva tu nombre ni tu correo, y
+      se borra cuando los desactivas.
     </p>
     <p i18n="@@about.privacyLocation">
-      «Cerca de ti» usa tu ubicación solo en tu navegador: Bidean descarga los mismos datos para
-      todo el mundo y calcula ahí qué tienes cerca, sin recibir tu ubicación ni guardarla. El mapa
-      pide a OpenFreeMap las imágenes de tu zona, como cuando lo mueves a mano.
+      «Cerca de ti» calcula en tu navegador qué tienes cerca: Bidean no recibe tu ubicación. El mapa
+      sí pide a OpenFreeMap las imágenes de tu zona, como cuando lo mueves a mano.
     </p>
   </section>
 

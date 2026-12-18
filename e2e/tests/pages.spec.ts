@@ -9,6 +9,8 @@ const pages = [
   { path: '/es/carretera/ap-68', lang: 'es', heading: 'Estado de la AP-68 ahora' },
   { path: '/en/road/gi-20', lang: 'en', heading: /GI-20/ },
   { path: '/es/carreteras', lang: 'es', heading: 'Todas las carreteras' },
+  { path: '/es/localidad/orozko', lang: 'es', heading: 'Tráfico en Orozko' },
+  { path: '/eu/herria/zalla', lang: 'eu', heading: 'Zalla: trafikoa' },
   { path: '/es/cerca', lang: 'es', heading: 'Cerca de ti' },
   { path: '/eu/inguruan', lang: 'eu', heading: 'Zure inguruan' },
   { path: '/es/datos', lang: 'es', heading: 'Datos' },
@@ -55,6 +57,70 @@ test('the home page sends a visitor to the road they look for', async ({ page })
   await search.press('Enter');
   await expect(page).toHaveURL(/\/es\/carretera\/ap-68$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Estado de la AP-68 ahora');
+});
+
+test('the home page sends a visitor to the town they look for, and a road to its towns', async ({
+  page,
+}) => {
+  await page.goto('/es/');
+  const search = page.getByRole('search').getByRole('combobox');
+  await search.fill('oroz');
+  await expect(page.getByRole('option').first()).toContainText('Orozko');
+  await expect(page.getByRole('option').first()).toContainText('Localidad');
+  await search.fill('orozko');
+  await search.press('Enter');
+  await expect(page).toHaveURL(/\/es\/localidad\/orozko$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tráfico en Orozko');
+
+  // And the other way: the AP-68 ends in Zambrana, a town with a page, and names it with a link.
+  // Its other end, Basauri, is not among the towns of this stack: a name without one.
+  await page.goto('/es/carretera/ap-68');
+  const towns = page.locator('.towns');
+  await expect(towns).toContainText('Basauri · Zambrana');
+  await expect(towns.getByRole('link')).toHaveCount(1);
+  await towns.getByRole('link', { name: 'Zambrana' }).click();
+  await expect(page).toHaveURL(/\/es\/localidad\/zambrana$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tráfico en Zambrana');
+  await expect(page.locator('.status')).toContainText('Sin incidencias en vigor');
+});
+
+test("a town's page shows what is within its limits: incidents, roads and the map", async ({
+  page,
+}) => {
+  await page.goto('/es/localidad/orozko');
+  // The works on the AP-68 run through Orozko, as the fixture places them.
+  const now = page.getByRole('region', { name: 'Ahora' });
+  await expect(now.getByRole('listitem').filter({ hasText: 'Obras' })).toContainText('AP-68');
+  await expect(page.locator('.status')).toContainText('1 incidencia en vigor');
+  const roads = page.getByRole('region', { name: 'Carreteras' });
+  await expect(roads.getByRole('link', { name: /AP-68/ })).toContainText('1 incidencia aquí');
+  await expect(page.locator('bd-live-map canvas')).toBeVisible();
+  await expectAccessible(page);
+
+  // Zuia is the next town along the road: its page has the accident, and not Orozko's works.
+  await page.goto('/es/localidad/zuia');
+  const there = page.getByRole('region', { name: 'Ahora' });
+  await expect(there.getByRole('listitem')).toHaveCount(1);
+  await expect(there.getByRole('listitem')).toContainText('Accidente');
+});
+
+test('a town reached by a shorter name is shown at its own address, in each language', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/eu/herria/donostia');
+  await expect(page).toHaveURL(/\/eu\/herria\/donostia-san-sebastian$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Donostia/San Sebastián: trafikoa',
+  );
+  // The other languages' links say the same town, under each language's word for it.
+  await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute(
+    'href',
+    /\/en\/town\/donostia-san-sebastian$/,
+  );
+  expect((await request.get('/es/localidad/atlantis')).status()).toBe(404);
+  await page.goto('/es/localidad/atlantis');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('No conocemos esa localidad');
 });
 
 test('an incident on the home page opens on its road, shown in place', async ({ page }) => {
@@ -124,7 +190,13 @@ test('the list of all roads leads to each road and back, as it was left', async 
 test('pages fit phones as narrow as 320 px, without scrolling sideways', async ({ page }) => {
   for (const width of [320, 360, 390]) {
     await page.setViewportSize({ width, height: 740 });
-    for (const path of ['/es/', '/es/carretera/ap-68', '/es/carreteras', '/es/cerca']) {
+    for (const path of [
+      '/es/',
+      '/es/carretera/ap-68',
+      '/es/carreteras',
+      '/es/cerca',
+      '/es/localidad/donostia-san-sebastian',
+    ]) {
       await page.goto(path);
       await page.waitForLoadState('networkidle');
       const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -190,6 +262,8 @@ test('search engines find every page through robots.txt and the sitemap', async 
   const xml = await sitemap.text();
   expect(xml).toContain('/es/carretera/ap-68</loc>');
   expect(xml).toContain('/eu/errepidea/gi-20</loc>');
+  expect(xml).toContain('/es/localidad/orozko</loc>');
+  expect(xml).toContain('/en/town/donostia-san-sebastian</loc>');
   expect(xml).toContain('/en/data</loc>');
 });
 

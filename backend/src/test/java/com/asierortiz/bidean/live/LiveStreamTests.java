@@ -96,6 +96,73 @@ class LiveStreamTests {
                         .contains("\"kind\":\"incident-opened\""));
     }
 
+    @Test
+    void stopsCountingAStreamAsSoonAsItsPageSaysGoodbye() throws Exception {
+        int before = broadcaster.size();
+        open("a-page-that-will-leave");
+        awaitStreams(before + 1);
+
+        HttpResponse<Void> goodbye = post("/api/v1/live/a-page-that-will-leave/close");
+
+        assertThat(goodbye.statusCode()).isEqualTo(204);
+        // At once: without the goodbye the stream is counted until a heartbeat fails, 25 seconds apart.
+        assertThat(broadcaster.size()).isEqualTo(before);
+    }
+
+    @Test
+    void countsAReconnectingPageOnce() throws Exception {
+        int before = broadcaster.size();
+        open("a-page-that-reconnects");
+        awaitStreams(before + 1);
+
+        HttpResponse<Stream<String>> again = open("a-page-that-reconnects");
+
+        assertThat(again.statusCode()).isEqualTo(200);
+        assertThat(broadcaster.size()).isEqualTo(before + 1);
+        post("/api/v1/live/a-page-that-reconnects/close");
+    }
+
+    @Test
+    void answersAGoodbyeForAnUnknownStreamTheSameWay() throws Exception {
+        assertThat(post("/api/v1/live/nobody-has-this-name/close").statusCode()).isEqualTo(204);
+    }
+
+    @Test
+    void refusesAStreamNameItCouldNotTrust() throws Exception {
+        HttpResponse<String> response = HttpClient.newHttpClient()
+                .send(
+                        HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/live?stream=short"))
+                                .header("Accept", "text/event-stream, application/problem+json")
+                                .build(),
+                        HttpResponse.BodyHandlers.ofString());
+
+        assertThat(response.statusCode()).isEqualTo(400);
+    }
+
+    private HttpResponse<Stream<String>> open(String stream) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(
+                        URI.create("http://localhost:" + port + "/api/v1/live?stream=" + stream))
+                .header("Accept", "text/event-stream")
+                .build();
+        return HttpClient.newHttpClient()
+                .sendAsync(request, HttpResponse.BodyHandlers.ofLines())
+                .get(10, TimeUnit.SECONDS);
+    }
+
+    private HttpResponse<Void> post(String path) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                .POST(HttpRequest.BodyPublishers.noBody())
+                .build();
+        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.discarding());
+    }
+
+    private void awaitStreams(int expected) throws InterruptedException {
+        for (int i = 0; i < 50 && broadcaster.size() != expected; i++) {
+            Thread.sleep(Duration.ofMillis(100));
+        }
+        assertThat(broadcaster.size()).isEqualTo(expected);
+    }
+
     private void awaitSubscribed() throws InterruptedException {
         for (int i = 0; i < 50 && broadcaster.size() == 0; i++) {
             Thread.sleep(Duration.ofMillis(100));

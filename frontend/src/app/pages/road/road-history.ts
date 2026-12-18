@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Api } from '../../api/api';
 import { historyCoverage } from '../../api/fn/history/history-coverage';
@@ -8,6 +9,7 @@ import { seenOnRoad } from '../../api/fn/incidents/seen-on-road';
 import { KmCount, TypicalDuration } from '../../api/models';
 import { DARK_CHARTS, LIGHT_CHARTS } from '../../core/chart-colors';
 import { Formats } from '../../core/format';
+import { Now } from '../../core/now';
 import {
   hourChart,
   kilometreChart,
@@ -29,12 +31,26 @@ import { CoverageNote } from '../../shared/coverage-note';
 export const MIN_SAMPLES = 10;
 
 /**
+ * Bidean's own record of a road is drawn as charts from this many incidents, roadworks apart: fewer
+ * are a handful of dots that would pass for where and when things happen on it.
+ */
+export const ENOUGH_FOR_CHARTS = 30;
+
+/**
+ * Days and hours are compared only once Bidean has watched for this long. In its first days a record
+ * has seen some weekdays once and others never, and would show quiet Fridays that it simply has not
+ * lived through yet.
+ */
+export const WEEKS_TO_COMPARE_DAYS = 4;
+
+/**
  * What the history says about one road: where on it incidents happen, when, month by month, and how
- * long they usually last. Loaded when it scrolls into view.
+ * long they usually last. Where the history leaves the road out, where and when come from Bidean's
+ * own record of it instead, once that holds enough. Loaded when it scrolls into view.
  */
 @Component({
   selector: 'bd-road-history',
-  imports: [Chart, CoverageNote, HeatScale],
+  imports: [Chart, CoverageNote, HeatScale, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './road-history.html',
   styleUrl: './road-history.scss',
@@ -51,6 +67,7 @@ export class RoadHistory {
   readonly pastIncidents = input(0);
 
   private readonly api = inject(Api);
+  private readonly now = inject(Now);
   private readonly theme = inject(Theme);
   protected readonly lang = currentLang();
   protected readonly formats = new Formats(this.lang);
@@ -100,6 +117,28 @@ export class RoadHistory {
     };
   });
 
+  /** How many incidents of Bidean's own record have begun on the road, roadworks apart. */
+  protected readonly ownUnplanned = computed(() =>
+    this.seen.hasValue() ? this.seen.value().hours.reduce((sum, hour) => sum + hour.count, 0) : 0,
+  );
+  protected readonly enoughForCharts = ENOUGH_FOR_CHARTS;
+  /** Bidean's own record, once it holds enough to be drawn. */
+  protected readonly ownCharts = computed(() =>
+    this.seen.hasValue() && this.ownUnplanned() >= ENOUGH_FOR_CHARTS ? this.seen.value() : null,
+  );
+  /** What "where" and "when" are drawn from: the history, or Bidean's own record where it has none. */
+  private readonly charted = computed(() => (this.inHistory() ? this.data() : this.ownCharts()));
+  /** For how long Bidean has watched the feed, in minutes. */
+  private readonly watchedMinutes = computed(() => {
+    const since = this.seen.hasValue() ? this.seen.value().since : null;
+    return since ? (this.now.value() - Date.parse(since)) / 60_000 : 0;
+  });
+  /** Whether the own record has lived through every weekday often enough to compare them. */
+  protected readonly ownDaysComparable = computed(
+    () => this.watchedMinutes() >= WEEKS_TO_COMPARE_DAYS * 7 * 1440,
+  );
+  protected readonly watchedFor = computed(() => this.formats.duration(this.watchedMinutes()));
+
   protected readonly total = computed(() =>
     Object.values(this.data()?.byType ?? {}).reduce((sum, count) => sum + count, 0),
   );
@@ -107,10 +146,13 @@ export class RoadHistory {
   protected readonly roadworks = computed(() => this.data()?.byType['ROADWORKS'] ?? 0);
   protected readonly unplanned = computed(() => this.total() - this.roadworks());
 
-  /** The kilometres with most accidents, for the text that goes with the chart. */
+  /**
+   * The kilometres with most accidents, for the text that goes with the chart. One accident does not
+   * make a kilometre stand out: a road with one here and one there has no black spot to name.
+   */
   protected readonly blackSpots = computed(() =>
-    [...(this.data()?.kilometres ?? [])]
-      .filter((count) => count.accidents > 0)
+    [...(this.charted()?.kilometres ?? [])]
+      .filter((count) => count.accidents > 1)
       .sort((a, b) => b.accidents - a.accidents || a.km - b.km)
       .slice(0, 3),
   );
@@ -126,8 +168,9 @@ export class RoadHistory {
 
   protected readonly kmOptions = computed(() =>
     kilometreChart(
-      this.data()?.kilometres ?? [],
+      this.charted()?.kilometres ?? [],
       this.colors(),
+      this.lang,
       {
         label: INCIDENT_TYPES.ACCIDENT.many,
         unit: $localize`:@@history.unit.accidents:accidentes`,
@@ -136,7 +179,7 @@ export class RoadHistory {
     ),
   );
   protected readonly hourOptions = computed(() =>
-    hourChart(this.data()?.hours ?? [], this.colors(), this.lang, INCIDENTS(), {
+    hourChart(this.charted()?.hours ?? [], this.colors(), this.lang, INCIDENTS(), {
       vertical: this.narrow(),
     }),
   );
@@ -145,12 +188,12 @@ export class RoadHistory {
   );
 
   protected readonly kmTable = computed<KmCount[]>(() =>
-    kilometreRange(this.data()?.kilometres ?? []).filter(
+    kilometreRange(this.charted()?.kilometres ?? []).filter(
       (count) => count.accidents + count.breakdowns + count.obstructions + count.other > 0,
     ),
   );
   protected readonly busiestHours = computed(() =>
-    [...(this.data()?.hours ?? [])].sort((a, b) => b.count - a.count).slice(0, 5),
+    [...(this.charted()?.hours ?? [])].sort((a, b) => b.count - a.count).slice(0, 5),
   );
   protected readonly monthTable = computed(() => monthRange(this.data()?.months ?? []));
   protected readonly weekdays = weekdayNames(this.lang);

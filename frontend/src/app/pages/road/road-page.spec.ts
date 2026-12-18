@@ -12,6 +12,7 @@ import {
   FeatureCollectionIncidentProperties,
 } from '../../api/models';
 import { FollowedRoads } from '../../core/followed-roads';
+import { TypicalDurations } from '../../core/typical-durations';
 import { LiveMap } from '../../map/live-map';
 import { RoadPage } from './road-page';
 
@@ -33,8 +34,13 @@ class LiveMapStub {
 
 describe('RoadPage', () => {
   const response: ResponseInit = {};
+  // The test DOM lays nothing out and cannot scroll. Every card measures there as hidden under the
+  // header, so the page scrolls to the one in focus: these tests watch it do so.
+  const scrolled = vi.fn();
 
   beforeEach(async () => {
+    scrolled.mockClear();
+    Element.prototype.scrollIntoView = scrolled;
     TestBed.configureTestingModule({
       imports: [RoadPage],
       // The history is loaded when scrolled to; these tests leave it as its placeholder.
@@ -47,6 +53,7 @@ describe('RoadPage', () => {
         // The follow star talks to the alerts, which need a service worker the tests do not have.
         { provide: SwPush, useValue: { isEnabled: false } },
         { provide: RESPONSE_INIT, useValue: response },
+        { provide: TypicalDurations, useValue: { byType: () => new Map() } },
       ],
     }).overrideComponent(RoadPage, {
       remove: { imports: [LiveMap] },
@@ -80,6 +87,8 @@ describe('RoadPage', () => {
       pastIncidents: 0,
       inHistory: true,
       towns: ['Bilbao', 'Orozko', 'Zambrana'],
+      // Bilbao and Zambrana are towns with a page; Orozko stands here for a village that has none.
+      townSlugs: { Bilbao: 'bilbao', Zambrana: 'zambrana' },
       bounds: { minLon: -3.0, minLat: 42.6, maxLon: -2.8, maxLat: 43.3 },
       trace: null,
       otherNames: [{ name: 'BI-10', kind: 'STRETCH', kmFrom: 115, kmTo: 126.5 }],
@@ -98,7 +107,13 @@ describe('RoadPage', () => {
     const page = fixture.nativeElement as HTMLElement;
 
     expect(page.querySelector('h1')?.textContent).toContain('Estado de la AP-68 ahora');
-    expect(page.querySelector('.towns')?.textContent).toContain('Bilbao · Orozko · Zambrana');
+    expect(page.querySelector('.towns')?.textContent?.replace(/\s+/g, ' ')).toContain(
+      'Bilbao · Orozko · Zambrana',
+    );
+    // Each town leads to its page; a place that is not one is only named.
+    expect([...page.querySelectorAll('.towns a')].map((link) => link.getAttribute('href'))).toEqual(
+      ['/localidad/bilbao', '/localidad/zambrana'],
+    );
     // A stretch of the road that goes by another name, as the A-8's through Bilbao does.
     expect(page.querySelector('.other-name')?.textContent?.trim()).toBe(
       'Su nombre oficial en el tramo km 115–126,5 es BI-10.',
@@ -131,9 +146,19 @@ describe('RoadPage', () => {
       'Hacia Bilbao',
     ]);
     expect(ways[0].checked).toBe(true);
+    // While no way is chosen, each says what it has ahead: the accident is towards Bilbao.
+    const summaries = () =>
+      [...page.querySelectorAll('.way-summaries li')].map((line) =>
+        line.textContent?.replace(/\s+/g, ' ').trim(),
+      );
+    expect(summaries()).toEqual([
+      'Hacia Zambrana: sin incidencias',
+      'Hacia Bilbao: 1 accidente Retenciones',
+    ]);
 
     ways[1].click();
     await fixture.whenStable();
+    expect(summaries()).toEqual([]);
     // The accident is towards Bilbao; the race, planned towards Zaragoza, stays.
     expect(page.querySelectorAll('bd-incident-card')).toHaveLength(1);
     expect(page.querySelector('.status')?.textContent).toContain('Sin incidencias en vigor');
@@ -164,18 +189,57 @@ describe('RoadPage', () => {
     );
     expect(page.querySelectorAll('bd-road-strip .marker.focused')).toHaveLength(1);
     expect(map.focus()).toBe('GUID_1');
+    // Out of sight, the card is scrolled to and outlined for a moment.
+    expect(scrolled.mock.contexts).toHaveLength(1);
+    expect(scrolled.mock.contexts[0]).toBe(focused[0]);
+    expect(focused[0].classList).toContain('highlight');
 
     // A planned incident is shown in place too, though the map leaves it out; it has no camera near.
     await TestBed.inject(Router).navigate([], { fragment: 'incident-GUID_2' });
     await fixture.whenStable();
     expect(page.querySelector('bd-incident-card.focused')?.id).toBe('incident-GUID_2');
     expect(page.querySelector('bd-incident-card .camera')).toBeNull();
+    expect(scrolled).toHaveBeenCalledTimes(2);
+    expect([...page.querySelectorAll('.highlight')].map((card) => card.id)).toEqual([
+      'incident-GUID_2',
+    ]);
 
-    // One that has cleared since the link was shared: the page simply opens.
+    // One that has cleared since the link was shared: the page says so, and scrolls nowhere.
+    expect(page.querySelector('.cleared')).toBeNull();
     await TestBed.inject(Router).navigate([], { fragment: 'incident-GUID_9' });
+    fixture.detectChanges();
+    const accident = incidents().features[0];
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/v1/incidents/GUID_9')
+      .flush({
+        ...accident,
+        id: 'GUID_9',
+        properties: {
+          ...accident.properties,
+          status: 'CLEARED',
+          clearedAt: new Date(Date.now() - 40 * 60_000).toISOString(),
+        },
+      });
     await fixture.whenStable();
     expect(page.querySelector('bd-incident-card.focused')).toBeNull();
     expect(map.focus()).toBeNull();
+    expect(scrolled).toHaveBeenCalledTimes(2);
+    expect(page.querySelector('.highlight')).toBeNull();
+    expect(page.querySelector('.cleared')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'La incidencia de este enlace terminó hace 40 min: Accidente, km 30.',
+    );
+
+    // Back on one in force, nothing is said of the other; a link to nothing known says nothing.
+    await TestBed.inject(Router).navigate([], { fragment: 'incident-GUID_1' });
+    await fixture.whenStable();
+    expect(page.querySelector('.cleared')).toBeNull();
+    await TestBed.inject(Router).navigate([], { fragment: 'incident-GUID_none' });
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/v1/incidents/GUID_none')
+      .flush({ title: 'Incident not found' }, { status: 404, statusText: 'Not Found' });
+    await fixture.whenStable();
+    expect(page.querySelector('.cleared')).toBeNull();
   });
 
   it('leaves out the cameras that have stopped publishing, and says how many', async () => {
@@ -233,6 +297,62 @@ describe('RoadPage', () => {
     expect(cards[0].textContent).toContain('Ambos sentidos');
     expect(cards[0].classList).toContain('focused');
     expect(page.querySelector('.status')?.textContent).toContain('1 incidencia en vigor');
+  });
+
+  it('folds the works past the first cards, and unfolds them for the one a link points at', async () => {
+    const fixture = await open('ap-68');
+    const accident = incidents().features[0];
+    const works = Array.from({ length: 9 }, (_, index) => ({
+      ...accident,
+      id: `WORKS_${index}`,
+      properties: {
+        ...accident.properties,
+        type: 'ROADWORKS' as const,
+        detail: 'constructionWork',
+        trafficImpact: null,
+        kmFrom: 40 + index,
+        // The latest come first: WORKS_8 leads the works, WORKS_0 is the last card.
+        validFrom: `2026-12-0${index + 1}T08:00:00Z`,
+      },
+    }));
+    flushAp68([], [], { type: 'FeatureCollection', features: [accident, ...works] });
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    const cards = () => [...page.querySelectorAll('#now-list bd-incident-card')].map((c) => c.id);
+    const more = () => page.querySelector<HTMLButtonElement>('.more-cards');
+
+    // The accident and five works; the other four wait behind the button. All ten still count.
+    expect(cards()).toEqual([
+      'incident-GUID_1',
+      'incident-WORKS_8',
+      'incident-WORKS_7',
+      'incident-WORKS_6',
+      'incident-WORKS_5',
+      'incident-WORKS_4',
+    ]);
+    expect(more()?.textContent).toContain('Ver 4 obras más');
+    expect(more()?.getAttribute('aria-expanded')).toBe('false');
+    expect(page.querySelector('.status')?.textContent).toContain('10 incidencias en vigor');
+
+    more()!.click();
+    await fixture.whenStable();
+    expect(cards()).toHaveLength(10);
+    expect(more()?.textContent).toContain('Ver menos');
+    more()!.click();
+    await fixture.whenStable();
+    expect(cards()).toHaveLength(6);
+
+    // A link to works that are folded away unfolds them, and the page scrolls to their card.
+    await TestBed.inject(Router).navigate([], { fragment: 'incident-WORKS_0' });
+    await fixture.whenStable();
+    expect(cards()).toHaveLength(10);
+    expect(page.querySelector('bd-incident-card.focused')?.id).toBe('incident-WORKS_0');
+    expect(scrolled.mock.contexts.at(-1)).toBe(page.querySelector('#incident-WORKS_0'));
+
+    // Folding them again is the reader's choice, which a live update does not undo.
+    more()!.click();
+    await fixture.whenStable();
+    expect(cards()).toHaveLength(6);
   });
 
   it("lists the road's mountain passes, as the latest bulletin says", async () => {
@@ -305,6 +425,7 @@ function incidents(): FeatureCollectionIncidentProperties {
     lastSeenAt: '2026-12-13T09:00:00Z',
     clearedAt: null,
     position: null,
+    towns: [],
   };
   return {
     type: 'FeatureCollection',

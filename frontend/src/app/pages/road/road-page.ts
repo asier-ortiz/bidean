@@ -9,6 +9,7 @@ import {
   inject,
   input,
   linkedSignal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -18,9 +19,20 @@ import { Api } from '../../api/api';
 import { cameras } from '../../api/fn/cameras/cameras';
 import { passes } from '../../api/fn/mountain-passes/passes';
 import { activeIncidents } from '../../api/fn/incidents/active-incidents';
+import { incident as incidentById } from '../../api/fn/incidents/incident';
 import { road } from '../../api/fn/roads/road';
 import { publishing, reloadCamerasEveryMinute } from '../../core/camera-snapshots';
-import { INCIDENT_TYPES, Incident, byImportance, mergeBothWays } from '../../core/incidents';
+import {
+  INCIDENT_TYPES,
+  Incident,
+  byImportance,
+  impactLevel,
+  incidentDetail,
+  isNews,
+  mergeBothWays,
+  shownFolded,
+  trafficImpact,
+} from '../../core/incidents';
 import { reloadOnLiveRevision } from '../../core/live';
 import { Formats } from '../../core/format';
 import { currentLang, pagePath } from '../../core/locale';
@@ -30,7 +42,7 @@ import { roadEnds } from '../../core/road-finder';
 import { nearestCamera } from '../../core/nearby';
 import { Now } from '../../core/now';
 import { restricted } from '../../core/passes';
-import { WAYS, Way, concernsWay, wayLabel } from '../../core/ways';
+import { WAYS, Way, concernsWay, wayLabel, waySummary } from '../../core/ways';
 import { IncidentCard } from '../../shared/incident-card';
 import { FollowButton } from '../../shared/follow-button';
 import { Icon } from '../../shared/icon';
@@ -39,6 +51,7 @@ import { LiveMap } from '../../map/live-map';
 import { CameraGrid } from '../../shared/camera-grid';
 import { PassList } from '../../shared/pass-list';
 import { ShareButton } from '../../shared/share-button';
+import { TypeCount } from '../../shared/type-count';
 import { RoadHistory } from './road-history';
 import { RoadStrip } from './road-strip';
 
@@ -57,6 +70,7 @@ import { RoadStrip } from './road-strip';
     RoadStrip,
     RouterLink,
     ShareButton,
+    TypeCount,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './road-page.html',
@@ -73,6 +87,7 @@ export class RoadPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly now = inject(Now);
+  private readonly lang = currentLang();
   private readonly grid = viewChild(CameraGrid);
 
   /** Null when the URL holds something that is not a road code at all. */
@@ -136,6 +151,37 @@ export class RoadPage {
       .filter((incident) => incident.properties.upcoming)
       .sort((a, b) => a.properties.validFrom.localeCompare(b.properties.validFrom)),
   );
+  /**
+   * What each way has ahead, said next to the choice of way while none is chosen: which of the two is
+   * in trouble, before picking one.
+   */
+  protected readonly waySummaries = computed(() =>
+    this.showWays() && this.way() === null
+      ? WAYS.map((way) => {
+          const summary = waySummary(this.inForce(), way);
+          return {
+            ...summary,
+            impact: summary.worst ? trafficImpact(summary.worst) : null,
+            level: summary.worst ? impactLevel(summary.worst.properties.trafficImpact) : null,
+          };
+        })
+      : null,
+  );
+
+  /**
+   * A long road has twenty works in force. Past the first six cards, those that let traffic through
+   * wait folded: what is news (an accident, a closed road…) always shows.
+   */
+  private readonly kept = computed(() => shownFolded(this.inForce(), isNews));
+  protected readonly foldedWorks = computed(() => this.inForce().length - this.kept());
+  /** Unfolded by the reader, or to show the works in focus; folded again on another road. */
+  protected readonly worksUnfolded = linkedSignal({
+    source: this.roadCode,
+    computation: () => false,
+  });
+  protected readonly inForceShown = computed(() =>
+    this.worksUnfolded() ? this.inForce() : this.inForce().slice(0, this.kept()),
+  );
   /** In force only: upcoming works would clutter the map of what is happening now. */
   protected readonly mapIncidents = computed(() =>
     this.incidentCollection()
@@ -183,12 +229,42 @@ export class RoadPage {
     return [...this.inForce(), ...this.upcoming()].find((incident) => incident.id === id) ?? null;
   });
   protected readonly focusedId = computed(() => this.focused()?.id ?? null);
+
+  /**
+   * An incident the URL points at that is not on the page, once the page knows what is: a link read
+   * an hour after it was shared, most likely, when the incident is over.
+   */
+  private readonly missingId = computed(() => {
+    const fragment = this.fragment();
+    return fragment?.startsWith('incident-') && this.incidentCollection() && !this.focused()
+      ? fragment.slice('incident-'.length)
+      : undefined;
+  });
+  private readonly missing = rxResource({
+    params: () => this.missingId(),
+    stream: ({ params }) => this.api.invoke(incidentById, { id: params }),
+  });
+  /** What the link pointed at and when it ended, to say so rather than open the page unexplained. */
+  protected readonly cleared = computed(() => {
+    const properties = this.missing.hasValue() ? this.missing.value().properties : null;
+    if (properties?.status !== 'CLEARED' || !properties.clearedAt) {
+      return null;
+    }
+    const what = incidentDetail(properties.detail) ?? INCIDENT_TYPES[properties.type].one;
+    const km = this.formats.kmRange(properties.kmFrom, properties.kmTo);
+    return {
+      what: km ? `${what}, ${km}` : what,
+      ago: this.formats.relativeTime(properties.clearedAt, this.now.value()),
+    };
+  });
   protected readonly focusedCamera = computed(() => {
     const focused = this.focused();
     return focused ? nearestCamera(focused, this.cameraFeatures()) : null;
   });
   /** The incident last brought into view, so that a live update does not scroll the page again. */
   private shownFocus: string | null = null;
+  /** The incident the works were last unfolded for: folding them again is then the reader's choice. */
+  private unfoldedFor: string | null = null;
 
   /** Undefined until the road has been read, for the map to frame it only once. */
   protected readonly roadBounds = computed(() =>
@@ -213,6 +289,14 @@ export class RoadPage {
 
   /** The municipalities along the road, from one end to the other. */
   protected readonly towns = computed(() => (this.road.hasValue() ? this.road.value().towns : []));
+  /** Each with the page of its town, when it is one: a village at the end of a lane has none. */
+  protected readonly townLinks = computed(() => {
+    const slugs = this.road.hasValue() ? this.road.value().townSlugs : {};
+    return this.towns().map((name) => ({
+      name,
+      path: slugs[name] ? '/' + pagePath('town', this.lang, slugs[name]) : null,
+    }));
+  });
   /**
    * What else the road is called: the name it had (the BI-30 was the N-637), or the official name of
    * a stretch of it (the A-8 through Bilbao is the BI-10), with the kilometres it runs between.
@@ -236,6 +320,19 @@ export class RoadPage {
   protected readonly roadsPath = '/' + pagePath('roads', currentLang());
 
   constructor() {
+    // A link, or a marker on the strip, may point at works that are folded away. They are unfolded
+    // before the page is drawn, so that the card is there to scroll to.
+    effect(() => {
+      const id = this.focusedId();
+      if (id !== this.unfoldedFor) {
+        this.unfoldedFor = id;
+        const at = untracked(() => this.inForce().findIndex((incident) => incident.id === id));
+        if (at >= untracked(this.kept)) {
+          this.worksUnfolded.set(true);
+        }
+      }
+    });
+
     afterRenderEffect(() => {
       const id = this.focusedId();
       if (id !== this.shownFocus) {

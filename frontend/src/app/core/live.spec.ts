@@ -7,6 +7,7 @@ import { LiveUpdates } from './live';
 class FakeEventSource {
   static readonly CLOSED = 2;
   static last?: FakeEventSource;
+  static readonly opened: FakeEventSource[] = [];
 
   readyState = 1;
   onopen: (() => void) | null = null;
@@ -16,6 +17,12 @@ class FakeEventSource {
 
   constructor(readonly url: string) {
     FakeEventSource.last = this;
+    FakeEventSource.opened.push(this);
+  }
+
+  /** The name the page gave this stream. */
+  get stream(): string {
+    return new URL(this.url, 'http://localhost').searchParams.get('stream') ?? '';
   }
 
   addEventListener(kind: string, listener: (event: MessageEvent<string>) => void): void {
@@ -34,12 +41,33 @@ class FakeEventSource {
 }
 
 describe('LiveUpdates', () => {
+  let beacons: string[];
+
   beforeEach(() => {
     vi.stubGlobal('EventSource', FakeEventSource);
     FakeEventSource.last = undefined;
+    FakeEventSource.opened.length = 0;
+    beacons = [];
+    Object.defineProperty(navigator, 'sendBeacon', {
+      configurable: true,
+      value: (url: string) => beacons.push(url) > 0,
+    });
   });
 
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    // Back to the document's own answer, for the tests that follow.
+    Reflect.deleteProperty(document, 'visibilityState');
+  });
+
+  /** Hides or shows the tab, as switching to another one and back does. */
+  function show(visible: boolean): void {
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => (visible ? 'visible' : 'hidden'),
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }
 
   async function connect(): Promise<LiveUpdates> {
     const live = TestBed.inject(LiveUpdates);
@@ -51,9 +79,60 @@ describe('LiveUpdates', () => {
   it('opens the stream once the app is stable', async () => {
     const live = await connect();
 
-    expect(FakeEventSource.last?.url).toBe('/api/v1/live');
+    expect(FakeEventSource.last?.url).toMatch(/^\/api\/v1\/live\?stream=[0-9a-f]{32}$/);
     FakeEventSource.last!.onopen!();
     expect(live.status()).toBe('live');
+  });
+
+  it('tells the server at once when a hidden tab closes its stream', async () => {
+    const live = await connect();
+    const source = FakeEventSource.last!;
+    source.onopen!();
+
+    show(false);
+
+    expect(source.closed).toBe(true);
+    expect(beacons).toEqual([`/api/v1/live/${source.stream}/close`]);
+    expect(live.status()).toBe('off');
+  });
+
+  it('opens a stream under a new name when the tab comes back', async () => {
+    await connect();
+    const first = FakeEventSource.last!;
+
+    show(false);
+    show(true);
+
+    const second = FakeEventSource.last!;
+    expect(FakeEventSource.opened).toHaveLength(2);
+    expect(second.closed).toBe(false);
+    // Its own name: the goodbye for the first stream cannot end the second, whichever arrives first.
+    expect(second.stream).not.toBe(first.stream);
+    expect(beacons).toEqual([`/api/v1/live/${first.stream}/close`]);
+  });
+
+  it('says goodbye only once for a tab hidden twice', async () => {
+    await connect();
+
+    show(false);
+    show(false);
+
+    expect(beacons).toHaveLength(1);
+  });
+
+  it('asks the browser to keep the goodbye alive where there are no beacons', async () => {
+    Reflect.deleteProperty(navigator, 'sendBeacon');
+    const fetched = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetched);
+    await connect();
+    const source = FakeEventSource.last!;
+
+    show(false);
+
+    expect(fetched).toHaveBeenCalledWith(`/api/v1/live/${source.stream}/close`, {
+      method: 'POST',
+      keepalive: true,
+    });
   });
 
   it('moves the revision on every publication, and passes every message on', async () => {

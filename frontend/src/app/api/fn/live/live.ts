@@ -10,11 +10,17 @@ import { RequestBuilder } from '../../request-builder';
 import { LiveMessage } from '../../models/live-message';
 
 export interface Live$Params {
+
+/**
+ * A name for this stream, chosen by the page: 16 to 64 letters, digits, hyphens or underscores, random and used for nothing else. Connecting again under the same name replaces the earlier stream.
+ */
+  stream?: (string | null);
 }
 
 export function live(http: HttpClient, rootUrl: string, params?: Live$Params, context?: HttpContext): Observable<StrictHttpResponse<LiveMessage>> {
   const rb = new RequestBuilder(rootUrl, live.PATH, 'get');
   if (params) {
+    rb.query('stream', params.stream, {});
   }
 
   return http.request(

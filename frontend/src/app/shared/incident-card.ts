@@ -11,6 +11,7 @@ import {
 import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { oldSnapshot, snapshotUrl } from '../core/camera-snapshots';
+import { localDay } from '../core/agenda';
 import { NearCamera } from '../core/nearby';
 import {
   INCIDENT_TYPES,
@@ -25,8 +26,10 @@ import { Formats } from '../core/format';
 import { currentLang, pagePath } from '../core/locale';
 import { Now } from '../core/now';
 import { roadSlug } from '../core/road-code';
+import { TypicalDurations, durationOutlook } from '../core/typical-durations';
 import { Icon } from './icon';
 import { RoadBadge } from './road-badge';
+import { ShareButton } from './share-button';
 
 /**
  * One incident: what, where, since when, and how traffic is affected. The whole card opens it on its
@@ -34,7 +37,7 @@ import { RoadBadge } from './road-badge';
  */
 @Component({
   selector: 'bd-incident-card',
-  imports: [Icon, NgTemplateOutlet, RoadBadge, RouterLink],
+  imports: [Icon, NgTemplateOutlet, RoadBadge, RouterLink, ShareButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[id]': 'anchor()',
@@ -93,10 +96,33 @@ import { RoadBadge } from './road-badge';
         @if (p().validUntil; as until) {
           <span i18n="@@incident.until">hasta el {{ formats.date(until) }}</span>
         }
+        @if (outlook(); as outlook) {
+          <!-- Measured by Bidean, not said by the publisher: the title says over how many. -->
+          <span class="outlook" [attr.title]="outlookBasis()">
+            @if (outlook.long) {
+              <ng-container i18n="@@incident.lastsLong">Dura más de lo habitual</ng-container>
+            } @else {
+              <ng-container i18n="@@incident.usuallyLasts"
+                >Suelen durar {{ formats.duration(outlook.usualMinutes) }}</ng-container
+              >
+            }
+          </span>
+        }
         @if (impact(); as impact) {
           <span class="impact" [attr.data-level]="impactLevel()">{{ impact }}</span>
         }
       </p>
+      @if (focused() && path()) {
+        <!-- In place on its road's page, where its address is: to send it to someone on their way. -->
+        <bd-share-button
+          class="share"
+          [title]="shareTitle()"
+          [text]="shareText()"
+          [fragment]="anchor()"
+          i18n-label="@@incident.share"
+          label="Compartir esta incidencia"
+        />
+      }
       @if (camera(); as near) {
         <button
           type="button"
@@ -144,6 +170,7 @@ export class IncidentCard {
   readonly cameraOpened = output<string>();
 
   private readonly now = inject(Now);
+  private readonly typical = inject(TypicalDurations);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly lang = currentLang();
   protected readonly formats = new Formats(this.lang);
@@ -162,6 +189,21 @@ export class IncidentCard {
     this.formats.relativeTime(this.p().validFrom, this.now.value()),
   );
   protected readonly impact = computed(() => trafficImpact(this.incident()));
+  /** How long its kind usually lasts, while that can be said. */
+  protected readonly outlook = computed(() =>
+    durationOutlook(this.incident(), this.typical.byType().get(this.p().type), this.now.value()),
+  );
+  /** Where the figure comes from, for whoever hovers it. */
+  protected readonly outlookBasis = computed(() => {
+    const measured = this.outlook()?.measured;
+    if (!measured) {
+      return null;
+    }
+    const count = this.formats.amount(measured.incidents);
+    const half = this.formats.duration(measured.medianMinutes);
+    const most = this.formats.duration(measured.p75Minutes);
+    return $localize`:@@incident.outlookBasis:De ${count}:count: incidencias de este tipo que Bidean ha visto terminar, la mitad duraron menos de ${half}:half: y 3 de cada 4 menos de ${most}:most:.`;
+  });
   /** Seen for the first time in the last quarter of an hour, and started recently too. */
   protected readonly fresh = computed(() => {
     const now = this.now.value();
@@ -179,6 +221,28 @@ export class IncidentCard {
   protected readonly path = computed(() => {
     const road = this.p().road;
     return road ? '/' + pagePath('road', this.lang, roadSlug(road)) : null;
+  });
+
+  /** "Colisión por alcance en la N-634": what sharing it calls it. */
+  protected readonly shareTitle = computed(() => {
+    const what = this.detail() ?? this.type().one;
+    const road = this.p().road;
+    return road ? $localize`:@@incident.shareTitle:${what}:what: en la ${road}:road:` : what;
+  });
+  /**
+   * The message that goes with the link: where, since when by the clock (it will be read later) and
+   * how traffic is affected.
+   */
+  protected readonly shareText = computed(() => {
+    const from = this.p().validFrom;
+    const today = localDay(Date.parse(from)) === localDay(this.now.value());
+    const at = today ? this.formats.clock(from) : this.formats.dateTime(from);
+    const started = this.p().upcoming
+      ? $localize`:@@incident.starts:Empieza el ${this.formats.dateTime(from)}:INTERPOLATION:`
+      : $localize`:@@incident.startedAt:Inicio: ${at}:at:`;
+    return [this.shareTitle(), this.km(), this.place(), this.impact(), started]
+      .filter((part) => !!part)
+      .join(' · ');
   });
 
   protected readonly brokenCamera = signal<string | null>(null);

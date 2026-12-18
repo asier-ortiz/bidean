@@ -3,7 +3,7 @@ package com.asierortiz.bidean.live;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.io.IOException;
-import java.util.Set;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import org.slf4j.Logger;
@@ -13,7 +13,14 @@ import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/** The open streams, and sending a message to all of them. */
+/**
+ * The open streams, and sending a message to all of them.
+ *
+ * <p>Each stream has a name, chosen by its page. Nothing tells the server that a browser has closed a
+ * stream until a write to it fails, a heartbeat or two later; the name lets the page say so itself
+ * ({@link #close}), and lets a page that reconnects after a cut take its own earlier stream's place
+ * instead of being counted twice.
+ */
 @Component
 class LiveBroadcaster implements LiveStreams {
 
@@ -33,26 +40,42 @@ class LiveBroadcaster implements LiveStreams {
         void close();
     }
 
-    private final Set<Subscriber> subscribers = ConcurrentHashMap.newKeySet();
+    private final Map<String, Subscriber> subscribers = new ConcurrentHashMap<>();
     private final AtomicLong sequence = new AtomicLong();
 
     LiveBroadcaster(MeterRegistry registry) {
-        Gauge.builder("bidean.live.streams", subscribers, Set::size)
+        Gauge.builder("bidean.live.streams", subscribers, Map::size)
                 .description("Pages connected to the live stream")
                 .register(registry);
     }
 
-    /** @return false when the server already has as many streams as it accepts */
-    boolean subscribe(Subscriber subscriber) {
-        if (subscribers.size() >= MAX_SUBSCRIBERS) {
+    /**
+     * @param stream the stream's name; one already in use is its page coming back after a cut the
+     *     server has not noticed, so the earlier stream is closed and this one takes its place
+     * @return false when the server already has as many streams as it accepts
+     */
+    boolean subscribe(String stream, Subscriber subscriber) {
+        if (subscribers.size() >= MAX_SUBSCRIBERS && !subscribers.containsKey(stream)) {
             return false;
         }
-        subscribers.add(subscriber);
+        Subscriber earlier = subscribers.put(stream, subscriber);
+        if (earlier != null) {
+            closeQuietly(earlier);
+        }
         return true;
     }
 
-    void unsubscribe(Subscriber subscriber) {
-        subscribers.remove(subscriber);
+    /** Forgets a stream that has ended, unless its name already belongs to the stream that replaced it. */
+    void unsubscribe(String stream, Subscriber subscriber) {
+        subscribers.remove(stream, subscriber);
+    }
+
+    /** Ends a stream whose page says it has closed it. A name nobody has is ignored. */
+    void close(String stream) {
+        Subscriber subscriber = subscribers.remove(stream);
+        if (subscriber != null) {
+            closeQuietly(subscriber);
+        }
     }
 
     int size() {
@@ -76,10 +99,10 @@ class LiveBroadcaster implements LiveStreams {
      */
     @EventListener(ContextClosedEvent.class)
     void closeAll() {
-        for (Subscriber subscriber : subscribers) {
-            subscribers.remove(subscriber);
+        subscribers.forEach((stream, subscriber) -> {
+            subscribers.remove(stream, subscriber);
             closeQuietly(subscriber);
-        }
+        });
     }
 
     @Scheduled(fixedRateString = "${bidean.live.heartbeat:25s}")
@@ -88,16 +111,16 @@ class LiveBroadcaster implements LiveStreams {
     }
 
     private void forEachSubscriber(Delivery delivery) {
-        for (Subscriber subscriber : subscribers) {
+        subscribers.forEach((stream, subscriber) -> {
             try {
                 delivery.deliver(subscriber);
             } catch (IOException | RuntimeException e) {
                 // The page went away; its stream is dropped and the browser reconnects if it comes back.
                 log.debug("Dropping a live stream: {}", e.getMessage());
-                subscribers.remove(subscriber);
+                subscribers.remove(stream, subscriber);
                 closeQuietly(subscriber);
             }
-        }
+        });
     }
 
     /**

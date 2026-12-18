@@ -14,6 +14,7 @@ export interface IncidentProperties {
   province: (string | null);
   road: (string | null);
   status: 'ACTIVE' | 'CLEARED';
+  towns: Array<string>;
   trafficImpact: (string | null);
   travelDirection: 'INCREASING' | 'DECREASING' | 'BOTH' | 'UNKNOWN';
   type: 'ACCIDENT' | 'BREAKDOWN' | 'OBSTRUCTION' | 'ROADWORKS' | 'EVENT' | 'WEATHER' | 'CONGESTION' | 'CLOSURE' | 'OTHER';

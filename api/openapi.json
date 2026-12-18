@@ -31,6 +31,9 @@
     "name" : "Admin",
     "description" : "Operations, behind a login"
   }, {
+    "name" : "Towns",
+    "description" : "The municipalities of the Basque Country, and the ground each covers"
+  }, {
     "name" : "History",
     "description" : "What the Traffic Directorate's incident history says"
   }, {
@@ -161,6 +164,28 @@
         }
       }
     },
+    "/api/v1/live/{stream}/close" : {
+      "post" : {
+        "tags" : [ "Live" ],
+        "summary" : "End a live stream at once",
+        "description" : "For the page that opened the stream, when it closes it: a hidden or closed tab. A POST with no body, so that navigator.sendBeacon() can send it while the page goes away. The answer is the same whether or not a stream had that name.",
+        "operationId" : "closeLive",
+        "parameters" : [ {
+          "name" : "stream",
+          "in" : "path",
+          "description" : "The name the stream was opened with",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/admin/history/imports" : {
       "post" : {
         "tags" : [ "Admin" ],
@@ -195,12 +220,73 @@
         }
       }
     },
+    "/api/v1/towns" : {
+      "get" : {
+        "tags" : [ "Towns" ],
+        "summary" : "Every municipality",
+        "description" : "By name. Enough to search them and to tell which one a name means: the incidents, cameras and roads of each are asked for with its slug.",
+        "operationId" : "towns",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TownSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/towns/{slug}" : {
+      "get" : {
+        "tags" : [ "Towns" ],
+        "summary" : "One municipality",
+        "description" : "With the rectangle it lies in and its limit, to frame it and draw it on a map. Found under its shorter slugs too: the answer carries the one its page goes by.",
+        "operationId" : "town",
+        "parameters" : [ {
+          "name" : "slug",
+          "in" : "path",
+          "description" : "The town's slug, e.g. donostia-san-sebastian, or donostia",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TownDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/roads" : {
       "get" : {
         "tags" : [ "Roads" ],
-        "summary" : "Every known road",
-        "description" : "In natural order: A-1, A-8, A-15, AP-1…",
+        "summary" : "Every known road, or those of a town",
+        "description" : "In natural order: A-1, A-8, A-15, AP-1… With a town, the roads whose course runs through it; a road that only follows its limit is left out.",
         "operationId" : "roads",
+        "parameters" : [ {
+          "name" : "town",
+          "in" : "query",
+          "description" : "A town's slug, e.g. bilbao: the roads that run through it",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -349,8 +435,17 @@
       "get" : {
         "tags" : [ "Live" ],
         "summary" : "Incident changes as they happen",
-        "description" : "A server-sent event stream. Each event is named after its message kind (incident-opened, incident-updated, incident-cleared, publication) and carries the message as JSON. A comment is sent every 25 seconds to keep the connection open.",
+        "description" : "A server-sent event stream. Each event is named after its message kind (incident-opened, incident-updated, incident-cleared, publication) and carries the message as JSON. A comment is sent every 25 seconds to keep the connection open. A page that names its stream can end it at once with POST /live/{stream}/close; the server otherwise learns that a stream was closed only when a write to it fails.",
         "operationId" : "live",
+        "parameters" : [ {
+          "name" : "stream",
+          "in" : "query",
+          "description" : "A name for this stream, chosen by the page: 16 to 64 letters, digits, hyphens or underscores, random and used for nothing else. Connecting again under the same name replaces the earlier stream.",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -396,7 +491,7 @@
       "get" : {
         "tags" : [ "Incidents" ],
         "summary" : "What the live feed has published on a road",
-        "description" : "Every incident seen on the road since the live feed has been watched, in force or cleared, by type: Bidean's own record, which holds the roads the Traffic Directorate's history leaves out.",
+        "description" : "Every incident seen on the road since the live feed has been watched, in force or cleared, by type: Bidean's own record, which holds the roads the Traffic Directorate's history leaves out. Those that have begun are also counted by kilometre and, roadworks apart, by weekday and hour, as the history's are.",
         "operationId" : "seenOnRoad",
         "parameters" : [ {
           "name" : "road",
@@ -459,7 +554,7 @@
       "get" : {
         "tags" : [ "Incidents" ],
         "summary" : "Incidents active right now",
-        "description" : "GeoJSON features, newest first. Incidents whose position is unknown have a null geometry but still carry their road and kilometres. The feed also announces planned works and events days ahead; those are left out unless includeUpcoming is set. Filters combine.",
+        "description" : "GeoJSON features, newest first. Incidents whose position is unknown have a null geometry but still carry their road and kilometres. The feed also announces planned works and events days ahead; those are left out unless includeUpcoming is set. Filters combine. With a town, the incidents that lie in it or run through it, and those the feed says are in it.",
         "operationId" : "activeIncidents",
         "parameters" : [ {
           "name" : "road",
@@ -478,6 +573,14 @@
           "schema" : {
             "type" : "string",
             "example" : "-2.75,42.80,-2.60,42.90"
+          }
+        }, {
+          "name" : "town",
+          "in" : "query",
+          "description" : "A town's slug, e.g. bilbao: the incidents within its limits",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
           }
         }, {
           "name" : "includeUpcoming",
@@ -662,8 +765,8 @@
     "/api/v1/cameras" : {
       "get" : {
         "tags" : [ "Cameras" ],
-        "summary" : "Cameras on a road or in a viewport",
-        "description" : "Ordered by road and kilometre.",
+        "summary" : "Cameras on a road, in a viewport or in a town",
+        "description" : "Ordered by road and kilometre. Filters combine.",
         "operationId" : "cameras",
         "parameters" : [ {
           "name" : "road",
@@ -682,6 +785,14 @@
           "schema" : {
             "type" : "string",
             "example" : "-3.05,43.20,-2.85,43.35"
+          }
+        }, {
+          "name" : "town",
+          "in" : "query",
+          "description" : "A town's slug, e.g. bilbao: the cameras within its limits",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
           }
         } ],
         "responses" : {
@@ -918,50 +1029,37 @@
         },
         "required" : [ "from", "to" ]
       },
-      "Road" : {
+      "TownSummary" : {
         "type" : "object",
         "properties" : {
-          "code" : {
-            "type" : "string"
-          },
           "slug" : {
             "type" : "string"
           },
-          "kmFrom" : {
-            "type" : [ "number", "null" ],
-            "format" : "double"
+          "name" : {
+            "type" : "string"
           },
-          "kmTo" : {
-            "type" : [ "number", "null" ],
-            "format" : "double"
-          },
-          "activeIncidents" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "upcomingIncidents" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "cameras" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "pastIncidents" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "inHistory" : {
-            "type" : "boolean"
-          },
-          "towns" : {
+          "otherNames" : {
             "type" : "array",
             "items" : {
               "type" : "string"
             }
+          },
+          "province" : {
+            "type" : "string",
+            "enum" : [ "ARABA", "BIZKAIA", "GIPUZKOA" ]
+          },
+          "aliases" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "population" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
           }
         },
-        "required" : [ "activeIncidents", "cameras", "code", "inHistory", "kmFrom", "kmTo", "pastIncidents", "slug", "towns", "upcomingIncidents" ]
+        "required" : [ "aliases", "name", "otherNames", "population", "province", "slug" ]
       },
       "BoundingBox" : {
         "type" : "object",
@@ -1008,6 +1106,79 @@
           }
         },
         "required" : [ "coordinates", "type" ]
+      },
+      "TownDetail" : {
+        "type" : "object",
+        "properties" : {
+          "slug" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "otherNames" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "province" : {
+            "type" : "string",
+            "enum" : [ "ARABA", "BIZKAIA", "GIPUZKOA" ]
+          },
+          "bounds" : {
+            "$ref" : "#/components/schemas/BoundingBox"
+          },
+          "outline" : {
+            "$ref" : "#/components/schemas/MultiLineStringGeometry"
+          }
+        },
+        "required" : [ "bounds", "name", "otherNames", "outline", "province", "slug" ]
+      },
+      "Road" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "kmFrom" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "kmTo" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "activeIncidents" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "upcomingIncidents" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cameras" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pastIncidents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "inHistory" : {
+            "type" : "boolean"
+          },
+          "towns" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "activeIncidents", "cameras", "code", "inHistory", "kmFrom", "kmTo", "pastIncidents", "slug", "towns", "upcomingIncidents" ]
       },
       "OtherName" : {
         "type" : "object",
@@ -1095,9 +1266,15 @@
             "items" : {
               "$ref" : "#/components/schemas/OtherName"
             }
+          },
+          "townSlugs" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
           }
         },
-        "required" : [ "activeIncidents", "bounds", "cameras", "code", "inHistory", "kmFrom", "kmTo", "otherNames", "pastIncidents", "slug", "towns", "trace", "traceSource", "upcomingIncidents" ]
+        "required" : [ "activeIncidents", "bounds", "cameras", "code", "inHistory", "kmFrom", "kmTo", "otherNames", "pastIncidents", "slug", "townSlugs", "towns", "trace", "traceSource", "upcomingIncidents" ]
       },
       "KilometrePosition" : {
         "type" : "object",
@@ -1441,9 +1618,15 @@
           "position" : {
             "type" : [ "string", "null" ],
             "enum" : [ "PUBLISHED", "TRACED", "ESTIMATED" ]
+          },
+          "towns" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         },
-        "required" : [ "clearedAt", "detail", "direction", "firstSeenAt", "kmFrom", "kmTo", "lastSeenAt", "municipality", "position", "province", "road", "status", "trafficImpact", "travelDirection", "type", "upcoming", "validFrom", "validUntil" ]
+        "required" : [ "clearedAt", "detail", "direction", "firstSeenAt", "kmFrom", "kmTo", "lastSeenAt", "municipality", "position", "province", "road", "status", "towns", "trafficImpact", "travelDirection", "type", "upcoming", "validFrom", "validUntil" ]
       },
       "LineStringGeometry" : {
         "type" : "object",
@@ -1525,9 +1708,69 @@
               "type" : "integer",
               "format" : "int64"
             }
+          },
+          "kilometres" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SeenKm"
+            }
+          },
+          "hours" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SeenHour"
+            }
           }
         },
-        "required" : [ "byType", "incidents", "since" ]
+        "required" : [ "byType", "hours", "incidents", "kilometres", "since" ]
+      },
+      "SeenHour" : {
+        "type" : "object",
+        "properties" : {
+          "weekday" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "hour" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "count", "hour", "weekday" ]
+      },
+      "SeenKm" : {
+        "type" : "object",
+        "properties" : {
+          "km" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "accidents" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "breakdowns" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "obstructions" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "roadworks" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "other" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "accidents", "breakdowns", "km", "obstructions", "other", "roadworks" ]
       },
       "TypicalDuration" : {
         "type" : "object",

@@ -18,6 +18,9 @@ import com.asierortiz.bidean.incidents.IncidentsByRoad;
 import com.asierortiz.bidean.incidents.RoadIncidents;
 import com.asierortiz.bidean.shared.BoundingBox;
 import com.asierortiz.bidean.shared.RoadCode;
+import com.asierortiz.bidean.towns.Province;
+import com.asierortiz.bidean.towns.Town;
+import com.asierortiz.bidean.towns.TownAreas;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +31,8 @@ import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Envelope;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.LineString;
+import org.locationtech.jts.geom.MultiLineString;
+import org.locationtech.jts.geom.Polygon;
 import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -58,6 +63,10 @@ class RoadsModuleTests {
     /** Knows no road's course unless a test says so. */
     @MockitoBean
     RoadCourses courses;
+
+    /** Knows no town unless a test says so. */
+    @MockitoBean
+    TownAreas townAreas;
 
     @Autowired
     MockMvcTester mvc;
@@ -96,13 +105,81 @@ class RoadsModuleTests {
     }
 
     @Test
+    void listsTheRoadsThatRunThroughATown() {
+        var factory = new GeometryFactory(new PrecisionModel(), 4326);
+        // A town a tenth of a degree square.
+        var ground = factory.createMultiPolygon(new Polygon[] {
+            factory.createPolygon(new Coordinate[] {
+                new Coordinate(-2.9, 43.0),
+                new Coordinate(-2.8, 43.0),
+                new Coordinate(-2.8, 43.1),
+                new Coordinate(-2.9, 43.1),
+                new Coordinate(-2.9, 43.0)
+            })
+        });
+        given(townAreas.find("orozko"))
+                .willReturn(Optional.of(new Town("orozko", "Orozko", List.of(), Province.BIZKAIA)));
+        given(townAreas.area("orozko")).willReturn(Optional.of(ground));
+        // The AP-68 crosses it from side to side; the A-8 comes a hundred metres in at a corner and
+        // leaves; the A-15 is elsewhere; the other two have no known course.
+        given(courses.course(RoadCode.valueOf("AP-68")))
+                .willReturn(Optional.of(course(factory, -2.95, 43.05, -2.75, 43.05)));
+        given(courses.course(RoadCode.valueOf("A-8")))
+                .willReturn(Optional.of(course(factory, -2.801, 42.99, -2.801, 43.001)));
+        given(courses.course(RoadCode.valueOf("A-15")))
+                .willReturn(Optional.of(course(factory, -1.95, 43.2, -1.9, 43.3)));
+
+        assertThat(mvc.get().uri("/api/v1/roads?town=orozko"))
+                .hasStatusOk()
+                .bodyJson()
+                .satisfies(json -> {
+                    json.assertThat().extractingPath("$[*].code").isEqualTo(List.of("AP-68"));
+                    // As the catalogue has it: with what is on it now.
+                    json.assertThat().extractingPath("$[0].activeIncidents").isEqualTo(2);
+                });
+    }
+
+    @Test
+    void answersTheRoadsOfAnUnknownTownWithProblemDetails() {
+        assertThat(mvc.get().uri("/api/v1/roads?town=atlantis"))
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .bodyJson()
+                .extractingPath("$.title")
+                .isEqualTo("Town not found");
+    }
+
+    private static MultiLineString course(GeometryFactory factory, double... lonLat) {
+        Coordinate[] points = new Coordinate[lonLat.length / 2];
+        for (int i = 0; i < points.length; i++) {
+            points[i] = new Coordinate(lonLat[2 * i], lonLat[2 * i + 1]);
+        }
+        return factory.createMultiLineString(new LineString[] {factory.createLineString(points)});
+    }
+
+    @Test
     void mergesWhatIncidentsAndCamerasKnowAboutARoad() {
         assertThat(mvc.get().uri("/api/v1/roads/ap68")).hasStatusOk().bodyJson().isEqualTo("""
                         {"code": "AP-68", "slug": "ap-68", "kmFrom": 0.0, "kmTo": 76.0,
                          "activeIncidents": 2, "upcomingIncidents": 1, "cameras": 20, "pastIncidents": 1250,
                          "inHistory": true, "towns": ["Bilbao", "Orozko", "Zambrana"], "bounds": null, "trace": null,
-                         "traceSource": null, "otherNames": []}
+                         "traceSource": null, "otherNames": [], "townSlugs": {}}
                         """);
+    }
+
+    @Test
+    void saysWhichOfARoadsTownsHaveAPageOfTheirOwn() {
+        // The history's Bilbao and Zambrana are municipalities; no town goes by "Orozko" here, as none
+        // would by a village at the end of a lane.
+        given(townAreas.named("Bilbao"))
+                .willReturn(Optional.of(new Town("bilbao", "Bilbao", List.of(), Province.BIZKAIA)));
+        given(townAreas.named("Zambrana"))
+                .willReturn(Optional.of(new Town("zambrana", "Zambrana", List.of(), Province.ARABA)));
+
+        assertThat(mvc.get().uri("/api/v1/roads/ap-68"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.townSlugs")
+                .isEqualTo(Map.of("Bilbao", "bilbao", "Zambrana", "zambrana"));
     }
 
     @Test

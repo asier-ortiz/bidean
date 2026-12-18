@@ -1,13 +1,27 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { FeatureCameraProperties } from '../api/models';
+import { FeatureCameraProperties, TypicalDuration } from '../api/models';
 import { Incident } from '../core/incidents';
 import { NearCamera } from '../core/nearby';
+import { Now } from '../core/now';
+import { TypicalDurations } from '../core/typical-durations';
 import { IncidentCard } from './incident-card';
 
 describe('IncidentCard', () => {
+  const measured = signal(new Map<string, TypicalDuration>());
+  // Twenty minutes after the accident of these tests began.
+  const now = signal(Date.parse('2026-12-13T08:20:00Z'));
+
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    measured.set(new Map());
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: TypicalDurations, useValue: { byType: measured } },
+        { provide: Now, useValue: { value: now } },
+      ],
+    });
   });
 
   async function create(incident: Incident, inputs: Record<string, unknown> = {}) {
@@ -61,6 +75,58 @@ describe('IncidentCard', () => {
     button.click();
     expect(opened).toEqual(['1:76']);
   });
+
+  it('shares the incident itself from its road’s page, with what to know about it', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+    const congested = accident('AP-68');
+    congested.properties.municipality = 'ZUIA';
+    congested.properties.trafficImpact = 'congested';
+
+    // Not among the cards of a list: there the card opens the incident, where it can be shared.
+    const listed = await create(congested);
+    expect(listed.card.querySelector('bd-share-button')).toBeNull();
+
+    const { fixture, card } = await create(congested, { showRoad: false, focused: true });
+    const button = card.querySelector<HTMLButtonElement>('bd-share-button button')!;
+    expect(button.getAttribute('aria-label')).toBe('Compartir esta incidencia');
+    button.click();
+    await fixture.whenStable();
+
+    // The time by the clock, in the Basque Country: the message is read later.
+    expect(share).toHaveBeenCalledWith({
+      title: 'Accidente en la AP-68',
+      text: 'Accidente en la AP-68 · km 30 · Zuia · Retenciones · Inicio: 09:00',
+      url: `${location.href.split('#')[0]}#incident-GUID_1`,
+    });
+    delete (navigator as { share?: unknown }).share;
+  });
+
+  it('says how long its kind usually lasts, and when it has outlasted most', async () => {
+    measured.set(
+      new Map([
+        ['ACCIDENT', { type: 'ACCIDENT', incidents: 155, medianMinutes: 72, p75Minutes: 119 }],
+      ]),
+    );
+    const { fixture, card } = await create(accident('AP-68'));
+    const outlook = () => card.querySelector('.outlook');
+
+    expect(outlook()?.textContent?.trim()).toBe('Suelen durar 1 h 10 min');
+    expect(outlook()?.getAttribute('title')).toBe(
+      'De 155 incidencias de este tipo que Bidean ha visto terminar, la mitad duraron menos de 1 h 12 min y 3 de cada 4 menos de 1 h 59 min.',
+    );
+
+    // Two and a half hours in, three in four accidents were over.
+    now.set(Date.parse('2026-12-13T10:30:00Z'));
+    await fixture.whenStable();
+    expect(outlook()?.textContent?.trim()).toBe('Dura más de lo habitual');
+    now.set(Date.parse('2026-12-13T08:20:00Z'));
+  });
+
+  it('says nothing about how long it will last without enough to go by', async () => {
+    const { card } = await create(accident('AP-68'));
+    expect(card.querySelector('.outlook')).toBeNull();
+  });
 });
 
 function accident(road: string | null): Incident {
@@ -87,6 +153,7 @@ function accident(road: string | null): Incident {
       lastSeenAt: '2026-12-13T09:00:00Z',
       clearedAt: null,
       position: null,
+      towns: [],
     },
   };
 }

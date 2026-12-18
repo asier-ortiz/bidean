@@ -4,6 +4,7 @@ import com.asierortiz.bidean.shared.BoundingBox;
 import com.asierortiz.bidean.shared.GeoJson.MultiLineStringGeometry;
 import com.asierortiz.bidean.shared.RoadNames;
 import java.util.List;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -17,6 +18,9 @@ import org.jspecify.annotations.Nullable;
  *     neither is known
  * @param traceSource where the trace comes from; null without a trace
  * @param otherNames what else the road is called: the name it had, or the official one of a stretch
+ * @param townSlugs the slug of the municipality each of {@code towns} is, by its name as it is written
+ *     there, to link its page; a place that is not one, such as a village at the end of a lane, is
+ *     not among them
  */
 record RoadDetail(
         String code,
@@ -32,7 +36,8 @@ record RoadDetail(
         @Nullable BoundingBox bounds,
         @Nullable MultiLineStringGeometry trace,
         @Nullable TraceSource traceSource,
-        List<RoadNames.OtherName> otherNames) {
+        List<RoadNames.OtherName> otherNames,
+        Map<String, String> townSlugs) {
 
     /** Where a road's trace comes from. */
     enum TraceSource {
@@ -46,7 +51,8 @@ record RoadDetail(
             Road road,
             @Nullable BoundingBox bounds,
             @Nullable MultiLineStringGeometry trace,
-            @Nullable TraceSource traceSource) {
+            @Nullable TraceSource traceSource,
+            Map<String, String> townSlugs) {
         return new RoadDetail(
                 road.code(),
                 road.slug(),
@@ -61,6 +67,7 @@ record RoadDetail(
                 bounds,
                 trace,
                 traceSource,
-                RoadNames.of(road.code()));
+                RoadNames.of(road.code()),
+                townSlugs);
     }
 }

@@ -19,6 +19,9 @@ import com.asierortiz.bidean.feeds.FeedCamera;
 import com.asierortiz.bidean.feeds.FeedPosition;
 import com.asierortiz.bidean.shared.KilometrePoint;
 import com.asierortiz.bidean.shared.RoadCode;
+import com.asierortiz.bidean.towns.Province;
+import com.asierortiz.bidean.towns.Town;
+import com.asierortiz.bidean.towns.TownAreas;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import java.net.URI;
 import java.time.Instant;
@@ -27,7 +30,11 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Envelope;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.Polygon;
+import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.cache.CacheManager;
@@ -59,6 +66,10 @@ class CamerasModuleTests {
     /** Names no place unless a test says so. */
     @MockitoBean
     RoadCourses courses;
+
+    /** Knows no town unless a test says so. */
+    @MockitoBean
+    TownAreas townAreas;
 
     @Autowired
     CameraIngestion ingestion;
@@ -187,6 +198,42 @@ class CamerasModuleTests {
                             .extractingPath("$.features[0].geometry.type")
                             .isEqualTo("Point");
                 });
+    }
+
+    @Test
+    void listsTheCamerasWithinATownsLimits() {
+        given(feed.fetchAll()).willReturn(List.of(kukularra(IMAGE), nanclares()));
+        ingestion.refresh();
+        // Barakaldo, as a rectangle round the Kukularra junction; Nanclares is forty kilometres south.
+        var wgs84 = new GeometryFactory(new PrecisionModel(), 4326);
+        var ground = wgs84.createMultiPolygon(new Polygon[] {
+            wgs84.createPolygon(new Coordinate[] {
+                new Coordinate(-3.00, 43.28),
+                new Coordinate(-2.94, 43.28),
+                new Coordinate(-2.94, 43.32),
+                new Coordinate(-3.00, 43.32),
+                new Coordinate(-3.00, 43.28)
+            })
+        });
+        given(townAreas.find("barakaldo"))
+                .willReturn(Optional.of(new Town("barakaldo", "Barakaldo", List.of(), Province.BIZKAIA)));
+        given(townAreas.area("barakaldo")).willReturn(Optional.of(ground));
+
+        assertThat(mvc.get().uri("/api/v1/cameras?town=barakaldo"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.features[*].id")
+                .isEqualTo(List.of("2:77"));
+        // With the road's filter as well: the two combine.
+        assertThat(mvc.get().uri("/api/v1/cameras?town=barakaldo&road=a-1"))
+                .bodyJson()
+                .extractingPath("$.features.length()")
+                .isEqualTo(0);
+        assertThat(mvc.get().uri("/api/v1/cameras?town=atlantis"))
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .bodyJson()
+                .extractingPath("$.title")
+                .isEqualTo("Town not found");
     }
 
     @Test

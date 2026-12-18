@@ -46,6 +46,19 @@
     margin-top: 0.05rem;
   }
 
+  // A town's name leads to its page: underlined, in the colour of the line it is in.
+  a {
+    color: inherit;
+    text-decoration-color: var(--mat-sys-outline);
+    text-underline-offset: 0.15em;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--mat-sys-primary);
+      text-decoration-color: currentColor;
+    }
+  }
+
   // On a phone a long road's municipalities took four lines before the strip: two, until asked.
   @media (max-width: 599px) {
     &:not(.expanded) .list {
@@ -123,6 +136,44 @@
   margin-bottom: 0.75rem;
 }
 
+/* What each way has ahead, under the choice of way. */
+.way-summaries {
+  display: grid;
+  gap: 0.15rem;
+  margin: -0.25rem 0 1rem;
+  padding: 0;
+  list-style: none;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.35rem;
+  }
+
+  .way-name {
+    color: var(--mat-sys-on-surface);
+    font-weight: 600;
+  }
+
+  .way-clear {
+    color: var(--bd-ok);
+  }
+
+  .impact {
+    margin-left: 0.25rem;
+    font-weight: 600;
+
+    &[data-level='slow'] {
+      color: var(--bd-slow);
+    }
+    &[data-level='stopped'] {
+      color: var(--bd-stopped);
+    }
+  }
+}
+
 .strip-panel {
   padding: 1rem 0 0.75rem;
   margin-bottom: 1.5rem;
@@ -172,6 +223,23 @@ section + section {
 
 .empty {
   color: var(--mat-sys-on-surface-variant);
+}
+
+/* The link that brought the visitor here pointed at an incident that is over. */
+.cleared {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--bd-ok) 12%, var(--mat-sys-surface));
+  border: 1px solid color-mix(in srgb, var(--bd-ok) 35%, transparent);
+
+  bd-icon {
+    margin-top: 0.1rem;
+    color: var(--bd-ok);
+  }
 }
 
 .cameras {

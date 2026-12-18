@@ -76,10 +76,16 @@ export const INCIDENT_TYPES: Record<IncidentType, TypeInfo> = {
 /** The publisher's own sub-types that say more than the type; anything else is not shown. */
 const DETAILS: Record<string, string> = {
   vehicleOffRoad: $localize`:@@detail.vehicleOffRoad:Salida de vía`,
+  // Half of the accidents the feed publishes. Named as the Traffic Directorate's own reports do, in
+  // Basque too: "Atzetik jotzea / Alcance", "Pertsona harrapatzea / Atropello a persona".
+  rearCollision: $localize`:@@detail.rearCollision:Colisión por alcance`,
+  collisionWithPerson: $localize`:@@detail.collisionWithPerson:Atropello`,
   brokenDownVehicle: $localize`:@@detail.brokenDownVehicle:Vehículo averiado`,
   objectOnTheRoad: $localize`:@@detail.objectOnTheRoad:Objeto en la calzada`,
   athleticsMeeting: $localize`:@@detail.athleticsMeeting:Prueba deportiva`,
   cyclingRace: $localize`:@@detail.cyclingRace:Prueba ciclista`,
+  // The same race, as the Basque feed names it.
+  bicycleRace: $localize`:@@detail.cyclingRace:Prueba ciclista`,
   motorSportRaceMeeting: $localize`:@@detail.motorSportRaceMeeting:Prueba de motor`,
   // Traffic that is not flowing as usual, without saying it is queueing.
   abnormalTraffic: $localize`:@@detail.abnormalTraffic:Circulación irregular`,
@@ -254,13 +260,40 @@ export function isNews(incident: Incident): boolean {
   return incident.properties.type !== 'ROADWORKS' || closesRoad(incident);
 }
 
-/** Puts what matters first: a closed road, then by type, then the most recent. */
+/**
+ * Puts what matters first: a closed road, then by type, within a type what holds traffic up, then the
+ * most recent. Lists fold past their first cards, so the order decides what is seen at a glance.
+ */
 export function byImportance(a: Incident, b: Incident): number {
   return (
     Number(closesRoad(b)) - Number(closesRoad(a)) ||
     INCIDENT_TYPES[a.properties.type].rank - INCIDENT_TYPES[b.properties.type].rank ||
+    Number(slowsTraffic(b)) - Number(slowsTraffic(a)) ||
     b.properties.validFrom.localeCompare(a.properties.validFrom)
   );
+}
+
+function slowsTraffic(incident: Incident): boolean {
+  return impactLevel(incident.properties.trafficImpact) === 'slow';
+}
+
+/** Cards a list of incidents shows before the rest fold away behind a button. */
+const CARDS_SHOWN = 6;
+/** One or two more are shown as well: a button to see them would save nothing. */
+const WORTH_FOLDING = 3;
+
+/**
+ * How many incidents of a list show while it is folded: the first six of them, in the order of
+ * importance they come in, and on to the last one that `always` shows. All of them, when folding
+ * would hide only one or two.
+ */
+export function shownFolded(
+  incidents: readonly Incident[],
+  always: (incident: Incident) => boolean,
+): number {
+  const last = incidents.map(always).lastIndexOf(true);
+  const shown = Math.max(CARDS_SHOWN, last + 1);
+  return incidents.length - shown < WORTH_FOLDING ? incidents.length : shown;
 }
 
 /**
@@ -271,10 +304,12 @@ export function placeName(name: string | null): string | null {
   if (!name || name.trim().length === 0 || name === 'Desconocida') {
     return null;
   }
-  if (name !== name.toUpperCase()) {
-    return name;
+  // The feed sometimes glues a bracket to the name before it: "KURTXES(BERANGO)".
+  const spaced = name.replace(/(\S)\(/g, '$1 (').replace(/\)(\p{L})/gu, ') $1');
+  if (spaced !== spaced.toUpperCase()) {
+    return spaced;
   }
-  return name
+  return spaced
     .toLowerCase()
     .replace(
       /(^|[\s\-(/])(\p{L})/gu,

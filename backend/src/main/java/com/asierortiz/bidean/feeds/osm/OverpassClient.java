@@ -19,14 +19,28 @@ interface OverpassClient {
 
     record OverpassResult(List<Element> elements) {}
 
-    /** A way with its tags and the position of each of its nodes ({@code out geom}); or a node, at its own. */
+    /**
+     * A way with its tags and the position of each of its nodes ({@code out geom}); a node, at its own;
+     * or a relation, with its members.
+     */
     record Element(
             String type,
             long id,
             @Nullable Map<String, String> tags,
             @Nullable List<Position> geometry,
             @Nullable Double lat,
-            @Nullable Double lon) {}
+            @Nullable Double lon,
+            @Nullable List<Member> members) {}
+
+    /**
+     * One member of a relation: a way of a boundary, with the position of each of its nodes, and the
+     * part it plays ({@code outer}, {@code inner}); or a node or relation, which carry no line.
+     */
+    record Member(
+            String type,
+            long ref,
+            @Nullable String role,
+            @Nullable List<Position> geometry) {}
 
     record Position(double lat, double lon) {}
 }

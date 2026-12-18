@@ -4,12 +4,17 @@ import com.asierortiz.bidean.shared.IncidentType;
 import com.asierortiz.bidean.shared.RoadCode;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
  * Typical durations, measured: the live feed is the only source that says when an incident ended (the
  * history has no end dates), so these grow with every incident cleared since ingestion began.
+ *
+ * <p>Every incident card shows its kind's figure, so every page asks for them, and they move only
+ * when an incident clears: answers are kept for a minute rather than sorting every cleared incident
+ * again for each visitor.
  */
 @Component
 class IncidentDurations {
@@ -20,7 +25,8 @@ class IncidentDurations {
         this.jdbc = jdbc;
     }
 
-    List<TypicalDuration> byType(@Nullable RoadCode road) {
+    @Cacheable("incident-durations")
+    public List<TypicalDuration> byType(@Nullable RoadCode road) {
         return jdbc.sql("""
                         SELECT type, count(*) AS n,
                                percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM cleared_at - valid_from)) / 60 AS median,

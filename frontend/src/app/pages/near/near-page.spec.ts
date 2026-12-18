@@ -13,6 +13,7 @@ import {
 import { CurrentPosition } from '../../core/current-position';
 import { Incident } from '../../core/incidents';
 import { IncidentStore } from '../../core/incident-store';
+import { TypicalDurations } from '../../core/typical-durations';
 import { NearPage } from './near-page';
 
 describe('NearPage', () => {
@@ -35,6 +36,7 @@ describe('NearPage', () => {
           provide: IncidentStore,
           useValue: { loaded: () => true, error: () => undefined, inForce: () => inForce },
         },
+        { provide: TypicalDurations, useValue: { byType: () => new Map() } },
       ],
     });
   });
@@ -187,6 +189,7 @@ function incident(
       lastSeenAt: '2026-12-14T08:00:00Z',
       clearedAt: null,
       position: geometry ? 'PUBLISHED' : 'UNKNOWN',
+      towns: [],
     },
   } as unknown as Incident;
 }

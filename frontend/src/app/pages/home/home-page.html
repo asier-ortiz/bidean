@@ -5,7 +5,7 @@
       Accidentes, obras y cámaras de las carreteras de Euskadi, con los datos oficiales de tráfico
       en tiempo real.
     </p>
-    <bd-road-search [roads]="roads()" />
+    <bd-road-search [roads]="roads()" [towns]="towns()" />
     <a class="button tonal near-link" [routerLink]="nearPath">
       <bd-icon name="near-me" />
       <span i18n="@@home.near">Qué hay cerca de mí</span>
@@ -48,8 +48,7 @@
         <a class="invite" [routerLink]="roadsPath">
           <bd-icon name="star" />
           <span i18n="@@home.followInvite"
-            >Sigue las carreteras por las que vas: pulsa la estrella en cualquiera de ellas y aquí
-            verás cómo están.</span
+            >Pulsa la estrella de una carretera para seguirla: aquí verás cómo está.</span
           >
           <bd-icon name="chevron-right" />
         </a>
@@ -95,16 +94,38 @@
         >
       </p>
     }
-    <ul class="cards">
-      @for (incident of notable(); track incident.id) {
+    <ul class="cards" id="notable-list">
+      @for (incident of notableShown(); track incident.id) {
         <li><bd-incident-card [incident]="incident" /></li>
       }
     </ul>
+    @if (folded() > 0) {
+      <button
+        type="button"
+        class="text-button more-cards"
+        aria-controls="notable-list"
+        [attr.aria-expanded]="unfolded()"
+        (click)="unfolded.set(!unfolded())"
+      >
+        @if (unfolded()) {
+          <span i18n="@@common.showLess">Ver menos</span>
+        } @else {
+          <span i18n="@@home.notableMore">Ver {{ folded() }} incidencias más</span>
+        }
+      </button>
+    }
     <!-- In winter, the passes that ask something of drivers: none out of season. -->
     @if (restrictedPasses().length > 0) {
       <bd-restricted-passes-panel [passes]="restrictedPasses()" />
     }
   </section>
+
+  @if (closures().length > 0) {
+    <section class="closures" aria-labelledby="closures-title">
+      <h2 id="closures-title" i18n="@@home.closuresTitle">Cortes programados</h2>
+      <bd-planned-closures-panel [days]="closures()" [(unfolded)]="agendaUnfolded" />
+    </section>
+  }
 
   @if (works().length > 0) {
     <section class="works-panel" aria-labelledby="works-title">

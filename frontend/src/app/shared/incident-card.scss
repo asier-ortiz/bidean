@@ -86,6 +86,13 @@ p {
   }
 }
 
+/* Above the card's link, as the camera is: to share the incident rather than open it. */
+.share {
+  position: relative;
+  z-index: 1;
+  margin-top: 0.6rem;
+}
+
 /* Above the card's link, to open the camera rather than the incident. */
 .camera {
   position: relative;

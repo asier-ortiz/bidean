@@ -152,6 +152,8 @@ export class LiveMap {
   readonly focus = input<string | null>(null);
   /** The visitor, and how far around them the page looks: a dot in a dashed circle. */
   readonly here = input<{ at: LonLat; radius: number } | null>(null);
+  /** The limit of the ground the page is about, a town's: a dashed line, as the visitor's circle is. */
+  readonly area = input<MultiLineStringGeometry | null>(null);
   readonly label = input.required<string>();
 
   private readonly container = viewChild.required<ElementRef<HTMLElement>>('container');
@@ -301,6 +303,13 @@ export class LiveMap {
       const here = this.here();
       if (this.ready()) {
         this.applyHere(here);
+      }
+    });
+
+    effect(() => {
+      const area = this.area();
+      if (this.ready()) {
+        this.applyArea(area);
       }
     });
 
@@ -460,6 +469,15 @@ export class LiveMap {
       filter: ['==', ['geometry-type'], 'LineString'],
       paint: { 'line-color': here, 'line-width': 1.5, 'line-dasharray': [3, 2] },
     });
+    // Under the incidents and the cameras, like the circle: it says where the page looks, no more.
+    map.addSource('area', { type: 'geojson', data: empty });
+    map.addLayer({
+      id: 'area-limit',
+      type: 'line',
+      source: 'area',
+      paint: { 'line-color': here, 'line-width': 1.5, 'line-dasharray': [3, 2] },
+    });
+    this.applyArea(this.area());
 
     map.addLayer({
       id: 'cameras',
@@ -539,6 +557,16 @@ export class LiveMap {
       },
     });
     this.applyHere(this.here());
+  }
+
+  private applyArea(area: MultiLineStringGeometry | null): void {
+    this.map
+      ?.getSource<GeoJSONSource>('area')
+      ?.setData(
+        area
+          ? { type: 'Feature', geometry: area, properties: {} }
+          : { type: 'FeatureCollection', features: [] },
+      );
   }
 
   private applyHere(here: { at: LonLat; radius: number } | null): void {

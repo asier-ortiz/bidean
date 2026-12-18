@@ -3,7 +3,7 @@ import { BASQUE_WEEKDAYS_SHORT, basqueLongDate, basqueMonth } from './basque';
 import { DayCount, HourCount, KmCount, MonthCount } from '../api/models';
 import { ChartColors } from './chart-colors';
 import { Lang } from './locale';
-import { TIME_ZONE } from './format';
+import { TIME_ZONE, amounts } from './format';
 
 /**
  * ECharts options for the history charts, as pure functions of the data, the colours of the theme and
@@ -25,6 +25,18 @@ function axisStyle(colors: ChartColors) {
     axisTick: { show: false },
     axisLabel: { color: colors.secondaryInk, fontFamily: 'Barlow, system-ui, sans-serif' },
     splitLine: { lineStyle: { color: colors.grid, width: 1, type: 'solid' } },
+  };
+}
+
+/** The axis that counts incidents, its numbers written as the page's are: ECharts' own are English. */
+function countAxis(colors: ChartColors, amount: (value: number) => string) {
+  const style = axisStyle(colors);
+  return {
+    type: 'value',
+    minInterval: 1,
+    ...style,
+    axisLine: { show: false },
+    axisLabel: { ...style.axisLabel, formatter: amount },
   };
 }
 
@@ -61,10 +73,12 @@ export function kilometreRange(kilometres: KmCount[]): KmCount[] {
 export function kilometreChart(
   kilometres: KmCount[],
   colors: ChartColors,
+  lang: Lang,
   accidents: Series,
   others: Series,
 ): EChartsCoreOption {
   const range = kilometreRange(kilometres);
+  const amount = amounts(lang);
   const rest = (count: KmCount) => count.breakdowns + count.obstructions + count.other;
   return {
     animation: false,
@@ -75,7 +89,7 @@ export function kilometreChart(
       axisPointer: { type: 'shadow', shadowStyle: { color: colors.grid, opacity: 0.5 } },
       formatter: (params: { dataIndex: number }[]) => {
         const count = range[params[0].dataIndex];
-        return `<strong>km ${count.km}</strong><br>${count.accidents} ${accidents.unit}<br>${rest(count)} ${others.unit}`;
+        return `<strong>km ${count.km}</strong><br>${amount(count.accidents)} ${accidents.unit}<br>${amount(rest(count))} ${others.unit}`;
       },
     },
     xAxis: {
@@ -85,7 +99,7 @@ export function kilometreChart(
       splitLine: { show: false },
       axisLabel: { ...axisStyle(colors).axisLabel, interval: 'auto', hideOverlap: true },
     },
-    yAxis: { type: 'value', minInterval: 1, ...axisStyle(colors), axisLine: { show: false } },
+    yAxis: countAxis(colors, amount),
     series: [
       {
         name: accidents.label,
@@ -140,6 +154,7 @@ export function hourChart(
   { vertical = false }: HeatmapLayout = {},
 ): EChartsCoreOption {
   const days = weekdayNames(lang);
+  const amount = amounts(lang);
   const pad = (value: number) => String(value).padStart(2, '0');
   const max = Math.max(1, ...hours.map((hour) => hour.count));
   const counts = new Map(hours.map((hour) => [`${hour.weekday}-${hour.hour}`, hour.count]));
@@ -169,7 +184,7 @@ export function hourChart(
       formatter: (params: { value: [number, number, number] }) => {
         const [first, second, count] = params.value;
         const [hour, day] = vertical ? [second, first] : [first, second];
-        return `<strong>${count} ${unit}</strong><br>${days[day]} ${pad(hour)}:00–${pad(hour + 1)}:00`;
+        return `<strong>${amount(count)} ${unit}</strong><br>${days[day]} ${pad(hour)}:00–${pad(hour + 1)}:00`;
       },
     },
     // Read from the top: Monday first across, midnight first down.
@@ -234,6 +249,7 @@ export function monthChart(
   noData: string,
 ): EChartsCoreOption {
   const range = monthRange(months);
+  const amount = amounts(lang);
   return {
     animation: false,
     grid: { left: 8, right: 8, top: 16, bottom: 8, containLabel: true },
@@ -243,7 +259,7 @@ export function monthChart(
       axisPointer: { type: 'shadow', shadowStyle: { color: colors.grid, opacity: 0.5 } },
       formatter: (params: { dataIndex: number }[]) => {
         const entry = range[params[0].dataIndex];
-        const value = entry.count ? `${entry.count.incidents} ${unit}` : noData;
+        const value = entry.count ? `${amount(entry.count.incidents)} ${unit}` : noData;
         return `<strong>${value}</strong><br>${monthLabel(entry.month, lang)}`;
       },
     },
@@ -254,7 +270,7 @@ export function monthChart(
       splitLine: { show: false },
       axisLabel: { ...axisStyle(colors).axisLabel, hideOverlap: true },
     },
-    yAxis: { type: 'value', minInterval: 1, ...axisStyle(colors), axisLine: { show: false } },
+    yAxis: countAxis(colors, amount),
     series: [
       {
         type: 'bar',
@@ -295,6 +311,7 @@ export function calendarChart(
   { vertical = false }: HeatmapLayout = {},
 ): EChartsCoreOption {
   const max = Math.max(1, ...days.map((day) => day.count));
+  const amount = amounts(lang);
   const names = weekdayNames(lang);
   const intlMonths = new Intl.DateTimeFormat(BCP47[lang], { month: 'short', timeZone: TIME_ZONE });
   const intlDays = new Intl.DateTimeFormat(BCP47[lang], {
@@ -318,7 +335,7 @@ export function calendarChart(
       ...tooltip(colors),
       formatter: (params: { value: [string, number] }) => {
         const [day, count] = params.value;
-        return `<strong>${count} ${unit}</strong><br>${dayFormat.format(Date.parse(day))}`;
+        return `<strong>${amount(count)} ${unit}</strong><br>${dayFormat.format(Date.parse(day))}`;
       },
     },
     visualMap: { show: false, min: 0, max, inRange: { color: colors.ramp } },

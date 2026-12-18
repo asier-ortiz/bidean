@@ -67,6 +67,9 @@ class FeedsIntegrationTests {
     RoadCourseFeed courses;
 
     @Autowired
+    TownFeed towns;
+
+    @Autowired
     JdbcClient jdbc;
 
     @BeforeEach
@@ -118,6 +121,39 @@ class FeedsIntegrationTests {
                 getRequestedFor(urlPathEqualTo("/api/interpreter"))
                         .withQueryParam("data", com.github.tomakehurst.wiremock.client.WireMock.containing("ES-PV"))
                         .withHeader("User-Agent", equalTo("Bidean")));
+    }
+
+    @Test
+    void readsTheBasqueMunicipalitiesOfOpenStreetMapWithTheirGround() throws IOException {
+        feeds.stubFor(get(urlPathEqualTo("/api/interpreter"))
+                .withQueryParam("data", com.github.tomakehurst.wiremock.client.WireMock.containing("admin_level"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody(fixture("osm/overpass-towns.json"))));
+
+        List<FeedTown> found = towns.towns();
+
+        // Treviño, of Burgos, a limit that does not close and a stray way are left out.
+        assertThat(found).extracting(FeedTown::name).containsExactly("Arrasate/Mondragón", "Legutio");
+        FeedTown arrasate = found.getFirst();
+        assertThat(arrasate.ineCode()).isEqualTo("20055");
+        // Its Spanish and Basque names; the Russian one is nobody's here.
+        assertThat(arrasate.otherNames()).containsExactly("Mondragón", "Arrasate");
+        assertThat(arrasate.population()).isEqualTo(22411);
+        assertThat(arrasate.area().getSRID()).isEqualTo(4326);
+        assertThat(arrasate.area().getArea()).isCloseTo(0.2 * 0.1, org.assertj.core.api.Assertions.within(1e-9));
+
+        FeedTown legutio = found.getLast();
+        // The name it had comes twice in the tags and once here; a population that is no number is none.
+        assertThat(legutio.otherNames()).containsExactly("Legutiano", "Villarreal de Álava");
+        assertThat(legutio.population()).isNull();
+        // Two stretches of ground, the larger with another town's inside it.
+        assertThat(legutio.area().getNumGeometries()).isEqualTo(2);
+        assertThat(legutio.area().getArea())
+                .isCloseTo(0.2 * 0.1 - 0.04 * 0.02 + 0.01 * 0.01, org.assertj.core.api.Assertions.within(1e-9));
+        feeds.verify(getRequestedFor(urlPathEqualTo("/api/interpreter"))
+                .withQueryParam("data", com.github.tomakehurst.wiremock.client.WireMock.containing("ine:municipio"))
+                .withHeader("User-Agent", equalTo("Bidean")));
     }
 
     @Test

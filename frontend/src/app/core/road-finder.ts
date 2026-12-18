@@ -60,7 +60,7 @@ export function fold(text: string): string {
 }
 
 /** Matches a folded town name with a word that starts with the query: after a space, hyphen or slash. */
-function townWords(query: string): RegExp | null {
+export function townWords(query: string): RegExp | null {
   const folded = fold(query).replace(/\s+/g, ' ');
   if (folded.length < MIN_TOWN_QUERY) {
     return null;

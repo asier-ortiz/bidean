@@ -21,6 +21,8 @@ updates:
         update-types: [minor, patch]
     # TypeScript follows the range the Angular version supports, and @types/node the Node.js version
     # the app runs on (CI and the image): their majors move with Angular and Node, by hand.
+    # Node.js moves in four places at once: the workflows' node-version, frontend/Dockerfile,
+    # @types/node here and the README's requirements.
     ignore:
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
@@ -63,6 +65,11 @@ updates:
     groups:
       base-images:
         patterns: ['*']
+    # The image's Node.js major moves with CI's, by hand (see the frontend's npm entry): alone, the
+    # image would run a version that the unit tests and the build never saw.
+    ignore:
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
     commit-message: { prefix: 'build(docker)' }
 
   - package-ecosystem: docker-compose

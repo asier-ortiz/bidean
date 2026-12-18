@@ -23,6 +23,83 @@
     }
   </div>
 
+  <!-- Where incidents happen and when: drawn from the history, or from Bidean's own record. -->
+  <ng-template #where>
+    <article>
+      <h3 i18n="@@history.where">Dónde: incidencias por kilómetro</h3>
+      @if (blackSpotText(); as text) {
+        <p class="lead">{{ text }}</p>
+      }
+      <ul class="legend">
+        <li>
+          <span class="swatch accident"></span
+          ><ng-container i18n="@@history.legend.accidents">Accidentes</ng-container>
+        </li>
+        <li>
+          <span class="swatch context"></span
+          ><ng-container i18n="@@history.legend.others">Averías, obstáculos y otras</ng-container>
+        </li>
+      </ul>
+      <bd-chart
+        [options]="kmOptions()"
+        [refreshing]="history.isLoading()"
+        i18n-label="@@history.kmChart"
+        label="Incidencias por kilómetro"
+      />
+      <details>
+        <summary i18n="@@history.table">Ver los datos</summary>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">km</th>
+              <th scope="col" i18n="@@history.legend.accidents">Accidentes</th>
+              <th scope="col" i18n="@@history.others">Otras incidencias</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (count of kmTable(); track count.km) {
+              <tr>
+                <th scope="row">{{ count.km }}</th>
+                <td>{{ formats.amount(count.accidents) }}</td>
+                <td>{{ formats.amount(others(count)) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </details>
+    </article>
+  </ng-template>
+  <ng-template #when>
+    <article>
+      <h3 i18n="@@history.when">Cuándo: día y hora</h3>
+      <p class="note" i18n="@@history.whenNote">
+        Según la hora en que empezó cada incidencia. Sin las obras, que se programan.
+      </p>
+      <bd-chart
+        class="heatmap"
+        [class.vertical]="narrow()"
+        [options]="hourOptions()"
+        [refreshing]="history.isLoading()"
+        i18n-label="@@history.hourChart"
+        label="Incidencias por día de la semana y hora"
+      />
+      <bd-heat-scale />
+      <details>
+        <summary i18n="@@history.busiest">Las horas con más incidencias</summary>
+        <table>
+          <tbody>
+            @for (hour of busiestHours(); track $index) {
+              <tr>
+                <th scope="row">{{ weekdays[hour.weekday - 1] }} {{ hourRange(hour.hour) }}</th>
+                <td>{{ formats.amount(hour.count) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </details>
+    </article>
+  </ng-template>
+
   @if (!inHistory()) {
     <p class="left-out">
       @if (pastIncidents() === 0) {
@@ -32,7 +109,7 @@
       } @else {
         <ng-container i18n="@@history.hardlyKept"
           >El histórico público de la Dirección de Tráfico apenas recoge esta carretera:
-          {{ formats.number(pastIncidents()) }} incidencias desde 2021.</ng-container
+          {{ formats.amount(pastIncidents()) }} incidencias desde 2021.</ng-container
         >
       }
       @if (seenTiles()?.since; as since) {
@@ -45,33 +122,49 @@
     @if (seenTiles(); as seen) {
       <div class="tiles">
         <div class="tile">
-          <span class="value">{{ formats.number(seen.incidents) }}</span>
+          <span class="value">{{ formats.amount(seen.incidents) }}</span>
           <span class="label" i18n="@@history.tile.total">incidencias</span>
         </div>
         <div class="tile">
-          <span class="value">{{ formats.number(seen.accidents) }}</span>
+          <span class="value">{{ formats.amount(seen.accidents) }}</span>
           <span class="label" i18n="@@history.tile.accidents">accidentes</span>
         </div>
         <div class="tile">
-          <span class="value">{{ formats.number(seen.roadworks) }}</span>
+          <span class="value">{{ formats.amount(seen.roadworks) }}</span>
           <span class="label" i18n="@@history.tile.roadworks">obras</span>
         </div>
       </div>
+      @if (ownCharts()) {
+        <ng-container *ngTemplateOutlet="where" />
+        @if (ownDaysComparable()) {
+          <ng-container *ngTemplateOutlet="when" />
+        } @else {
+          <p class="empty" i18n="@@history.ownWhenPending">
+            El gráfico de día y hora llegará cuando Bidean lleve cuatro semanas siguiendo esta
+            carretera, para que todos los días de la semana cuenten igual: lleva {{ watchedFor() }}.
+          </p>
+        }
+      } @else {
+        <p class="empty" i18n="@@history.ownChartsPending">
+          Cuando Bidean haya visto {{ enoughForCharts }} incidencias en ella, sin contar las obras,
+          aquí se verá dónde y cuándo ocurren: lleva {{ ownUnplanned() }}.
+        </p>
+      }
     } @else if (seen.error()) {
       <p class="empty" i18n="@@history.error">No se ha podido cargar el histórico.</p>
     }
   } @else if (data(); as data) {
     <div class="tiles" [class.refreshing]="history.isLoading()">
       <div class="tile">
-        <span class="value">{{ formats.number(total()) }}</span>
+        <span class="value">{{ formats.amount(total()) }}</span>
         <span class="label" i18n="@@history.tile.total">incidencias</span>
       </div>
       <div class="tile">
-        <span class="value">{{ formats.number(accidents()) }}</span>
+        <span class="value">{{ formats.amount(accidents()) }}</span>
         <span class="label" i18n="@@history.tile.accidents">accidentes</span>
       </div>
       <div class="tile">
-        <span class="value">{{ formats.number(roadworks()) }}</span>
+        <span class="value">{{ formats.amount(roadworks()) }}</span>
         <span class="label" i18n="@@history.tile.roadworks">obras</span>
       </div>
     </div>
@@ -81,78 +174,8 @@
         No hay incidencias publicadas en esta carretera en el periodo.
       </p>
     } @else {
-      <article>
-        <h3 i18n="@@history.where">Dónde: incidencias por kilómetro</h3>
-        @if (blackSpotText(); as text) {
-          <p class="lead">{{ text }}</p>
-        }
-        <ul class="legend">
-          <li>
-            <span class="swatch accident"></span
-            ><ng-container i18n="@@history.legend.accidents">Accidentes</ng-container>
-          </li>
-          <li>
-            <span class="swatch context"></span
-            ><ng-container i18n="@@history.legend.others">Averías, obstáculos y otras</ng-container>
-          </li>
-        </ul>
-        <bd-chart
-          [options]="kmOptions()"
-          [refreshing]="history.isLoading()"
-          i18n-label="@@history.kmChart"
-          label="Incidencias por kilómetro"
-        />
-        <details>
-          <summary i18n="@@history.table">Ver los datos</summary>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">km</th>
-                <th scope="col" i18n="@@history.legend.accidents">Accidentes</th>
-                <th scope="col" i18n="@@history.others">Otras incidencias</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (count of kmTable(); track count.km) {
-                <tr>
-                  <th scope="row">{{ count.km }}</th>
-                  <td>{{ count.accidents }}</td>
-                  <td>{{ others(count) }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </details>
-      </article>
-
-      <article>
-        <h3 i18n="@@history.when">Cuándo: día y hora</h3>
-        <p class="note" i18n="@@history.whenNote">
-          Según la hora en que empezó cada incidencia. Sin las obras, que se programan.
-        </p>
-        <bd-chart
-          class="heatmap"
-          [class.vertical]="narrow()"
-          [options]="hourOptions()"
-          [refreshing]="history.isLoading()"
-          i18n-label="@@history.hourChart"
-          label="Incidencias por día de la semana y hora"
-        />
-        <bd-heat-scale />
-        <details>
-          <summary i18n="@@history.busiest">Las horas con más incidencias</summary>
-          <table>
-            <tbody>
-              @for (hour of busiestHours(); track $index) {
-                <tr>
-                  <th scope="row">{{ weekdays[hour.weekday - 1] }} {{ hourRange(hour.hour) }}</th>
-                  <td>{{ hour.count }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </details>
-      </article>
+      <ng-container *ngTemplateOutlet="where" />
+      <ng-container *ngTemplateOutlet="when" />
 
       <article>
         <h3 i18n="@@history.months">Mes a mes</h3>
@@ -169,7 +192,7 @@
               @for (entry of monthTable(); track entry.month) {
                 <tr>
                   <th scope="row">{{ month(entry.month) }}</th>
-                  <td>{{ entry.count?.incidents ?? '—' }}</td>
+                  <td>{{ entry.count ? formats.amount(entry.count.incidents) : '—' }}</td>
                 </tr>
               }
             </tbody>
@@ -193,16 +216,18 @@
             <span class="duration-value">{{ formats.duration(duration.medianMinutes) }}</span>
             <span class="duration-note" i18n="@@history.durationNote"
               >la mitad duran menos; 3 de cada 4, menos de
-              {{ formats.duration(duration.p75Minutes) }} ({{ duration.incidents }} casos)</span
+              {{ formats.duration(duration.p75Minutes) }} ({{
+                formats.amount(duration.incidents)
+              }}
+              casos)</span
             >
           </li>
         }
       </ul>
     } @else {
       <p class="empty" i18n="@@history.durationsPending">
-        Aún no hay datos suficientes. Bidean mide cuánto dura cada incidencia, desde que aparece
-        hasta que desaparece, y da una cifra cuando ha medido al menos {{ minSamples }} del mismo
-        tipo (en esta carretera lleva {{ measured() }}).
+        Aún no hay datos suficientes: hacen falta al menos {{ minSamples }} incidencias terminadas
+        de un mismo tipo, y en esta carretera Bidean ha medido {{ measured() }} en total.
       </p>
     }
   </article>

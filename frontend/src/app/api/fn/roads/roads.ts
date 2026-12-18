@@ -10,11 +10,17 @@ import { RequestBuilder } from '../../request-builder';
 import { Road } from '../../models/road';
 
 export interface Roads$Params {
+
+/**
+ * A town's slug, e.g. bilbao: the roads that run through it
+ */
+  town?: (string | null);
 }
 
 export function roads(http: HttpClient, rootUrl: string, params?: Roads$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<Road>>> {
   const rb = new RequestBuilder(rootUrl, roads.PATH, 'get');
   if (params) {
+    rb.query('town', params.town, {});
   }
 
   return http.request(

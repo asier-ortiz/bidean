@@ -54,10 +54,10 @@ spring:
         ssl:
           bundle: outbound
   cache:
-    cache-names: camera-images, history-coverage, history-road, history-overview, history-hexagons, history-roads
+    cache-names: camera-images, history-coverage, history-road, history-overview, history-hexagons, history-roads, incident-durations, town-roads
     caffeine:
-      # Cameras publish a snapshot every four minutes at the quickest, and the history changes with
-      # each import: a minute is fresh enough for both.
+      # Cameras publish a snapshot every four minutes at the quickest, the history changes with each
+      # import and typical durations when an incident clears: a minute is fresh enough for all.
       spec: maximumSize=300,expireAfterWrite=60s,recordStats
   batch:
     job:
@@ -94,6 +94,11 @@ bidean:
     refresh-after: 30d
     # ...checked every night, and at startup when nothing has been imported yet.
     check-cron: "0 30 4 * * *"
+  towns:
+    # Municipal limits change even less; they come from OpenStreetMap the same way, a quarter of an
+    # hour after the roads, so that the two queries do not reach Overpass together.
+    refresh-after: 30d
+    check-cron: "0 45 4 * * *"
   live:
     # Below the minute or so after which proxies and mobile networks drop a quiet connection.
     heartbeat: 25s

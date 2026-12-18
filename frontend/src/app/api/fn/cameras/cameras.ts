@@ -20,6 +20,11 @@ export interface Cameras$Params {
  * Viewport: minLon,minLat,maxLon,maxLat (WGS 84)
  */
   bbox?: string;
+
+/**
+ * A town's slug, e.g. bilbao: the cameras within its limits
+ */
+  town?: (string | null);
 }
 
 export function cameras(http: HttpClient, rootUrl: string, params?: Cameras$Params, context?: HttpContext): Observable<StrictHttpResponse<FeatureCollectionCameraProperties>> {
@@ -27,6 +32,7 @@ export function cameras(http: HttpClient, rootUrl: string, params?: Cameras$Para
   if (params) {
     rb.query('road', params.road, {});
     rb.query('bbox', params.bbox, {});
+    rb.query('town', params.town, {});
   }
 
   return http.request(
