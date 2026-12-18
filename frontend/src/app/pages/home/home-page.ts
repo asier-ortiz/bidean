@@ -91,7 +91,9 @@ export class HomePage {
   });
 
   protected readonly roads = inject(RoadCatalogue).list;
-  protected readonly towns = inject(TownDirectory).list;
+  private readonly townDirectory = inject(TownDirectory);
+  protected readonly towns = this.townDirectory.list;
+  protected readonly townsPending = this.townDirectory.pending;
   protected readonly incidentCollection = this.store.inForceCollection;
   /** The cameras that still publish. */
   private readonly passList = rxResource({ stream: () => this.api.invoke(passes) });

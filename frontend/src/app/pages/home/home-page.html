@@ -5,7 +5,7 @@
       Accidentes, obras y cámaras de las carreteras de Euskadi, con los datos oficiales de tráfico
       en tiempo real.
     </p>
-    <bd-road-search [roads]="roads()" [towns]="towns()" />
+    <bd-road-search [roads]="roads()" [towns]="towns()" [townsPending]="townsPending()" />
     <a class="button tonal near-link" [routerLink]="nearPath">
       <bd-icon name="near-me" />
       <span i18n="@@home.near">Qué hay cerca de mí</span>

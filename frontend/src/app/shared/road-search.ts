@@ -2,9 +2,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   input,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
@@ -183,6 +185,11 @@ export class RoadSearch {
   readonly roads = input<Road[]>([]);
   /** Every town, to offer the page of the one typed; none while they are not in yet. */
   readonly towns = input<TownSummary[]>([]);
+  /**
+   * The towns are on their way, as in a page's first moments: Enter pressed then waits for them
+   * rather than answer without them, with the roads through a town or with "not found".
+   */
+  readonly townsPending = input(false);
 
   private readonly router = inject(Router);
   private readonly lang = currentLang();
@@ -190,6 +197,24 @@ export class RoadSearch {
 
   protected readonly query = signal('');
   protected readonly notFound = signal(false);
+  /** What Enter was pressed on before the towns were in, to answer once they are. */
+  private readonly awaited = signal<string | null>(null);
+
+  constructor() {
+    effect(() => {
+      const typed = this.awaited();
+      if (typed === null || this.townsPending()) {
+        return;
+      }
+      untracked(() => {
+        this.awaited.set(null);
+        // Typed on since: that Enter no longer stands.
+        if (this.query() === typed) {
+          this.answer(typed);
+        }
+      });
+    });
+  }
 
   /** What was typed matches; before anything is typed, the roads with most incidents now. */
   protected readonly matches = computed<RoadMatch[]>(() => {
@@ -212,6 +237,7 @@ export class RoadSearch {
   protected type(value: string): void {
     this.query.set(value);
     this.notFound.set(false);
+    this.awaited.set(null);
   }
 
   protected townValue(match: TownMatch): string {
@@ -238,13 +264,20 @@ export class RoadSearch {
    */
   protected submit(event: Event): void {
     event.preventDefault();
-    const typed = this.query();
+    this.answer(this.query());
+  }
+
+  private answer(typed: string): void {
     const roads = matchRoads(this.roads(), typed);
     const prefix = roadQuery(typed);
     const byCode = roads.find((match) => prefix !== '' && match.road.code.startsWith(prefix));
     const code = parseRoadCode(typed) ?? byCode?.road.code ?? null;
     if (code) {
       this.go(code);
+      return;
+    }
+    if (this.townsPending()) {
+      this.awaited.set(typed);
       return;
     }
     const towns = matchTowns(this.towns(), typed);

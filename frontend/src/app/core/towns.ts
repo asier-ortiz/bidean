@@ -86,4 +86,10 @@ export class TownDirectory {
   readonly list = computed<TownSummary[]>(() =>
     this.resource.hasValue() ? this.resource.value() : [],
   );
+
+  /**
+   * On their way: asked for and not in yet, as in the first moments of a page. A search made then has
+   * not been told the towns, which is not the same as there being none by that name.
+   */
+  readonly pending = computed(() => this.resource.isLoading() && !this.resource.hasValue());
 }

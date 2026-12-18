@@ -141,6 +141,44 @@ describe('RoadSearch', () => {
       expect(navigate).toHaveBeenCalledWith('/localidad/bilbao');
     });
 
+    it('waits for the towns when Enter comes before them, then opens the town typed', async () => {
+      const fixture = create();
+      fixture.componentRef.setInput('townsPending', true);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      fixture.componentInstance['query'].set('Bilbao');
+
+      fixture.componentInstance['submit'](new Event('submit'));
+      await fixture.whenStable();
+      // Without the towns it would open the list of roads through Bilbao, or say there is no such road.
+      expect(navigate).not.toHaveBeenCalled();
+      expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Escribe un código');
+
+      fixture.componentRef.setInput('towns', towns);
+      fixture.componentRef.setInput('townsPending', false);
+      await fixture.whenStable();
+
+      expect(navigate).toHaveBeenCalledWith('/localidad/bilbao');
+    });
+
+    it('opens a road typed at once, towns or no towns, and drops an Enter typed over', async () => {
+      const fixture = create();
+      fixture.componentRef.setInput('townsPending', true);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
+      fixture.componentInstance['query'].set('Bilbao');
+      fixture.componentInstance['submit'](new Event('submit'));
+      fixture.componentInstance['type']('Bilbao, no');
+      fixture.componentRef.setInput('towns', towns);
+      fixture.componentRef.setInput('townsPending', false);
+      await fixture.whenStable();
+      expect(navigate).not.toHaveBeenCalled();
+
+      fixture.componentRef.setInput('townsPending', true);
+      fixture.componentInstance['query'].set('ap68');
+      fixture.componentInstance['submit'](new Event('submit'));
+      expect(navigate).toHaveBeenCalledWith('/carretera/ap-68');
+    });
+
     it('opens a town typed by one of its two names, though others share a word of it', () => {
       const fixture = createWithTowns();
       const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
