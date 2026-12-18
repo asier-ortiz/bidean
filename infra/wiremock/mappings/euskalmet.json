@@ -1,0 +1,47 @@
+{
+  "mappings": [
+    {
+      "name": "Euskalmet, what was issued on any day for either zone of Bizkaia: warnings for today",
+      "priority": 1,
+      "request": {
+        "method": "GET",
+        "urlPathPattern": "/euskalmet/alerts/zones/BIZKAIA_(COAST|INTERIOR)/forecast/at/[0-9]{4}/[0-9]{2}/[0-9]{2}",
+        "headers": { "Authorization": { "matches": "Bearer [A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+" } }
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json; charset=UTF-8" },
+        "body": "[{ \"key\": \"euskalmet/alerts/zones/{{request.pathSegments.[3]}}/forecast/at/{{request.pathSegments.[6]}}/{{request.pathSegments.[7]}}/{{request.pathSegments.[8]}}/for/{{now timezone='Europe/Madrid' format='yyyyMMdd'}}\" }]",
+        "transformers": ["response-template"]
+      }
+    },
+    {
+      "name": "Euskalmet, what was issued on any day for the other zones: nothing",
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "urlPathPattern": "/euskalmet/alerts/zones/[A-Z_]+/forecast/at/[0-9]{4}/[0-9]{2}/[0-9]{2}",
+        "headers": { "Authorization": { "matches": "Bearer [A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+" } }
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json; charset=UTF-8" },
+        "body": "[]"
+      }
+    },
+    {
+      "name": "Euskalmet, the warnings of a day: snow on land and a gale at sea, issued twenty minutes ago",
+      "request": {
+        "method": "GET",
+        "urlPathPattern": "/euskalmet/alerts/zones/BIZKAIA_(COAST|INTERIOR)/forecast/at/[0-9]{4}/[0-9]{2}/[0-9]{2}/for/[0-9]{8}",
+        "headers": { "Authorization": { "matches": "Bearer [A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+" } }
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json; charset=UTF-8" },
+        "bodyFileName": "euskalmet/forecast-snow.json",
+        "transformers": ["response-template"]
+      }
+    }
+  ]
+}
