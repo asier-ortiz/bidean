@@ -213,7 +213,7 @@ const SHOWN = 5;
       }
     }
     .busy bd-icon {
-      color: var(--bd-type-color);
+      color: var(--bd-type-line);
     }
     .clear bd-icon {
       color: var(--bd-ok);

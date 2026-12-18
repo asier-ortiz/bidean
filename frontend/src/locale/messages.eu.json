@@ -168,6 +168,7 @@
     "about.sourcesTitle": "Nondik datoz datuak",
     "about.source.incidents": "{$START_TAG_STRONG}Gorabeherak:{$CLOSE_TAG_STRONG} Eusko Jaurlaritzako Trafiko Zuzendaritza, DGTren datuen sarbide-puntuaren bidez. Bideanek bost minuturo irakurtzen ditu.",
     "about.source.openData": "{$START_TAG_STRONG}Historikoa, kamerak eta mendateak:{$CLOSE_TAG_STRONG} Open Data Euskadi.",
+    "about.source.weather": "{$START_TAG_STRONG}Eguraldi-abisuak:{$CLOSE_TAG_STRONG} Euskalmet, Euskal Meteorologia Agentzia, Open Data Euskadiren bidez. Bideanek ordu erdiro irakurtzen ditu. ",
     "about.source.map": "{$START_TAG_STRONG}Mapa, trazadurak, udalerrien mugak eta leku-izenak:{$CLOSE_TAG_STRONG} OpenStreetMap (© OpenStreetMap-en laguntzaileak, ODbL lizentzia), OpenFreeMap-en oinarrizko maparekin.",
     "about.source.kilometres": "{$START_TAG_STRONG}Kilometro-puntuak:{$CLOSE_TAG_STRONG} Instituto Geográfico Nacionalaren garraio-sareak (© Instituto Geográfico Nacional, CC BY 4.0).",
     "about.source.own": "{$START_TAG_STRONG}Gorabeherek normalean zenbat irauten duten:{$CLOSE_TAG_STRONG} Bideanek neurtzen du, amaitzen ikusi dituenekin.",

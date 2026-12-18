@@ -211,6 +211,7 @@ class IncidentController {
                         now,
                         position,
                         directions.of(incident),
+                        asItIsCalled(incident.direction()),
                         asItIsCalled(incident.municipality()),
                         in.stream().map(Town::slug).toList(),
                         provinces(incident, in)));
@@ -220,6 +221,9 @@ class IncidentController {
      * A municipality under the name its own page gives it: the feed writes Donostia-San Sebastián for
      * what the municipal limits call Donostia/San Sebastián. A name no municipality goes by stays as
      * the feed wrote it.
+     *
+     * <p>So does the place an incident's direction names, when it is a municipality: the feed's
+     * {@code IRÚN} read "Sentido Irún" on a card that placed the incident in Irun.
      */
     private @Nullable String asItIsCalled(@Nullable String municipality) {
         if (municipality == null) {
@@ -403,6 +407,7 @@ class IncidentController {
                 Instant now,
                 @Nullable PositionSource position,
                 TravelDirection travelDirection,
+                @Nullable String direction,
                 @Nullable String municipality,
                 List<String> towns,
                 List<Province> provinces) {
@@ -413,7 +418,7 @@ class IncidentController {
                     incident.kmFrom(),
                     incident.kmTo(),
                     incident.junction(),
-                    incident.direction(),
+                    direction,
                     travelDirection,
                     municipality,
                     incident.province(),

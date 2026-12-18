@@ -17,10 +17,11 @@ import { Icon } from './icon';
 import { IconName } from './icons';
 
 /**
- * Euskalmet's weather warnings as cards: what each is about and its level, where it is for and the
- * day, and the warning in Euskalmet's own words, which say its hours and where exactly. A warning
- * issued alike for several zones is one card. Those words
- * come in Spanish and Basque: a page in English shows the Spanish ones, marked as such.
+ * Euskalmet's weather warnings as cards: what each is about and its level, where it is for, the day
+ * and the hours. A warning issued alike for several zones is one card. Euskalmet's own words, which
+ * say where exactly and how much, are folded under each card: they run to several lines, and three
+ * warnings took two screens of a phone before the page's own content. Those words come in Spanish
+ * and Basque: a page in English shows the Spanish ones, marked as such.
  */
 @Component({
   selector: 'bd-weather-warning-list',
@@ -38,14 +39,11 @@ import { IconName } from './icons';
             <span class="where">{{ zone(warning) }} · {{ day(warning) }}</span
             >&ngsp;
             @if (words(warning); as words) {
-              @if (compact()) {
-                <details>
-                  <summary i18n="@@weather.words">Ver el aviso de Euskalmet</summary>
-                  <span class="words" [attr.lang]="wordsLang">{{ words }}</span>
-                </details>
-              } @else {
+              <details>
+                <summary i18n="@@weather.words">Ver el aviso de Euskalmet</summary>
+                &ngsp;
                 <span class="words" [attr.lang]="wordsLang">{{ words }}</span>
-              }
+              </details>
             }
           </span>
         </li>
@@ -117,7 +115,8 @@ import { IconName } from './icons';
 
     summary {
       width: fit-content;
-      padding: 0.25rem 0;
+      /* By its padding: as a flex box it would lose its triangle. */
+      padding: max(0.25rem, (var(--bd-target) - 1.25rem) / 2) 0;
       color: var(--mat-sys-primary);
       font: var(--mat-sys-label-large);
       cursor: pointer;
@@ -135,11 +134,6 @@ import { IconName } from './icons';
 })
 export class WeatherWarningList {
   readonly warnings = input.required<WeatherWarning[]>();
-  /**
-   * Euskalmet's words folded under each card, for a page where the warnings come before something
-   * else: they run to several lines each, and the card already says what, where and when.
-   */
-  readonly compact = input(false);
 
   private readonly lang = currentLang();
   private readonly formats = new Formats(this.lang);

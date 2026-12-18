@@ -30,10 +30,8 @@ test('a province’s page gives its own warnings, and the passes page them all',
   const inBizkaia = page.getByRole('region', { name: 'Avisos meteorológicos' });
   await expect(inBizkaia.getByRole('listitem')).toHaveCount(1);
   await expect(inBizkaia).toContainText('Bizkaia · Hoy, 06–18 h');
-  // Not folded here: the warnings are a section of the page, not what comes before the map.
-  await expect(inBizkaia).toContainText(
-    'Aviso Amarillo por nieve desde las 06 hasta las 18 hora local. La cota de nieve bajará hasta los 600 m.',
-  );
+  // Folded here too: Euskalmet's words run to several lines, before the page's own content.
+  await expect(inBizkaia.getByText('La cota de nieve bajará hasta los 600 m.')).toBeHidden();
   await expectAccessible(page);
 
   await page.goto('/es/provincia/gipuzkoa');
@@ -51,6 +49,7 @@ test('the warning is Euskalmet’s Basque one on the Basque pages', async ({ pag
   await page.goto('/eu/lurraldea/bizkaia');
   const weather = page.getByRole('region', { name: 'Eguraldi-abisuak' });
   const words = weather.getByText('Abisu Horia elurragatik 06etatik 18etara ordu lokala.');
+  await weather.getByText('Ikusi Euskalmeten abisua').click();
   await expect(words).toBeVisible();
   await expect(words).toHaveAttribute('lang', 'eu');
 });

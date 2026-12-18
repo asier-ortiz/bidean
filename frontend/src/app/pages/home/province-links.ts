@@ -39,9 +39,10 @@ import { PROVINCES, PROVINCE_SLUGS, provinceName } from '../../core/provinces';
       display: inline-flex;
       align-items: baseline;
       gap: 0.4rem;
-      padding: 0.4rem 0.8rem;
+      /* By its padding and not a least height: the name and the count stay on one baseline. */
+      padding: max(0.4rem, (var(--bd-target) - 1.25rem) / 2 - 1px) 0.8rem;
       border-radius: 999px;
-      border: 1px solid var(--mat-sys-outline-variant);
+      border: 1px solid var(--bd-control-edge);
       color: inherit;
       font: var(--mat-sys-label-large);
       text-decoration: none;

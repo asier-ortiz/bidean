@@ -168,6 +168,7 @@
     "about.sourcesTitle": "De dónde salen los datos",
     "about.source.incidents": "{$START_TAG_STRONG}Incidencias:{$CLOSE_TAG_STRONG} Dirección de Tráfico del Gobierno Vasco, a través del punto de acceso de datos de la DGT. Bidean las lee cada cinco minutos. ",
     "about.source.openData": "{$START_TAG_STRONG}Histórico, cámaras y puertos de montaña:{$CLOSE_TAG_STRONG} Open Data Euskadi. ",
+    "about.source.weather": "{$START_TAG_STRONG}Avisos meteorológicos:{$CLOSE_TAG_STRONG} Euskalmet, la agencia vasca de meteorología, a través de Open Data Euskadi. Bidean los lee cada media hora. ",
     "about.source.map": "{$START_TAG_STRONG}Mapa, trazados, límites municipales y nombres de lugares:{$CLOSE_TAG_STRONG} OpenStreetMap (© colaboradores de OpenStreetMap, licencia ODbL), con el mapa base de OpenFreeMap. ",
     "about.source.kilometres": "{$START_TAG_STRONG}Puntos kilométricos:{$CLOSE_TAG_STRONG} redes de transporte del Instituto Geográfico Nacional (© Instituto Geográfico Nacional, CC BY 4.0). ",
     "about.source.own": "{$START_TAG_STRONG}Cuánto suelen durar las incidencias:{$CLOSE_TAG_STRONG} lo mide Bidean con las que ha visto terminar. ",

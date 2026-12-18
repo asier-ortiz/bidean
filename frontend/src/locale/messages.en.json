@@ -168,6 +168,7 @@
     "about.sourcesTitle": "Where the data comes from",
     "about.source.incidents": "{$START_TAG_STRONG}Incidents:{$CLOSE_TAG_STRONG} Basque Government Traffic Directorate, through the DGT’s data access point. Bidean reads them every five minutes.",
     "about.source.openData": "{$START_TAG_STRONG}History, cameras and mountain passes:{$CLOSE_TAG_STRONG} Open Data Euskadi.",
+    "about.source.weather": "{$START_TAG_STRONG}Weather warnings:{$CLOSE_TAG_STRONG} Euskalmet, the Basque weather agency, through Open Data Euskadi. Bidean reads them every half hour. ",
     "about.source.map": "{$START_TAG_STRONG}Map, road courses, municipal limits and place names:{$CLOSE_TAG_STRONG} OpenStreetMap (© OpenStreetMap contributors, ODbL licence), with OpenFreeMap’s base map.",
     "about.source.kilometres": "{$START_TAG_STRONG}Kilometre points:{$CLOSE_TAG_STRONG} the transport networks of the Instituto Geográfico Nacional (© Instituto Geográfico Nacional, CC BY 4.0).",
     "about.source.own": "{$START_TAG_STRONG}How long incidents usually last:{$CLOSE_TAG_STRONG} measured by Bidean from the ones it has seen end.",

@@ -29,6 +29,10 @@ services:
       # answers any request that carries one. Snow in both zones of Bizkaia today, nothing elsewhere.
       SPRING_HTTP_SERVICECLIENT_EUSKALMET_BASEURL: http://wiremock:8080
       BIDEAN_WEATHER_INITIALDELAY: 1s
+      # WireMock warns for today only, and a day's warnings are served until midnight: read every few
+      # seconds, so that a run that crosses midnight has the new day's at once (at half an hour, the
+      # real interval, the last tests of a run that ended at 00:02 found none).
+      BIDEAN_WEATHER_POLLINTERVAL: 10s
       # Fast enough for a test to watch an incident open and clear.
       BIDEAN_INCIDENTS_POLLINTERVAL: 3s
       BIDEAN_INCIDENTS_INITIALDELAY: 1s

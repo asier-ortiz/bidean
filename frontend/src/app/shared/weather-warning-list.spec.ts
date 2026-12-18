@@ -38,7 +38,7 @@ describe('WeatherWarningList', () => {
       'YELLOW',
     ]);
     expect(text(cards[0])).toBe(
-      'Nieve Alerta naranja Interior de Bizkaia · Hoy, 06–18 h Alerta Naranja por nieve desde las 06 hasta las 18 hora local.',
+      'Nieve Alerta naranja Interior de Bizkaia · Hoy, 06–18 h Ver el aviso de Euskalmet Alerta Naranja por nieve desde las 06 hasta las 18 hora local.',
     );
     expect(text(cards[1].querySelector('.where'))).toBe(
       'Sur de Álava, eje del Ebro · Mañana, 06–18 h',
@@ -106,22 +106,14 @@ describe('WeatherWarningList', () => {
     ]);
   });
 
-  it('folds Euskalmet’s words under each card where the warnings come before something else', async () => {
-    TestBed.configureTestingModule({
-      imports: [WeatherWarningList],
-      providers: [{ provide: Now, useValue: { value: () => NOW } }],
-    });
-    const fixture = TestBed.createComponent(WeatherWarningList);
-    fixture.componentRef.setInput('warnings', [warning({})]);
-    fixture.componentRef.setInput('compact', true);
-    await fixture.whenStable();
-    const card = (fixture.nativeElement as HTMLElement).querySelector('li')!;
+  it('folds Euskalmet’s words under each card, and keeps what, where and when in sight', async () => {
+    const list = await create([warning({})]);
+    const card = list.querySelector('li')!;
 
     const folded = card.querySelector('details')!;
     expect(folded.open).toBe(false);
     expect(text(folded.querySelector('summary'))).toBe('Ver el aviso de Euskalmet');
     expect(text(folded.querySelector('.words'))).toContain('Alerta Naranja por nieve');
-    // What, where and when stay in sight.
     expect(text(card.querySelector('.where'))).toBe('Interior de Bizkaia · Hoy, 06–18 h');
   });
 

@@ -27,6 +27,9 @@ html {
   // surface keeps the lightness of Material's step, a touch lower, tinted towards yellow (OKLCH hue
   // 85). Text keeps its contrast (on-surface 15.7:1, on-surface-variant 8.5:1). Dark mode is
   // Material's own.
+  //
+  // The edge of a card (outline-variant) is 2:1 against the page in either mode. Material's light one,
+  // tinted, came to 1.55:1 on the paper, and its cards, 1.05:1 from the page, hardly showed.
   @include mat.theme-overrides(
     (
       background: light-dark(#f9f4e9, #121316),
@@ -39,7 +42,7 @@ html {
       surface-container-high: light-dark(#e8e2d7, #292a2c),
       surface-container-highest: light-dark(#e2ddd2, #343537),
       surface-variant: light-dark(#e2ddd2, #44474e),
-      outline-variant: light-dark(#cbc6bb, #44474e),
+      outline-variant: light-dark(#b3aea3, #44474e),
     )
   );
 
@@ -51,6 +54,18 @@ html {
   }
 
   --bd-font-condensed: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
+
+  // The edge of what is pressed (a chip, an outlined button, a field): 3:1 at least against every
+  // surface it lies on, which is what tells it from a card.
+  --bd-control-edge: light-dark(#857f75, #777a82);
+
+  // What a finger presses is 44 px at least along its shorter side; a mouse needs less, and chips and
+  // buttons are drawn for it. Each takes this as its least height, which is nothing but on a touch
+  // screen. A link counts its padding apart unless told otherwise (box-sizing), which a button does not.
+  --bd-target: 0px;
+  @media (pointer: coarse) {
+    --bd-target: 2.75rem;
+  }
 
   // Spanish road sign colours.
   --bd-sign-blue: #1557b0;
@@ -74,6 +89,11 @@ html {
   --bd-type-other: #757575;
   // An icon on a type's colour: white, but dark on the light amber of roadworks (3:1 at least).
   --bd-type-ink: #fff;
+  // A type's colour as a line on a plain surface (an icon, a dot): its own, unless it falls short of
+  // 3:1 there. The amber of roadworks did on the light surfaces (2.3 to 2.8:1) and the violet of
+  // events on the dark ones (2.0 to 2.7:1). On the map and as a fill they stay as they are.
+  --bd-type-roadworks-line: light-dark(#9f6c00, #c98a00);
+  --bd-type-event-line: light-dark(#8e24aa, #a94cc4);
 }
 
 body {
@@ -89,6 +109,9 @@ a {
   color: var(--mat-sys-primary);
 }
 
+[data-type] {
+  --bd-type-line: var(--bd-type-color);
+}
 [data-type='ACCIDENT'] {
   --bd-type-color: var(--bd-type-accident);
 }
@@ -109,9 +132,11 @@ a {
 }
 [data-type='EVENT'] {
   --bd-type-color: var(--bd-type-event);
+  --bd-type-line: var(--bd-type-event-line);
 }
 [data-type='ROADWORKS'] {
   --bd-type-color: var(--bd-type-roadworks);
+  --bd-type-line: var(--bd-type-roadworks-line);
   --bd-type-ink: #1d1d1f;
 }
 [data-type='OTHER'] {
@@ -141,8 +166,8 @@ a {
   // MapLibre's 29 px buttons are for a mouse; on a touch screen, larger.
   @media (pointer: coarse) {
     .maplibregl-ctrl-group button {
-      width: 2.5rem;
-      height: 2.5rem;
+      width: 2.75rem;
+      height: 2.75rem;
     }
   }
 }
@@ -186,6 +211,8 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
+  box-sizing: border-box;
+  min-height: var(--bd-target);
   padding: 0.6rem 1.1rem;
   border-radius: 999px;
   background: var(--mat-sys-primary);
@@ -232,6 +259,8 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
+  box-sizing: border-box;
+  min-height: var(--bd-target);
   padding: 0.45rem 0.7rem;
   border: 0;
   border-radius: 999px;
@@ -255,8 +284,8 @@ a {
 .icon-button {
   display: grid;
   place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: max(2.5rem, var(--bd-target));
+  height: max(2.5rem, var(--bd-target));
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -294,7 +323,7 @@ a {
     position: relative;
     display: inline-flex;
     align-items: center;
-    min-height: 2.5rem;
+    min-height: max(2.5rem, var(--bd-target));
     padding: 0 0.9rem;
     font: var(--mat-sys-label-large);
     cursor: pointer;
