@@ -38,17 +38,91 @@ describe('WeatherWarningList', () => {
       'YELLOW',
     ]);
     expect(text(cards[0])).toBe(
-      'Nieve Alerta naranja Interior de Bizkaia · Hoy Alerta Naranja por nieve desde las 06 hasta las 18 hora local.',
+      'Nieve Alerta naranja Interior de Bizkaia · Hoy, 06–18 h Alerta Naranja por nieve desde las 06 hasta las 18 hora local.',
     );
-    expect(text(cards[1].querySelector('.where'))).toBe('Sur de Álava, eje del Ebro · Mañana');
+    expect(text(cards[1].querySelector('.where'))).toBe(
+      'Sur de Álava, eje del Ebro · Mañana, 06–18 h',
+    );
     // Further off, the day by its name.
     expect(text(cards[2].querySelector('.where'))).toBe(
-      'Centro de Álava · domingo, 20 de diciembre',
+      'Centro de Álava · domingo, 20 de diciembre, 06–18 h',
     );
     expect(text(cards[2].querySelector('strong'))).toBe('Heladas');
     expect(text(list.querySelector('.source'))).toBe(
       'Avisos de Euskalmet, la agencia vasca de meteorología.',
     );
+  });
+
+  it('makes one card of a warning issued alike for several zones, and names them in few words', async () => {
+    const everywhere = (
+      [
+        'BIZKAIA_COAST',
+        'BIZKAIA_INTERIOR',
+        'GIPUZKOA_COAST',
+        'GIPUZKOA_INTERIOR',
+        'TRANSITION',
+        'CORE',
+      ] as const
+    ).map((zone) => warning({ id: zone, zone, cause: 'WIND', severity: 'YELLOW' }));
+    // Rain on the Cantabrian side: the two zones of Bizkaia and the two of Gipuzkoa.
+    const cantabrian = everywhere
+      .slice(0, 4)
+      .map((each) => ({ ...each, id: each.id + '/rain', cause: 'PERSISTENT_RAIN' as const }));
+    // And frost on one coast only, tomorrow.
+    const coast = warning({
+      id: 'coast',
+      zone: 'GIPUZKOA_COAST',
+      cause: 'FROST',
+      day: '2026-12-19',
+    });
+
+    const list = await create([...everywhere, ...cantabrian, coast]);
+    const cards = [...list.querySelectorAll('li')];
+
+    expect(cards.map((card) => text(card.querySelector('strong')))).toEqual([
+      'Viento',
+      'Lluvia persistente',
+      'Heladas',
+    ]);
+    expect(cards.map((card) => text(card.querySelector('.where')))).toEqual([
+      'Todo Euskadi · Hoy, 06–18 h',
+      'Bizkaia y Gipuzkoa · Hoy, 06–18 h',
+      'Costa de Gipuzkoa · Mañana, 06–18 h',
+    ]);
+  });
+
+  it('says the hours a warning is for, which only its words give', async () => {
+    const list = await create([
+      warning({
+        id: 'a',
+        spanish: 'Aviso Amarillo por viento desde las 00 hasta las 24 hora local.',
+      }),
+      warning({ id: 'b', zone: 'CORE', spanish: 'Aviso Amarillo por nieve por encima de 800 m.' }),
+    ]);
+
+    expect([...list.querySelectorAll('.where')].map(text)).toEqual([
+      'Interior de Bizkaia · Hoy, todo el día',
+      'Sur de Álava, eje del Ebro · Hoy',
+    ]);
+  });
+
+  it('folds Euskalmet’s words under each card where the warnings come before something else', async () => {
+    TestBed.configureTestingModule({
+      imports: [WeatherWarningList],
+      providers: [{ provide: Now, useValue: { value: () => NOW } }],
+    });
+    const fixture = TestBed.createComponent(WeatherWarningList);
+    fixture.componentRef.setInput('warnings', [warning({})]);
+    fixture.componentRef.setInput('compact', true);
+    await fixture.whenStable();
+    const card = (fixture.nativeElement as HTMLElement).querySelector('li')!;
+
+    const folded = card.querySelector('details')!;
+    expect(folded.open).toBe(false);
+    expect(text(folded.querySelector('summary'))).toBe('Ver el aviso de Euskalmet');
+    expect(text(folded.querySelector('.words'))).toContain('Alerta Naranja por nieve');
+    // What, where and when stay in sight.
+    expect(text(card.querySelector('.where'))).toBe('Interior de Bizkaia · Hoy, 06–18 h');
   });
 
   it('shows Euskalmet’s Spanish words marked as Spanish, whatever the page’s language', async () => {
@@ -61,7 +135,7 @@ describe('WeatherWarningList', () => {
 
   it('shows its Basque words on a Basque page, and the Spanish ones when it has none', async () => {
     const list = await create(
-      [warning({}), warning({ id: 'other', basque: null, zone: 'CORE' })],
+      [warning({}), warning({ id: 'other', basque: null, zone: 'CORE', cause: 'WIND' })],
       'eu',
     );
     const words = [...list.querySelectorAll('.words')];

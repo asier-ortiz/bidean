@@ -136,6 +136,7 @@
     "weather.cause.persistentRain": "Euri iraunkorra",
     "weather.cause.wind": "Haizea",
     "weather.cause.other": "Eguraldi-abisua",
+    "weather.everywhere": "Euskadi osoa",
     "history.unit.incidents": "gorabehera",
     "map.failed": "Ezin izan da mapa kargatu.",
     "map.loading": "Mapa kargatzen…",
@@ -514,6 +515,8 @@
     "count.event": "{VAR_PLURAL, plural, =1 {ekitaldi 1} other {{INTERPOLATION} ekitaldi}}",
     "count.roadworks": "{VAR_PLURAL, plural, =1 {obra 1} other {{INTERPOLATION} obra}}",
     "count.other": "{VAR_PLURAL, plural, =1 {gorabehera 1} other {{INTERPOLATION} gorabehera}}",
-    "weather.source": " Euskalmeten abisuak, Euskal Meteorologia Agentziarenak. "
+    "weather.words": "Ikusi Euskalmeten abisua",
+    "weather.source": " Euskalmeten abisuak, Euskal Meteorologia Agentziarenak. ",
+    "weather.allDay": "egun osoan"
   }
 }

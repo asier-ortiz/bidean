@@ -136,6 +136,7 @@
     "weather.cause.persistentRain": "Persistent rain",
     "weather.cause.wind": "Wind",
     "weather.cause.other": "Weather warning",
+    "weather.everywhere": "The whole Basque Country",
     "history.unit.incidents": "incidents",
     "map.failed": "The map could not be loaded.",
     "map.loading": "Loading the map…",
@@ -514,6 +515,8 @@
     "count.event": "{VAR_PLURAL, plural, =1 {1 event} other {{INTERPOLATION} events}}",
     "count.roadworks": "{VAR_PLURAL, plural, =1 {1 work site} other {{INTERPOLATION} work sites}}",
     "count.other": "{VAR_PLURAL, plural, =1 {1 incident} other {{INTERPOLATION} incidents}}",
-    "weather.source": " Warnings from Euskalmet, the Basque weather agency. "
+    "weather.words": "Read Euskalmet’s warning",
+    "weather.source": " Warnings from Euskalmet, the Basque weather agency. ",
+    "weather.allDay": "all day"
   }
 }

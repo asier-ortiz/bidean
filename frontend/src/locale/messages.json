@@ -136,6 +136,7 @@
     "weather.cause.persistentRain": "Lluvia persistente",
     "weather.cause.wind": "Viento",
     "weather.cause.other": "Aviso meteorológico",
+    "weather.everywhere": "Todo Euskadi",
     "history.unit.incidents": "incidencias",
     "map.failed": "No se ha podido cargar el mapa.",
     "map.loading": "Cargando el mapa…",
@@ -514,6 +515,8 @@
     "count.event": "{VAR_PLURAL, plural, =1 {1 evento} other {{INTERPOLATION} eventos}}",
     "count.roadworks": "{VAR_PLURAL, plural, =1 {1 obra} other {{INTERPOLATION} obras}}",
     "count.other": "{VAR_PLURAL, plural, =1 {1 incidencia} other {{INTERPOLATION} incidencias}}",
-    "weather.source": " Avisos de Euskalmet, la agencia vasca de meteorología. "
+    "weather.words": "Ver el aviso de Euskalmet",
+    "weather.source": " Avisos de Euskalmet, la agencia vasca de meteorología. ",
+    "weather.allDay": "todo el día"
   }
 }
