@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.15.0](https://github.com/asier-ortiz/bidean/compare/v0.14.0...v0.15.0) (2026-12-18)
+
+### Features
+
+* a page for each province ([6d54211](https://github.com/asier-ortiz/bidean/commit/6d54211b06ea5d9454406154fda43560b7d566ad))
+* a page for the mountain passes ([a27e166](https://github.com/asier-ortiz/bidean/commit/a27e166f536217b67be7e04724eabe690b6519c6))
+* **backend:** Euskalmet's weather warnings that matter on the road ([a6cfbdf](https://github.com/asier-ortiz/bidean/commit/a6cfbdfa00f0d3166794a2b7b1e127e7903e8ce8))
+* **backend:** what is in each province ([92ca355](https://github.com/asier-ortiz/bidean/commit/92ca3556926ba201acc8896384d6a8caa7fab1f3))
+* **frontend:** a weather warning issued for several zones is one card ([9377fb7](https://github.com/asier-ortiz/bidean/commit/9377fb7724d820f2450d954d3c15f4c9532e4523))
+* **frontend:** Euskalmet's weather warnings where they matter ([1d867ea](https://github.com/asier-ortiz/bidean/commit/1d867ea19e08b3bd2802936faa34bb6d3741362d))
+* **frontend:** the way to a map of how the traffic moves ([554b44b](https://github.com/asier-ortiz/bidean/commit/554b44b70aee58dea34e06b8f926cc727787a311))
+* **infra:** the stack reads Euskalmet's warnings when it is given a key ([67be357](https://github.com/asier-ortiz/bidean/commit/67be35756dd1a58eac241928261a4ec48e911323))
+* mountain passes go by the names the Traffic Directorate gives them ([b66e88c](https://github.com/asier-ortiz/bidean/commit/b66e88cee33acf5d5cd6a2d1e83021effffcdd87))
+
+### Bug Fixes
+
+* **backend:** a town goes by one name wherever it is named ([ac51fa6](https://github.com/asier-ortiz/bidean/commit/ac51fa630847ccf89c272fb5346e4655b4b403b1))
+* **backend:** an incident left off the map is in the town its kilometre is in ([2640da3](https://github.com/asier-ortiz/bidean/commit/2640da3f1fb6ded0b3c229f81278a0a9c4c7de54))
+* **backend:** the Euskalmet token names the issuer of the key, not the caller ([413b246](https://github.com/asier-ortiz/bidean/commit/413b24645547a24eba5362e2421a5f70192c4600))
+* **frontend:** Enter waits for the towns when it comes before them ([f4c8400](https://github.com/asier-ortiz/bidean/commit/f4c8400576acc4a77a259c9a44db2d15f993a5de))
+* **frontend:** take Alpine's security fixes when the image is built ([69850fc](https://github.com/asier-ortiz/bidean/commit/69850fce602fe41e74824ff34d1855b8ba1af540))
+* **infra:** Grafana weighs each feed's age against its own limit ([37f0060](https://github.com/asier-ortiz/bidean/commit/37f0060cd94807411301ecf609959b475629ce69))
+* works on a junction's slip roads belong to their road ([66f1801](https://github.com/asier-ortiz/bidean/commit/66f1801344c64275dd006d19b3b277d44b7214b9))
+
 ## [0.14.0](https://github.com/asier-ortiz/bidean/compare/v0.13.0...v0.14.0) (2026-12-18)
 
 ### Features
