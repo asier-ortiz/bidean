@@ -35,7 +35,7 @@ import { Now } from '../../core/now';
 import { roadGroup, roadSlug } from '../../core/road-code';
 import { roadEnds } from '../../core/road-finder';
 import { Seo } from '../../core/seo';
-import { provinceName } from '../../core/towns';
+import { PROVINCE_SLUGS, provinceName } from '../../core/provinces';
 import { LiveMap } from '../../map/live-map';
 import { CameraGrid } from '../../shared/camera-grid';
 import { FollowButton } from '../../shared/follow-button';
@@ -115,6 +115,12 @@ export class TownPage {
   protected readonly name = computed(() => (this.town.hasValue() ? this.town.value().name : null));
   protected readonly province = computed(() =>
     this.town.hasValue() ? provinceName(this.town.value().province) : null,
+  );
+  /** The page of the province the town is in. */
+  protected readonly provincePath = computed(() =>
+    this.town.hasValue()
+      ? '/' + pagePath('province', this.lang, PROVINCE_SLUGS[this.town.value().province])
+      : null,
   );
 
   protected readonly incidentCollection = computed(() =>

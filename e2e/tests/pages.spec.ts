@@ -11,6 +11,9 @@ const pages = [
   { path: '/es/carreteras', lang: 'es', heading: 'Todas las carreteras' },
   { path: '/es/localidad/orozko', lang: 'es', heading: 'Tráfico en Orozko' },
   { path: '/eu/herria/zalla', lang: 'eu', heading: 'Zalla: trafikoa' },
+  { path: '/es/provincia/bizkaia', lang: 'es', heading: 'Tráfico en Bizkaia' },
+  { path: '/eu/lurraldea/gipuzkoa', lang: 'eu', heading: 'Gipuzkoa: trafikoa' },
+  { path: '/en/province/araba-alava', lang: 'en', heading: 'Traffic in Álava' },
   { path: '/es/cerca', lang: 'es', heading: 'Cerca de ti' },
   { path: '/eu/inguruan', lang: 'eu', heading: 'Zure inguruan' },
   { path: '/es/puertos', lang: 'es', heading: 'Puertos de montaña' },
@@ -107,6 +110,50 @@ test("a town's page shows what is within its limits: incidents, roads and the ma
   await expect(there.getByRole('listitem')).toContainText('Accidente');
 });
 
+test("a province's page shows what is in its towns: incidents, passes, roads and the towns themselves", async ({
+  page,
+  request,
+}) => {
+  await page.goto('/es/');
+  await page
+    .getByRole('navigation', { name: 'Por provincia' })
+    .getByRole('link', { name: /Bizkaia/ })
+    .click();
+  await expect(page).toHaveURL('/es/provincia/bizkaia');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tráfico en Bizkaia');
+  // The works on the AP-68 run through Orozko, a town of Bizkaia.
+  const now = page.getByRole('region', { name: 'Ahora' });
+  await expect(now.getByRole('listitem').filter({ hasText: 'AP-68' }).first()).toContainText(
+    'Obras',
+  );
+  // Its passes that ask something, and the way to them on the page of the passes: Altube is Álava's.
+  const passes = page.getByRole('region', { name: 'Puertos de montaña' });
+  await expect(passes).toContainText('Urkiola');
+  await expect(passes).not.toContainText('Altube');
+  await expect(passes.getByRole('link', { name: /Puertos de montaña: 2 piden/ })).toHaveAttribute(
+    'href',
+    '/es/puertos#province-BIZKAIA',
+  );
+  const towns = page.getByRole('region', { name: 'Localidades' });
+  await expect(towns.getByRole('link', { name: /Orozko/ })).toHaveAttribute(
+    'href',
+    '/es/localidad/orozko',
+  );
+  await expect(page.locator('bd-live-map canvas')).toBeVisible();
+
+  // A town says which province it is in, and leads to it.
+  await page.goto('/es/localidad/zuia');
+  await page.getByRole('link', { name: 'Álava' }).click();
+  await expect(page).toHaveURL('/es/provincia/araba-alava');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tráfico en Álava');
+
+  // Reached under another of its names, it is shown at its own address; there is no fourth.
+  await page.goto('/eu/lurraldea/alava');
+  await expect(page).toHaveURL('/eu/lurraldea/araba-alava');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Araba: trafikoa');
+  expect((await request.get('/es/provincia/navarra')).status()).toBe(404);
+});
+
 test('a town reached by a shorter name is shown at its own address, in each language', async ({
   page,
   request,
@@ -199,6 +246,8 @@ test('pages fit phones as narrow as 320 px, without scrolling sideways', async (
       '/es/carreteras',
       '/es/cerca',
       '/es/localidad/donostia-san-sebastian',
+      '/es/provincia/bizkaia',
+      '/es/puertos',
     ]) {
       await page.goto(path);
       await page.waitForLoadState('networkidle');
@@ -267,6 +316,8 @@ test('search engines find every page through robots.txt and the sitemap', async 
   expect(xml).toContain('/eu/errepidea/gi-20</loc>');
   expect(xml).toContain('/es/localidad/orozko</loc>');
   expect(xml).toContain('/en/town/donostia-san-sebastian</loc>');
+  expect(xml).toContain('/es/provincia/araba-alava</loc>');
+  expect(xml).toContain('/eu/mendateak</loc>');
   expect(xml).toContain('/en/data</loc>');
 });
 

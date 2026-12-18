@@ -35,6 +35,11 @@ export const routes: Routes = [
     data: { page: 'town' },
   },
   {
+    path: `${PAGE_SLUGS.province[lang]}/:slug`,
+    loadComponent: () => import('./pages/province/province-page').then((m) => m.ProvincePage),
+    data: { page: 'province' },
+  },
+  {
     path: PAGE_SLUGS.roads[lang],
     loadComponent: () => import('./pages/roads/roads-page').then((m) => m.RoadsPage),
     data: { page: 'roads' },

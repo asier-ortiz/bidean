@@ -1,7 +1,8 @@
 import { LANGS, Page, localizedPath } from './locale';
+import { PROVINCES, PROVINCE_SLUGS } from './provinces';
 
 /** The pages worth finding, besides each road's and each town's: the admin area and the 404 are left out. */
-const PAGES: readonly Exclude<Page, 'road' | 'town'>[] = [
+const PAGES: readonly Exclude<Page, 'road' | 'town' | 'province'>[] = [
   'home',
   'roads',
   'near',
@@ -26,6 +27,7 @@ export function sitemapXml(
 ): string {
   const paths = LANGS.flatMap((lang) => [
     ...PAGES.map((page) => localizedPath(page, lang)),
+    ...PROVINCES.map((province) => localizedPath('province', lang, PROVINCE_SLUGS[province])),
     ...roadSlugs.map((slug) => localizedPath('road', lang, slug)),
     ...townSlugs.map((slug) => localizedPath('town', lang, slug)),
   ]);

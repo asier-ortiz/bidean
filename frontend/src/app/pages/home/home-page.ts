@@ -39,7 +39,8 @@ import { RoadBadge } from '../../shared/road-badge';
 import { RoadSearch } from '../../shared/road-search';
 import { FollowedRoadsPanel } from './followed-roads-panel';
 import { PlannedClosuresPanel } from './planned-closures-panel';
-import { PassesLink } from './passes-link';
+import { PassesLink } from '../../shared/passes-link';
+import { ProvinceLinks } from './province-links';
 import { RestrictedPassesPanel } from './restricted-passes-panel';
 
 /** The main corridors, offered as shortcuts under the search box when they have data. */
@@ -67,6 +68,7 @@ const MAIN_ROADS = [
     PlannedClosuresPanel,
     RoadBadge,
     PassesLink,
+    ProvinceLinks,
     RestrictedPassesPanel,
     RoadSearch,
     RouterLink,

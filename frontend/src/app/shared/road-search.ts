@@ -21,7 +21,8 @@ import { Road, TownSummary } from '../api/models';
 import { currentLang, pagePath } from '../core/locale';
 import { RoadMatch, matchRoads, roadEnds } from '../core/road-finder';
 import { parseRoadCode, roadQuery, roadSlug } from '../core/road-code';
-import { TownMatch, matchTowns, provinceName, townSlug } from '../core/towns';
+import { provinceName } from '../core/provinces';
+import { TownMatch, matchTowns, townSlug } from '../core/towns';
 import { Icon } from './icon';
 import { RoadBadge } from './road-badge';
 

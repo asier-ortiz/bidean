@@ -11,7 +11,9 @@
   <div class="layout">
     <header class="head">
       @if (name(); as name) {
-        <p class="province">{{ province() }}</p>
+        <p class="province">
+          <a [routerLink]="provincePath()">{{ province() }}</a>
+        </p>
         <h1 i18n="@@town.heading">Tráfico en {{ name }}</h1>
         @if (incidentCollection()) {
           <p class="status" [attr.data-type]="worst()?.properties?.type ?? null">

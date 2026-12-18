@@ -1,0 +1,58 @@
+@use '../place-page' as place;
+
+// One column on phones, the map after the incidents. From tablet width the map takes the right side
+// and stays in view while the lists scroll, as on a town's page.
+.layout {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+
+  // Placed by name from tablet width only: on a phone each part follows the one before, and a part
+  // that is not there, the passes out of season, leaves no gap.
+  @media (min-width: 960px) {
+    grid-template-columns: minmax(20rem, 32rem) minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-areas:
+      'head map'
+      'incidents map'
+      'passes map'
+      'roads map'
+      'towns map';
+    column-gap: 2rem;
+
+    .head {
+      grid-area: head;
+    }
+    .incidents {
+      grid-area: incidents;
+    }
+    .passes {
+      grid-area: passes;
+    }
+    .roads {
+      grid-area: roads;
+    }
+    .towns {
+      grid-area: towns;
+    }
+    .map {
+      grid-area: map;
+    }
+  }
+}
+
+.head {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.passes {
+  display: grid;
+  gap: 0.5rem;
+
+  h2 {
+    margin-bottom: 0.25rem;
+  }
+}
+
+@include place.styles;

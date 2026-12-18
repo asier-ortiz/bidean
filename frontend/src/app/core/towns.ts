@@ -56,18 +56,6 @@ export function matchTowns(all: readonly TownSummary[], typed: string): TownMatc
   );
 }
 
-/** A province's name in the language of the page. */
-export function provinceName(province: TownSummary['province']): string {
-  switch (province) {
-    case 'ARABA':
-      return $localize`:@@province.araba:Álava`;
-    case 'BIZKAIA':
-      return $localize`:@@province.bizkaia:Bizkaia`;
-    case 'GIPUZKOA':
-      return $localize`:@@province.gipuzkoa:Gipuzkoa`;
-  }
-}
-
 /**
  * Every town, for the search to offer the page of the one typed; fetched once, and in the browser
  * only: nobody types into a page the server is rendering, and the list would weigh on every page it

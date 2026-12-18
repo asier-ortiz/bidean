@@ -1,22 +1,23 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { currentLang, pagePath } from '../../core/locale';
-import { Icon } from '../../shared/icon';
+import { currentLang, pagePath } from '../core/locale';
+import { Icon } from './icon';
 
 /**
  * In winter, how the mountain passes are in a line, which leads to the page of them all: that every
- * one is open is worth a line too, to someone about to cross one.
+ * one is open is worth a line too, to someone about to cross one. On the home page for all of them,
+ * on a province's for its own.
  */
 @Component({
   selector: 'bd-passes-link',
   imports: [Icon, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a [routerLink]="path">
+    <a [routerLink]="path" [fragment]="fragment()">
       <bd-icon name="ac-unit" />
       <!-- One or several: two messages rather than the cases of a plural, which keep their line breaks. -->
       @if (restricted() === 0) {
-        <span i18n="@@home.passesOpen">Puertos de montaña: los {{ total() }}, abiertos</span>
+        <span i18n="@@home.passesOpen">Puertos de montaña: todos abiertos ({{ total() }})</span>
       } @else if (restricted() === 1) {
         <span i18n="@@home.passesRestrictedOne"
           >Puertos de montaña: uno pide precaución o cadenas, o está cerrado</span
@@ -63,6 +64,8 @@ export class PassesLink {
   readonly total = input.required<number>();
   /** How many of them ask for caution or chains, or are closed. */
   readonly restricted = input.required<number>();
+  /** Where on the page of the passes to land: a province's, from its own page. */
+  readonly fragment = input<string>();
 
   protected readonly path = '/' + pagePath('passes', currentLang());
 }

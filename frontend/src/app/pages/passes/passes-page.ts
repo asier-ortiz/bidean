@@ -10,7 +10,7 @@ import { Formats } from '../../core/format';
 import { currentLang } from '../../core/locale';
 import { matchesPass, passName, restricted } from '../../core/passes';
 import { Seo } from '../../core/seo';
-import { provinceName } from '../../core/towns';
+import { provinceName } from '../../core/provinces';
 import { LiveMap } from '../../map/live-map';
 import { Icon } from '../../shared/icon';
 import { PassList } from '../../shared/pass-list';
