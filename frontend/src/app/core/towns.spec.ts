@@ -1,5 +1,5 @@
 import { TownSummary } from '../api/models';
-import { matchTowns, townIndex, townNamed, townSlug } from './towns';
+import { matchTowns, townSlug } from './towns';
 
 function town(
   slug: string,
@@ -66,23 +66,5 @@ describe('towns', () => {
   it('matches nothing with a single letter or with nothing', () => {
     expect(matchTowns(TOWNS, 'b')).toEqual([]);
     expect(matchTowns(TOWNS, '  ')).toEqual([]);
-  });
-
-  it('knows the town a name means however it is spelt', () => {
-    const index = townIndex(TOWNS);
-
-    expect(townNamed(index, 'Donostia-San Sebastián')?.slug).toBe('donostia-san-sebastian');
-    expect(townNamed(index, 'Salvatierra/Agurain')?.slug).toBe('agurain-salvatierra');
-    expect(townNamed(index, 'Salvatierra-Agurain')?.slug).toBe('agurain-salvatierra');
-    expect(townNamed(index, 'Legutiano')?.slug).toBe('legutio');
-  });
-
-  it('means no town by a village, nor by a name two towns share', () => {
-    const index = townIndex(TOWNS);
-
-    expect(townNamed(index, 'Ordoñana/Erdoñana')).toBeNull();
-    expect(townNamed(index, 'Legutio/Itsaso')).toBeNull();
-    // Half a compound name may be a town of its own: both halves must agree.
-    expect(townNamed(index, 'Ezkio-Itsaso')).toBeNull();
   });
 });

@@ -257,9 +257,20 @@ export class RoadSearch {
     } else if (towns.length === 0 && roads.length === 1) {
       this.go(roads[0].road.code);
     } else if (roads.length > 0 || towns.length > 0) {
-      this.trigger().openPanel();
+      this.openSuggestions();
     } else {
       this.notFound.set(true);
+    }
+  }
+
+  /**
+   * Enter pressed while the page is still starting reaches the form before the list of suggestions is
+   * there to open: nothing to do then, and typing or Enter again a moment later shows it.
+   */
+  private openSuggestions(): void {
+    const trigger = this.trigger();
+    if (trigger.autocomplete) {
+      trigger.openPanel();
     }
   }
 

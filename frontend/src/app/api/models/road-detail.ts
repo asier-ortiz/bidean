@@ -15,6 +15,9 @@ export interface RoadDetail {
   otherNames: Array<OtherName>;
   pastIncidents: number;
   slug: string;
+  townSlugs: {
+[key: string]: string;
+};
   towns: Array<string>;
   trace: (MultiLineStringGeometry | null);
   traceSource: ('OPENSTREETMAP' | 'KILOMETRE_POINTS' | null);

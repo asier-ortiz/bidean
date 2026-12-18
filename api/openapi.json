@@ -1266,9 +1266,15 @@
             "items" : {
               "$ref" : "#/components/schemas/OtherName"
             }
+          },
+          "townSlugs" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
           }
         },
-        "required" : [ "activeIncidents", "bounds", "cameras", "code", "inHistory", "kmFrom", "kmTo", "otherNames", "pastIncidents", "slug", "towns", "trace", "traceSource", "upcomingIncidents" ]
+        "required" : [ "activeIncidents", "bounds", "cameras", "code", "inHistory", "kmFrom", "kmTo", "otherNames", "pastIncidents", "slug", "townSlugs", "towns", "trace", "traceSource", "upcomingIncidents" ]
       },
       "KilometrePosition" : {
         "type" : "object",

@@ -12,7 +12,6 @@ import {
   FeatureCollectionIncidentProperties,
 } from '../../api/models';
 import { FollowedRoads } from '../../core/followed-roads';
-import { TownDirectory } from '../../core/towns';
 import { TypicalDurations } from '../../core/typical-durations';
 import { LiveMap } from '../../map/live-map';
 import { RoadPage } from './road-page';
@@ -55,14 +54,6 @@ describe('RoadPage', () => {
         { provide: SwPush, useValue: { isEnabled: false } },
         { provide: RESPONSE_INIT, useValue: response },
         { provide: TypicalDurations, useValue: { byType: () => new Map() } },
-        // Bilbao and Zambrana are towns with a page; Orozko stands for a village that has none.
-        {
-          provide: TownDirectory,
-          useValue: {
-            named: (name: string) =>
-              name === 'Orozko' ? null : { slug: name.toLowerCase(), name },
-          },
-        },
       ],
     }).overrideComponent(RoadPage, {
       remove: { imports: [LiveMap] },
@@ -96,6 +87,8 @@ describe('RoadPage', () => {
       pastIncidents: 0,
       inHistory: true,
       towns: ['Bilbao', 'Orozko', 'Zambrana'],
+      // Bilbao and Zambrana are towns with a page; Orozko stands here for a village that has none.
+      townSlugs: { Bilbao: 'bilbao', Zambrana: 'zambrana' },
       bounds: { minLon: -3.0, minLat: 42.6, maxLon: -2.8, maxLat: 43.3 },
       trace: null,
       otherNames: [{ name: 'BI-10', kind: 'STRETCH', kmFrom: 115, kmTo: 126.5 }],

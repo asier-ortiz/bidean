@@ -42,7 +42,6 @@ import { roadEnds } from '../../core/road-finder';
 import { nearestCamera } from '../../core/nearby';
 import { Now } from '../../core/now';
 import { restricted } from '../../core/passes';
-import { TownDirectory } from '../../core/towns';
 import { WAYS, Way, concernsWay, wayLabel, waySummary } from '../../core/ways';
 import { IncidentCard } from '../../shared/incident-card';
 import { FollowButton } from '../../shared/follow-button';
@@ -88,7 +87,6 @@ export class RoadPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly now = inject(Now);
-  private readonly townDirectory = inject(TownDirectory);
   private readonly lang = currentLang();
   private readonly grid = viewChild(CameraGrid);
 
@@ -292,12 +290,13 @@ export class RoadPage {
   /** The municipalities along the road, from one end to the other. */
   protected readonly towns = computed(() => (this.road.hasValue() ? this.road.value().towns : []));
   /** Each with the page of its town, when it is one: a village at the end of a lane has none. */
-  protected readonly townLinks = computed(() =>
-    this.towns().map((name) => {
-      const town = this.townDirectory.named(name);
-      return { name, path: town ? '/' + pagePath('town', this.lang, town.slug) : null };
-    }),
-  );
+  protected readonly townLinks = computed(() => {
+    const slugs = this.road.hasValue() ? this.road.value().townSlugs : {};
+    return this.towns().map((name) => ({
+      name,
+      path: slugs[name] ? '/' + pagePath('town', this.lang, slugs[name]) : null,
+    }));
+  });
   /**
    * What else the road is called: the name it had (the BI-30 was the N-637), or the official name of
    * a stretch of it (the A-8 through Bilbao is the BI-10), with the kilometres it runs between.

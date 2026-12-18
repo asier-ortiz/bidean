@@ -1,4 +1,5 @@
-import { Injectable, computed, inject } from '@angular/core';
+import { Injectable, PLATFORM_ID, computed, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Api } from '../api/api';
 import { towns } from '../api/fn/towns/towns';
@@ -55,44 +56,6 @@ export function matchTowns(all: readonly TownSummary[], typed: string): TownMatc
   );
 }
 
-/** Every town by its slug and by the shorter ones it answers to. */
-export function townIndex(all: readonly TownSummary[]): Map<string, TownSummary> {
-  const index = new Map<string, TownSummary>();
-  for (const town of all) {
-    index.set(town.slug, town);
-    for (const alias of town.aliases) {
-      index.set(alias, town);
-    }
-  }
-  return index;
-}
-
-/**
- * The town a name means, however it is spelt: as the API tells it for the incidents. By the whole
- * name; for a bilingual one, by either of its two names as long as the other is not another town's;
- * for names joined by a hyphen, by both, which must be the same town's. Null for a place that is not
- * a municipality (a village of one) or that two could be.
- */
-export function townNamed(index: Map<string, TownSummary>, name: string): TownSummary | null {
-  const whole = index.get(townSlug(name));
-  if (whole) {
-    return whole;
-  }
-  if (name.includes('/')) {
-    const found = new Set(
-      name
-        .split('/')
-        .map((part) => index.get(townSlug(part)))
-        .filter((town) => town !== undefined),
-    );
-    return found.size === 1 ? [...found][0] : null;
-  }
-  const halves = name.split('-').map((part) => index.get(townSlug(part)));
-  const one =
-    halves.length > 1 && halves.every((town) => town !== undefined) && new Set(halves).size === 1;
-  return one ? (halves[0] ?? null) : null;
-}
-
 /** A province's name in the language of the page. */
 export function provinceName(province: TownSummary['province']): string {
   switch (province) {
@@ -106,23 +69,21 @@ export function provinceName(province: TownSummary['province']): string {
 }
 
 /**
- * Every town, shared by what searches them and what links to their pages, so it is fetched once.
- * They change with a monthly import: nothing here reloads them.
+ * Every town, for the search to offer the page of the one typed; fetched once, and in the browser
+ * only: nobody types into a page the server is rendering, and the list would weigh on every page it
+ * came with. They change with a monthly import: nothing here reloads them.
  */
 @Injectable({ providedIn: 'root' })
 export class TownDirectory {
   private readonly api = inject(Api);
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
 
-  private readonly resource = rxResource({ stream: () => this.api.invoke(towns) });
+  private readonly resource = rxResource({
+    params: () => (this.browser ? true : undefined),
+    stream: () => this.api.invoke(towns),
+  });
 
-  readonly loaded = computed(() => this.resource.hasValue());
   readonly list = computed<TownSummary[]>(() =>
     this.resource.hasValue() ? this.resource.value() : [],
   );
-  private readonly index = computed(() => townIndex(this.list()));
-
-  /** The town a name means; null while the towns are not in yet, or when it means none. */
-  named(name: string): TownSummary | null {
-    return townNamed(this.index(), name);
-  }
 }

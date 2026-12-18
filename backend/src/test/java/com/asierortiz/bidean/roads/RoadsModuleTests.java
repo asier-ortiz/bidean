@@ -162,8 +162,24 @@ class RoadsModuleTests {
                         {"code": "AP-68", "slug": "ap-68", "kmFrom": 0.0, "kmTo": 76.0,
                          "activeIncidents": 2, "upcomingIncidents": 1, "cameras": 20, "pastIncidents": 1250,
                          "inHistory": true, "towns": ["Bilbao", "Orozko", "Zambrana"], "bounds": null, "trace": null,
-                         "traceSource": null, "otherNames": []}
+                         "traceSource": null, "otherNames": [], "townSlugs": {}}
                         """);
+    }
+
+    @Test
+    void saysWhichOfARoadsTownsHaveAPageOfTheirOwn() {
+        // The history's Bilbao and Zambrana are municipalities; no town goes by "Orozko" here, as none
+        // would by a village at the end of a lane.
+        given(townAreas.named("Bilbao"))
+                .willReturn(Optional.of(new Town("bilbao", "Bilbao", List.of(), Province.BIZKAIA)));
+        given(townAreas.named("Zambrana"))
+                .willReturn(Optional.of(new Town("zambrana", "Zambrana", List.of(), Province.ARABA)));
+
+        assertThat(mvc.get().uri("/api/v1/roads/ap-68"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.townSlugs")
+                .isEqualTo(Map.of("Bilbao", "bilbao", "Zambrana", "zambrana"));
     }
 
     @Test
