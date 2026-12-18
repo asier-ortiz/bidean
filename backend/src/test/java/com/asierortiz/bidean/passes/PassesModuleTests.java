@@ -14,6 +14,7 @@ import com.asierortiz.bidean.feeds.FeedIncidencePage;
 import com.asierortiz.bidean.feeds.FeedPosition;
 import com.asierortiz.bidean.feeds.IncidenceFeed;
 import com.asierortiz.bidean.shared.IncidentType;
+import com.asierortiz.bidean.shared.KilometrePoint;
 import com.asierortiz.bidean.shared.RoadCode;
 import java.time.Duration;
 import java.time.Instant;
@@ -22,6 +23,7 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -60,6 +62,8 @@ class PassesModuleTests {
     final Instant bulletin = Instant.now().minus(Duration.ofHours(2)).truncatedTo(ChronoUnit.SECONDS);
 
     int ids = 1000;
+
+    static final String OPEN = "T: Abierto C: Abierto A: Abierto";
 
     @BeforeEach
     void startEmpty() {
@@ -109,15 +113,58 @@ class PassesModuleTests {
         assertThat(stored.subList(0, 3))
                 .extracting(MountainPass::name, MountainPass::road, MountainPass::worst)
                 .containsExactly(
-                        org.assertj.core.groups.Tuple.tuple(null, "BI-3148", PassState.CLOSED),
+                        org.assertj.core.groups.Tuple.tuple("Morga", "BI-3148", PassState.CLOSED),
                         org.assertj.core.groups.Tuple.tuple("Urkiola", "BI-623", PassState.CLOSED),
-                        org.assertj.core.groups.Tuple.tuple("Puerto de Altube", "AP-68", PassState.CAUTION));
+                        org.assertj.core.groups.Tuple.tuple("Altube", "AP-68", PassState.CAUTION));
         MountainPass urkiola = stored.get(1);
         assertThat(urkiola.cars()).isEqualTo(PassState.CHAINS);
         assertThat(urkiola.reportedAt()).isEqualTo(bulletin.plusSeconds(900));
         // Merged from both directions: no single destination.
         assertThat(stored.get(2).direction()).isNull();
         assertThat(stored.getFirst().direction()).isEqualTo("MORGA");
+        assertThat(stored.getFirst().province()).isEqualTo(PassProvince.BIZKAIA);
+    }
+
+    @Test
+    void placesAPassWhereItIsWhenTheBulletinGivesItAnotherPassesPosition() {
+        List<FeedIncidence> page = new ArrayList<>();
+        // The three the bulletin places at Iturburu, above Bidania: Iturburu itself, with no kilometre,
+        // Bidania, at km 5 of the same road, and Iruzubieta, a pass of the BI-633, in Bizkaia.
+        page.add(pass("GI-2634", null, "NO DISPONIBLE", -2.16166, 43.15241, OPEN, bulletin));
+        page.add(pass("GI-2634", 5.0, "ELGOIBAR", -2.16201, 43.15233, OPEN, bulletin));
+        page.add(pass("BI-633", null, "ELGOIBAR", -2.16203, 43.15236, OPEN, bulletin));
+        page.add(pass("BI-631", 28.0, "BERMEO", -2.76024, 43.4045, OPEN, bulletin));
+        page.add(pass("BI-631", null, "BERMEO", -2.76024, 43.4045, OPEN, bulletin));
+        page.addAll(openPassesAt(bulletin, 55));
+        given(feed.page(TODAY, 1)).willReturn(new FeedIncidencePage(1, page));
+        passImport.importLatest();
+
+        assertThat(mvc.get().uri("/api/v1/passes?road=gi-2634"))
+                .hasStatusOk()
+                .bodyJson()
+                .satisfies(json -> {
+                    json.assertThat().extractingPath("$[*].name").isEqualTo(List.of("Bidania", "Iturburu"));
+                    // Bidania where OpenStreetMap maps it, by the post of its kilometre; Iturburu as published.
+                    json.assertThat().extractingPath("$[0].latitude").isEqualTo(43.1255);
+                    json.assertThat().extractingPath("$[0].longitude").isEqualTo(-2.1572);
+                    json.assertThat().extractingPath("$[1].latitude").isEqualTo(43.15241);
+                });
+        // Sollube and Barezi come at one position, on one road: two passes all the same.
+        assertThat(mvc.get().uri("/api/v1/passes?road=bi-631"))
+                .bodyJson()
+                .extractingPath("$[*].name")
+                .isEqualTo(List.of("Barezi", "Sollube"));
+        // Nothing says where Iruzubieta is: it has its name and its state, and no place.
+        assertThat(mvc.get().uri("/api/v1/passes?road=bi-633"))
+                .hasStatusOk()
+                .bodyJson()
+                .satisfies(json -> {
+                    json.assertThat().extractingPath("$[*].name").isEqualTo(List.of("Iruzubieta"));
+                    json.assertThat().extractingPath("$[0].latitude").isNull();
+                    json.assertThat().extractingPath("$[0].longitude").isNull();
+                    json.assertThat().extractingPath("$[0].province").isEqualTo("BIZKAIA");
+                    json.assertThat().extractingPath("$[0].cars").isEqualTo("OPEN");
+                });
     }
 
     @Test
@@ -178,6 +225,17 @@ class PassesModuleTests {
 
     private FeedIncidence pass(
             String road, String direction, double longitude, double latitude, String level, Instant at) {
+        return pass(road, null, direction, longitude, latitude, level, at);
+    }
+
+    private FeedIncidence pass(
+            String road,
+            @Nullable Double km,
+            String direction,
+            double longitude,
+            double latitude,
+            String level,
+            Instant at) {
         return new FeedIncidence(
                 "1",
                 String.valueOf(ids++),
@@ -187,11 +245,11 @@ class PassesModuleTests {
                 level,
                 true,
                 RoadCode.valueOf(road),
-                null,
+                km == null ? null : new KilometrePoint(km),
                 null,
                 direction,
                 null,
-                "Bizkaia",
+                road.startsWith("GI") ? "Gipuzkoa" : "Bizkaia",
                 at,
                 new FeedPosition(longitude, latitude, FeedPosition.WGS84));
     }

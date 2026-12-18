@@ -33,14 +33,19 @@ class JdbcMountainPasses {
         jdbc.sql("DELETE FROM mountain_pass").update();
         for (MountainPass pass : passes) {
             jdbc.sql("""
-                            INSERT INTO mountain_pass (id, name, road, direction, cause, cars, lorries, articulated,
-                                                       level, reported_at, location)
-                            VALUES (:id, :name, :road, :direction, :cause, :cars, :lorries, :articulated, :level,
-                                    :reportedAt, ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326))
+                            INSERT INTO mountain_pass (id, name, road, province, direction, cause, cars, lorries,
+                                                       articulated, level, reported_at, location)
+                            VALUES (:id, :name, :road, :province, :direction, :cause, :cars, :lorries, :articulated,
+                                    :level, :reportedAt,
+                                    ST_SetSRID(ST_MakePoint(CAST(:longitude AS DOUBLE PRECISION),
+                                                            CAST(:latitude AS DOUBLE PRECISION)), 4326))
                             """)
                     .param("id", pass.id())
                     .param("name", pass.name())
                     .param("road", pass.road())
+                    .param(
+                            "province",
+                            pass.province() == null ? null : pass.province().name())
                     .param("direction", pass.direction())
                     .param("cause", pass.cause())
                     .param("cars", pass.cars().name())
@@ -58,7 +63,7 @@ class JdbcMountainPasses {
     List<MountainPass> reportedSince(Instant since, @Nullable RoadCode road) {
         return jdbc
                 .sql("""
-                        SELECT id, name, road, direction, cause, cars, lorries, articulated, level, reported_at,
+                        SELECT id, name, road, province, direction, cause, cars, lorries, articulated, level, reported_at,
                                ST_X(location) AS longitude, ST_Y(location) AS latitude
                         FROM mountain_pass
                         WHERE reported_at >= :since AND (CAST(:road AS TEXT) IS NULL OR road = :road)
@@ -69,6 +74,7 @@ class JdbcMountainPasses {
                         rs.getString("id"),
                         rs.getString("name"),
                         rs.getString("road"),
+                        rs.getString("province") == null ? null : PassProvince.valueOf(rs.getString("province")),
                         rs.getString("direction"),
                         rs.getString("cause"),
                         PassState.valueOf(rs.getString("cars")),
@@ -76,8 +82,8 @@ class JdbcMountainPasses {
                         PassState.valueOf(rs.getString("articulated")),
                         rs.getString("level"),
                         rs.getTimestamp("reported_at").toInstant(),
-                        rs.getDouble("longitude"),
-                        rs.getDouble("latitude")))
+                        rs.getObject("longitude", Double.class),
+                        rs.getObject("latitude", Double.class)))
                 .list()
                 .stream()
                 .sorted(BY_SEVERITY)

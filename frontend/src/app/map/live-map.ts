@@ -619,7 +619,11 @@ export class LiveMap {
   }
 
   private setPasses(passes: MountainPass[] | null): void {
-    const features = (passes ?? []).filter(restricted).map((pass) => {
+    // The bulletin gives no place for a pass or two: on the lists, and not on the map.
+    const placed = (passes ?? []).filter(
+      (pass) => restricted(pass) && pass.longitude !== null && pass.latitude !== null,
+    );
+    const features = placed.map((pass) => {
       const worst = worstState(pass);
       return {
         type: 'Feature' as const,

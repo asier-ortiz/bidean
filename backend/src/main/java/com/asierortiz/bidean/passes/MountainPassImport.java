@@ -6,6 +6,8 @@ import com.asierortiz.bidean.feeds.FeedPosition;
 import com.asierortiz.bidean.feeds.FeedUnavailableException;
 import com.asierortiz.bidean.feeds.IncidenceFeed;
 import com.asierortiz.bidean.passes.PassState.ByVehicle;
+import com.asierortiz.bidean.shared.KilometrePoint;
+import com.asierortiz.bidean.shared.RoadCode;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -17,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,6 +48,7 @@ class MountainPassImport {
     static final ZoneId BASQUE_TIME = ZoneId.of("Europe/Madrid");
 
     private final IncidenceFeed feed;
+    private final OfficialPasses official;
     private final PassNames names;
     private final JdbcMountainPasses passes;
     private final Clock clock;
@@ -57,12 +61,14 @@ class MountainPassImport {
      */
     MountainPassImport(
             IncidenceFeed feed,
+            OfficialPasses official,
             PassNames names,
             JdbcMountainPasses passes,
             Clock clock,
             @Value("${bidean.passes.request-delay:500ms}") Duration requestDelay,
             @Value("${bidean.passes.whole-bulletin:50}") int whole) {
         this.feed = feed;
+        this.official = official;
         this.names = names;
         this.passes = passes;
         this.clock = clock;
@@ -107,7 +113,7 @@ class MountainPassImport {
 
     /** The latest report of each pass on a day, from its latest whole bulletin on; none without one. */
     List<FeedIncidence> latest(LocalDate day) {
-        Map<String, FeedIncidence> byPosition = new HashMap<>();
+        Map<String, FeedIncidence> byPass = new HashMap<>();
         Map<Instant, Integer> perTime = new HashMap<>();
         Instant latestWhole = null;
         for (int page = 1; page <= MAX_PAGES; page++) {
@@ -132,7 +138,7 @@ class MountainPassImport {
                 if (latestWhole != null && at.isBefore(latestWhole)) {
                     past = true;
                 }
-                byPosition.merge(position(report), report, MountainPassImport::later);
+                byPass.merge(pass(report.road(), report.from(), report), report, MountainPassImport::later);
             }
             if (past || page >= result.totalPages()) {
                 break;
@@ -142,7 +148,7 @@ class MountainPassImport {
             return List.of();
         }
         Instant from = latestWhole;
-        return byPosition.values().stream()
+        return byPass.values().stream()
                 .filter(report ->
                         report.startedAt() != null && !report.startedAt().isBefore(from))
                 .toList();
@@ -163,14 +169,25 @@ class MountainPassImport {
         FeedPosition position = report.position();
         double longitude = position == null ? 0 : position.x();
         double latitude = position == null ? 0 : position.y();
-        String name = names.near(longitude, latitude).orElse(null);
         String road = report.road() == null ? null : report.road().value();
+        // The pass by its own name and place, as the Traffic Directorate lists it; one it does not list
+        // goes by the nearest pass OpenStreetMap names, where the bulletin places it.
+        Optional<OfficialPasses.Pass> listed = road == null
+                ? Optional.empty()
+                : official.of(road, report.from() == null ? 0 : report.from().km(), longitude, latitude);
+        String name = listed.map(OfficialPasses.Pass::name)
+                .or(() -> names.near(longitude, latitude))
+                .orElse(null);
+        boolean placed = listed.map(OfficialPasses.Pass::placed).orElse(true);
+        Double placedLongitude = listed.map(OfficialPasses.Pass::longitude).orElse(longitude);
+        Double placedLatitude = listed.map(OfficialPasses.Pass::latitude).orElse(latitude);
         String level = report.level() == null ? "" : report.level();
         ByVehicle states = ByVehicle.parse(level);
         return new MountainPass(
                 (road == null ? "" : road) + "/" + (name != null ? name : position(report)),
                 name,
                 road,
+                PassProvince.parse(report.province()),
                 meaningful(report.direction(), "NO DISPONIBLE"),
                 meaningful(report.cause(), "Desconocida"),
                 states.cars(),
@@ -178,8 +195,8 @@ class MountainPassImport {
                 states.articulated(),
                 level,
                 report.startedAt() == null ? Instant.EPOCH : report.startedAt(),
-                longitude,
-                latitude);
+                placed ? placedLongitude : null,
+                placed ? placedLatitude : null);
     }
 
     private static boolean usable(FeedIncidence report) {
@@ -188,6 +205,16 @@ class MountainPassImport {
                 && report.level() != null
                 && position != null
                 && position.srid() == FeedPosition.WGS84;
+    }
+
+    /**
+     * What tells one pass's reports from another's: its road, its kilometre and its position. The
+     * position alone does not: the bulletin gives Barezi the position of Sollube, on the same road,
+     * and the pass of Elgeta one position for the road on either side of it, the BI-2632 and the
+     * GI-2632.
+     */
+    private static String pass(@Nullable RoadCode road, @Nullable KilometrePoint km, FeedIncidence report) {
+        return (road == null ? "" : road.value()) + "/" + (km == null ? "" : km.km()) + "@" + position(report);
     }
 
     private static String position(FeedIncidence report) {

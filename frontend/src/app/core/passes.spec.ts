@@ -6,6 +6,7 @@ function pass(overrides: Partial<MountainPass>): MountainPass {
     id: 'BI-623/Urkiola',
     name: 'Urkiola',
     road: 'BI-623',
+    province: 'BIZKAIA',
     direction: 'VITORIA-GASTEIZ',
     cause: null,
     cars: 'OPEN',

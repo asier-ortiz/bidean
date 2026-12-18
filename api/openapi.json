@@ -1330,6 +1330,10 @@
           "road" : {
             "type" : [ "string", "null" ]
           },
+          "province" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "ARABA", "BIZKAIA", "GIPUZKOA" ]
+          },
           "direction" : {
             "type" : [ "string", "null" ]
           },
@@ -1356,15 +1360,15 @@
             "format" : "date-time"
           },
           "longitude" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "format" : "double"
           },
           "latitude" : {
-            "type" : "number",
+            "type" : [ "number", "null" ],
             "format" : "double"
           }
         },
-        "required" : [ "articulated", "cars", "cause", "direction", "id", "latitude", "level", "longitude", "lorries", "name", "reportedAt", "road" ]
+        "required" : [ "articulated", "cars", "cause", "direction", "id", "latitude", "level", "longitude", "lorries", "name", "province", "reportedAt", "road" ]
       },
       "FeedFreshness" : {
         "type" : "object",

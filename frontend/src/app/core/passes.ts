@@ -42,7 +42,10 @@ export function restricted(pass: Pick<MountainPass, 'cars' | 'lorries' | 'articu
   return rank(worstState(pass)) > PASS_STATES.OPEN.rank;
 }
 
-/** "Urkiola"; the bulletin names no pass, so one OpenStreetMap does not name goes by its road. */
+/**
+ * "Urkiola", as the Traffic Directorate's page calls it; the bulletin names no pass, so one that
+ * page does not list, and OpenStreetMap names none near, goes by its road.
+ */
 export function passName(pass: Pick<MountainPass, 'name' | 'road' | 'direction'>): string {
   if (pass.name) {
     return pass.name;

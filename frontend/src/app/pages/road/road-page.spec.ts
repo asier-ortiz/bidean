@@ -361,9 +361,10 @@ describe('RoadPage', () => {
       [],
       [
         {
-          id: 'AP-68/Puerto de Altube',
-          name: 'Puerto de Altube',
+          id: 'AP-68/Altube',
+          name: 'Altube',
           road: 'AP-68',
+          province: 'ARABA',
           direction: null,
           cause: 'Nevando',
           cars: 'CHAINS',
@@ -381,7 +382,7 @@ describe('RoadPage', () => {
       .querySelector('#passes-title')
       ?.closest('section');
 
-    expect(section?.textContent).toContain('Puerto de Altube');
+    expect(section?.textContent).toContain('Altube');
     expect(section?.textContent).toContain(
       'Turismos: cadenas · Camiones: cerrado · Articulados: cerrado',
     );

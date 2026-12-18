@@ -191,18 +191,38 @@ pass or two in between. The level field holds the state per class of vehicle:
 lorries), each `Abierto`, `Precaución`, `Cadenas` or `Cerrado` (the four seen on the snowy days of 18
 and 19 Jan and 27 Feb 2023; most days every pass is open, and on 14 and 15 Dec 2026 two called for
 caution). The cause is mostly `Desconocida`, on snowy days `Nevando`, `Nieve` or `Nieve / Hielo`. Each
-pass has a road and coordinates but **no name** (the direction field holds a destination), and a few are
-listed once per direction.
+pass has a road, a kilometre range (`0.0` for 40 of the 85) and coordinates but **no name** (the
+direction field holds a destination), and a few are listed once per direction.
 
 The API lists a day's incidents publisher by publisher, the Traffic Directorate's newest first, so the
 latest bulletin fills the first few pages: the `passes` module reads them every 30 minutes until a whole
-bulletin has been read and an older one begins (about seven pages), keeps the latest state of each pass,
-merges the two directions of a pass, and names it after the nearest named mountain pass or saddle in
-OpenStreetMap within 800 m (`backend/src/main/resources/passes/osm-passes.tsv`, 287 names from the
-Geofabrik extract of 14 Dec 2026): 51 of the 81 passes. The others go by their road and destination
-("Puerto de la BI-3148 hacia Morga"). Before the day's first bulletin, yesterday's last stands; a
+bulletin has been read and an older one begins (about seven pages), keeps the latest state of each pass
+and merges the two directions of a pass. Before the day's first bulletin, yesterday's last stands; a
 bulletin over 36 hours old is not served. The web shows the passes that call for caution or chains, or
 are closed, on the home page and the map, and every pass of a road on its page.
+
+**Names.** The Traffic Directorate's own page of the passes
+(`apps.trafikoa.euskadi.eus/lfr/web/trafikoa/estado-de-los-puertos`) gives each a name and a road, and
+no position; the bulletin gives a road, a kilometre and a position, and no name. On 18 Dec 2026 both
+listed the same passes on the same 72 roads: 62 roads with one pass, whose name is the page's, and ten
+with two to four, told apart by the kilometre the bulletin gives and, for the two of the BI-2224 that
+share even that, by where it places them. The 85 are in
+`backend/src/main/resources/passes/official-passes.tsv`, with their names as the page writes them.
+Until then a pass was named after the nearest named pass or saddle OpenStreetMap maps within 800 m
+(`osm-passes.tsv`, 287 names from the Geofabrik extract of 14 Dec 2026), which named 51 of 81, left 30
+to go by their road ("Puerto de la BI-3148 hacia Morga") and called a few by another's name: La Tejera
+for the Puerto de Salinas, Bianditz for Artikutza. It still names a pass the list does not hold.
+
+**Positions that are another pass's.** The bulletin gives Barezi (BI-631) the position of Sollube, on
+the same road, and Iruzubieta (BI-633, in Bizkaia) that of Iturburu, 32 km away in Gipuzkoa, both with
+no kilometre: nothing says where they are, and they are listed without a place and left off the map.
+It gives Bidania (GI-2634, km 5 to 7) Iturburu's position too, and places Eitzaga (GI-2632, km 11 to
+12) at the road's km 6; OpenStreetMap maps Bidania mendatea 306 m from the official post of km 7 and
+the Alto de Eizaga 131 m from that of km 12, and both passes go there. Reports were told apart by
+their position alone, so Barezi was lost in Sollube and the pass of Elgeta, which the bulletin lists
+on the road at either side of it (BI-2632 and GI-2632), was one: they are now told apart by road,
+kilometre and position, and the bulletin's 85 reports make 84 passes, the two directions of the
+AP-68 at Altube being one.
 
 ### Winter road sections
 

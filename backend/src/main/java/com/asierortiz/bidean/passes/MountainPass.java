@@ -10,16 +10,21 @@ import org.jspecify.annotations.Nullable;
  * A mountain pass and what it allows each class of vehicle, as the latest bulletin says.
  *
  * @param id the road and the pass's name, or its position when it has none
- * @param name from OpenStreetMap; null when no named pass lies near
+ * @param name as the Traffic Directorate's page calls it; for a pass it does not list, the name of
+ *     the nearest pass OpenStreetMap maps, or null when none lies near
+ * @param province null when the bulletin gives none of the three
  * @param direction the destination the bulletin gives; null when it gives none, or when it lists the
  *     pass once per direction and the two were merged
  * @param cause as published ("Nevando", "Nieve / Hielo"), when the bulletin gives one
  * @param level the bulletin's own words, such as {@code T: Cadenas C: Cerrado A: Cerrado}
+ * @param longitude where the pass is, in WGS 84; null, with the latitude, for the two the bulletin
+ *     gives another pass's position and no kilometre: nothing says where they are
  */
 record MountainPass(
         String id,
         @Nullable String name,
         @Nullable String road,
+        @Nullable PassProvince province,
         @Nullable String direction,
         @Nullable String cause,
         PassState cars,
@@ -27,8 +32,8 @@ record MountainPass(
         PassState articulated,
         String level,
         Instant reportedAt,
-        double longitude,
-        double latitude) {
+        @Nullable Double longitude,
+        @Nullable Double latitude) {
 
     ByVehicle states() {
         return new ByVehicle(cars, lorries, articulated);
@@ -47,6 +52,7 @@ record MountainPass(
                 id,
                 name,
                 road,
+                province != null ? province : other.province,
                 Objects.equals(direction, other.direction) ? direction : null,
                 cause != null ? cause : other.cause,
                 states.cars(),
