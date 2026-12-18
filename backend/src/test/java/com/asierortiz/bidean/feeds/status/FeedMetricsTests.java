@@ -27,7 +27,11 @@ class FeedMetricsTests {
         given(statuses.findById(FeedName.DATEX_SITUATIONS)).willReturn(Optional.empty());
         new FeedMetrics(
                         statuses,
-                        new StaleLimits(Duration.ofMinutes(5), Duration.ofHours(24), Duration.ofMinutes(30)),
+                        new StaleLimits(
+                                Duration.ofMinutes(5),
+                                Duration.ofHours(24),
+                                Duration.ofMinutes(30),
+                                Duration.ofMinutes(30)),
                         Clock.fixed(NOW, ZoneOffset.UTC))
                 .bindTo(registry);
 

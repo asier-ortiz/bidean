@@ -414,6 +414,36 @@ JDK's roots plus the Izenpe.com root (SHA-256 `25:30:CC:8E:…:53:1F`, pinned by
 | Position in the wrong place | Camera `1:128` (A-1, Abetxuko) at latitude `48.87984`, near Paris, instead of 42.88 | Positions outside the Basque Country and its surroundings are stored as unknown |
 | Same event, different classification | DATEX `Accident` ↔ REST `Otras incidencias` / `Otros` (AP-68 km 30, 23:46:31) | DATEX type wins for live incidents |
 
+## Weather warnings: Euskalmet
+
+| | |
+|---|---|
+| Base URL | `https://api.euskadi.eus/euskalmet` (a demo server, `api.sandbox.euskadi.eus`, answers without a key with the warnings of 19 Oct 2022) |
+| Publisher | Euskalmet, the Basque weather agency (Basque Government, Department of Security), on Open Data Euskadi |
+| Access | A key pair asked for at `https://api.euskadi.eus/opendata-apikey/`. Each request carries a JWT signed with the private key (RS256), with the claims the service's guide gives: `aud` `met01.apikey`, `version` `1.0.0`, `iss`, `iat`, `exp`, and the owner by the public key's fingerprint (`loginId`) or by e-mail |
+| Limits and licence | Not published where they could be found on 18 Dec 2026: the API's page, its guide and Open Data Euskadi's legal note say nothing of quotas, and the API's own description carries placeholders for its terms and licence. Open Data Euskadi's datasets are under CC BY 4.0 or a free reuse licence, with the source cited |
+
+Euskalmet warns by zone, seven of them: the coast and the interior of Bizkaia and of Gipuzkoa, the
+centre of Álava (`TRANSITION`), its south along the Ebro (`CORE`) and the sea. For each it issues, a
+few times a day, what it warns of for that day and the two after:
+`/alerts/zones/{zone}/forecast/at/{yyyy}/{mm}/{dd}` lists the days issued for, and each of those gives
+a level for the zone's day (`GREEN`, `YELLOW`, `ORANGE`, `RED`) and a warning for each cause, with the
+cause (`SNOW`, `LOW_TEMPERATURES_FROST`, `INTENSE_PRECIPITATIONS`, `WIND_ON_EXPOSED_ZONES`,
+`FOREST_FIRE_RISK`, `SEA_COAST_RISK_GALE`…) and the warning in words, in Spanish and Basque. The
+words carry what the fields do not: the warning's own level ("Aviso Amarillo", "Alerta Naranja",
+"Alarma Roja"), its hours and where within the zone. The answers come in ISO-8859-1.
+
+Bidean reads the six zones on land every half hour and keeps the warnings that matter on the road:
+snow, frost, intense and persistent rain, wind (the two kinds the service tells apart, as one) and
+what it files under other causes. The state of the sea, heat and the risk of forest fires are left
+out. Each warning takes its level from its own words, since the level the service gives is that of
+the zone's most serious warning, which may be the sea's. Before a zone's first issue of the day, what
+was issued the day before for today and after stands. Warnings not read for three hours are not
+served: one lifted since would be worse than none, and the API tells not knowing from there being
+none. While no key has been given nothing is read, and the pages say nothing of the weather. Bidean
+forecasts nothing itself: a modelled forecast at a pass is not an official word, and may contradict
+the bulletin of the passes.
+
 ## What no public feed says: how fast the traffic moves
 
 The feeds publish what happens on a road (an accident, works, a closed stretch), and a traffic jam

@@ -57,3 +57,5 @@ export type { SubscriptionUpdate } from './models/subscription-update';
 export type { TownDetail } from './models/town-detail';
 export type { TownSummary } from './models/town-summary';
 export type { TypicalDuration } from './models/typical-duration';
+export type { WarningReport } from './models/warning-report';
+export type { WeatherWarning } from './models/weather-warning';

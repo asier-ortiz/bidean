@@ -23,6 +23,8 @@ export type { Status$Params as Status$Params } from './fn/admin/status';
 export { status as status } from './fn/admin/status';
 export type { Me$Params as Me$Params } from './fn/admin/me';
 export { me as me } from './fn/admin/me';
+export type { Warnings$Params as Warnings$Params } from './fn/weather/warnings';
+export { warnings as warnings } from './fn/weather/warnings';
 export type { Towns$Params as Towns$Params } from './fn/towns/towns';
 export { towns as towns } from './fn/towns/towns';
 export type { Town$Params as Town$Params } from './fn/towns/town';

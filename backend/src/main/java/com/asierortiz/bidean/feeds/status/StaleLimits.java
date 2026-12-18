@@ -21,14 +21,17 @@ class StaleLimits {
     private final Duration situations;
     private final Duration cameras;
     private final Duration incidences;
+    private final Duration warnings;
 
     StaleLimits(
             @Value("${bidean.incidents.poll-interval}") Duration situations,
             @Value("${bidean.cameras.refresh-interval}") Duration cameras,
-            @Value("${bidean.history.poll-interval}") Duration incidences) {
+            @Value("${bidean.history.poll-interval}") Duration incidences,
+            @Value("${bidean.weather.poll-interval}") Duration warnings) {
         this.situations = situations;
         this.cameras = cameras;
         this.incidences = incidences;
+        this.warnings = warnings;
     }
 
     Duration of(FeedName feed) {
@@ -41,6 +44,7 @@ class StaleLimits {
             case DATEX_SITUATIONS -> situations;
             case EUSKADI_CAMERAS -> cameras;
             case EUSKADI_INCIDENCES -> incidences;
+            case EUSKALMET_WARNINGS -> warnings;
         };
     }
 }

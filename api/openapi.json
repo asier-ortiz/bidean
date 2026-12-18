@@ -40,6 +40,9 @@
     "name" : "Incidents",
     "description" : "Incidents from the live DATEX II feed"
   }, {
+    "name" : "Weather",
+    "description" : "Euskalmet's weather warnings that matter on the road"
+  }, {
     "name" : "Provinces",
     "description" : "The three provinces of the Basque Country, and the ground each covers"
   } ],
@@ -219,6 +222,26 @@
         "responses" : {
           "202" : {
             "description" : "Accepted"
+          }
+        }
+      }
+    },
+    "/api/v1/weather/warnings" : {
+      "get" : {
+        "tags" : [ "Weather" ],
+        "summary" : "The weather warnings in force and to come",
+        "description" : "Euskalmet's warnings for snow, frost, rain and wind, by the zones it warns by, for today and the two days after, the most serious first. They are read every half hour; while they have not been read for three hours, or ever, readAt is null and no warning is given: that is not the same as there being none.",
+        "operationId" : "warnings",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WarningReport"
+                }
+              }
+            }
           }
         }
       }
@@ -1085,6 +1108,61 @@
         },
         "required" : [ "from", "to" ]
       },
+      "WarningReport" : {
+        "type" : "object",
+        "properties" : {
+          "readAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "warnings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WeatherWarning"
+            }
+          }
+        },
+        "required" : [ "readAt", "warnings" ]
+      },
+      "WeatherWarning" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "zone" : {
+            "type" : "string",
+            "enum" : [ "BIZKAIA_COAST", "BIZKAIA_INTERIOR", "GIPUZKOA_COAST", "GIPUZKOA_INTERIOR", "TRANSITION", "CORE" ]
+          },
+          "province" : {
+            "type" : "string",
+            "enum" : [ "ARABA", "BIZKAIA", "GIPUZKOA" ]
+          },
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "severity" : {
+            "type" : "string",
+            "enum" : [ "YELLOW", "ORANGE", "RED" ]
+          },
+          "cause" : {
+            "type" : "string",
+            "enum" : [ "SNOW", "FROST", "HEAVY_RAIN", "PERSISTENT_RAIN", "WIND", "OTHER" ]
+          },
+          "spanish" : {
+            "type" : [ "string", "null" ]
+          },
+          "basque" : {
+            "type" : [ "string", "null" ]
+          },
+          "issuedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "basque", "cause", "day", "id", "issuedAt", "province", "severity", "spanish", "zone" ]
+      },
       "TownSummary" : {
         "type" : "object",
         "properties" : {
@@ -1472,7 +1550,7 @@
         "properties" : {
           "feed" : {
             "type" : "string",
-            "enum" : [ "DATEX_SITUATIONS", "EUSKADI_CAMERAS", "EUSKADI_INCIDENCES" ]
+            "enum" : [ "DATEX_SITUATIONS", "EUSKADI_CAMERAS", "EUSKADI_INCIDENCES", "EUSKALMET_WARNINGS" ]
           },
           "lastSuccessAt" : {
             "type" : [ "string", "null" ],
