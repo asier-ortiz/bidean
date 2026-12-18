@@ -72,10 +72,16 @@ test('the home page sends a visitor to the town they look for, and a road to its
   await expect(page).toHaveURL(/\/es\/localidad\/orozko$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tráfico en Orozko');
 
-  // And the other way: the AP-68 names Orozko among its towns, with a link to its page.
+  // And the other way: the AP-68 ends in Zambrana, a town with a page, and names it with a link.
+  // Its other end, Basauri, is not among the towns of this stack: a name without one.
   await page.goto('/es/carretera/ap-68');
-  await page.locator('.towns').getByRole('link', { name: 'Orozko' }).click();
-  await expect(page).toHaveURL(/\/es\/localidad\/orozko$/);
+  const towns = page.locator('.towns');
+  await expect(towns).toContainText('Basauri · Zambrana');
+  await expect(towns.getByRole('link')).toHaveCount(1);
+  await towns.getByRole('link', { name: 'Zambrana' }).click();
+  await expect(page).toHaveURL(/\/es\/localidad\/zambrana$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tráfico en Zambrana');
+  await expect(page.locator('.status')).toContainText('Sin incidencias en vigor');
 });
 
 test("a town's page shows what is within its limits: incidents, roads and the map", async ({
