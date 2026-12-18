@@ -421,7 +421,7 @@ JDK's roots plus the Izenpe.com root (SHA-256 `25:30:CC:8E:…:53:1F`, pinned by
 | Base URL | `https://api.euskadi.eus/euskalmet` (a demo server, `api.sandbox.euskadi.eus`, answers without a key with the warnings of 19 Oct 2022) |
 | Publisher | Euskalmet, the Basque weather agency (Basque Government, Department of Security), on Open Data Euskadi |
 | Access | A key pair asked for at `https://api.euskadi.eus/opendata-apikey/`. Each request carries a JWT signed with the private key (RS256), with the claims the key application's instructions give: `aud` `met01.apikey` (Euskalmet, of the initiatives a key opens), `iss` `od00` (the application that issues the keys), `version` `1.0.0`, `exp`, and the owner by the fingerprint that comes with the key (`loginId`). The key comes once, as a private key and a public key in PEM and the fingerprint in a text file, and cannot be recovered |
-| Limits and licence | Not published where they could be found on 18 Dec 2026: the API's page, its guide and Open Data Euskadi's legal note say nothing of quotas, and the API's own description carries placeholders for its terms and licence. Open Data Euskadi's datasets are under CC BY 4.0 or a free reuse licence, with the source cited |
+| Limits and licence | Not published where they could be found on 18 Dec 2026: the API's page, its guide and Open Data Euskadi's legal note say nothing of quotas, and the API's own description carries placeholders for its terms and licence. The key application shows a key's validity (from the day it was asked for, with no end) and counts the requests made with it for each initiative, without naming a ceiling. Bidean makes 24 requests each time it reads (the six zones' lists and the three days of each), and 30 before the day's first issue, when it asks for the day before as well: some 1,200 to 1,450 a day at one reading every half hour (`bidean.weather.poll-interval`). Open Data Euskadi's datasets are under CC BY 4.0 or a free reuse licence, with the source cited |
 
 Euskalmet warns by zone, seven of them: the coast and the interior of Bizkaia and of Gipuzkoa, the
 centre of Álava (`TRANSITION`), its south along the Ebro (`CORE`) and the sea. For each it issues, a
@@ -432,6 +432,13 @@ cause (`SNOW`, `LOW_TEMPERATURES_FROST`, `INTENSE_PRECIPITATIONS`, `WIND_ON_EXPO
 `FOREST_FIRE_RISK`, `SEA_COAST_RISK_GALE`…) and the warning in words, in Spanish and Basque. The
 words carry what the fields do not: the warning's own level ("Aviso Amarillo", "Alerta Naranja",
 "Alarma Roja"), its hours and where within the zone. The answers come in ISO-8859-1.
+
+A warning for more than one zone comes once for each, with the same words. The first reading of the
+real service, on 18 Dec 2026, brought 16 warnings that were three: wind over the whole country the
+next day (six), wind again the day after (six) and persistent rain on the Cantabrian side (the four
+zones of Bizkaia and Gipuzkoa). The web shows each once and says where it is for in as few words as
+say it (the whole country, a province when both its zones have it, a zone otherwise), with the hours
+its words give.
 
 Bidean reads the six zones on land every half hour and keeps the warnings that matter on the road:
 snow, frost, intense and persistent rain, wind (the two kinds the service tells apart, as one) and
