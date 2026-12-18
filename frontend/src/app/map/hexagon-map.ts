@@ -73,7 +73,7 @@ const STYLES = {
       flex-wrap: wrap;
       gap: 0.25rem 0.75rem;
       color: var(--mat-sys-on-surface-variant);
-      font: var(--mat-sys-label-small);
+      font: var(--mat-sys-label-medium);
     }
     .step {
       display: inline-flex;

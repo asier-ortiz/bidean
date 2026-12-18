@@ -20,7 +20,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
       gap: 0.5rem;
       justify-content: flex-end;
       color: var(--mat-sys-on-surface-variant);
-      font: var(--mat-sys-label-small);
+      font: var(--mat-sys-label-medium);
     }
     .gradient {
       width: 8rem;
