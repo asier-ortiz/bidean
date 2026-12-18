@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.16.0](https://github.com/asier-ortiz/bidean/compare/v0.15.0...v0.16.0) (2026-12-18)
+
+### Features
+
+* **frontend:** Euskalmet's words are folded under each warning everywhere ([aa6f898](https://github.com/asier-ortiz/bidean/commit/aa6f89876226dcfc1c2a528a33ba9e9d9c63ad4a))
+* **frontend:** the map's buttons fit in one row on a phone ([d64ddb8](https://github.com/asier-ortiz/bidean/commit/d64ddb89c18cea20f8db2517f4d828722423e066))
+
+### Bug Fixes
+
+* **backend:** the place a direction names goes by its town's name ([2cde56b](https://github.com/asier-ortiz/bidean/commit/2cde56b2acd7c7ae2cd272788b6a81866a6be118))
+* **frontend:** a type's icon reaches 3:1 on the surface it is drawn on ([4fad272](https://github.com/asier-ortiz/bidean/commit/4fad272c7b154a97c8e8ab9e3360b40fad046628))
+* **frontend:** edges that show in light mode, and a firmer one on what is pressed ([e661751](https://github.com/asier-ortiz/bidean/commit/e66175137ac8a3130991708242774d8f4dac095b))
+* **frontend:** no text under 12 px ([9d8c783](https://github.com/asier-ortiz/bidean/commit/9d8c783b765555cf6377e751895213b5a82c3aff))
+* **frontend:** on a touch screen, what is pressed is the size of a finger ([8fe9a06](https://github.com/asier-ortiz/bidean/commit/8fe9a06d4c9948094c8d8ec7729cfd9b41ad2159))
+* **frontend:** the About page names Euskalmet among its sources ([ceb659b](https://github.com/asier-ortiz/bidean/commit/ceb659bba3566dbf78a55278a9cf3858063cc4a5))
+* **frontend:** works entered a moment apart for each way are one ([8cebe4a](https://github.com/asier-ortiz/bidean/commit/8cebe4aaa89f3956a0a353411b76adb22ddaf314))
+
 ## [0.15.0](https://github.com/asier-ortiz/bidean/compare/v0.14.0...v0.15.0) (2026-12-18)
 
 ### Features
