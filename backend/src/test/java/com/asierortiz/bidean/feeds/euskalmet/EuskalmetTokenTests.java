@@ -40,7 +40,7 @@ class EuskalmetTokenTests {
     @Test
     void signsATokenWithTheClaimsTheServiceAsksFor() throws Exception {
         EuskalmetToken token =
-                new EuskalmetToken(pkcs8().toString(), "0xfingerprint", "", "Bidean", Clock.fixed(NOW, ZoneOffset.UTC));
+                new EuskalmetToken(pkcs8().toString(), "0xfingerprint", "", "od00", Clock.fixed(NOW, ZoneOffset.UTC));
 
         String bearer = token.bearer();
 
@@ -50,7 +50,7 @@ class EuskalmetTokenTests {
         assertThat(decoded(parts[0])).isEqualTo("{\"alg\":\"RS256\",\"typ\":\"JWT\"}");
         // The owner by the key's fingerprint: no address travels.
         assertThat(decoded(parts[1]))
-                .isEqualTo("{\"aud\":\"met01.apikey\",\"iss\":\"Bidean\",\"exp\":"
+                .isEqualTo("{\"aud\":\"met01.apikey\",\"iss\":\"od00\",\"exp\":"
                         + NOW.plusSeconds(3600).getEpochSecond() + ",\"version\":\"1.0.0\",\"iat\":"
                         + NOW.getEpochSecond() + ",\"loginId\":\"0xfingerprint\"}");
         Signature signature = Signature.getInstance("SHA256withRSA");
@@ -62,7 +62,7 @@ class EuskalmetTokenTests {
     @Test
     void saysWhoCallsByTheirAddressWhenNoFingerprintIsGiven() throws Exception {
         EuskalmetToken token = new EuskalmetToken(
-                pkcs8().toString(), "", "someone@example.org", "Bidean", Clock.fixed(NOW, ZoneOffset.UTC));
+                pkcs8().toString(), "", "someone@example.org", "od00", Clock.fixed(NOW, ZoneOffset.UTC));
 
         String claims = decoded(token.bearer().split("\\.")[1]);
 
@@ -88,7 +88,7 @@ class EuskalmetTokenTests {
                 return now.get();
             }
         };
-        EuskalmetToken token = new EuskalmetToken(pkcs8().toString(), "0xfingerprint", "", "Bidean", clock);
+        EuskalmetToken token = new EuskalmetToken(pkcs8().toString(), "0xfingerprint", "", "od00", clock);
 
         String first = token.bearer();
         now.set(NOW.plus(Duration.ofMinutes(50)));
@@ -112,12 +112,12 @@ class EuskalmetTokenTests {
     void isNotConfiguredWithoutAKeyOrWithoutItsOwner() throws Exception {
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
-        assertThat(new EuskalmetToken("", "", "", "Bidean", clock).configured()).isFalse();
-        assertThat(new EuskalmetToken(pkcs8().toString(), "", "", "Bidean", clock).configured())
+        assertThat(new EuskalmetToken("", "", "", "od00", clock).configured()).isFalse();
+        assertThat(new EuskalmetToken(pkcs8().toString(), "", "", "od00", clock).configured())
                 .isFalse();
-        assertThat(new EuskalmetToken("", "0xfingerprint", "", "Bidean", clock).configured())
+        assertThat(new EuskalmetToken("", "0xfingerprint", "", "od00", clock).configured())
                 .isFalse();
-        assertThat(new EuskalmetToken(pkcs8().toString(), "0xfingerprint", "", "Bidean", clock).configured())
+        assertThat(new EuskalmetToken(pkcs8().toString(), "0xfingerprint", "", "od00", clock).configured())
                 .isTrue();
     }
 

@@ -32,8 +32,11 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 class EuskalmetToken {
 
-    /** The service's own fixed values. */
+    /** The service's own fixed values: whom the token is for (Euskalmet, of the initiatives the keys open)... */
     static final String AUDIENCE = "met01.apikey";
+
+    /** ...and who issued the key: the application of Open Data Euskadi that hands them out, not the caller. */
+    static final String ISSUER = "od00";
 
     static final String VERSION = "1.0.0";
     /** A token is good for an hour, and a new one is made a few minutes before it stops being. */
@@ -62,7 +65,7 @@ class EuskalmetToken {
             @Value("${bidean.feeds.euskalmet.private-key-file:}") String keyFile,
             @Value("${bidean.feeds.euskalmet.login-id:}") String loginId,
             @Value("${bidean.feeds.euskalmet.email:}") String email,
-            @Value("${bidean.feeds.euskalmet.issuer:Bidean}") String issuer,
+            @Value("${bidean.feeds.euskalmet.issuer:" + ISSUER + "}") String issuer,
             Clock clock) {
         this.keyFile = keyFile.strip();
         this.loginId = loginId.strip();

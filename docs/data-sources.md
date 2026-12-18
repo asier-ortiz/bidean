@@ -420,7 +420,7 @@ JDK's roots plus the Izenpe.com root (SHA-256 `25:30:CC:8E:…:53:1F`, pinned by
 |---|---|
 | Base URL | `https://api.euskadi.eus/euskalmet` (a demo server, `api.sandbox.euskadi.eus`, answers without a key with the warnings of 19 Oct 2022) |
 | Publisher | Euskalmet, the Basque weather agency (Basque Government, Department of Security), on Open Data Euskadi |
-| Access | A key pair asked for at `https://api.euskadi.eus/opendata-apikey/`. Each request carries a JWT signed with the private key (RS256), with the claims the service's guide gives: `aud` `met01.apikey`, `version` `1.0.0`, `iss`, `iat`, `exp`, and the owner by the public key's fingerprint (`loginId`) or by e-mail |
+| Access | A key pair asked for at `https://api.euskadi.eus/opendata-apikey/`. Each request carries a JWT signed with the private key (RS256), with the claims the key application's instructions give: `aud` `met01.apikey` (Euskalmet, of the initiatives a key opens), `iss` `od00` (the application that issues the keys), `version` `1.0.0`, `exp`, and the owner by the fingerprint that comes with the key (`loginId`). The key comes once, as a private key and a public key in PEM and the fingerprint in a text file, and cannot be recovered |
 | Limits and licence | Not published where they could be found on 18 Dec 2026: the API's page, its guide and Open Data Euskadi's legal note say nothing of quotas, and the API's own description carries placeholders for its terms and licence. Open Data Euskadi's datasets are under CC BY 4.0 or a free reuse licence, with the source cited |
 
 Euskalmet warns by zone, seven of them: the coast and the interior of Bizkaia and of Gipuzkoa, the
