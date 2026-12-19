@@ -8,6 +8,7 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 class LiveBroadcasterTests {
@@ -158,6 +159,22 @@ class LiveBroadcasterTests {
         assertThat(broadcaster.size()).isEqualTo(LiveBroadcaster.MAX_SUBSCRIBERS);
     }
 
+    @Test
+    void knowsWhenOneAddressHoldsAsManyStreamsAsItMay() {
+        for (int i = 0; i < LiveBroadcaster.MAX_PER_CLIENT; i++) {
+            broadcaster.subscribe("stream-" + i, new RecordingSubscriber("203.0.113.7"));
+        }
+        broadcaster.subscribe("somebody-else", new RecordingSubscriber("203.0.113.8"));
+
+        assertThat(broadcaster.atItsLimit("203.0.113.7", "one-more")).isTrue();
+        // Its own page coming back takes the place of the stream it had.
+        assertThat(broadcaster.atItsLimit("203.0.113.7", "stream-3")).isFalse();
+        assertThat(broadcaster.atItsLimit("203.0.113.8", "one-more")).isFalse();
+
+        broadcaster.close("stream-0");
+        assertThat(broadcaster.atItsLimit("203.0.113.7", "one-more")).isFalse();
+    }
+
     private static IncidentUpdatedMessage updated(String id) {
         return new IncidentUpdatedMessage("incident-updated", id);
     }
@@ -169,6 +186,20 @@ class LiveBroadcasterTests {
         boolean broken;
         boolean closeFails;
         boolean closed;
+        private final @Nullable String client;
+
+        RecordingSubscriber() {
+            this(null);
+        }
+
+        RecordingSubscriber(@Nullable String client) {
+            this.client = client;
+        }
+
+        @Override
+        public @Nullable String client() {
+            return client;
+        }
 
         @Override
         public void send(long id, LiveMessage message) throws IOException {

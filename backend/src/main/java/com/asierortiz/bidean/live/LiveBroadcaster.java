@@ -1,11 +1,13 @@
 package com.asierortiz.bidean.live;
 
+import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.io.IOException;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.event.ContextClosedEvent;
@@ -29,8 +31,20 @@ class LiveBroadcaster implements LiveStreams {
     /** One stream per open tab; past this, new ones are turned away rather than starving the server. */
     static final int MAX_SUBSCRIBERS = 2_000;
 
+    /**
+     * The streams one address may hold: without it, a single client could open every stream the server
+     * accepts and leave everybody else's pages without live updates. A visitor holds one per tab in
+     * sight; the number is for the many who share an address behind a mobile network or an office.
+     */
+    static final int MAX_PER_CLIENT = 100;
+
     /** One open stream, whatever carries it. */
     interface Subscriber {
+
+        /** Whom the stream counts against (see ClientAddress); null for one that is not counted. */
+        default @Nullable String client() {
+            return null;
+        }
 
         void send(long id, LiveMessage message) throws IOException;
 
@@ -42,10 +56,16 @@ class LiveBroadcaster implements LiveStreams {
 
     private final Map<String, Subscriber> subscribers = new ConcurrentHashMap<>();
     private final AtomicLong sequence = new AtomicLong();
+    private final Counter refused;
 
     LiveBroadcaster(MeterRegistry registry) {
         Gauge.builder("bidean.live.streams", subscribers, Map::size)
                 .description("Pages connected to the live stream")
+                .register(registry);
+        // The same meter as the API's limit on requests, for one panel to show every limit at work.
+        this.refused = Counter.builder("bidean.requests.refused")
+                .description("Requests turned away by a limit on what one address may ask")
+                .tag("limit", "streams")
                 .register(registry);
     }
 
@@ -62,6 +82,25 @@ class LiveBroadcaster implements LiveStreams {
         if (earlier != null) {
             closeQuietly(earlier);
         }
+        return true;
+    }
+
+    /**
+     * @param stream the name the client asks for; one it already has is its page coming back, and
+     *     takes the place of the earlier stream whatever the count
+     * @return whether the client already holds as many streams as one address may
+     */
+    boolean atItsLimit(String client, String stream) {
+        if (subscribers.containsKey(stream)) {
+            return false;
+        }
+        long held = subscribers.values().stream()
+                .filter(subscriber -> client.equals(subscriber.client()))
+                .count();
+        if (held < MAX_PER_CLIENT) {
+            return false;
+        }
+        refused.increment();
         return true;
     }
 

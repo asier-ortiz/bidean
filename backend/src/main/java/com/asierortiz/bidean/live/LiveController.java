@@ -1,11 +1,13 @@
 package com.asierortiz.bidean.live;
 
+import com.asierortiz.bidean.shared.ClientAddress;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.UUID;
@@ -64,11 +66,19 @@ class LiveController {
                             description = "A name for this stream, chosen by the page: 16 to 64 letters, digits, "
                                     + "hyphens or underscores, random and used for nothing else. Connecting "
                                     + "again under the same name replaces the earlier stream.")
-                    @Nullable String stream)
+                    @Nullable String stream,
+            HttpServletRequest request)
             throws IOException {
         String name = stream == null ? UUID.randomUUID().toString() : named(stream);
+        String client = ClientAddress.counted(request.getRemoteAddr()).orElse(null);
+        if (client != null && broadcaster.atItsLimit(client, name)) {
+            ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                    HttpStatus.TOO_MANY_REQUESTS, "Too many live streams are open from this address");
+            problem.setTitle("Too many live streams");
+            throw new ErrorResponseException(HttpStatus.TOO_MANY_REQUESTS, problem, null);
+        }
         SseEmitter emitter = new SseEmitter(STREAM_LIFETIME.toMillis());
-        SseSubscriber subscriber = new SseSubscriber(emitter);
+        SseSubscriber subscriber = new SseSubscriber(emitter, client);
         if (!broadcaster.subscribe(name, subscriber)) {
             ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                     HttpStatus.SERVICE_UNAVAILABLE, "Too many live streams are open; try again later");
@@ -104,7 +114,8 @@ class LiveController {
         return stream;
     }
 
-    private record SseSubscriber(SseEmitter emitter) implements LiveBroadcaster.Subscriber {
+    private record SseSubscriber(
+            SseEmitter emitter, @Nullable String client) implements LiveBroadcaster.Subscriber {
 
         @Override
         public void send(long id, LiveMessage message) throws IOException {

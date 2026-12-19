@@ -140,6 +140,32 @@ class LiveStreamTests {
         assertThat(response.statusCode()).isEqualTo(400);
     }
 
+    @Test
+    void turnsAwayAnAddressThatAlreadyHoldsItsShareOfTheStreams() throws Exception {
+        for (int i = 0; i < LiveBroadcaster.MAX_PER_CLIENT; i++) {
+            broadcaster.subscribe("crowd-" + i, new LiveBroadcasterTests.RecordingSubscriber("203.0.113.7"));
+        }
+        try {
+            // The visitor's address as the reverse proxy passes it on: the server takes it from
+            // X-Forwarded-For when the request comes from its own network, as this one does.
+            HttpRequest oneMore = HttpRequest.newBuilder(
+                            URI.create("http://localhost:" + port + "/api/v1/live?stream=one-more-of-the-crowd"))
+                    .header("Accept", "text/event-stream")
+                    .header("X-Forwarded-For", "203.0.113.7")
+                    .build();
+
+            HttpResponse<String> refused =
+                    HttpClient.newHttpClient().send(oneMore, HttpResponse.BodyHandlers.ofString());
+
+            assertThat(refused.statusCode()).isEqualTo(429);
+            assertThat(broadcaster.size()).isEqualTo(LiveBroadcaster.MAX_PER_CLIENT);
+        } finally {
+            for (int i = 0; i < LiveBroadcaster.MAX_PER_CLIENT; i++) {
+                broadcaster.close("crowd-" + i);
+            }
+        }
+    }
+
     private HttpResponse<Stream<String>> open(String stream) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(
                         URI.create("http://localhost:" + port + "/api/v1/live?stream=" + stream))
