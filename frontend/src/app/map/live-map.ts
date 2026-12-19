@@ -41,6 +41,7 @@ import {
   closesRoad,
   directionLabel,
   incidentDetail,
+  isNews,
 } from '../core/incidents';
 import { currentLang, pagePath } from '../core/locale';
 import {
@@ -221,7 +222,7 @@ export class LiveMap {
     const types = new Set<IncidentType>();
     for (const feature of this.incidents()?.features ?? []) {
       const type = feature.properties.type;
-      const shown = type === 'ROADWORKS' ? visible.roadworks : visible.incidents;
+      const shown = isNews(feature) ? visible.incidents : visible.roadworks;
       const drawn = drawable(feature.geometry);
       // A closed road has its type's colour in its dashed stretch alone: the sign is the same
       // whatever closes the road, and a colour that is nowhere on the map has nothing to explain.
@@ -278,9 +279,7 @@ export class LiveMap {
     const visible = this.visible();
     return (this.incidents()?.features ?? []).some(
       (feature) =>
-        closesRoad(feature) &&
-        (feature.properties.type === 'ROADWORKS' ? visible.roadworks : visible.incidents) &&
-        drawable(feature.geometry).length > 0,
+        closesRoad(feature) && visible.incidents && drawable(feature.geometry).length > 0,
     );
   });
   protected readonly closedLabel = ROAD_CLOSED;
@@ -922,9 +921,16 @@ export class LiveMap {
     if (!visible.roadworks) {
       types.push('ROADWORKS');
     }
-    const hidden = ['!', ['in', ['get', 'type'], ['literal', types]]];
+    // A closed road is news whatever closes it, here as in the page's lists (isNews): it goes with the
+    // incidents, so that hiding the many roadworks does not take the one that closes a road with them.
+    const shown = [
+      'case',
+      CLOSED,
+      visible.incidents,
+      ['!', ['in', ['get', 'type'], ['literal', types]]],
+    ];
     for (const [layer, base] of Object.entries(INCIDENT_LAYERS)) {
-      map.setFilter(layer, ['all', base, hidden] as never);
+      map.setFilter(layer, ['all', base, shown] as never);
     }
     map.setLayoutProperty('cameras', 'visibility', visible.cameras ? 'visible' : 'none');
   }

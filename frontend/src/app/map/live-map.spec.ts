@@ -175,11 +175,24 @@ describe('LiveMap legend', () => {
       'Carretera cortada',
     ]);
 
-    [...host.querySelectorAll<HTMLButtonElement>('.layer')]
-      .find((button) => button.textContent!.includes('Obras'))!
-      .click();
-    await fixture.whenStable();
-    expect(items()).not.toContain('Carretera cortada');
+    // Roadworks that close a road are news, as in the page's lists: they stay when roadworks are
+    // hidden, and go with the incidents.
+    const press = async (name: string) => {
+      [...host.querySelectorAll<HTMLButtonElement>('.layer')]
+        .find((button) => button.textContent!.includes(name))!
+        .click();
+      await fixture.whenStable();
+    };
+    await press('Obras');
+    expect(items()).toEqual([
+      'Accidentes y retenciones',
+      'Obras',
+      'Tramo afectado',
+      'Carretera cortada',
+    ]);
+
+    await press('Incidencias');
+    expect(items()).toEqual(['Tramo afectado']);
   });
 });
 
