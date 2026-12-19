@@ -10,14 +10,17 @@ import com.asierortiz.bidean.alerts.AlertStatistics;
 import com.asierortiz.bidean.feeds.FeedHealth;
 import com.asierortiz.bidean.history.HistoryAdministration;
 import com.asierortiz.bidean.live.LiveStreams;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.test.context.TestPropertySource;
@@ -46,6 +49,14 @@ class AdminModuleTests {
 
     @Autowired
     MockMvcTester mvc;
+
+    @Autowired
+    JdbcClient jdbc;
+
+    @AfterEach
+    void leaveNoEventWaiting() {
+        jdbc.sql("DELETE FROM event_publication").update();
+    }
 
     @Test
     void keepsTheStatusBehindTheLogin() {
@@ -103,6 +114,59 @@ class AdminModuleTests {
 
         assertThat(result.getResponse().getStatus()).isNotEqualTo(HttpStatus.UNAUTHORIZED.value());
         assertThat(result.getResponse().getHeader("Set-Cookie")).isNull();
+    }
+
+    @Test
+    void tellsAMonitorThatAllIsUpToDateWithoutALogin() {
+        given(feeds.overdue()).willReturn(List.of());
+        // Waiting, and for less than a listener's second try takes.
+        eventWaitingFor("9 minutes");
+
+        assertThat(mvc.get().uri("/api/v1/meta/health"))
+                .hasStatusOk()
+                .hasHeader("Cache-Control", "no-store")
+                .bodyJson()
+                .isEqualTo("{\"ok\": true, \"problems\": []}");
+    }
+
+    @Test
+    void tellsAMonitorWhichFeedsAreOverdue() {
+        given(feeds.overdue())
+                .willReturn(List.of(
+                        new FeedHealth.State(
+                                "DATEX_SITUATIONS", Instant.parse("2026-12-19T08:00:00Z"), null, null, 12, true),
+                        new FeedHealth.State("OSM_TOWNS", null, null, null, 0, true)));
+
+        assertThat(mvc.get().uri("/api/v1/meta/health"))
+                .hasStatus(HttpStatus.SERVICE_UNAVAILABLE)
+                .bodyJson()
+                .isEqualTo("""
+                        {"ok": false, "problems": [
+                          "DATEX_SITUATIONS was last read at 2026-12-19T08:00:00Z",
+                          "OSM_TOWNS has never been read"]}
+                        """);
+    }
+
+    @Test
+    void tellsAMonitorWhenEventsAreStuck() {
+        given(feeds.overdue()).willReturn(List.of());
+        eventWaitingFor("11 minutes");
+        eventWaitingFor("40 minutes");
+
+        assertThat(mvc.get().uri("/api/v1/meta/health"))
+                .hasStatus(HttpStatus.SERVICE_UNAVAILABLE)
+                .bodyJson()
+                .extractingPath("$.problems[0]")
+                .isEqualTo("2 module events have waited over ten minutes for their listener");
+    }
+
+    private void eventWaitingFor(String time) {
+        jdbc.sql(
+                        "INSERT INTO event_publication (id, listener_id, event_type, serialized_event, publication_date, status)"
+                                + " VALUES (gen_random_uuid(), 'a listener', 'an event', '{}',"
+                                + " now() - CAST(:time AS interval), 'FAILED')")
+                .param("time", time)
+                .update();
     }
 
     private MvcTestResult login(String password) {

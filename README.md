@@ -155,13 +155,18 @@ The limits go by the address Caddy sees. On a host with IPv6, check that Docker 
 its default network, visitors who come over IPv6 all reach Caddy with one internal address, and so
 go uncounted.
 
-**Health and version.** From outside, `/healthz` says the page server is up, and
-`/api/v1/meta/freshness` answers only if the proxy, the API and the database all work, and says how
-fresh each feed is: the one to point an uptime monitor at. `/actuator/health` stays on the internal
-network, for the containers' own health checks. The release that is running is shown in the admin
-area and by `/actuator/info`, internal too: each image is told its number as the release builds it,
-and a local build says `local`. Swagger UI and the API's description are served in development only;
-the description is in `api/openapi.json`.
+**Health and version.** From outside, `/healthz` says the page server is up,
+`/api/v1/meta/freshness` says how fresh each feed is, and `/api/v1/meta/health` is the one to point
+an uptime monitor at: it answers only if the proxy, the API and the database all work, with `200`
+while every feed has been read within its own limit and no module event is stuck, and with `503`
+otherwise, saying what is wrong. The monthly imports from OpenStreetMap count among the feeds, and a
+feed never set up (Euskalmet's, without a key) does not make it fail. A module event whose listener
+did not finish is delivered again every five minutes, and dropped after an hour, when it is no
+longer news. `/actuator/health` stays on the internal network, for the containers' own health
+checks. The release that is running is shown in the admin area and by `/actuator/info`, internal
+too: each image is told its number as the release builds it, and a local build says `local`. Swagger
+UI and the API's description are served in development only; the description is in
+`api/openapi.json`.
 
 **Metrics** (`/actuator/prometheus`, internal): besides the JVM, HTTP and Spring Batch ones,
 `bidean_feed_age_seconds`, `bidean_feed_stale_after_seconds` (each feed's own limit) and

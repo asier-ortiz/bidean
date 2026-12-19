@@ -39,6 +39,8 @@ export type { Province$Params as Province$Params } from './fn/provinces/province
 export { province as province } from './fn/provinces/province';
 export type { Passes$Params as Passes$Params } from './fn/mountain-passes/passes';
 export { passes as passes } from './fn/mountain-passes/passes';
+export type { Health$Params as Health$Params } from './fn/meta/health';
+export { health as health } from './fn/meta/health';
 export type { Freshness$Params as Freshness$Params } from './fn/meta/freshness';
 export { freshness as freshness } from './fn/meta/freshness';
 export type { Incident$Params as Incident$Params } from './fn/incidents/incident';

@@ -15,6 +15,7 @@ export type { FeatureIncidentProperties } from './models/feature-incident-proper
 export type { FeedFreshness } from './models/feed-freshness';
 export type { Gap } from './models/gap';
 export type { Geometry } from './models/geometry';
+export type { Health } from './models/health';
 export type { HexagonProperties } from './models/hexagon-properties';
 export type { HourCount } from './models/hour-count';
 export type { ImportRequest } from './models/import-request';

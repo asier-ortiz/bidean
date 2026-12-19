@@ -10,6 +10,13 @@ public interface FeedHealth {
     List<State> all();
 
     /**
+     * The feeds that should have been read by now and have not: the stale ones, without a feed that was
+     * never set up to be read (Euskalmet's warnings, while no key to its API has been given), which is
+     * stale for good and wrong with nothing.
+     */
+    List<State> overdue();
+
+    /**
      * @param feed the feed's name, e.g. DATEX_SITUATIONS
      * @param stale no successful read for two of the feed's own intervals (half an hour at least), or
      *     ever
