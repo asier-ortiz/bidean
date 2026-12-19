@@ -152,6 +152,7 @@
     "map.legend.upcoming": "Programada, aún no ha empezado",
     "map.legend.camera": "Cámara",
     "map.legend.road": "Trazado de la carretera",
+    "map.legend.followed": "Tus carreteras",
     "map.legend.here": "Tu posición",
     "map.legend.pass": "Puerto: {$state}",
     "map.passReported": "Boletín de {$age}",

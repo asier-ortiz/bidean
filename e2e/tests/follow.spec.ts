@@ -16,6 +16,10 @@ test('a road followed from its page shows on the home page until the list unfoll
   await page.goto('/es/');
   const mine = page.getByRole('region', { name: 'Tus carreteras' });
   await expect(mine.getByRole('link', { name: /AP-68/ })).toBeVisible();
+  // The map draws it too, and its legend says what the line is.
+  const map = page.locator('bd-live-map');
+  await map.getByRole('button', { name: 'Leyenda' }).click();
+  await expect(map.getByRole('list', { name: 'Leyenda del mapa' })).toContainText('Tus carreteras');
   await expectAccessible(page);
 
   await page.goto('/es/carreteras');

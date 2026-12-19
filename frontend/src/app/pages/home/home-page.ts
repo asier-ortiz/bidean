@@ -13,6 +13,7 @@ import { Api } from '../../api/api';
 import { plannedClosures } from '../../core/agenda';
 import { cameras } from '../../api/fn/cameras/cameras';
 import { passes } from '../../api/fn/mountain-passes/passes';
+import { MultiLineStringGeometry } from '../../api/models';
 import { publishing, reloadCamerasEveryMinute } from '../../core/camera-snapshots';
 import {
   INCIDENT_TYPES,
@@ -26,6 +27,7 @@ import { LiveUpdates, reloadOnLiveRevision } from '../../core/live';
 import { currentLang, pagePath } from '../../core/locale';
 import { pageMemory } from '../../core/page-memory';
 import { RoadCatalogue } from '../../core/road-catalogue';
+import { RoadCourses } from '../../core/road-courses';
 import { TownDirectory } from '../../core/towns';
 import { WeatherWarnings } from '../../core/weather';
 import { roadSlug } from '../../core/road-code';
@@ -101,6 +103,25 @@ export class HomePage {
     params: () => (this.browser ? true : undefined),
     stream: () => this.api.invoke(cameras),
   });
+
+  /**
+   * Where the roads the visitor follows run, for the map to draw them: asked for in the browser,
+   * which is where the followed roads are known, and once per road.
+   */
+  private readonly roadCourses = inject(RoadCourses);
+  private readonly courses = rxResource({
+    params: () =>
+      this.browser && this.followed.loaded()
+        ? this.followed.list().map((followed) => followed.road)
+        : undefined,
+    stream: ({ params }) => this.roadCourses.of(params),
+  });
+  /** Kept on the map while the list is asked for again, so that following a road does not blink the rest. */
+  protected readonly followedCourses = computed<MultiLineStringGeometry[]>(() =>
+    (this.courses.hasValue() ? this.courses.value() : []).flatMap(({ course }) =>
+      course ? [course] : [],
+    ),
+  );
 
   protected readonly roads = inject(RoadCatalogue).list;
   protected readonly weather = inject(WeatherWarnings);

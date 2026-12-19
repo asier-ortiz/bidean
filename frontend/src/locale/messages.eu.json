@@ -152,6 +152,7 @@
     "map.legend.upcoming": "Programatuta, oraindik hasi gabe",
     "map.legend.camera": "Kamera",
     "map.legend.road": "Errepidearen trazadura",
+    "map.legend.followed": "Zure errepideak",
     "map.legend.here": "Zure kokapena",
     "map.legend.pass": "Mendatea: {$state}",
     "map.passReported": "Buletina: {$age}",

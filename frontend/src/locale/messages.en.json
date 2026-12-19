@@ -152,6 +152,7 @@
     "map.legend.upcoming": "Planned, not started yet",
     "map.legend.camera": "Camera",
     "map.legend.road": "The road's route",
+    "map.legend.followed": "Your roads",
     "map.legend.here": "Your position",
     "map.legend.pass": "Pass: {$state}",
     "map.passReported": "Bulletin from {$age}",

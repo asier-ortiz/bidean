@@ -182,6 +182,30 @@ describe('LiveMap legend', () => {
     expect(legend()).toContain('Cámara');
   });
 
+  it('names the lines of the roads the visitor follows while it draws any', async () => {
+    const fixture = TestBed.createComponent(LiveMap);
+    fixture.componentRef.setInput('label', 'Mapa');
+    await fixture.whenStable();
+    const host = fixture.nativeElement as HTMLElement;
+    const legend = () =>
+      [...host.querySelectorAll('.legend li')].map((item) => item.textContent!.trim());
+    expect(legend()).not.toContain('Tus carreteras');
+
+    fixture.componentRef.setInput('followed', [
+      {
+        type: 'MultiLineString',
+        coordinates: [
+          [
+            [-2.9, 43.2],
+            [-2.8, 43.1],
+          ],
+        ],
+      },
+    ]);
+    await fixture.whenStable();
+    expect(legend()).toContain('Tus carreteras');
+  });
+
   it('explains the sign of a closed road while one is on the map', async () => {
     const fixture = TestBed.createComponent(LiveMap);
     fixture.componentRef.setInput('label', 'Mapa');

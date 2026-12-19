@@ -181,6 +181,22 @@
             <span i18n="@@map.legend.road">Trazado de la carretera</span>
           </li>
         }
+        @if (followed().length > 0) {
+          <li>
+            <svg viewBox="0 0 32 16" aria-hidden="true">
+              <line
+                x1="2"
+                y1="8"
+                x2="30"
+                y2="8"
+                [attr.stroke]="colors.road"
+                stroke-width="3"
+                stroke-linecap="round"
+              />
+            </svg>
+            <span i18n="@@map.legend.followed">Tus carreteras</span>
+          </li>
+        }
         @if (here()) {
           <li>
             <svg viewBox="0 0 32 16" aria-hidden="true">

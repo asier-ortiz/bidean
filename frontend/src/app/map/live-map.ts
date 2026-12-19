@@ -199,6 +199,11 @@ export class LiveMap {
   readonly trace = input<MultiLineStringGeometry | null>(null);
   /** Whether the trace is the road's exact course (OpenStreetMap's), to be drawn alone at every zoom. */
   readonly traceExact = input(false);
+  /**
+   * The roads the visitor follows, where each runs: drawn as lines under everything else, on a map
+   * of the region. A few lines that are theirs, where the whole network would bury the incidents.
+   */
+  readonly followed = input<readonly MultiLineStringGeometry[]>([]);
   /** An incident to go to, with its popup open: the one a road's page shows in place. */
   readonly focus = input<string | null>(null);
   /** The visitor, and how far around them the page looks: a dot in a dashed circle. */
@@ -393,6 +398,13 @@ export class LiveMap {
     });
 
     effect(() => {
+      const followed = this.followed();
+      if (this.ready()) {
+        this.applyFollowed(followed);
+      }
+    });
+
+    effect(() => {
       const passes = this.passesShown();
       if (this.ready()) {
         this.setPasses(passes);
@@ -554,6 +566,24 @@ export class LiveMap {
         'line-width': ['interpolate', ['linear'], ['zoom'], 6, 4, 10, 7, 14, 14],
       },
     };
+    // The visitor's own roads, thinner than the road a page is about: several lines, and the
+    // incidents on them are what the map is for.
+    map.addSource('followed', { type: 'geojson', data: empty });
+    map.addLayer(
+      {
+        id: 'followed',
+        type: 'line',
+        source: 'followed',
+        layout: road.layout,
+        paint: {
+          'line-color': road.paint!['line-color'] as string,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 6, 2.5, 10, 4.5, 14, 9],
+        },
+      },
+      labels,
+    );
+    this.applyFollowed(this.followed());
+
     map.addSource('road-trace', { type: 'geojson', data: empty });
     map.addLayer(
       { id: 'road-trace', type: 'line', source: 'road-trace', maxzoom: TRACE_UNTIL_ZOOM, ...road },
@@ -912,6 +942,14 @@ export class LiveMap {
       popup.options.focusAfterOpen = true;
       this.focusPopup = true;
     }
+  }
+
+  /** Draws the roads the visitor follows; none takes their lines away. */
+  private applyFollowed(followed: readonly MultiLineStringGeometry[]): void {
+    this.map?.getSource<GeoJSONSource>('followed')?.setData({
+      type: 'FeatureCollection',
+      features: followed.map((geometry) => ({ type: 'Feature', geometry, properties: {} })),
+    });
   }
 
   /** Draws the page's road, with its trace when it has one. */
