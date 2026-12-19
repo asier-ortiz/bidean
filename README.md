@@ -107,6 +107,7 @@ Requirements: JDK 25, Node.js 26 (24 works too; CI and the image run 26) and Doc
 ```bash
 make backend    # API on http://localhost:8081 — starts a PostGIS container on its own
                 # (see backend/.env.example for the admin password and VAPID keys)
+                # Swagger UI, to try the API by hand: http://localhost:8081/swagger-ui.html
 make frontend   # web app on http://localhost:4200 (in another terminal; it proxies /api to the API)
 make test       # every test suite (integration tests use Testcontainers)
 make            # list all tasks
@@ -152,6 +153,14 @@ thousands of addresses: that is for a service in front of the server, which Bide
 The limits go by the address Caddy sees. On a host with IPv6, check that Docker passes it on: with
 its default network, visitors who come over IPv6 all reach Caddy with one internal address, and so
 go uncounted.
+
+**Health and version.** From outside, `/healthz` says the page server is up, and
+`/api/v1/meta/freshness` answers only if the proxy, the API and the database all work, and says how
+fresh each feed is: the one to point an uptime monitor at. `/actuator/health` stays on the internal
+network, for the containers' own health checks. The release that is running is shown in the admin
+area and by `/actuator/info`, internal too: each image is told its number as the release builds it,
+and a local build says `local`. Swagger UI and the API's description are served in development only;
+the description is in `api/openapi.json`.
 
 **Metrics** (`/actuator/prometheus`, internal): besides the JVM, HTTP and Spring Batch ones,
 `bidean_feed_age_seconds`, `bidean_feed_stale_after_seconds` (each feed's own limit) and
