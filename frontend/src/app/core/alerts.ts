@@ -11,7 +11,7 @@ import { unsubscribe } from '../api/fn/alerts/unsubscribe';
 import { update } from '../api/fn/alerts/update';
 import { Alert, Leg as ApiLeg } from '../api/models';
 import { currentLang } from './locale';
-import { FollowedRoads } from './followed-roads';
+import { FollowedRoad, FollowedRoads } from './followed-roads';
 import { AlertSchedule, Leg } from './legs';
 import { Way } from './ways';
 
@@ -137,6 +137,13 @@ export class RoadAlerts {
     }
     await this.syncIfAlerted();
     return true;
+  }
+
+  /** Follows again a road just unfollowed, where it was in the list, and tells the server. */
+  async refollow(followed: FollowedRoad, at: number): Promise<boolean> {
+    const restored = this.followed.restore(followed, at);
+    await this.syncIfAlerted();
+    return restored;
   }
 
   /** Follows a followed road one way, or both (undefined), and tells the server, like following. */

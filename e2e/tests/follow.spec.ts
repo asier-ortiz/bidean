@@ -6,10 +6,12 @@ test('a road followed from its page shows on the home page until the list unfoll
 }) => {
   await page.goto('/es/carretera/ap-68');
   await page.getByRole('button', { name: 'Seguir', exact: true }).click();
+  // Followed, the button says so and opens what can be done about it; the result is said back.
   await expect(page.getByRole('button', { name: 'Siguiendo' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
+    'aria-expanded',
+    'false',
   );
+  await expect(page.getByText('Sigues la AP-68')).toBeVisible();
 
   await page.goto('/es/');
   const mine = page.getByRole('region', { name: 'Tus carreteras' });
@@ -17,6 +19,11 @@ test('a road followed from its page shows on the home page until the list unfoll
   await expectAccessible(page);
 
   await page.goto('/es/carreteras');
+  await page.getByRole('button', { name: 'Dejar de seguir la AP-68' }).click();
+  await expect(page.getByRole('button', { name: 'Seguir la AP-68' })).toBeVisible();
+  // Unfollowed by mistake, it comes back at a tap.
+  await page.getByRole('button', { name: 'Deshacer' }).click();
+  await expect(page.getByRole('button', { name: 'Dejar de seguir la AP-68' })).toBeVisible();
   await page.getByRole('button', { name: 'Dejar de seguir la AP-68' }).click();
   await expect(page.getByRole('button', { name: 'Seguir la AP-68' })).toBeVisible();
 
@@ -43,9 +50,18 @@ test('a road followed one way, from its page showing that way, shows so on the h
   await ways.getByRole('radio', { name: `Hacia ${firstTown}` }).check();
   await expect(towardsZaragoza).toHaveCount(0);
   await page.getByRole('button', { name: 'Seguir', exact: true }).click();
-  const followedWay = page.getByLabel('Sentido que sigues');
-  await expect(followedWay).toHaveValue('DECREASING');
+  const following = page.getByRole('button', { name: /^Siguiendo/ });
+  await expect(following).toContainText(`Hacia ${firstTown}`);
+  // What can be done about it opens under the button, with the way it is followed in marked.
+  await following.click();
+  const followedWay = page.getByRole('group', { name: 'Sentido que sigues' });
+  await expect(followedWay.getByRole('button', { name: `Hacia ${firstTown}` })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await expectAccessible(page);
+  await page.keyboard.press('Escape');
+  await expect(followedWay).toHaveCount(0);
 
   await page.goto('/es/');
   const road = page
@@ -55,7 +71,10 @@ test('a road followed one way, from its page showing that way, shows so on the h
 
   // Both ways again.
   await page.goto('/es/carretera/ap-68');
-  await followedWay.selectOption({ label: 'Los dos sentidos' });
+  await following.click();
+  await followedWay.getByRole('button', { name: 'Los dos sentidos' }).click();
+  await expect(page.getByText('Sigues la AP-68 · Los dos sentidos')).toBeVisible();
+  await expect(following).not.toContainText('Hacia');
   await page.goto('/es/');
   await expect(road).toBeVisible();
   await expect(road).not.toContainText('Hacia');

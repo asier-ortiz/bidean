@@ -3,27 +3,31 @@ import { Icon } from './icon';
 
 /**
  * Shares the page: through the phone's own share sheet (WhatsApp, Telegram…) where there is one,
- * else by copying its address. The address leaves out any incident the page points at, unless it is
- * that incident being shared.
+ * else by copying its address, which the button itself then says for a moment. The address leaves
+ * out any incident the page points at, unless it is that incident being shared.
  */
 @Component({
   selector: 'bd-share-button',
   imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <button type="button" [attr.aria-label]="label()" (click)="share()">
-      <bd-icon name="share" />
-      <span i18n="@@share.button">Compartir</span>
+    <button type="button" [attr.aria-label]="label()" [class.done]="copied()" (click)="share()">
+      <bd-icon [name]="copied() ? 'check-circle' : 'share'" />
+      <!-- Both texts take the same place, so that the button is as wide with either. -->
+      <span class="texts">
+        <span [class.away]="copied()" i18n="@@share.button">Compartir</span>
+        <span [class.away]="!copied()" i18n="@@share.done">Copiado</span>
+      </span>
     </button>
-    @if (copied()) {
-      <span class="copied" role="status" i18n="@@share.copied">Enlace copiado</span>
-    }
+    <span class="visually-hidden" role="status">
+      @if (copied()) {
+        <ng-container i18n="@@share.copied">Enlace copiado</ng-container>
+      }
+    </span>
   `,
   styles: `
     :host {
       display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
     }
     button {
       display: inline-flex;
@@ -42,10 +46,25 @@ import { Icon } from './icon';
       &:focus-visible {
         background: var(--mat-sys-surface-container-high);
       }
+
+      // The address has been copied: said where the finger is, for a moment.
+      &.done {
+        color: var(--mat-sys-on-surface);
+
+        bd-icon {
+          color: var(--bd-ok);
+        }
+      }
     }
-    .copied {
-      color: var(--mat-sys-on-surface-variant);
-      font: var(--mat-sys-body-small);
+    .texts {
+      display: inline-grid;
+
+      > span {
+        grid-area: 1 / 1;
+      }
+    }
+    .away {
+      visibility: hidden;
     }
   `,
 })
@@ -73,7 +92,7 @@ export class ShareButton {
     try {
       await navigator?.clipboard.writeText(url);
       this.copied.set(true);
-      setTimeout(() => this.copied.set(false), 4000);
+      setTimeout(() => this.copied.set(false), 2500);
     } catch {
       // No clipboard either (an old browser, a page not in focus): the address bar has it.
     }
