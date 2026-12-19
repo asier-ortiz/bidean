@@ -15,15 +15,25 @@
   gap: 0.6rem;
   padding: 0.6rem 0.4rem 0.6rem 0.8rem;
   border-radius: 0.875rem;
-  border-left: 5px solid var(--bd-type-color, var(--bd-ok));
   background: var(--mat-sys-surface-container-highest);
   color: var(--mat-sys-on-surface);
   box-shadow: var(--mat-sys-level3);
   animation: arrive 200ms ease-out;
 
+  // Its kind on a disc of its colour, as an incident's card has it; green when it has cleared.
   > bd-icon {
-    font-size: 1.2rem;
-    color: var(--bd-type-line, var(--bd-ok));
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--bd-type-color, var(--bd-ok));
+    color: var(--bd-type-ink, #fff);
+    font-size: 1.1rem;
+  }
+
+  &.cleared > bd-icon {
+    color: light-dark(#fff, #10131a);
   }
 
   a {

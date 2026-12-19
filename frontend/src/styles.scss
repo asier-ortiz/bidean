@@ -207,6 +207,50 @@ a {
   }
 }
 
+// A plate fixed to the top edge of a card, as a sign is to its post: the level of a weather warning,
+// what a mountain pass asks. It says the card's level in a word and in its colour, where a thick left
+// edge said it in colour alone. The card sets --plate-color and --plate-ink, is positioned, and
+// leaves the plate room above its first line.
+.plate {
+  position: absolute;
+  top: 0;
+  left: 0.75rem;
+  translate: 0 -50%;
+  max-width: calc(100% - 1.5rem);
+  overflow: hidden;
+  padding: 0.12em 0.55em;
+  border-radius: 0.3em;
+  background: var(--plate-color);
+  color: var(--plate-ink);
+  font-family: var(--bd-font-condensed);
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+// The colours of a plate by level, the ones of the signs: amber and orange under dark letters, red
+// and green under light ones.
+.level-caution {
+  --plate-color: #f6c21c;
+  --plate-ink: #1b1b1f;
+}
+.level-serious {
+  --plate-color: light-dark(#f28a1e, #fb923c);
+  --plate-ink: #1b1b1f;
+}
+.level-severe {
+  --plate-color: light-dark(#c62828, #ff8a80);
+  --plate-ink: light-dark(#fff, #1b1b1f);
+}
+.level-fine {
+  --plate-color: light-dark(#18733a, #6fd08c);
+  --plate-ink: light-dark(#fff, #1b1b1f);
+}
+
 .button {
   display: inline-flex;
   align-items: center;

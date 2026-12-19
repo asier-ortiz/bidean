@@ -1,8 +1,10 @@
+// Each card carries what the pass asks on a plate that straddles its top edge: room for half of it
+// above the first card, and between cards.
 .passes {
   display: grid;
-  gap: 0.5rem;
+  gap: 1.2rem;
   margin: 0;
-  padding: 0;
+  padding: 0.7rem 0 0;
   list-style: none;
 }
 
@@ -24,10 +26,10 @@ li {
   display: flex;
   gap: 0.75rem;
   align-items: flex-start;
-  padding: 0.75rem 0.875rem;
+  position: relative;
+  padding: 1.1rem 0.875rem 0.75rem;
   border-radius: 0.75rem;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-left: 4px solid var(--pass-color);
+  border: 1px solid color-mix(in srgb, var(--pass-color) 60%, var(--mat-sys-outline-variant));
   background: var(--mat-sys-surface-container-lowest);
   color: inherit;
   text-decoration: none;
@@ -73,9 +75,11 @@ a.pass:focus-visible {
   font: var(--mat-sys-body-small);
 }
 
-// The list of them all: a row each, so that eighty fit a page worth scrolling.
+// The list of them all: a row each, so that eighty fit a page worth scrolling. No plates there: the
+// state is said at the end of each row, in its colour.
 .compact {
   gap: 0;
+  padding-top: 0;
 
   li + li .pass {
     border-top: 0;
@@ -84,6 +88,7 @@ a.pass:focus-visible {
   .pass {
     align-items: center;
     padding: 0.5rem 0.75rem;
+    border-color: var(--mat-sys-outline-variant);
     border-radius: 0;
   }
 

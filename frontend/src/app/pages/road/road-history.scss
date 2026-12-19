@@ -188,13 +188,22 @@ details {
     grid-template-columns: minmax(7rem, auto) auto 1fr;
     align-items: baseline;
     gap: 0.25rem 0.75rem;
-    padding-left: 0.6rem;
-    border-left: 4px solid var(--bd-type-color);
   }
 }
 
 .duration-type {
   font-weight: 600;
+
+  // The type's colour, as in a chart's legend.
+  &::before {
+    content: '';
+    display: inline-block;
+    width: 0.7rem;
+    height: 0.7rem;
+    margin-right: 0.45rem;
+    border-radius: 50%;
+    background: var(--bd-type-color);
+  }
 }
 
 .duration-value {
