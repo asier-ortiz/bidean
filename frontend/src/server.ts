@@ -8,6 +8,7 @@ import express from 'express';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
+import { PageLimit, countedClient } from './app/core/page-limit';
 import { robotsTxt, sitemapXml } from './app/core/sitemap';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
@@ -46,6 +47,17 @@ function contentSecurityPolicy(nonce: string): string {
 }
 
 /**
+ * The visitor's address. Behind a reverse proxy (TRUST_PROXY=true) it is the last one written in
+ * X-Forwarded-For, the proxy's own addition: anything before it came with the request and proves
+ * nothing.
+ */
+function visitorAddress(req: express.Request): string | undefined {
+  const forwarded =
+    process.env['TRUST_PROXY'] === 'true' ? req.get('x-forwarded-for')?.split(',').at(-1) : null;
+  return forwarded?.trim() || req.socket.remoteAddress;
+}
+
+/**
  * With API_URL set, /api is passed through to the backend, so the pages and the API share one origin
  * without a reverse proxy in front (local runs of the production build, single-container setups).
  * Responses are streamed, which keeps the live stream (server-sent events) working.
@@ -71,6 +83,8 @@ if (apiUrl) {
       }
       headers.set('x-forwarded-host', req.headers.host ?? '');
       headers.set('x-forwarded-proto', req.protocol);
+      // Who asks, for the API's own limit per address: never what the request itself claims.
+      headers.set('x-forwarded-for', visitorAddress(req) ?? '');
       const upstream = await fetch(apiUrl + req.originalUrl, {
         method: req.method,
         headers,
@@ -188,6 +202,23 @@ app.use(
     },
   }),
 );
+
+// What one address may have rendered in a minute (PAGES_PER_MINUTE). Only pages count: the files
+// above cost next to nothing to serve.
+const pageLimit = new PageLimit(Number(process.env['PAGES_PER_MINUTE']) || 120);
+app.use((req, res, next) => {
+  const client = countedClient(visitorAddress(req));
+  const wait = client === null ? 0 : pageLimit.take(client);
+  if (wait === 0) {
+    next();
+    return;
+  }
+  res
+    .status(429)
+    .setHeader('Retry-After', String(wait))
+    .type('text/plain')
+    .send('Demasiadas peticiones · Eskaera gehiegi · Too many requests\n');
+});
 
 // Everything else is rendered by Angular on the server.
 app.use((req, res, next) => {
