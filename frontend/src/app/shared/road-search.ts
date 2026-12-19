@@ -48,7 +48,7 @@ const TOWN = 'town:';
   template: `
     <form (submit)="submit($event)" role="search">
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label i18n="@@search.label">¿Por qué carretera vas?</mat-label>
+        <mat-label i18n="@@search.label">Busca una carretera o una localidad</mat-label>
         <bd-icon matPrefix name="search" class="prefix" />
         <input
           matInput
@@ -59,7 +59,7 @@ const TOWN = 'town:';
           (input)="type($any($event.target).value)"
           [matAutocomplete]="auto"
           i18n-placeholder="@@search.placeholder"
-          placeholder="AP-8, BI-631 o una localidad"
+          placeholder="AP-8, BI-631, Durango…"
         />
         <mat-autocomplete
           #auto="matAutocomplete"

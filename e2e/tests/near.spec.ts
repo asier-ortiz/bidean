@@ -50,7 +50,7 @@ test('a visitor who allowed it before sees what is near without asking', async (
 
 test('the home page leads to what is near', async ({ page }) => {
   await page.goto('/es/');
-  await page.getByRole('link', { name: 'Qué hay cerca de mí' }).click();
+  await page.getByRole('link', { name: 'Cerca de mí' }).click();
   await expect(page.getByRole('heading', { name: 'Cerca de ti', level: 1 })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Usar mi ubicación' })).toBeVisible();
 });

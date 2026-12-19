@@ -39,6 +39,7 @@ import { IncidentCard } from '../../shared/incident-card';
 import { RoadBadge } from '../../shared/road-badge';
 import { RoadSearch } from '../../shared/road-search';
 import { FollowedRoadsPanel } from './followed-roads-panel';
+import { MainRoads } from './main-roads';
 import { PlannedClosuresPanel } from './planned-closures-panel';
 import { PassesLink } from '../../shared/passes-link';
 import { ProvinceLinks } from './province-links';
@@ -67,6 +68,7 @@ const MAIN_ROADS = [
     Icon,
     IncidentCard,
     LiveMap,
+    MainRoads,
     PlannedClosuresPanel,
     RoadBadge,
     PassesLink,
