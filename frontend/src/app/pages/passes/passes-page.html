@@ -74,11 +74,11 @@
       @if (unplaced().count > 0) {
         @if (unplaced().count === 1) {
           <p class="note" i18n="@@passes.unplacedOne">
-            {{ unplaced().names }} no está en el mapa: el boletín no dice dónde está.
+            {{ unplaced().names }} no aparece en el mapa: no se publica dónde está.
           </p>
         } @else {
           <p class="note" i18n="@@passes.unplacedMany">
-            {{ unplaced().names }} no están en el mapa: el boletín no dice dónde están.
+            {{ unplaced().names }} no aparecen en el mapa: no se publica dónde están.
           </p>
         }
       }
