@@ -16,7 +16,8 @@ import type { EChartsCoreOption, EChartsType } from 'echarts/core';
  * A chart drawn by ECharts, loaded only in the browser and only when a chart is shown. Rendered as
  * SVG and named by its label for screen readers: ECharts' own generated description is in English
  * and lists raw values, and it would replace that label. Every chart in the app also has a table of
- * its data next to it, so no value depends on seeing or hovering.
+ * its data next to it, so no value depends on seeing or hovering. It is drawn again whenever its
+ * room changes, wider or narrower.
  */
 @Component({
   selector: 'bd-chart',
@@ -24,6 +25,7 @@ import type { EChartsCoreOption, EChartsType } from 'echarts/core';
   template: `<div #canvas class="canvas" role="img" [attr.aria-label]="label()"></div>`,
   styles: `
     :host {
+      position: relative;
       display: block;
       height: 16rem;
       transition: opacity 150ms ease;
@@ -31,9 +33,13 @@ import type { EChartsCoreOption, EChartsType } from 'echarts/core';
     :host(.refreshing) {
       opacity: 0.55;
     }
+    // Laid over the host, not in its flow: the drawing has the width it was drawn at, in pixels,
+    // and in the flow that width would be the least the page around it could take. A window made
+    // narrower then stayed as wide as the chart, which never learnt it had to be drawn again.
     .canvas {
-      width: 100%;
-      height: 100%;
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
     }
   `,
   host: { '[class.refreshing]': 'refreshing()' },

@@ -31,7 +31,9 @@
 
   // On a phone each filter is one row that scrolls sideways, out to the screen's edges so that a
   // chip cut there says there are more: wrapped, the two took five rows before the first figure.
-  @media (max-width: 599px) {
+  // Only where a finger scrolls it: in a desktop window made narrow a mouse has no way to, and the
+  // chips wrap as they do when it is wide.
+  @media (max-width: 599px) and (pointer: coarse) {
     position: relative;
     flex-wrap: nowrap;
     overflow-x: auto;

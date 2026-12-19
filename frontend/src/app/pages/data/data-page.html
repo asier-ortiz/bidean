@@ -1,8 +1,8 @@
 <header class="page-header">
   <h1 i18n="@@data.heading">Datos</h1>
   <p class="lead" i18n="@@data.lead">
-    Dónde y cuándo ocurren las incidencias en las carreteras vascas: todas las que ha publicado la
-    Dirección de Tráfico desde 2021.
+    Dónde, cuándo y en qué carreteras vascas ocurren las incidencias, según el histórico que publica
+    la Dirección de Tráfico desde 2021.
   </p>
 </header>
 
@@ -140,11 +140,18 @@
               </li>
             }
           </ol>
-          @if (leftOut(); as roads) {
-            <p class="note" i18n="@@data.leftOut">
-              Estas cifras no incluyen las carreteras que la Dirección de Tráfico no recoge en su
-              histórico, aunque sí publica sus incidencias en directo: {{ roads }}.
-            </p>
+          <!-- Why the AP-8 is not among them: missing from the history, not free of incidents. -->
+          @if (leftOut(); as missing) {
+            @if (missing.others) {
+              <p class="note" i18n="@@data.leftOut">
+                El histórico oficial no incluye todas las carreteras: faltan, entre otras,
+                {{ missing.names }}.
+              </p>
+            } @else {
+              <p class="note" i18n="@@data.leftOutAll">
+                El histórico oficial no incluye todas las carreteras: faltan {{ missing.names }}.
+              </p>
+            }
           }
         </section>
       </div>

@@ -14,7 +14,7 @@ import { Api } from '../../api/api';
 import { historyCoverage } from '../../api/fn/history/history-coverage';
 import { historyHexagons } from '../../api/fn/history/history-hexagons';
 import { historyOverview } from '../../api/fn/history/history-overview';
-import { MonthCount } from '../../api/models';
+import { MonthCount, Road } from '../../api/models';
 import { DARK_CHARTS, LIGHT_CHARTS } from '../../core/chart-colors';
 import { Formats } from '../../core/format';
 import {
@@ -51,8 +51,8 @@ const TYPES: IncidentType[] = [
  * The history of the Basque Country's roads since 2021, filtered by period and type through the URL
  * (?p=2024&t=ACCIDENT), so a view can be shared as a link.
  */
-/** How many of the roads the history leaves out are named, before an ellipsis. */
-const LEFT_OUT_SHOWN = 12;
+/** How many of the roads the history leaves out are named: the best known, for the rest to be guessed. */
+const LEFT_OUT_NAMED = 4;
 
 @Component({
   selector: 'bd-data-page',
@@ -77,17 +77,25 @@ export class DataPage {
 
   /**
    * The roads the history leaves out although the live feed publishes their incidents (the AP-8, the
-   * GI-20, the BI-30…): the page's figures say nothing of them, and it says which they are.
+   * A-1, the GI-20…): the page's figures say nothing of them, and a reader who looks for the AP-8
+   * among the roads with most incidents has to be told why it is not there. The few with most going
+   * on are named, those with most cameras and incidents, which are the ones a reader would miss.
    */
   private readonly catalogue = inject(RoadCatalogue);
   protected readonly leftOut = computed(() => {
-    const codes = this.catalogue
+    const weight = (road: Road) => road.cameras + road.activeIncidents + road.pastIncidents;
+    const roads = this.catalogue
       .list()
       .filter((road) => !road.inHistory)
-      .map((road) => road.code);
-    return codes.length === 0
-      ? null
-      : codes.slice(0, LEFT_OUT_SHOWN).join(', ') + (codes.length > LEFT_OUT_SHOWN ? '…' : '');
+      .sort((a, b) => weight(b) - weight(a));
+    if (roads.length === 0) {
+      return null;
+    }
+    const named = roads.slice(0, LEFT_OUT_NAMED).map((road) => road.code);
+    return {
+      names: new Intl.ListFormat(this.lang, { type: 'conjunction' }).format(named),
+      others: roads.length > named.length,
+    };
   });
 
   /** "year" for the last twelve months, a year such as "2024", or "all". */
