@@ -194,6 +194,32 @@ describe('LiveMap legend', () => {
     await press('Incidencias');
     expect(items()).toEqual(['Tramo afectado']);
   });
+
+  it('tells an announced incident apart, and does not call its road closed yet', async () => {
+    const fixture = TestBed.createComponent(LiveMap);
+    fixture.componentRef.setInput('label', 'Mapa');
+    const some = incidents();
+    // A race that will close the road tomorrow, put on the map by the page that was opened at it.
+    Object.assign(some.features[0].properties, {
+      type: 'EVENT',
+      trafficImpact: 'impossible',
+      junction: false,
+      upcoming: true,
+    });
+    fixture.componentRef.setInput('incidents', some);
+    await fixture.whenStable();
+    const items = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.legend li')].map(
+      (item) => item.textContent!.trim(),
+    );
+
+    // Its ring is of the colour of events, which the legend names; the no-entry sign is not there.
+    expect(items).toEqual([
+      'Accidentes y retenciones',
+      'Eventos',
+      'Tramo afectado',
+      'Programada, aún no ha empezado',
+    ]);
+  });
 });
 
 function incidents(): FeatureCollectionIncidentProperties {

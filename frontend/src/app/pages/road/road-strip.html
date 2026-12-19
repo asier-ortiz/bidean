@@ -6,6 +6,7 @@
         type="button"
         class="marker"
         [class.closed]="lead.closed"
+        [class.upcoming]="lead.upcoming"
         [class.focused]="holdsFocus(cluster)"
         [attr.data-type]="lead.type"
         [style.left.%]="cluster.left"
@@ -34,6 +35,7 @@
       <span
         class="affected"
         [class.closed]="segment.item.closed"
+        [class.upcoming]="segment.item.upcoming"
         [attr.data-type]="segment.item.type"
         [style.left.%]="segment.left"
         [style.width]="segment.width > 0.4 ? segment.width + '%' : '6px'"

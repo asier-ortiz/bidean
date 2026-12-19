@@ -37,6 +37,8 @@ import { LonLat, circle } from '../core/geo';
 import {
   INCIDENT_TYPES,
   IncidentType,
+  CLOSURE_PLANNED,
+  Incident,
   ROAD_CLOSED,
   closesRoad,
   directionLabel,
@@ -112,6 +114,8 @@ const LINE = ['==', ['geometry-type'], 'LineString'];
 const POINT = ['==', ['geometry-type'], 'Point'];
 const CLOSED = ['==', ['get', 'closed'], true];
 const OPEN = ['!=', ['get', 'closed'], true];
+const UPCOMING = ['==', ['get', 'upcoming'], true];
+const IN_FORCE = ['!=', ['get', 'upcoming'], true];
 
 /**
  * What each incident layer draws, before the visitor's toggles. An incident placed at its kilometre is
@@ -121,16 +125,25 @@ const OPEN = ['!=', ['get', 'closed'], true];
  * A closed road is the one thing on the map that changes a route, so it alone has marks of its own:
  * the no-entry sign in place of the dot, and a dashed stretch in place of the line, in the colour of
  * what closes it.
+ *
+ * The map is of what is happening now. An incident announced and not started is on it only when a
+ * page puts it there (the one a link points at), and then as a hollow ring or a faint stretch, never
+ * with the marks of a road that is closed: it is not yet.
  */
 const INCIDENT_LAYERS: Record<string, unknown[]> = {
   'incident-lines-casing': LINE,
-  'incident-lines': ['all', LINE, OPEN],
-  'incident-lines-closed': ['all', LINE, CLOSED],
-  'incident-points': ['all', POINT, OPEN],
-  'incident-closed': ['all', POINT, CLOSED],
+  'incident-lines': ['all', LINE, ['any', OPEN, UPCOMING]],
+  'incident-lines-closed': ['all', LINE, CLOSED, IN_FORCE],
+  'incident-points': ['all', POINT, ['any', OPEN, UPCOMING]],
+  'incident-closed': ['all', POINT, CLOSED, IN_FORCE],
 };
 
 const CLOSED_IMAGE = 'road-closed';
+
+/** A road closed now: one announced to close is not, and is drawn as any other announced incident. */
+function closedNow(feature: Incident): boolean {
+  return closesRoad(feature) && !feature.properties.upcoming;
+}
 
 /** Each map's legend panel gets its own id, for its toggle to point at. */
 let legends = 0;
@@ -226,7 +239,7 @@ export class LiveMap {
       const drawn = drawable(feature.geometry);
       // A closed road has its type's colour in its dashed stretch alone: the sign is the same
       // whatever closes the road, and a colour that is nowhere on the map has nothing to explain.
-      const coloured = closesRoad(feature)
+      const coloured = closedNow(feature)
         ? drawn.some((geometry) => geometry.type === 'LineString')
         : drawn.length > 0;
       if (shown && coloured) {
@@ -278,11 +291,20 @@ export class LiveMap {
   protected readonly legendClosed = computed(() => {
     const visible = this.visible();
     return (this.incidents()?.features ?? []).some(
-      (feature) =>
-        closesRoad(feature) && visible.incidents && drawable(feature.geometry).length > 0,
+      (feature) => closedNow(feature) && visible.incidents && drawable(feature.geometry).length > 0,
     );
   });
   protected readonly closedLabel = ROAD_CLOSED;
+  /** Whether an incident announced and not started is on the map, as the layer toggles leave it. */
+  protected readonly legendUpcoming = computed(() => {
+    const visible = this.visible();
+    return (this.incidents()?.features ?? []).some(
+      (feature) =>
+        feature.properties.upcoming &&
+        (isNews(feature) ? visible.incidents : visible.roadworks) &&
+        drawable(feature.geometry).length > 0,
+    );
+  });
   protected readonly legendCameras = computed(
     () =>
       this.visible().cameras &&
@@ -567,6 +589,7 @@ export class LiveMap {
       paint: {
         'line-color': color,
         'line-width': ['interpolate', ['linear'], ['zoom'], 7, 3, 14, 7],
+        'line-opacity': ['case', UPCOMING, 0.45, 1] as never,
       },
     });
     map.addLayer({
@@ -590,9 +613,10 @@ export class LiveMap {
       layout: { 'circle-sort-key': ['-', 10, ['get', 'rank']] },
       paint: {
         'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 5, 14, 10],
-        'circle-color': color,
-        'circle-stroke-color': halo,
-        'circle-stroke-width': 2,
+        // Announced and not started: a ring of its colour, hollow.
+        'circle-color': ['case', UPCOMING, halo, color] as never,
+        'circle-stroke-color': ['case', UPCOMING, color, halo] as never,
+        'circle-stroke-width': ['case', UPCOMING, 3.5, 2] as never,
       },
     });
     // Over the dots: among many roadworks, the closed road is the one to be seen.
@@ -758,7 +782,7 @@ export class LiveMap {
     const incidentFeatures = (incidents?.features ?? []).flatMap((feature) => {
       const closed = closesRoad(feature);
       const drawn = drawable(feature.geometry);
-      return (closed ? closedMarks(drawn) : drawn).map((geometry) => ({
+      return (closedNow(feature) ? closedMarks(drawn) : drawn).map((geometry) => ({
         type: 'Feature' as const,
         geometry,
         properties: {
@@ -980,14 +1004,17 @@ export class LiveMap {
       const type = INCIDENT_TYPES[props['type'] as IncidentType];
       root.append(this.element('strong', '', incidentDetail(String(props['detail'])) ?? type.one));
       // The same test as closesRoad: a popup is given the properties alone, as the map keeps them.
+      const upcoming = props['upcoming'] === true;
       if (props['trafficImpact'] === 'impossible' && props['junction'] !== true) {
-        root.append(this.element('span', 'popup-state', ROAD_CLOSED));
+        root.append(this.element('span', 'popup-state', upcoming ? CLOSURE_PLANNED : ROAD_CLOSED));
       }
       const facts = [
         directionLabel(props['direction'] as string | null),
-        typeof props['validFrom'] === 'string'
-          ? $localize`:@@map.since:Desde ${this.formats.dateTime(props['validFrom'])}:time:`
-          : null,
+        typeof props['validFrom'] !== 'string'
+          ? null
+          : upcoming
+            ? $localize`:@@map.starts:Empieza el ${this.formats.dateTime(props['validFrom'])}:time:`
+            : $localize`:@@map.since:Desde ${this.formats.dateTime(props['validFrom'])}:time:`,
         props['position'] === 'ESTIMATED'
           ? $localize`:@@map.estimated:Ubicada según su punto kilométrico`
           : null,

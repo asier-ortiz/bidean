@@ -184,12 +184,29 @@ export class RoadPage {
   protected readonly inForceShown = computed(() =>
     this.worksUnfolded() ? this.inForce() : this.inForce().slice(0, this.kept()),
   );
-  /** In force only: upcoming works would clutter the map of what is happening now. */
+  /**
+   * What the strip and the map show: what is in force, and of what is announced only the incident
+   * the page was opened at, to answer where it will be. Every upcoming works would clutter the map
+   * of what is happening now.
+   */
+  protected readonly placed = computed(() => {
+    const focused = this.focused();
+    return focused?.properties.upcoming ? [...this.inForce(), focused] : this.inForce();
+  });
   protected readonly mapIncidents = computed(() =>
     this.incidentCollection()
-      ? { type: 'FeatureCollection' as const, features: this.inForce() }
+      ? { type: 'FeatureCollection' as const, features: this.placed() }
       : null,
   );
+  /**
+   * The incident the page was opened at, when nothing says where it is: the feed gave no
+   * coordinates and its kilometre could not be placed on the road. Said under the map, which
+   * otherwise shows nothing of what the reader came for.
+   */
+  protected readonly focusedUnplaced = computed(() => {
+    const focused = this.focused();
+    return !!focused && focused.geometry === null;
+  });
   private readonly passList = rxResource({
     params: () => this.parsed() ?? undefined,
     stream: ({ params }) => this.api.invoke(passes, { road: params }),

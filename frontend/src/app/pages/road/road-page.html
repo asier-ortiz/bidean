@@ -146,7 +146,7 @@
       <bd-road-strip
         [kmFrom]="road.value().kmFrom!"
         [kmTo]="road.value().kmTo!"
-        [incidents]="inForce()"
+        [incidents]="placed()"
         [cameras]="cameraFeatures()"
         [focused]="focusedId()"
         (incidentsSelected)="select($event)"
@@ -249,6 +249,15 @@
         i18n-label="@@road.mapLabel"
         label="Mapa de la carretera"
       />
+      @if (focusedUnplaced()) {
+        <p class="unplaced" role="status">
+          <bd-icon name="info" />
+          <span i18n="@@road.focusedUnplaced"
+            >La incidencia seleccionada no está en el mapa: la fuente da su kilómetro, pero no sus
+            coordenadas.</span
+          >
+        </p>
+      }
       <bd-traffic-link [bounds]="roadBounds()" />
     </div>
   </div>

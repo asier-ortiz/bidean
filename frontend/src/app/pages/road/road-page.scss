@@ -203,6 +203,22 @@
   }
 }
 
+// What the map cannot show, said under it.
+.unplaced {
+  display: flex;
+  gap: 0.4rem;
+  align-items: flex-start;
+  margin: 0.25rem 0 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+
+  bd-icon {
+    flex: none;
+    margin-top: 0.1rem;
+    font-size: 1.1rem;
+  }
+}
+
 .map {
   height: 22rem;
 

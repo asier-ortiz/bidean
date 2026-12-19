@@ -195,11 +195,29 @@ describe('RoadPage', () => {
     expect(scrolled.mock.contexts[0]).toBe(focused[0]);
     expect(focused[0].classList).toContain('highlight');
 
-    // A planned incident is shown in place too, though the map leaves it out; it has no camera near.
+    // In force and with a position: nothing to say under the map, and only it on the strip.
+    const onMap = () =>
+      (map.incidents() as FeatureCollectionIncidentProperties).features.map(
+        (feature) => feature.id,
+      );
+    expect(onMap()).toEqual(['GUID_1']);
+    expect(page.querySelector('.unplaced')).toBeNull();
+    expect(page.querySelectorAll('bd-road-strip .marker')).toHaveLength(1);
+
+    // A planned incident is shown in place too: on the strip and the map, which otherwise leave out
+    // what has not started, and marked as planned. It has no camera near. The feed gave it no
+    // coordinates, which is said under the map rather than left for the reader to wonder at.
     await TestBed.inject(Router).navigate([], { fragment: 'incident-GUID_2' });
     await fixture.whenStable();
     expect(page.querySelector('bd-incident-card.focused')?.id).toBe('incident-GUID_2');
     expect(page.querySelector('bd-incident-card .camera')).toBeNull();
+    expect(onMap()).toEqual(['GUID_1', 'GUID_2']);
+    expect(
+      page.querySelector('bd-road-strip .marker.upcoming.focused')?.getAttribute('aria-label'),
+    ).toBe('Programada: Evento, km 12');
+    expect(page.querySelector('.unplaced')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'La incidencia seleccionada no está en el mapa: la fuente da su kilómetro, pero no sus coordenadas.',
+    );
     expect(scrolled).toHaveBeenCalledTimes(2);
     expect([...page.querySelectorAll('.highlight')].map((card) => card.id)).toEqual([
       'incident-GUID_2',

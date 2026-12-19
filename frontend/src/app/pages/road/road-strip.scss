@@ -121,6 +121,18 @@
   opacity: 1;
 }
 
+// Announced and not started: hollow, as its ring on the map, and its stretch faint.
+.marker.upcoming .pin {
+  box-sizing: border-box;
+  border: 2.5px solid var(--bd-type-color);
+  background: var(--mat-sys-surface-container-low);
+  color: var(--bd-type-line, var(--bd-type-color));
+}
+
+.affected.upcoming {
+  opacity: 0.45;
+}
+
 .cameras {
   position: relative;
   height: 1.9rem;

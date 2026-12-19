@@ -75,6 +75,8 @@ export const INCIDENT_TYPES: Record<IncidentType, TypeInfo> = {
 
 /** What a closed road is called, in a card's title and on the map alike. */
 export const ROAD_CLOSED = $localize`:@@detail.roadClosed:Carretera cortada`;
+/** A road announced to close and still open: said in place of "closed" until it is. */
+export const CLOSURE_PLANNED = $localize`:@@detail.closurePlanned:Corte programado`;
 
 /** The publisher's own sub-types that say more than the type; anything else is not shown. */
 const DETAILS: Record<string, string> = {

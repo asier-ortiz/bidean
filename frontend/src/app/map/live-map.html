@@ -112,6 +112,21 @@
             {{ closedLabel }}
           </li>
         }
+        @if (legendUpcoming()) {
+          <li>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <circle
+                cx="8"
+                cy="8"
+                r="5"
+                [attr.fill]="colors.halo"
+                stroke="currentColor"
+                stroke-width="3"
+              />
+            </svg>
+            <span i18n="@@map.legend.upcoming">Programada, aún no ha empezado</span>
+          </li>
+        }
         @for (entry of legendPasses(); track entry.color) {
           <li>
             <svg viewBox="0 0 32 16" aria-hidden="true">

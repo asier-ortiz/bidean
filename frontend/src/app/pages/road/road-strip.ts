@@ -34,6 +34,8 @@ interface IncidentItem {
   label: string;
   /** Nothing gets through: the no-entry sign for a pin and a dashed stretch, as on the map. */
   closed: boolean;
+  /** Announced and not started: a hollow pin, as its ring on the map. */
+  upcoming: boolean;
 }
 
 interface CameraItem {
@@ -105,7 +107,12 @@ export class RoadStrip {
       .map((incident) => {
         const type = INCIDENT_TYPES[incident.properties.type];
         const km = this.formats.place(incident.properties);
-        const closed = closesRoad(incident);
+        const upcoming = incident.properties.upcoming;
+        // A road announced to close is not closed yet.
+        const closed = closesRoad(incident) && !upcoming;
+        const what = closed
+          ? `${ROAD_CLOSED}, ${type.one.toLocaleLowerCase(this.lang)}, ${km}`
+          : `${type.one}, ${km}`;
         return {
           id: incident.id,
           from: incident.properties.kmFrom!,
@@ -114,10 +121,9 @@ export class RoadStrip {
           rank: type.rank,
           icon: type.icon,
           // What closes it after the fact that it is closed: "Carretera cortada, obras, km 2–3".
-          label: closed
-            ? `${ROAD_CLOSED}, ${type.one.toLocaleLowerCase(this.lang)}, ${km}`
-            : `${type.one}, ${km}`,
+          label: upcoming ? $localize`:@@strip.upcoming:Programada: ${what}:incident:` : what,
           closed,
+          upcoming,
         };
       });
     const cameras: CameraItem[] = this.cameras()
@@ -156,10 +162,13 @@ export class RoadStrip {
     });
   }
 
-  /** The most serious incident of a marker gives it its icon and colour: a closed road before all. */
+  /**
+   * The most serious incident of a marker gives it its icon and colour: a closed road before all,
+   * and what is in force before what is only announced.
+   */
   protected lead(cluster: Cluster<IncidentItem>): IncidentItem {
     const before = (a: IncidentItem, b: IncidentItem) =>
-      a.closed !== b.closed ? a.closed : a.rank < b.rank;
+      a.upcoming !== b.upcoming ? b.upcoming : a.closed !== b.closed ? a.closed : a.rank < b.rank;
     return cluster.items.reduce((lead, item) => (before(item, lead) ? item : lead));
   }
 
