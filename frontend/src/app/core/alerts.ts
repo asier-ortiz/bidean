@@ -24,7 +24,27 @@ interface Registration {
   endpoint: string;
 }
 
-export type AlertsAvailability = 'unsupported' | 'blocked' | 'available';
+/**
+ * 'install': an iPhone or iPad showing the web in its browser, where alerts only reach a web that
+ * has been added to the home screen. 'unsupported': any other browser that cannot take them, which
+ * on a computer is a private window or an old browser, and on a phone a page opened inside another
+ * application.
+ */
+export type AlertsAvailability = 'unsupported' | 'install' | 'blocked' | 'available';
+
+/**
+ * Whether this is an iPhone or iPad that has not installed the web. An iPad says it is a Mac, and is
+ * told from one by its touch screen.
+ */
+export function needsInstalling(
+  device: { userAgent: string; platform: string; maxTouchPoints: number; standalone?: boolean },
+  standaloneDisplay: boolean,
+): boolean {
+  const apple =
+    /iPhone|iPad|iPod/.test(device.userAgent) ||
+    (device.platform === 'MacIntel' && device.maxTouchPoints > 1);
+  return apple && !standaloneDisplay && device.standalone !== true;
+}
 
 /** The name followed roads' alerts go by, which the notifications show after the kilometre. */
 const ROADS_ALERT_NAME = $localize`:@@alerts.roadsName:Tus carreteras`;
@@ -55,12 +75,23 @@ export class RoadAlerts {
   /** Whether alerts can be offered here: a service worker (production build) and the Push API. */
   readonly availability = computed<AlertsAvailability>(() => {
     if (!this.browser || !this.swPush.isEnabled || typeof Notification === 'undefined') {
-      return 'unsupported';
+      return this.browser && this.onUninstalledIos() ? 'install' : 'unsupported';
     }
     return this.permission() === 'denied' ? 'blocked' : 'available';
   });
 
   readonly busy = signal(false);
+
+  private onUninstalledIos(): boolean {
+    const view = this.document.defaultView;
+    return (
+      !!view &&
+      needsInstalling(
+        view.navigator,
+        view.matchMedia?.('(display-mode: standalone)').matches ?? false,
+      )
+    );
+  }
 
   /** Fetches the server key ahead of time, so the permission prompt follows the click at once. */
   prepare(): void {

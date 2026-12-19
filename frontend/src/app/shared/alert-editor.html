@@ -2,7 +2,7 @@
   <header>
     <h4 id="alerts-title">
       <bd-icon name="notifications" />
-      <span i18n="@@alerts.title">Avisos en este móvil</span>
+      <span i18n="@@alerts.title">Avisos en este dispositivo</span>
     </h4>
     <button
       type="button"
@@ -16,10 +16,16 @@
   </header>
 
   @switch (alerts.availability()) {
+    @case ('install') {
+      <p class="note" i18n="@@alerts.install">
+        En el iPhone y el iPad los avisos solo llegan a la web instalada: pulsa Compartir, elige
+        «Añadir a pantalla de inicio» y abre Bidean desde ahí.
+      </p>
+    }
     @case ('unsupported') {
       <p class="note" i18n="@@alerts.unsupported">
-        Este navegador no puede recibir avisos de Bidean. En el móvil, instala la web desde el menú
-        del navegador («Añadir a pantalla de inicio») y ábrela desde ahí.
+        Este navegador no puede recibir avisos de Bidean. Suele pasar en una ventana privada o al
+        abrir la web desde otra aplicación: ábrela en tu navegador habitual.
       </p>
     }
     @case ('blocked') {

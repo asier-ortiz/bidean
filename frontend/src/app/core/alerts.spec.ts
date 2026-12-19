@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { SwPush } from '@angular/service-worker';
 import { of } from 'rxjs';
 import { provideApiConfiguration } from '../api/api-configuration';
-import { RoadAlerts } from './alerts';
+import { RoadAlerts, needsInstalling } from './alerts';
 import { FollowedRoads } from './followed-roads';
 
 describe('RoadAlerts', () => {
@@ -169,5 +169,40 @@ describe('RoadAlerts', () => {
 
     expect(swPush.unsubscribe).toHaveBeenCalled();
     expect(localStorage.getItem('bidean.push')).toBeNull();
+  });
+});
+
+describe('needsInstalling', () => {
+  const iphone = {
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15',
+    platform: 'iPhone',
+    maxTouchPoints: 5,
+  };
+  const ipad = {
+    userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15',
+    platform: 'MacIntel',
+    maxTouchPoints: 5,
+  };
+  const mac = { ...ipad, maxTouchPoints: 0 };
+  const android = {
+    userAgent: 'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 Chrome/143.0 Mobile',
+    platform: 'Linux armv81',
+    maxTouchPoints: 5,
+  };
+
+  it('is for an iPhone or an iPad showing the web in its browser', () => {
+    expect(needsInstalling(iphone, false)).toBe(true);
+    // An iPad says it is a Mac: its touch screen tells it from one.
+    expect(needsInstalling(ipad, false)).toBe(true);
+  });
+
+  it('is not once the web is on the home screen', () => {
+    expect(needsInstalling(iphone, true)).toBe(false);
+    expect(needsInstalling({ ...iphone, standalone: true }, false)).toBe(false);
+  });
+
+  it('is not for a computer or an Android phone, which take alerts in the browser', () => {
+    expect(needsInstalling(mac, false)).toBe(false);
+    expect(needsInstalling(android, false)).toBe(false);
   });
 });
