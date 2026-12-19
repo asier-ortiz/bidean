@@ -73,6 +73,9 @@ export const INCIDENT_TYPES: Record<IncidentType, TypeInfo> = {
   },
 };
 
+/** What a closed road is called, in a card's title and on the map alike. */
+export const ROAD_CLOSED = $localize`:@@detail.roadClosed:Carretera cortada`;
+
 /** The publisher's own sub-types that say more than the type; anything else is not shown. */
 const DETAILS: Record<string, string> = {
   vehicleOffRoad: $localize`:@@detail.vehicleOffRoad:Salida de vía`,
@@ -89,7 +92,7 @@ const DETAILS: Record<string, string> = {
   motorSportRaceMeeting: $localize`:@@detail.motorSportRaceMeeting:Prueba de motor`,
   // Traffic that is not flowing as usual, without saying it is queueing.
   abnormalTraffic: $localize`:@@detail.abnormalTraffic:Circulación irregular`,
-  roadClosed: $localize`:@@detail.roadClosed:Carretera cortada`,
+  roadClosed: ROAD_CLOSED,
   carriagewayClosures: $localize`:@@detail.carriagewayClosures:Calzada cortada`,
   laneClosures: $localize`:@@detail.laneClosures:Carril cortado`,
   constructionWork: $localize`:@@detail.constructionWork:Obras`,

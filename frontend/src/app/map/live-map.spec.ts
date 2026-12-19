@@ -4,7 +4,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { provideApiConfiguration } from '../api/api-configuration';
 import { FeatureCollectionIncidentProperties } from '../api/models';
-import { LiveMap, drawable } from './live-map';
+import { LiveMap, closedMarks, drawable } from './live-map';
 
 describe('drawable', () => {
   it('keeps points and short stretches as published', () => {
@@ -54,6 +54,48 @@ describe('drawable', () => {
   });
 });
 
+describe('closedMarks', () => {
+  // The BI-626 closed for roadworks between km 2 and 3 on 19 Dec 2026: one record each way.
+  const oneWay = [
+    [-2.931711, 43.271494],
+    [-2.931912, 43.271747],
+    [-2.931995, 43.2719],
+    [-2.932063, 43.272267],
+    [-2.933124, 43.281009],
+  ];
+  const line = (coordinates: number[][]) => ({ type: 'LineString' as const, coordinates });
+
+  it('adds the middle of a closed stretch, where its sign goes', () => {
+    const [stretch, sign] = closedMarks([
+      line([
+        [-2.9, 43.0],
+        [-2.9, 43.01],
+        [-2.9, 43.04],
+      ]),
+    ]);
+
+    expect(stretch.type).toBe('LineString');
+    expect(sign.type).toBe('Point');
+    // Half the length, not the middle point of the list.
+    expect(sign.coordinates[0]).toBeCloseTo(-2.9, 6);
+    expect(sign.coordinates[1]).toBeCloseTo(43.02, 6);
+  });
+
+  it('draws both directions of a closed stretch from the same end', () => {
+    const there = closedMarks([line(oneWay)]);
+    const back = closedMarks([line([...oneWay].reverse())]);
+
+    expect(back).toEqual(there);
+    expect(there[0].coordinates).toEqual([...oneWay].reverse());
+  });
+
+  it('leaves a closed point where it is', () => {
+    const point = { type: 'Point' as const, coordinates: [-2.9262, 43.2769] };
+
+    expect(closedMarks([point])).toEqual([point]);
+  });
+});
+
 describe('LiveMap legend', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -98,6 +140,46 @@ describe('LiveMap legend', () => {
     await fixture.whenStable();
     expect(legend.hidden).toBe(true);
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('explains the sign of a closed road while one is on the map', async () => {
+    const fixture = TestBed.createComponent(LiveMap);
+    fixture.componentRef.setInput('label', 'Mapa');
+    const some = incidents();
+    // Roadworks that let nothing through; a junction's closed slip road leaves the road open.
+    Object.assign(some.features[0].properties, { trafficImpact: 'impossible', junction: false });
+    Object.assign(some.features[1].properties, { trafficImpact: 'impossible', junction: true });
+    fixture.componentRef.setInput('incidents', some);
+    await fixture.whenStable();
+    const host = fixture.nativeElement as HTMLElement;
+    const items = () =>
+      [...host.querySelectorAll('.legend li')].map((item) => item.textContent!.trim());
+
+    // The closed roadworks are a point: the sign stands for them, and no amber dot is on the map.
+    expect(items()).toEqual(['Accidentes y retenciones', 'Tramo afectado', 'Carretera cortada']);
+
+    // With a stretch, its dashes are amber, and the legend says what amber is.
+    some.features[0].geometry = {
+      type: 'LineString',
+      coordinates: [
+        [-2.9, 43.0],
+        [-2.89, 43.01],
+      ],
+    };
+    fixture.componentRef.setInput('incidents', { ...some });
+    await fixture.whenStable();
+    expect(items()).toEqual([
+      'Accidentes y retenciones',
+      'Obras',
+      'Tramo afectado',
+      'Carretera cortada',
+    ]);
+
+    [...host.querySelectorAll<HTMLButtonElement>('.layer')]
+      .find((button) => button.textContent!.includes('Obras'))!
+      .click();
+    await fixture.whenStable();
+    expect(items()).not.toContain('Carretera cortada');
   });
 });
 

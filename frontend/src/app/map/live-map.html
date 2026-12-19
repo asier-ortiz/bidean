@@ -90,6 +90,28 @@
           </svg>
           <span i18n="@@map.legend.stretch">Tramo afectado</span>
         </li>
+        @if (legendClosed()) {
+          <li>
+            <svg viewBox="0 0 32 16" aria-hidden="true">
+              <path
+                d="M1 8h3.25m1.5 0h3.25m14 0h3.25m1.5 0h3.25"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="3"
+              />
+              <circle
+                cx="16"
+                cy="8"
+                r="6.25"
+                [attr.fill]="colors.closed"
+                [attr.stroke]="colors.halo"
+                stroke-width="1.5"
+              />
+              <rect x="12" y="6.75" width="8" height="2.5" fill="#fff" />
+            </svg>
+            {{ closedLabel }}
+          </li>
+        }
         @for (entry of legendPasses(); track entry.color) {
           <li>
             <svg viewBox="0 0 32 16" aria-hidden="true">

@@ -34,7 +34,14 @@ import {
 import { oldSnapshot, snapshotUrl } from '../core/camera-snapshots';
 import { Formats } from '../core/format';
 import { LonLat, circle } from '../core/geo';
-import { INCIDENT_TYPES, IncidentType, directionLabel, incidentDetail } from '../core/incidents';
+import {
+  INCIDENT_TYPES,
+  IncidentType,
+  ROAD_CLOSED,
+  closesRoad,
+  directionLabel,
+  incidentDetail,
+} from '../core/incidents';
 import { currentLang, pagePath } from '../core/locale';
 import {
   PASS_COLORS,
@@ -100,16 +107,29 @@ function roadFilter(code: string | null): ExpressionSpecification {
   ];
 }
 
+const LINE = ['==', ['geometry-type'], 'LineString'];
+const POINT = ['==', ['geometry-type'], 'Point'];
+const CLOSED = ['==', ['get', 'closed'], true];
+const OPEN = ['!=', ['get', 'closed'], true];
+
 /**
  * What each incident layer draws, before the visitor's toggles. An incident placed at its kilometre is
  * drawn as one the feed gives coordinates for: the feed's own coordinates come from the kilometre, and
  * agree with it to a few metres (docs/data-sources.md); the popup says how it was placed.
+ *
+ * A closed road is the one thing on the map that changes a route, so it alone has marks of its own:
+ * the no-entry sign in place of the dot, and a dashed stretch in place of the line, in the colour of
+ * what closes it.
  */
 const INCIDENT_LAYERS: Record<string, unknown[]> = {
-  'incident-lines-casing': ['==', ['geometry-type'], 'LineString'],
-  'incident-lines': ['==', ['geometry-type'], 'LineString'],
-  'incident-points': ['==', ['geometry-type'], 'Point'],
+  'incident-lines-casing': LINE,
+  'incident-lines': ['all', LINE, OPEN],
+  'incident-lines-closed': ['all', LINE, CLOSED],
+  'incident-points': ['all', POINT, OPEN],
+  'incident-closed': ['all', POINT, CLOSED],
 };
+
+const CLOSED_IMAGE = 'road-closed';
 
 /** Each map's legend panel gets its own id, for its toggle to point at. */
 let legends = 0;
@@ -202,7 +222,13 @@ export class LiveMap {
     for (const feature of this.incidents()?.features ?? []) {
       const type = feature.properties.type;
       const shown = type === 'ROADWORKS' ? visible.roadworks : visible.incidents;
-      if (shown && drawable(feature.geometry).length > 0) {
+      const drawn = drawable(feature.geometry);
+      // A closed road has its type's colour in its dashed stretch alone: the sign is the same
+      // whatever closes the road, and a colour that is nowhere on the map has nothing to explain.
+      const coloured = closesRoad(feature)
+        ? drawn.some((geometry) => geometry.type === 'LineString')
+        : drawn.length > 0;
+      if (shown && coloured) {
         types.add(type);
       }
     }
@@ -247,6 +273,17 @@ export class LiveMap {
         label: $localize`:@@map.legend.pass:Puerto: ${PASS_STATES[state].label.toLowerCase()}:state:`,
       }));
   });
+  /** Whether a closed road is on the map, as the layer toggles leave it. */
+  protected readonly legendClosed = computed(() => {
+    const visible = this.visible();
+    return (this.incidents()?.features ?? []).some(
+      (feature) =>
+        closesRoad(feature) &&
+        (feature.properties.type === 'ROADWORKS' ? visible.roadworks : visible.incidents) &&
+        drawable(feature.geometry).length > 0,
+    );
+  });
+  protected readonly closedLabel = ROAD_CLOSED;
   protected readonly legendCameras = computed(
     () =>
       this.visible().cameras &&
@@ -259,6 +296,7 @@ export class LiveMap {
       halo: dark ? '#1d1d1f' : '#ffffff',
       camera: dark ? '#b0bec5' : '#37474f',
       road: dark ? ROAD_COLORS.dark : ROAD_COLORS.light,
+      closed: TYPE_COLORS.CLOSURE,
     };
   });
 
@@ -422,7 +460,8 @@ export class LiveMap {
 
   /** The pass, incident or camera at a point of the map. */
   private featureAt(map: MapLibreMap, point: PointLike): MapGeoJSONFeature | undefined {
-    const layers = ['passes', 'incident-points', 'incident-lines', 'cameras'];
+    // The lines' casing too: it is what lies between the dashes of a closed stretch.
+    const layers = ['passes', ...Object.keys(INCIDENT_LAYERS), 'cameras'];
     return map.queryRenderedFeatures(point, { layers: layers.filter((id) => map.getLayer(id)) })[0];
   }
 
@@ -513,7 +552,7 @@ export class LiveMap {
       id: 'incident-lines-casing',
       type: 'line',
       source: 'incidents',
-      filter: ['==', ['geometry-type'], 'LineString'],
+      filter: INCIDENT_LAYERS['incident-lines-casing'] as never,
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: {
         'line-color': this.casing(this.road()),
@@ -532,16 +571,43 @@ export class LiveMap {
       },
     });
     map.addLayer({
+      id: 'incident-lines-closed',
+      type: 'line',
+      source: 'incidents',
+      filter: INCIDENT_LAYERS['incident-lines-closed'] as never,
+      // Square ends: round ones would fill the gaps between the dashes.
+      layout: { 'line-cap': 'butt', 'line-join': 'round' },
+      paint: {
+        'line-color': color,
+        'line-width': ['interpolate', ['linear'], ['zoom'], 7, 3, 14, 7],
+        'line-dasharray': [2, 1],
+      },
+    });
+    map.addLayer({
       id: 'incident-points',
       type: 'circle',
       source: 'incidents',
-      filter: ['==', ['geometry-type'], 'Point'],
+      filter: INCIDENT_LAYERS['incident-points'] as never,
       layout: { 'circle-sort-key': ['-', 10, ['get', 'rank']] },
       paint: {
         'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 5, 14, 10],
         'circle-color': color,
         'circle-stroke-color': halo,
         'circle-stroke-width': 2,
+      },
+    });
+    // Over the dots: among many roadworks, the closed road is the one to be seen.
+    this.addClosedImage(map, halo);
+    map.addLayer({
+      id: 'incident-closed',
+      type: 'symbol',
+      source: 'incidents',
+      filter: INCIDENT_LAYERS['incident-closed'] as never,
+      layout: {
+        'icon-image': CLOSED_IMAGE,
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 7, 0.8, 14, 1.2],
       },
     });
     // Passes above incidents: few, and in winter what decides a route.
@@ -618,6 +684,28 @@ export class LiveMap {
     });
   }
 
+  /** The no-entry sign as it stands on the road: a red disc with a white bar, in the halo of the theme. */
+  private addClosedImage(map: MapLibreMap, halo: string): void {
+    const size = 48;
+    const context = this.document.createElement('canvas').getContext('2d');
+    if (map.hasImage(CLOSED_IMAGE) || !context) {
+      return;
+    }
+    context.canvas.width = size;
+    context.canvas.height = size;
+    const disc = (radius: number, color: string) => {
+      context.beginPath();
+      context.arc(size / 2, size / 2, radius, 0, 2 * Math.PI);
+      context.fillStyle = color;
+      context.fill();
+    };
+    disc(size / 2 - 1, halo);
+    disc(size / 2 - 5, TYPE_COLORS.CLOSURE);
+    context.fillStyle = '#ffffff';
+    context.fillRect(size / 2 - 13, size / 2 - 4, 26, 8);
+    map.addImage(CLOSED_IMAGE, context.getImageData(0, 0, size, size), { pixelRatio: 2 });
+  }
+
   /** A triangle per state, as a mountain is drawn, in the halo of the theme. */
   private addPassImages(map: MapLibreMap, halo: string): void {
     const size = 44;
@@ -668,17 +756,20 @@ export class LiveMap {
     if (!map?.getSource('incidents')) {
       return;
     }
-    const incidentFeatures = (incidents?.features ?? []).flatMap((feature) =>
-      drawable(feature.geometry).map((geometry) => ({
+    const incidentFeatures = (incidents?.features ?? []).flatMap((feature) => {
+      const closed = closesRoad(feature);
+      const drawn = drawable(feature.geometry);
+      return (closed ? closedMarks(drawn) : drawn).map((geometry) => ({
         type: 'Feature' as const,
         geometry,
         properties: {
           ...feature.properties,
           id: feature.id,
           rank: INCIDENT_TYPES[feature.properties.type].rank,
+          closed,
         },
-      })),
-    );
+      }));
+    });
     const cameraFeatures = (cameras?.features ?? [])
       .filter((feature) => feature.geometry !== null)
       .map((feature) => ({
@@ -882,6 +973,10 @@ export class LiveMap {
     } else {
       const type = INCIDENT_TYPES[props['type'] as IncidentType];
       root.append(this.element('strong', '', incidentDetail(String(props['detail'])) ?? type.one));
+      // The same test as closesRoad: a popup is given the properties alone, as the map keeps them.
+      if (props['trafficImpact'] === 'impossible' && props['junction'] !== true) {
+        root.append(this.element('span', 'popup-state', ROAD_CLOSED));
+      }
       const facts = [
         directionLabel(props['direction'] as string | null),
         typeof props['validFrom'] === 'string'
@@ -965,6 +1060,42 @@ export function drawable(geometry: Geometry | null): Geometry[] {
     { type: 'Point', coordinates: start },
     { type: 'Point', coordinates: end },
   ];
+}
+
+/**
+ * What is drawn of a closed road besides its stretch: a point in the middle of it, where the sign
+ * goes. The stretch is drawn from the same end whichever way its record runs: the feed gives a road
+ * closed both ways as two records, one the reverse of the other, and their dashes have to fall on
+ * each other, or those of one would fill the gaps of the other.
+ */
+export function closedMarks(geometries: Geometry[]): Geometry[] {
+  return geometries.flatMap((geometry): Geometry[] => {
+    if (geometry.type !== 'LineString') {
+      return [geometry];
+    }
+    const [start, end] = [geometry.coordinates[0], geometry.coordinates.at(-1)!];
+    const forward = start[0] < end[0] || (start[0] === end[0] && start[1] <= end[1]);
+    const coordinates = forward ? geometry.coordinates : [...geometry.coordinates].reverse();
+    return [
+      { type: 'LineString', coordinates },
+      { type: 'Point', coordinates: halfway(coordinates) },
+    ];
+  });
+}
+
+/** The point half the line's length along it. */
+function halfway(line: number[][]): number[] {
+  const lengths = line.slice(1).map((position, index) => distanceKm(line[index], position));
+  let left = lengths.reduce((sum, length) => sum + length, 0) / 2;
+  for (const [index, length] of lengths.entries()) {
+    if (left <= length || index === lengths.length - 1) {
+      const share = length === 0 ? 0 : Math.min(left / length, 1);
+      const [from, to] = [line[index], line[index + 1]];
+      return [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share];
+    }
+    left -= length;
+  }
+  return line[0];
 }
 
 /** Longest stretch still drawn as a straight line. */
