@@ -100,7 +100,7 @@
       <bd-heat-scale />
       <details>
         <summary i18n="@@history.busiest">Las horas con más incidencias</summary>
-        <div class="table-box">
+        <div class="table-box pairs">
           <table>
             <tbody>
               @for (hour of busiestHours(); track $index) {
@@ -207,7 +207,7 @@
         <details>
           <summary i18n="@@history.table">Ver los datos</summary>
           <div
-            class="table-box"
+            class="table-box pairs"
             tabindex="0"
             role="group"
             i18n-aria-label="@@history.monthChart"

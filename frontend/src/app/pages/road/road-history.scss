@@ -157,11 +157,13 @@ details {
     font: var(--mat-sys-label-large);
   }
 
-  // As wide as its table and no taller than a few rows: a long road's kilometres scroll inside it,
-  // under their headings.
+  // No taller than a few rows: a long road's kilometres scroll inside it, under their headings. Its
+  // width is its own and the table fills it. Fitted to the table instead, the box has no room for
+  // the bar it scrolls with where bars take room (Firefox with a mouse plugged in), and scrolls
+  // sideways as well.
   .table-box {
-    width: fit-content;
-    max-width: 100%;
+    width: 100%;
+    max-width: 22rem;
     max-height: 17.5rem;
     margin-top: 0.6rem;
     overflow: auto;
@@ -174,7 +176,13 @@ details {
     }
   }
 
+  // Two columns, a name and its figure, need less.
+  .table-box.pairs {
+    max-width: 15rem;
+  }
+
   table {
+    width: 100%;
     border-collapse: collapse;
     font-variant-numeric: tabular-nums;
   }
