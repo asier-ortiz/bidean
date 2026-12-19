@@ -59,12 +59,23 @@ class CameraImages {
             throw problem(HttpStatus.NOT_FOUND, "No image", "Camera " + cameraId + " publishes no image");
         }
         String key = cameraId + "@" + camera.imageAt();
-        CameraImage cached = cache.get(key, CameraImage.class);
-        if (cached != null) {
-            return cached;
+        String imageUrl = camera.imageUrl();
+        CameraImage image;
+        try {
+            // One download per snapshot, however many ask for it at once: the rest wait for the first
+            // and get what it got. Without this, a burst of requests for an image not yet cached would
+            // each go out to the publisher, whose server is not ours to load.
+            image = cache.get(key, () -> fetch(imageUrl, cameraId));
+        } catch (Cache.ValueRetrievalException e) {
+            // A failed download is not kept: whoever waited tries in turn, one at a time.
+            if (e.getCause() instanceof ErrorResponseException unavailable) {
+                throw unavailable;
+            }
+            throw e;
         }
-        CameraImage image = fetch(camera.imageUrl(), cameraId);
-        cache.put(key, image);
+        if (image == null) {
+            throw unavailable(cameraId);
+        }
         if (image.at() != null) {
             // Asked for by the time the next check will have learnt.
             cache.put(cameraId + "@" + image.at(), image);

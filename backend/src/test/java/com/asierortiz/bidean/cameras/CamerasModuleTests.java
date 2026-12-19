@@ -25,8 +25,12 @@ import com.asierortiz.bidean.towns.TownAreas;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import java.net.URI;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -287,6 +291,36 @@ class CamerasModuleTests {
                 .body()
                 .isEqualTo(JPEG);
         assertThat(mvc.get().uri("/api/v1/cameras/2:77/image")).hasStatusOk();
+        publisher.verify(1, getRequestedFor(urlPathEqualTo("/camaras/cam1.jpg")));
+    }
+
+    @Test
+    void downloadsASnapshotOnceHoweverManyAskForItAtOnce() throws Exception {
+        // Slow enough for every request to arrive before the first download ends.
+        publisher.stubFor(get("/camaras/cam1.jpg")
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "image/jpeg")
+                        .withBody(JPEG)
+                        .withFixedDelay(400)));
+        given(feed.fetchAll()).willReturn(List.of(kukularra(URI.create(publisher.baseUrl() + "/camaras/cam1.jpg"))));
+        ingestion.refresh();
+
+        List<Integer> statuses;
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var answers = IntStream.range(0, 8)
+                    .mapToObj(i -> executor.submit(() -> mvc.get()
+                            .uri("/api/v1/cameras/2:77/image")
+                            .exchange()
+                            .getResponse()
+                            .getStatus()))
+                    .toList();
+            statuses = new ArrayList<>();
+            for (var answer : answers) {
+                statuses.add(answer.get(10, TimeUnit.SECONDS));
+            }
+        }
+
+        assertThat(statuses).hasSize(8).containsOnly(200);
         publisher.verify(1, getRequestedFor(urlPathEqualTo("/camaras/cam1.jpg")));
     }
 
