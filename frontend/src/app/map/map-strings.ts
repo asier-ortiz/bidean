@@ -10,6 +10,5 @@ export function mapStrings(): Record<string, string> {
     'NavigationControl.ZoomIn': $localize`:@@map.zoomIn:Acercar`,
     'NavigationControl.ZoomOut': $localize`:@@map.zoomOut:Alejar`,
     'NavigationControl.ResetBearing': $localize`:@@map.north:Orientar al norte`,
-    'AttributionControl.ToggleAttribution': $localize`:@@map.credits:Mostrar u ocultar los créditos`,
   };
 }
