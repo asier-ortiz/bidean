@@ -56,6 +56,11 @@ import { TypeCount } from '../../shared/type-count';
 import { RoadHistory } from './road-history';
 import { RoadStrip } from './road-strip';
 
+/** A road with more municipalities than these shows only its first ones and its last on a phone. */
+const TOWNS_SHOWN_WHOLE = 6;
+/** How many lead a folded list, before the gap and the last one. */
+const TOWNS_LEADING = 3;
+
 /** Everything about one road right now: incidents along it, works coming up and its cameras. */
 @Component({
   selector: 'bd-road-page',
@@ -309,12 +314,24 @@ export class RoadPage {
 
   /** The municipalities along the road, from one end to the other. */
   protected readonly towns = computed(() => (this.road.hasValue() ? this.road.value().towns : []));
+  /**
+   * A long road passes through fifteen or twenty-five municipalities. On a phone those in the middle
+   * wait folded, between the first three and the last: the two ends say where the road goes, and
+   * what the button offers is always more than is shown.
+   */
+  protected readonly townsFold = computed(() => this.towns().length > TOWNS_SHOWN_WHOLE);
   /** Each with the page of its town, when it is one: a village at the end of a lane has none. */
   protected readonly townLinks = computed(() => {
     const slugs = this.road.hasValue() ? this.road.value().townSlugs : {};
-    return this.towns().map((name) => ({
+    const towns = this.towns();
+    const fold = this.townsFold();
+    return towns.map((name, at) => ({
       name,
       path: slugs[name] ? '/' + pagePath('town', this.lang, slugs[name]) : null,
+      /** Folded away on a phone until asked for. */
+      middle: fold && at >= TOWNS_LEADING && at < towns.length - 1,
+      /** The last one before those folded: the gap is marked after it. */
+      beforeGap: fold && at === TOWNS_LEADING - 1,
     }));
   });
   /**
@@ -334,7 +351,7 @@ export class RoadPage {
   protected readonly shareText = computed(
     () => $localize`:@@road.shareText:Estado de la ${this.roadCode()}:road: ahora, en Bidean`,
   );
-  /** On a phone the municipalities show in two lines, all of them when asked. */
+  /** On a phone a long road's municipalities show folded; all of them when asked. */
   protected readonly townsOpen = linkedSignal({ source: this.roadCode, computation: () => false });
 
   protected readonly roadsPath = '/' + pagePath('roads', currentLang());

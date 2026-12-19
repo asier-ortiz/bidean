@@ -24,17 +24,22 @@
           <span class="visually-hidden" i18n="@@road.towns">Localidades por las que pasa:</span>
           <span class="list">
             @for (town of townLinks(); track town.name; let last = $last) {
-              @if (town.path) {
-                <a [routerLink]="town.path">{{ town.name }}</a>
-              } @else {
-                <span>{{ town.name }}</span>
+              <span [class.middle]="town.middle">
+                @if (town.path) {
+                  <a [routerLink]="town.path">{{ town.name }}</a>
+                } @else {
+                  <span>{{ town.name }}</span>
+                }
+                <!-- The separator is a string, so that its spaces are kept. -->
+                <span aria-hidden="true">{{ last ? '' : ' · ' }}</span>
+              </span>
+              @if (town.beforeGap) {
+                <span class="gap" aria-hidden="true">{{ '… · ' }}</span>
               }
-              <!-- The separator is a string, so that its spaces are kept. -->
-              <span aria-hidden="true">{{ last ? '' : ' · ' }}</span>
             }
           </span>
         </p>
-        @if (towns().length > 4) {
+        @if (townsFold()) {
           <button
             type="button"
             class="text-button towns-toggle"
