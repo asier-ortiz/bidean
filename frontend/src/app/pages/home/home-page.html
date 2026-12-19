@@ -22,23 +22,24 @@
     }
   </section>
 
-  @if (followed.loaded()) {
-    <div class="mine">
-      @if (followed.list().length > 0) {
-        <section aria-labelledby="followed-title">
-          <bd-followed-roads-panel [roads]="roads()" />
-        </section>
-      } @else {
-        <a class="invite" [routerLink]="roadsPath">
-          <bd-icon name="star" />
-          <span i18n="@@home.followInvite"
-            >Pulsa la estrella de una carretera para seguirla: aquí verás cómo está.</span
-          >
-          <bd-icon name="chevron-right" />
-        </a>
-      }
-    </div>
-  }
+  <!-- The invitation is what the server draws, which knows of no followed road, and what a first
+       visit shows. A browser that follows roads keeps their room from before the first paint
+       (theme.js) until they are read, so that nothing under them moves when they are drawn. -->
+  <div class="mine" [class.pending]="!followed.loaded()">
+    @if (followed.loaded() && followed.list().length > 0) {
+      <section aria-labelledby="followed-title">
+        <bd-followed-roads-panel [roads]="roads()" />
+      </section>
+    } @else {
+      <a class="invite" [routerLink]="roadsPath">
+        <bd-icon name="star" />
+        <span i18n="@@home.followInvite"
+          >Pulsa la estrella de una carretera para seguirla: aquí verás cómo está.</span
+        >
+        <bd-icon name="chevron-right" />
+      </a>
+    }
+  </div>
 
   <section class="summary" aria-labelledby="summary-title">
     <h2 id="summary-title" i18n="@@home.summaryTitle">En Euskadi ahora mismo</h2>

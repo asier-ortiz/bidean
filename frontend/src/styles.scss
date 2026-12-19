@@ -1,5 +1,62 @@
 @use '@angular/material' as mat;
 
+// Stand-ins for the two web fonts, for the moment before they arrive. The device's own sans-serif
+// is wider than Barlow, and far wider than Barlow Condensed: drawn with it, a heading took two lines
+// and went back to one as the font came, and everything under it jumped (a third of the screen moved
+// on a phone, by the browser's own measure). These are the device's Arial, or what stands for it,
+// shrunk to the width of each font and weight as measured on the pages' own sentences, with Barlow's
+// ascent and descent, so that a line holds the same words and is as tall before and after. Widths
+// differ a little from one text to another (0.95 to 0.97 of Arial's for the regular weight), so a
+// line that ends within a hundredth of its width may still break elsewhere.
+@font-face {
+  font-family: 'Barlow Fallback';
+  font-weight: 100 450;
+  src: local('Arial'), local('ArialMT'), local('Roboto'), local('Helvetica Neue');
+  size-adjust: 96%;
+  ascent-override: 104.2%;
+  descent-override: 20.8%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Barlow Fallback';
+  font-weight: 451 599;
+  src: local('Arial'), local('ArialMT'), local('Roboto'), local('Helvetica Neue');
+  size-adjust: 97%;
+  ascent-override: 103.1%;
+  descent-override: 20.6%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Barlow Fallback';
+  font-weight: 600 900;
+  src:
+    local('Arial Bold'), local('Arial-BoldMT'), local('Roboto Bold'), local('Helvetica Neue Bold');
+  size-adjust: 91.3%;
+  ascent-override: 109.5%;
+  descent-override: 21.9%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Barlow Condensed Fallback';
+  font-weight: 100 650;
+  src:
+    local('Arial Bold'), local('Arial-BoldMT'), local('Roboto Bold'), local('Helvetica Neue Bold');
+  size-adjust: 74.4%;
+  ascent-override: 134.4%;
+  descent-override: 26.9%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Barlow Condensed Fallback';
+  font-weight: 651 900;
+  src:
+    local('Arial Bold'), local('Arial-BoldMT'), local('Roboto Bold'), local('Helvetica Neue Bold');
+  size-adjust: 76.2%;
+  ascent-override: 131.2%;
+  descent-override: 26.2%;
+  line-gap-override: 0%;
+}
+
 // Light and dark come from the same theme: Material emits light-dark() colours, and color-scheme
 // decides which half applies. It follows the system unless the visitor picks one (data-theme).
 html {
@@ -13,8 +70,9 @@ html {
         tertiary: mat.$orange-palette,
       ),
       typography: (
-        plain-family: 'Barlow, system-ui, sans-serif',
-        brand-family: "'Barlow Condensed', 'Barlow', system-ui, sans-serif",
+        plain-family: "Barlow, 'Barlow Fallback', system-ui, sans-serif",
+        brand-family:
+          "'Barlow Condensed', 'Barlow Condensed Fallback', 'Barlow', 'Barlow Fallback', system-ui, sans-serif",
         bold-weight: 700,
         medium-weight: 500,
         regular-weight: 400,
@@ -53,7 +111,9 @@ html {
     color-scheme: dark;
   }
 
-  --bd-font-condensed: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
+  --bd-font-condensed:
+    'Barlow Condensed', 'Barlow Condensed Fallback', 'Barlow', 'Barlow Fallback', system-ui,
+    sans-serif;
 
   // The edge of what is pressed (a chip, an outlined button, a field): 3:1 at least against every
   // surface it lies on, which is what tells it from a card.
@@ -170,6 +230,13 @@ a {
       height: 2.75rem;
     }
   }
+}
+
+// The search box has neither hint nor error under it, and the room Material keeps for them showed
+// for an instant as the page took over from the server's copy: the box grew by a line and shrank
+// back, and everything under it with it.
+bd-road-search .mat-mdc-form-field-subscript-wrapper {
+  display: none;
 }
 
 // Road codes drawn like their signs; used by <bd-road-badge> and the map popups.

@@ -26,6 +26,19 @@
   grid-area: mine;
   display: grid;
   gap: 1.25rem;
+  align-content: start;
+
+  // Until the followed roads are read: their room, known before the first paint to a browser that
+  // follows any.
+  &.pending {
+    min-height: var(--bd-followed-room, 0);
+  }
+}
+
+// Where roads are followed the invitation is not for this visitor: its place is kept, unseen, for
+// the instant before the roads are drawn.
+:host-context([data-follows]) .pending .invite {
+  visibility: hidden;
 }
 .summary {
   grid-area: summary;
