@@ -160,6 +160,17 @@ function closedNow(feature: Incident): boolean {
 /** Each map's legend panel gets its own id, for its toggle to point at. */
 let legends = 0;
 
+/** A road the visitor follows, as the map draws and names it. */
+export interface FollowedLine {
+  road: string;
+  course: MultiLineStringGeometry;
+  /** What the road is called by its ends, such as "Irun – Ortuella"; null when they are not known. */
+  ends: string | null;
+}
+
+/** How far from a followed road's thin line a press still counts as on it, in pixels. */
+const LINE_REACH_PX = 7;
+
 /**
  * Live incidents and cameras on a MapLibre map with OpenFreeMap tiles (no API key, no tracking).
  * MapLibre needs a browser, so the map is created after the first render and only there; the server
@@ -202,8 +213,20 @@ export class LiveMap {
   /**
    * The roads the visitor follows, where each runs: drawn as lines under everything else, on a map
    * of the region. A few lines that are theirs, where the whole network would bury the incidents.
+   * Alike and unnamed, they say which is which when asked: pressed, a line names its road and leads
+   * to its page.
    */
-  readonly followed = input<readonly MultiLineStringGeometry[]>([]);
+  readonly followed = input<readonly FollowedLine[]>([]);
+  /**
+   * One of those roads, pointed at from outside the map, as from the list of them beside it: its line
+   * stands out and the others fade. A line under the pointer does the same.
+   */
+  readonly pointed = input<string | null>(null);
+  private readonly hovered = signal<string | null>(null);
+  /** The followed road whose line was pressed, while the popup that names it is open. */
+  private readonly pressed = signal<string | null>(null);
+  /** The one that stands out: pointed at from outside first, then the one pressed, then hovered. */
+  private readonly standsOut = computed(() => this.pointed() ?? this.pressed() ?? this.hovered());
   /** An incident to go to, with its popup open: the one a road's page shows in place. */
   readonly focus = input<string | null>(null);
   /** The visitor, and how far around them the page looks: a dot in a dashed circle. */
@@ -405,6 +428,14 @@ export class LiveMap {
     });
 
     effect(() => {
+      const road = this.standsOut();
+      const followed = this.followed();
+      if (this.ready()) {
+        this.applyPointed(road, followed);
+      }
+    });
+
+    effect(() => {
       const passes = this.passesShown();
       if (this.ready()) {
         this.setPasses(passes);
@@ -496,11 +527,21 @@ export class LiveMap {
       }
     });
 
-    // What a click would open: an incident, a camera or a pass.
+    // What a click would open: an incident, a camera or a pass, or else a followed road's line,
+    // which stands out under the pointer.
     map.on('mousemove', (event) => {
-      map.getCanvas().style.cursor = this.featureAt(map, event.point) ? 'pointer' : '';
+      const mark = this.featureAt(map, event.point);
+      const line = mark ? undefined : this.followedAt(map, event.point);
+      map.getCanvas().style.cursor = mark || line ? 'pointer' : '';
+      this.hovered.set(line ? String(line.properties['road']) : null);
     });
-    this.popup.on('close', () => (this.focusPopup = false));
+    map.on('mouseout', () => this.hovered.set(null));
+    this.popup.on('close', () => {
+      this.focusPopup = false;
+      // A finger leaves no pointer behind to move away: the line it pressed lets go with its popup.
+      this.pressed.set(null);
+      this.hovered.set(null);
+    });
 
     map.on('click', (event) => {
       const feature = this.featureAt(map, event.point);
@@ -511,12 +552,41 @@ export class LiveMap {
             : feature.layer.id === 'passes'
               ? 'pass'
               : 'incident';
+        this.pressed.set(null);
         this.popup
           ?.setLngLat(event.lngLat)
           .setDOMContent(this.describe(kind, feature.properties))
           .addTo(map);
+        return;
+      }
+      const line = this.followedAt(map, event.point);
+      if (line) {
+        this.popup
+          ?.setLngLat(event.lngLat)
+          .setDOMContent(this.describe('road', line.properties))
+          .addTo(map);
+        // After the popup is up: opening it closes the one before, which lets go of its own line.
+        this.pressed.set(String(line.properties['road']));
       }
     });
+  }
+
+  /**
+   * The followed road whose line lies at a point of the map, or near enough: a line a few pixels
+   * wide is no target for a finger.
+   */
+  private followedAt(map: MapLibreMap, point: PointLike): MapGeoJSONFeature | undefined {
+    if (!map.getLayer('followed')) {
+      return undefined;
+    }
+    const [x, y] = Array.isArray(point) ? point : [point.x, point.y];
+    return map.queryRenderedFeatures(
+      [
+        [x - LINE_REACH_PX, y - LINE_REACH_PX],
+        [x + LINE_REACH_PX, y + LINE_REACH_PX],
+      ],
+      { layers: ['followed'] },
+    )[0];
   }
 
   /** The pass, incident or camera at a point of the map. */
@@ -582,7 +652,23 @@ export class LiveMap {
       },
       labels,
     );
+    // The one pointed at, over the others and wider: which line is which, said by looking.
+    map.addLayer(
+      {
+        id: 'followed-pointed',
+        type: 'line',
+        source: 'followed',
+        filter: ['==', ['get', 'road'], ''],
+        layout: road.layout,
+        paint: {
+          'line-color': road.paint!['line-color'] as string,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 6, 5, 10, 8, 14, 14],
+        },
+      },
+      labels,
+    );
     this.applyFollowed(this.followed());
+    this.applyPointed(this.standsOut(), this.followed());
 
     map.addSource('road-trace', { type: 'geojson', data: empty });
     map.addLayer(
@@ -945,11 +1031,27 @@ export class LiveMap {
   }
 
   /** Draws the roads the visitor follows; none takes their lines away. */
-  private applyFollowed(followed: readonly MultiLineStringGeometry[]): void {
+  private applyFollowed(followed: readonly FollowedLine[]): void {
     this.map?.getSource<GeoJSONSource>('followed')?.setData({
       type: 'FeatureCollection',
-      features: followed.map((geometry) => ({ type: 'Feature', geometry, properties: {} })),
+      features: followed.map(({ road, course, ends }) => ({
+        type: 'Feature',
+        geometry: course,
+        properties: { road, ends },
+      })),
     });
+  }
+
+  /** Makes one followed road's line stand out and the others fade; none, and all are as they were. */
+  private applyPointed(road: string | null, followed: readonly FollowedLine[]): void {
+    const map = this.map;
+    if (!map?.getLayer('followed-pointed')) {
+      return;
+    }
+    // A road with no line on the map is not pointed at: the others would fade for nothing.
+    const drawn = road !== null && followed.some((line) => line.road === road) ? road : null;
+    map.setFilter('followed-pointed', ['==', ['get', 'road'], drawn ?? '']);
+    map.setPaintProperty('followed', 'line-opacity', drawn ? 0.35 : 1);
   }
 
   /** Draws the page's road, with its trace when it has one. */
@@ -1028,12 +1130,18 @@ export class LiveMap {
   }
 
   /** Popup content, built as DOM nodes: feed text is never parsed as HTML. */
-  private describe(kind: 'incident' | 'camera' | 'pass', properties: object): HTMLElement {
+  private describe(kind: 'incident' | 'camera' | 'pass' | 'road', properties: object): HTMLElement {
     const props = properties as Record<string, string | number | boolean | null>;
     const root = this.element('div', 'popup');
     const road = typeof props['road'] === 'string' ? props['road'] : null;
 
-    if (kind === 'pass') {
+    if (kind === 'road') {
+      // Which of the lines this is: the road by its ends, and that it is one the visitor follows.
+      if (typeof props['ends'] === 'string') {
+        root.append(this.element('strong', '', props['ends']));
+      }
+      root.append(this.element('span', '', $localize`:@@map.followedRoad:Una de tus carreteras`));
+    } else if (kind === 'pass') {
       // MapLibre leaves out the properties that were null.
       const pass = { ...properties } as MountainPass;
       for (const key of ['name', 'road', 'direction', 'cause'] as const) {

@@ -155,6 +155,7 @@
     "map.legend.followed": "Zure errepideak",
     "map.legend.here": "Zure kokapena",
     "map.legend.pass": "Mendatea: {$state}",
+    "map.followedRoad": "Zure errepideetako bat",
     "map.passReported": "Buletina: {$age}",
     "map.cameraAge": "Irudia: {$age}",
     "map.starts": "Hasiko da: {$time}",

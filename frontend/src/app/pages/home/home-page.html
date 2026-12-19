@@ -28,7 +28,7 @@
   <div class="mine" [class.pending]="!followed.loaded()">
     @if (followed.loaded() && followed.list().length > 0) {
       <section aria-labelledby="followed-title">
-        <bd-followed-roads-panel [roads]="roads()" />
+        <bd-followed-roads-panel [roads]="roads()" (pointed)="pointedRoad.set($event)" />
       </section>
     } @else {
       <a class="invite" [routerLink]="roadsPath">
@@ -149,7 +149,8 @@
     [incidents]="incidentCollection()"
     [cameras]="cameraCollection()"
     [passes]="restrictedPasses()"
-    [followed]="followedCourses()"
+    [followed]="followedLines()"
+    [pointed]="pointedRoad()"
     i18n-label="@@home.mapLabel"
     label="Mapa de incidencias y cámaras de Euskadi"
   />

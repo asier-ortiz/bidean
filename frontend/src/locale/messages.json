@@ -155,6 +155,7 @@
     "map.legend.followed": "Tus carreteras",
     "map.legend.here": "Tu posición",
     "map.legend.pass": "Puerto: {$state}",
+    "map.followedRoad": "Una de tus carreteras",
     "map.passReported": "Boletín de {$age}",
     "map.cameraAge": "Imagen de {$age}",
     "map.starts": "Empieza el {$time}",

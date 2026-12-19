@@ -50,6 +50,24 @@ describe('FollowedRoadsPanel', () => {
     expect(rows[0]).not.toContain('Cargando');
   });
 
+  it('says which road is pointed at, by the pointer or the keyboard, and when none is', async () => {
+    const fixture = TestBed.createComponent(FollowedRoadsPanel);
+    fixture.componentRef.setInput('roads', roads);
+    await fixture.whenStable();
+    const pointed: (string | null)[] = [];
+    fixture.componentInstance.pointed.subscribe((road) => pointed.push(road));
+    const rows = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('a.row'),
+    ];
+
+    rows[0].dispatchEvent(new MouseEvent('mouseenter'));
+    rows[0].dispatchEvent(new MouseEvent('mouseleave'));
+    rows[1].dispatchEvent(new FocusEvent('focus'));
+    rows[1].dispatchEvent(new FocusEvent('blur'));
+
+    expect(pointed).toEqual(['AP-68', null, 'BI-631', null]);
+  });
+
   it('says there is no data, rather than loading for ever, when the incidents did not come', async () => {
     TestBed.overrideProvider(IncidentStore, {
       useValue: { loaded: () => false, error: () => new Error('502'), inForce: () => [] },

@@ -193,13 +193,17 @@ describe('LiveMap legend', () => {
 
     fixture.componentRef.setInput('followed', [
       {
-        type: 'MultiLineString',
-        coordinates: [
-          [
-            [-2.9, 43.2],
-            [-2.8, 43.1],
+        road: 'AP-68',
+        ends: 'Bilbao – Zambrana',
+        course: {
+          type: 'MultiLineString',
+          coordinates: [
+            [
+              [-2.9, 43.2],
+              [-2.8, 43.1],
+            ],
           ],
-        ],
+        },
       },
     ]);
     await fixture.whenStable();

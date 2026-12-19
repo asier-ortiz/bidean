@@ -13,7 +13,6 @@ import { Api } from '../../api/api';
 import { plannedClosures } from '../../core/agenda';
 import { cameras } from '../../api/fn/cameras/cameras';
 import { passes } from '../../api/fn/mountain-passes/passes';
-import { MultiLineStringGeometry } from '../../api/models';
 import { publishing, reloadCamerasEveryMinute } from '../../core/camera-snapshots';
 import {
   INCIDENT_TYPES,
@@ -28,6 +27,7 @@ import { currentLang, pagePath } from '../../core/locale';
 import { pageMemory } from '../../core/page-memory';
 import { RoadCatalogue } from '../../core/road-catalogue';
 import { RoadCourses } from '../../core/road-courses';
+import { roadEnds } from '../../core/road-finder';
 import { TownDirectory } from '../../core/towns';
 import { WeatherWarnings } from '../../core/weather';
 import { roadSlug } from '../../core/road-code';
@@ -35,7 +35,7 @@ import { Seo } from '../../core/seo';
 import { FollowedRoads } from '../../core/followed-roads';
 import { Now } from '../../core/now';
 import { restricted } from '../../core/passes';
-import { LiveMap } from '../../map/live-map';
+import { FollowedLine, LiveMap } from '../../map/live-map';
 import { DataUnavailable } from '../../shared/data-unavailable';
 import { Icon } from '../../shared/icon';
 import { IncidentCard } from '../../shared/incident-card';
@@ -116,12 +116,18 @@ export class HomePage {
         : undefined,
     stream: ({ params }) => this.roadCourses.of(params),
   });
-  /** Kept on the map while the list is asked for again, so that following a road does not blink the rest. */
-  protected readonly followedCourses = computed<MultiLineStringGeometry[]>(() =>
-    (this.courses.hasValue() ? this.courses.value() : []).flatMap(({ course }) =>
-      course ? [course] : [],
-    ),
-  );
+  /**
+   * The followed roads the map draws, each with the ends it is called by, for the map to name a line
+   * that is pressed. A road with no course known is not among them.
+   */
+  protected readonly followedLines = computed<FollowedLine[]>(() => {
+    const byCode = new Map(this.roads().map((road) => [road.code, road]));
+    return (this.courses.hasValue() ? this.courses.value() : []).flatMap(({ road, course }) =>
+      course ? [{ road, course, ends: roadEnds(byCode.get(road) ?? { towns: [] }) }] : [],
+    );
+  });
+  /** The followed road under the pointer in the list, which the map makes stand out. */
+  protected readonly pointedRoad = signal<string | null>(null);
 
   protected readonly roads = inject(RoadCatalogue).list;
   protected readonly weather = inject(WeatherWarnings);
