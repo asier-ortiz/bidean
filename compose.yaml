@@ -3,6 +3,12 @@
 #   make up                 # https://localhost
 # Profiles: observability (Prometheus and Grafana on http://localhost:3000).
 # compose.e2e.yaml swaps the real feeds for WireMock, for the end-to-end tests.
+#
+# Every service has a ceiling on its memory (mem_limit), so that one of them growing, under a burst of
+# requests or by a fault, is restarted on its own instead of taking the machine and the rest with it.
+# They are sized for a host with 4 GB: about 2.8 GB between the four services of the site, and 1.4 GB
+# more with the observability profile, which fits because what each uses at rest is a fraction of its
+# ceiling (a quarter to a half, measured after a burst of requests).
 name: bidean
 
 services:
@@ -20,6 +26,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 30
+    mem_limit: 768m
     restart: unless-stopped
 
   backend:
@@ -36,12 +43,17 @@ services:
       # backend is told where the key is only when there is one: it is mounted just below.
       BIDEAN_EUSKALMET_LOGIN_ID: ${BIDEAN_EUSKALMET_LOGIN_ID:-}
       BIDEAN_EUSKALMET_PRIVATE_KEY_FILE: ${BIDEAN_EUSKALMET_PRIVATE_KEY_FILE:+/run/secrets/euskalmet-private-key.pem}
+      # What one address may ask of the API in a minute (see .env.example).
+      BIDEAN_LIMITS_REQUESTSPERMINUTE: ${BIDEAN_REQUESTS_PER_MINUTE:-1200}
     volumes:
       # The private key from where .env says it is on this machine, read-only; nothing when it says nothing.
       - ${BIDEAN_EUSKALMET_PRIVATE_KEY_FILE:-/dev/null}:/run/secrets/euskalmet-private-key.pem:ro
     depends_on:
       postgis:
         condition: service_healthy
+    # The JVM takes three quarters of it for its heap (the image's MaxRAMPercentage); the rest is for
+    # what Java keeps outside the heap, which a tighter ceiling would leave short when the heap fills.
+    mem_limit: 1280m
     restart: unless-stopped
 
   frontend:
@@ -50,11 +62,17 @@ services:
     environment:
       API_URL: http://backend:8081
       NG_ALLOWED_HOSTS: ${BIDEAN_HOST:-localhost}
-      # Behind Caddy: canonical URLs use the public scheme and host.
+      # Behind Caddy: canonical URLs use the public scheme and host, and the visitor's address is the
+      # one Caddy passes on.
       TRUST_PROXY: "true"
+      # What one address may have rendered in a minute (see .env.example).
+      PAGES_PER_MINUTE: ${BIDEAN_PAGES_PER_MINUTE:-120}
+      # Node collects its garbage before it reaches the container's ceiling, not after.
+      NODE_OPTIONS: --max-old-space-size=448
     depends_on:
       backend:
         condition: service_healthy
+    mem_limit: 640m
     restart: unless-stopped
 
   caddy:
@@ -73,6 +91,7 @@ services:
     depends_on:
       frontend:
         condition: service_healthy
+    mem_limit: 128m
     restart: unless-stopped
 
   prometheus:
@@ -83,6 +102,7 @@ services:
       - prometheus-data:/prometheus
     depends_on:
       - backend
+    mem_limit: 384m
 
   grafana:
     image: grafana/grafana:13.4.0
@@ -101,6 +121,7 @@ services:
       - grafana-data:/var/lib/grafana
     depends_on:
       - prometheus
+    mem_limit: 1g
 
 volumes:
   postgis-data:
