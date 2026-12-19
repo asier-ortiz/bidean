@@ -18,7 +18,7 @@ import { DARK_CHARTS, LIGHT_CHARTS } from '../core/chart-colors';
 import { Formats } from '../core/format';
 import { currentLang } from '../core/locale';
 import { Theme } from '../core/theme';
-import { foldAttributionSoon } from './attribution';
+import { MapCredits } from './map-credits';
 import { mapStrings } from './map-strings';
 import { addRegion, loadEuskadi } from './region';
 
@@ -36,11 +36,13 @@ const STYLES = {
  */
 @Component({
   selector: 'bd-hexagon-map',
+  imports: [MapCredits],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="frame">
       <div #container class="map" role="region" [attr.aria-label]="label()"></div>
     </div>
+    <bd-map-credits />
     @if (breaks().length > 0) {
       <div class="scale" aria-hidden="true">
         @for (step of steps(); track $index) {
@@ -176,7 +178,8 @@ export class HexagonMap {
         [-1.73, 43.46],
       ],
       fitBoundsOptions: { padding: 12 },
-      attributionControl: { compact: true },
+      // The credits are in a line under the map (MapCredits), not in a box over it.
+      attributionControl: false,
       locale: mapStrings(),
       cooperativeGestures: globalThis.matchMedia?.('(pointer: coarse)').matches ?? false,
       dragRotate: false,
@@ -188,8 +191,6 @@ export class HexagonMap {
       }
     });
     this.map = map;
-    // The credits show as the map loads, then fold into their (i) button.
-    map.once('load', () => foldAttributionSoon(map));
     this.popup = new maplibre.Popup({ closeButton: false, offset: 4 });
     destroyRef.onDestroy(() => {
       this.popup?.remove();

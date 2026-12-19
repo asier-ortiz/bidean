@@ -34,7 +34,17 @@ import {
 import { oldSnapshot, snapshotUrl } from '../core/camera-snapshots';
 import { Formats } from '../core/format';
 import { LonLat, circle } from '../core/geo';
-import { INCIDENT_TYPES, IncidentType, directionLabel, incidentDetail } from '../core/incidents';
+import {
+  INCIDENT_TYPES,
+  IncidentType,
+  CLOSURE_PLANNED,
+  Incident,
+  ROAD_CLOSED,
+  closesRoad,
+  directionLabel,
+  incidentDetail,
+  isNews,
+} from '../core/incidents';
 import { currentLang, pagePath } from '../core/locale';
 import {
   PASS_COLORS,
@@ -49,7 +59,7 @@ import {
 import { roadCodeSpellings, roadNetwork, roadSlug } from '../core/road-code';
 import { Theme } from '../core/theme';
 import { Icon } from '../shared/icon';
-import { foldAttributionSoon } from './attribution';
+import { MapCredits } from './map-credits';
 import { mapStrings } from './map-strings';
 import { Region, addRegion, labelsOver, loadEuskadi } from './region';
 import { basqueList } from '../core/basque';
@@ -100,19 +110,66 @@ function roadFilter(code: string | null): ExpressionSpecification {
   ];
 }
 
+const LINE = ['==', ['geometry-type'], 'LineString'];
+const POINT = ['==', ['geometry-type'], 'Point'];
+const CLOSED = ['==', ['get', 'closed'], true];
+const OPEN = ['!=', ['get', 'closed'], true];
+const UPCOMING = ['==', ['get', 'upcoming'], true];
+const IN_FORCE = ['!=', ['get', 'upcoming'], true];
+
 /**
  * What each incident layer draws, before the visitor's toggles. An incident placed at its kilometre is
  * drawn as one the feed gives coordinates for: the feed's own coordinates come from the kilometre, and
  * agree with it to a few metres (docs/data-sources.md); the popup says how it was placed.
+ *
+ * A closed road is the one thing on the map that changes a route, so it alone has marks of its own:
+ * the no-entry sign in place of the dot, and a dashed stretch in place of the line, in the colour of
+ * what closes it.
+ *
+ * The map is of what is happening now. An incident announced and not started is on it only when a
+ * page puts it there (the one a link points at), and then as a hollow ring or a faint stretch, never
+ * with the marks of a road that is closed: it is not yet.
  */
 const INCIDENT_LAYERS: Record<string, unknown[]> = {
-  'incident-lines-casing': ['==', ['geometry-type'], 'LineString'],
-  'incident-lines': ['==', ['geometry-type'], 'LineString'],
-  'incident-points': ['==', ['geometry-type'], 'Point'],
+  'incident-lines-casing': LINE,
+  'incident-lines': ['all', LINE, ['any', OPEN, UPCOMING]],
+  'incident-lines-closed': ['all', LINE, CLOSED, IN_FORCE],
+  'incident-points': ['all', POINT, ['any', OPEN, UPCOMING]],
+  'incident-closed': ['all', POINT, CLOSED, IN_FORCE],
 };
+
+const CLOSED_IMAGE = 'road-closed';
+
+/**
+ * From this zoom the cameras are drawn on a map of the whole region: farther out its hundreds of
+ * them would bury what is happening on the roads.
+ */
+const CAMERAS_FROM_ZOOM = 8;
+
+/**
+ * The room kept around the incident the map goes to. Most of it above, where its popup opens: the
+ * buttons along the top take some sixty pixels, and the popup the best part of two hundred.
+ */
+const FOCUS_PADDING = { top: 190, bottom: 40, left: 60, right: 60 };
+
+/** A road closed now: one announced to close is not, and is drawn as any other announced incident. */
+function closedNow(feature: Incident): boolean {
+  return closesRoad(feature) && !feature.properties.upcoming;
+}
 
 /** Each map's legend panel gets its own id, for its toggle to point at. */
 let legends = 0;
+
+/** A road the visitor follows, as the map draws and names it. */
+export interface FollowedLine {
+  road: string;
+  course: MultiLineStringGeometry;
+  /** What the road is called by its ends, such as "Irun – Ortuella"; null when they are not known. */
+  ends: string | null;
+}
+
+/** How far from a followed road's thin line a press still counts as on it, in pixels. */
+const LINE_REACH_PX = 7;
 
 /**
  * Live incidents and cameras on a MapLibre map with OpenFreeMap tiles (no API key, no tracking).
@@ -121,7 +178,7 @@ let legends = 0;
  */
 @Component({
   selector: 'bd-live-map',
-  imports: [Icon],
+  imports: [Icon, MapCredits],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './live-map.html',
   styleUrl: './live-map.scss',
@@ -153,6 +210,23 @@ export class LiveMap {
   readonly trace = input<MultiLineStringGeometry | null>(null);
   /** Whether the trace is the road's exact course (OpenStreetMap's), to be drawn alone at every zoom. */
   readonly traceExact = input(false);
+  /**
+   * The roads the visitor follows, where each runs: drawn as lines under everything else, on a map
+   * of the region. A few lines that are theirs, where the whole network would bury the incidents.
+   * Alike and unnamed, they say which is which when asked: pressed, a line names its road and leads
+   * to its page.
+   */
+  readonly followed = input<readonly FollowedLine[]>([]);
+  /**
+   * One of those roads, pointed at from outside the map, as from the list of them beside it: its line
+   * stands out and the others fade. A line under the pointer does the same.
+   */
+  readonly pointed = input<string | null>(null);
+  private readonly hovered = signal<string | null>(null);
+  /** The followed road whose line was pressed, while the popup that names it is open. */
+  private readonly pressed = signal<string | null>(null);
+  /** The one that stands out: pointed at from outside first, then the one pressed, then hovered. */
+  private readonly standsOut = computed(() => this.pointed() ?? this.pressed() ?? this.hovered());
   /** An incident to go to, with its popup open: the one a road's page shows in place. */
   readonly focus = input<string | null>(null);
   /** The visitor, and how far around them the page looks: a dot in a dashed circle. */
@@ -201,8 +275,14 @@ export class LiveMap {
     const types = new Set<IncidentType>();
     for (const feature of this.incidents()?.features ?? []) {
       const type = feature.properties.type;
-      const shown = type === 'ROADWORKS' ? visible.roadworks : visible.incidents;
-      if (shown && drawable(feature.geometry).length > 0) {
+      const shown = isNews(feature) ? visible.incidents : visible.roadworks;
+      const drawn = drawable(feature.geometry);
+      // A closed road has its type's colour in its dashed stretch alone: the sign is the same
+      // whatever closes the road, and a colour that is nowhere on the map has nothing to explain.
+      const coloured = closedNow(feature)
+        ? drawn.some((geometry) => geometry.type === 'LineString')
+        : drawn.length > 0;
+      if (shown && coloured) {
         types.add(type);
       }
     }
@@ -247,11 +327,41 @@ export class LiveMap {
         label: $localize`:@@map.legend.pass:Puerto: ${PASS_STATES[state].label.toLowerCase()}:state:`,
       }));
   });
-  protected readonly legendCameras = computed(
+  /** Whether a closed road is on the map, as the layer toggles leave it. */
+  protected readonly legendClosed = computed(() => {
+    const visible = this.visible();
+    return (this.incidents()?.features ?? []).some(
+      (feature) => closedNow(feature) && visible.incidents && drawable(feature.geometry).length > 0,
+    );
+  });
+  protected readonly closedLabel = ROAD_CLOSED;
+  /** Whether an incident announced and not started is on the map, as the layer toggles leave it. */
+  protected readonly legendUpcoming = computed(() => {
+    const visible = this.visible();
+    return (this.incidents()?.features ?? []).some(
+      (feature) =>
+        feature.properties.upcoming &&
+        (isNews(feature) ? visible.incidents : visible.roadworks) &&
+        drawable(feature.geometry).length > 0,
+    );
+  });
+  /** Whether the map is too far out for the cameras of a map of the region to be drawn. */
+  private readonly farOut = signal(false);
+  private readonly camerasOn = computed(
     () =>
       this.visible().cameras &&
       (this.cameras()?.features ?? []).some((feature) => feature.geometry !== null),
   );
+  /**
+   * The cameras are switched on and not one is drawn: the map is farther out than they show from. As
+   * it opens that depends on how wide the map is (a phone's is, a wide window's is not), so the map
+   * says it: a button that reads "cameras", pressed, over a map with none, explains nothing.
+   */
+  protected readonly camerasFar = computed(
+    () => this.fit() === 'region' && this.farOut() && this.camerasOn(),
+  );
+  protected readonly camerasNoteId = `map-cameras-far-${legends}`;
+  protected readonly legendCameras = computed(() => this.camerasOn() && !this.camerasFar());
   /** The map's own colours, for the legend to draw its marks with. */
   protected readonly palette = computed(() => {
     const dark = this.theme.dark();
@@ -259,6 +369,7 @@ export class LiveMap {
       halo: dark ? '#1d1d1f' : '#ffffff',
       camera: dark ? '#b0bec5' : '#37474f',
       road: dark ? ROAD_COLORS.dark : ROAD_COLORS.light,
+      closed: TYPE_COLORS.CLOSURE,
     };
   });
 
@@ -306,6 +417,21 @@ export class LiveMap {
       const exact = this.traceExact();
       if (this.ready()) {
         this.applyRoad(road, trace, exact);
+      }
+    });
+
+    effect(() => {
+      const followed = this.followed();
+      if (this.ready()) {
+        this.applyFollowed(followed);
+      }
+    });
+
+    effect(() => {
+      const road = this.standsOut();
+      const followed = this.followed();
+      if (this.ready()) {
+        this.applyPointed(road, followed);
       }
     });
 
@@ -367,7 +493,8 @@ export class LiveMap {
       style: this.style,
       bounds: REGION,
       fitBoundsOptions: { padding: 16 },
-      attributionControl: { compact: true },
+      // The credits are in a line under the map (MapCredits), not in a box over it.
+      attributionControl: false,
       locale: mapStrings(),
       // On touch screens one finger scrolls the page; two move the map.
       cooperativeGestures: globalThis.matchMedia?.('(pointer: coarse)').matches ?? false,
@@ -377,9 +504,12 @@ export class LiveMap {
     map.addControl(new maplibre.NavigationControl({ showCompass: false }), 'top-right');
     map.touchZoomRotate.disableRotation();
     this.map = map;
-    // The credits show as the map loads, then fold into their (i) button.
-    map.once('load', () => foldAttributionSoon(map));
     this.popup = new maplibre.Popup({ closeButton: true, maxWidth: '18rem', offset: 10 });
+    // Told only when it crosses the line: the signal keeps still while the map zooms on one side.
+    const far = () => this.farOut.set(map.getZoom() < CAMERAS_FROM_ZOOM);
+    map.on('zoom', far);
+    map.on('load', far);
+    far();
 
     // Fired for the first style and again after every theme switch, which replaces all layers.
     map.on('style.load', () => {
@@ -397,11 +527,21 @@ export class LiveMap {
       }
     });
 
-    // What a click would open: an incident, a camera or a pass.
+    // What a click would open: an incident, a camera or a pass, or else a followed road's line,
+    // which stands out under the pointer.
     map.on('mousemove', (event) => {
-      map.getCanvas().style.cursor = this.featureAt(map, event.point) ? 'pointer' : '';
+      const mark = this.featureAt(map, event.point);
+      const line = mark ? undefined : this.followedAt(map, event.point);
+      map.getCanvas().style.cursor = mark || line ? 'pointer' : '';
+      this.hovered.set(line ? String(line.properties['road']) : null);
     });
-    this.popup.on('close', () => (this.focusPopup = false));
+    map.on('mouseout', () => this.hovered.set(null));
+    this.popup.on('close', () => {
+      this.focusPopup = false;
+      // A finger leaves no pointer behind to move away: the line it pressed lets go with its popup.
+      this.pressed.set(null);
+      this.hovered.set(null);
+    });
 
     map.on('click', (event) => {
       const feature = this.featureAt(map, event.point);
@@ -412,17 +552,47 @@ export class LiveMap {
             : feature.layer.id === 'passes'
               ? 'pass'
               : 'incident';
+        this.pressed.set(null);
         this.popup
           ?.setLngLat(event.lngLat)
           .setDOMContent(this.describe(kind, feature.properties))
           .addTo(map);
+        return;
+      }
+      const line = this.followedAt(map, event.point);
+      if (line) {
+        this.popup
+          ?.setLngLat(event.lngLat)
+          .setDOMContent(this.describe('road', line.properties))
+          .addTo(map);
+        // After the popup is up: opening it closes the one before, which lets go of its own line.
+        this.pressed.set(String(line.properties['road']));
       }
     });
   }
 
+  /**
+   * The followed road whose line lies at a point of the map, or near enough: a line a few pixels
+   * wide is no target for a finger.
+   */
+  private followedAt(map: MapLibreMap, point: PointLike): MapGeoJSONFeature | undefined {
+    if (!map.getLayer('followed')) {
+      return undefined;
+    }
+    const [x, y] = Array.isArray(point) ? point : [point.x, point.y];
+    return map.queryRenderedFeatures(
+      [
+        [x - LINE_REACH_PX, y - LINE_REACH_PX],
+        [x + LINE_REACH_PX, y + LINE_REACH_PX],
+      ],
+      { layers: ['followed'] },
+    )[0];
+  }
+
   /** The pass, incident or camera at a point of the map. */
   private featureAt(map: MapLibreMap, point: PointLike): MapGeoJSONFeature | undefined {
-    const layers = ['passes', 'incident-points', 'incident-lines', 'cameras'];
+    // The lines' casing too: it is what lies between the dashes of a closed stretch.
+    const layers = ['passes', ...Object.keys(INCIDENT_LAYERS), 'cameras'];
     return map.queryRenderedFeatures(point, { layers: layers.filter((id) => map.getLayer(id)) })[0];
   }
 
@@ -466,6 +636,40 @@ export class LiveMap {
         'line-width': ['interpolate', ['linear'], ['zoom'], 6, 4, 10, 7, 14, 14],
       },
     };
+    // The visitor's own roads, thinner than the road a page is about: several lines, and the
+    // incidents on them are what the map is for.
+    map.addSource('followed', { type: 'geojson', data: empty });
+    map.addLayer(
+      {
+        id: 'followed',
+        type: 'line',
+        source: 'followed',
+        layout: road.layout,
+        paint: {
+          'line-color': road.paint!['line-color'] as string,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 6, 2.5, 10, 4.5, 14, 9],
+        },
+      },
+      labels,
+    );
+    // The one pointed at, over the others and wider: which line is which, said by looking.
+    map.addLayer(
+      {
+        id: 'followed-pointed',
+        type: 'line',
+        source: 'followed',
+        filter: ['==', ['get', 'road'], ''],
+        layout: road.layout,
+        paint: {
+          'line-color': road.paint!['line-color'] as string,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 6, 5, 10, 8, 14, 14],
+        },
+      },
+      labels,
+    );
+    this.applyFollowed(this.followed());
+    this.applyPointed(this.standsOut(), this.followed());
+
     map.addSource('road-trace', { type: 'geojson', data: empty });
     map.addLayer(
       { id: 'road-trace', type: 'line', source: 'road-trace', maxzoom: TRACE_UNTIL_ZOOM, ...road },
@@ -501,7 +705,7 @@ export class LiveMap {
       type: 'circle',
       source: 'cameras',
       // Across the whole region cameras would be noise; on a road's map they are the point.
-      minzoom: this.fit() === 'features' ? 0 : 8,
+      minzoom: this.fit() === 'features' ? 0 : CAMERAS_FROM_ZOOM,
       paint: {
         'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 3, 13, 6],
         'circle-color': this.theme.dark() ? '#b0bec5' : '#37474f',
@@ -513,7 +717,7 @@ export class LiveMap {
       id: 'incident-lines-casing',
       type: 'line',
       source: 'incidents',
-      filter: ['==', ['geometry-type'], 'LineString'],
+      filter: INCIDENT_LAYERS['incident-lines-casing'] as never,
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: {
         'line-color': this.casing(this.road()),
@@ -529,19 +733,48 @@ export class LiveMap {
       paint: {
         'line-color': color,
         'line-width': ['interpolate', ['linear'], ['zoom'], 7, 3, 14, 7],
+        'line-opacity': ['case', UPCOMING, 0.45, 1] as never,
+      },
+    });
+    map.addLayer({
+      id: 'incident-lines-closed',
+      type: 'line',
+      source: 'incidents',
+      filter: INCIDENT_LAYERS['incident-lines-closed'] as never,
+      // Square ends: round ones would fill the gaps between the dashes.
+      layout: { 'line-cap': 'butt', 'line-join': 'round' },
+      paint: {
+        'line-color': color,
+        'line-width': ['interpolate', ['linear'], ['zoom'], 7, 3, 14, 7],
+        'line-dasharray': [2, 1],
       },
     });
     map.addLayer({
       id: 'incident-points',
       type: 'circle',
       source: 'incidents',
-      filter: ['==', ['geometry-type'], 'Point'],
+      filter: INCIDENT_LAYERS['incident-points'] as never,
       layout: { 'circle-sort-key': ['-', 10, ['get', 'rank']] },
       paint: {
         'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 5, 14, 10],
-        'circle-color': color,
-        'circle-stroke-color': halo,
-        'circle-stroke-width': 2,
+        // Announced and not started: a ring of its colour, hollow.
+        'circle-color': ['case', UPCOMING, halo, color] as never,
+        'circle-stroke-color': ['case', UPCOMING, color, halo] as never,
+        'circle-stroke-width': ['case', UPCOMING, 3.5, 2] as never,
+      },
+    });
+    // Over the dots: among many roadworks, the closed road is the one to be seen.
+    this.addClosedImage(map, halo);
+    map.addLayer({
+      id: 'incident-closed',
+      type: 'symbol',
+      source: 'incidents',
+      filter: INCIDENT_LAYERS['incident-closed'] as never,
+      layout: {
+        'icon-image': CLOSED_IMAGE,
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 7, 0.8, 14, 1.2],
       },
     });
     // Passes above incidents: few, and in winter what decides a route.
@@ -618,6 +851,28 @@ export class LiveMap {
     });
   }
 
+  /** The no-entry sign as it stands on the road: a red disc with a white bar, in the halo of the theme. */
+  private addClosedImage(map: MapLibreMap, halo: string): void {
+    const size = 48;
+    const context = this.document.createElement('canvas').getContext('2d');
+    if (map.hasImage(CLOSED_IMAGE) || !context) {
+      return;
+    }
+    context.canvas.width = size;
+    context.canvas.height = size;
+    const disc = (radius: number, color: string) => {
+      context.beginPath();
+      context.arc(size / 2, size / 2, radius, 0, 2 * Math.PI);
+      context.fillStyle = color;
+      context.fill();
+    };
+    disc(size / 2 - 1, halo);
+    disc(size / 2 - 5, TYPE_COLORS.CLOSURE);
+    context.fillStyle = '#ffffff';
+    context.fillRect(size / 2 - 13, size / 2 - 4, 26, 8);
+    map.addImage(CLOSED_IMAGE, context.getImageData(0, 0, size, size), { pixelRatio: 2 });
+  }
+
   /** A triangle per state, as a mountain is drawn, in the halo of the theme. */
   private addPassImages(map: MapLibreMap, halo: string): void {
     const size = 44;
@@ -668,17 +923,20 @@ export class LiveMap {
     if (!map?.getSource('incidents')) {
       return;
     }
-    const incidentFeatures = (incidents?.features ?? []).flatMap((feature) =>
-      drawable(feature.geometry).map((geometry) => ({
+    const incidentFeatures = (incidents?.features ?? []).flatMap((feature) => {
+      const closed = closesRoad(feature);
+      const drawn = drawable(feature.geometry);
+      return (closedNow(feature) ? closedMarks(drawn) : drawn).map((geometry) => ({
         type: 'Feature' as const,
         geometry,
         properties: {
           ...feature.properties,
           id: feature.id,
           rank: INCIDENT_TYPES[feature.properties.type].rank,
+          closed,
         },
-      })),
-    );
+      }));
+    });
     const cameraFeatures = (cameras?.features ?? [])
       .filter((feature) => feature.geometry !== null)
       .map((feature) => ({
@@ -754,7 +1012,9 @@ export class LiveMap {
     if (positions.length === 0) {
       return;
     }
-    map.fitBounds(bounds(positions), { padding: 80, maxZoom: 13, duration: 600 });
+    // Lower than the middle of the map: its popup opens over it, and on a phone's short map it would
+    // otherwise reach up under the buttons along the top.
+    map.fitBounds(bounds(positions), { padding: FOCUS_PADDING, maxZoom: 13, duration: 600 });
     const at = positions[Math.floor(positions.length / 2)];
     const popup = this.popup;
     if (popup) {
@@ -768,6 +1028,30 @@ export class LiveMap {
       popup.options.focusAfterOpen = true;
       this.focusPopup = true;
     }
+  }
+
+  /** Draws the roads the visitor follows; none takes their lines away. */
+  private applyFollowed(followed: readonly FollowedLine[]): void {
+    this.map?.getSource<GeoJSONSource>('followed')?.setData({
+      type: 'FeatureCollection',
+      features: followed.map(({ road, course, ends }) => ({
+        type: 'Feature',
+        geometry: course,
+        properties: { road, ends },
+      })),
+    });
+  }
+
+  /** Makes one followed road's line stand out and the others fade; none, and all are as they were. */
+  private applyPointed(road: string | null, followed: readonly FollowedLine[]): void {
+    const map = this.map;
+    if (!map?.getLayer('followed-pointed')) {
+      return;
+    }
+    // A road with no line on the map is not pointed at: the others would fade for nothing.
+    const drawn = road !== null && followed.some((line) => line.road === road) ? road : null;
+    map.setFilter('followed-pointed', ['==', ['get', 'road'], drawn ?? '']);
+    map.setPaintProperty('followed', 'line-opacity', drawn ? 0.35 : 1);
   }
 
   /** Draws the page's road, with its trace when it has one. */
@@ -831,20 +1115,33 @@ export class LiveMap {
     if (!visible.roadworks) {
       types.push('ROADWORKS');
     }
-    const hidden = ['!', ['in', ['get', 'type'], ['literal', types]]];
+    // A closed road is news whatever closes it, here as in the page's lists (isNews): it goes with the
+    // incidents, so that hiding the many roadworks does not take the one that closes a road with them.
+    const shown = [
+      'case',
+      CLOSED,
+      visible.incidents,
+      ['!', ['in', ['get', 'type'], ['literal', types]]],
+    ];
     for (const [layer, base] of Object.entries(INCIDENT_LAYERS)) {
-      map.setFilter(layer, ['all', base, hidden] as never);
+      map.setFilter(layer, ['all', base, shown] as never);
     }
     map.setLayoutProperty('cameras', 'visibility', visible.cameras ? 'visible' : 'none');
   }
 
   /** Popup content, built as DOM nodes: feed text is never parsed as HTML. */
-  private describe(kind: 'incident' | 'camera' | 'pass', properties: object): HTMLElement {
+  private describe(kind: 'incident' | 'camera' | 'pass' | 'road', properties: object): HTMLElement {
     const props = properties as Record<string, string | number | boolean | null>;
     const root = this.element('div', 'popup');
     const road = typeof props['road'] === 'string' ? props['road'] : null;
 
-    if (kind === 'pass') {
+    if (kind === 'road') {
+      // Which of the lines this is: the road by its ends, and that it is one the visitor follows.
+      if (typeof props['ends'] === 'string') {
+        root.append(this.element('strong', '', props['ends']));
+      }
+      root.append(this.element('span', '', $localize`:@@map.followedRoad:Una de tus carreteras`));
+    } else if (kind === 'pass') {
       // MapLibre leaves out the properties that were null.
       const pass = { ...properties } as MountainPass;
       for (const key of ['name', 'road', 'direction', 'cause'] as const) {
@@ -882,11 +1179,18 @@ export class LiveMap {
     } else {
       const type = INCIDENT_TYPES[props['type'] as IncidentType];
       root.append(this.element('strong', '', incidentDetail(String(props['detail'])) ?? type.one));
+      // The same test as closesRoad: a popup is given the properties alone, as the map keeps them.
+      const upcoming = props['upcoming'] === true;
+      if (props['trafficImpact'] === 'impossible' && props['junction'] !== true) {
+        root.append(this.element('span', 'popup-state', upcoming ? CLOSURE_PLANNED : ROAD_CLOSED));
+      }
       const facts = [
         directionLabel(props['direction'] as string | null),
-        typeof props['validFrom'] === 'string'
-          ? $localize`:@@map.since:Desde ${this.formats.dateTime(props['validFrom'])}:time:`
-          : null,
+        typeof props['validFrom'] !== 'string'
+          ? null
+          : upcoming
+            ? $localize`:@@map.starts:Empieza el ${this.formats.dateTime(props['validFrom'])}:time:`
+            : $localize`:@@map.since:Desde ${this.formats.dateTime(props['validFrom'])}:time:`,
         props['position'] === 'ESTIMATED'
           ? $localize`:@@map.estimated:Ubicada según su punto kilométrico`
           : null,
@@ -965,6 +1269,42 @@ export function drawable(geometry: Geometry | null): Geometry[] {
     { type: 'Point', coordinates: start },
     { type: 'Point', coordinates: end },
   ];
+}
+
+/**
+ * What is drawn of a closed road besides its stretch: a point in the middle of it, where the sign
+ * goes. The stretch is drawn from the same end whichever way its record runs: the feed gives a road
+ * closed both ways as two records, one the reverse of the other, and their dashes have to fall on
+ * each other, or those of one would fill the gaps of the other.
+ */
+export function closedMarks(geometries: Geometry[]): Geometry[] {
+  return geometries.flatMap((geometry): Geometry[] => {
+    if (geometry.type !== 'LineString') {
+      return [geometry];
+    }
+    const [start, end] = [geometry.coordinates[0], geometry.coordinates.at(-1)!];
+    const forward = start[0] < end[0] || (start[0] === end[0] && start[1] <= end[1]);
+    const coordinates = forward ? geometry.coordinates : [...geometry.coordinates].reverse();
+    return [
+      { type: 'LineString', coordinates },
+      { type: 'Point', coordinates: halfway(coordinates) },
+    ];
+  });
+}
+
+/** The point half the line's length along it. */
+function halfway(line: number[][]): number[] {
+  const lengths = line.slice(1).map((position, index) => distanceKm(line[index], position));
+  let left = lengths.reduce((sum, length) => sum + length, 0) / 2;
+  for (const [index, length] of lengths.entries()) {
+    if (left <= length || index === lengths.length - 1) {
+      const share = length === 0 ? 0 : Math.min(left / length, 1);
+      const [from, to] = [line[index], line[index + 1]];
+      return [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share];
+    }
+    left -= length;
+  }
+  return line[0];
 }
 
 /** Longest stretch still drawn as a straight line. */

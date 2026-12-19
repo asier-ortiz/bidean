@@ -51,9 +51,10 @@ A mobile-first web app that answers one question in two seconds: *how is my road
   The home page also lists the roads that are going to be closed, day by day, as races and works are
   announced.
 - **A live map** of the whole Basque Country, with a legend of what is on it, and a road search that
-  understands `ap68`, `n 1` or `N-I`. Incidents published without coordinates are placed at their
-  kilometre, through an index of kilometre points learnt from the history and from the live feed
-  itself, as precisely as the feed's own coordinates.
+  understands `ap68`, `n 1` or `N-I`. A closed road has the no-entry sign, whatever closes it, and its
+  stretch is drawn dashed; hiding the roadworks leaves it on the map. Incidents published without
+  coordinates are placed at their kilometre, through an index of kilometre points learnt from the
+  history and from the live feed itself, as precisely as the feed's own coordinates.
 - **Live**: pages update by themselves when the traffic feed changes (server-sent events), and a notice
   appears when something happens on a road you follow.
 - **Your roads**: follow a road with one tap, both ways or towards one of its ends ("Hacia Bilbao"),
@@ -89,8 +90,9 @@ Material 3, MapLibre GL with OpenFreeMap tiles, ECharts, `@angular/localize`, an
 from the OpenAPI contract (ng-openapi-gen), Vitest.
 
 **Operations:** Docker images (a layered Spring Boot jar on a JRE with Java's AOT cache, and the
-Node.js server-side renderer), Docker Compose, Caddy (HTTPS, security headers), Micrometer with
-Prometheus and Grafana, structured JSON logs.
+Node.js server-side renderer), Docker Compose with a memory ceiling for each service, Caddy (HTTPS,
+security headers), limits on what one address may ask, Micrometer with Prometheus and Grafana,
+structured JSON logs.
 
 **Quality and delivery:** Playwright and axe-core end-to-end tests against the whole stack with
 WireMock feeds, GitHub Actions, CodeQL, Dependabot, semantic-release from Conventional Commits, images
@@ -105,6 +107,7 @@ Requirements: JDK 25, Node.js 26 (24 works too; CI and the image run 26) and Doc
 ```bash
 make backend    # API on http://localhost:8081 — starts a PostGIS container on its own
                 # (see backend/.env.example for the admin password and VAPID keys)
+                # Swagger UI, to try the API by hand: http://localhost:8081/swagger-ui.html
 make frontend   # web app on http://localhost:4200 (in another terminal; it proxies /api to the API)
 make test       # every test suite (integration tests use Testcontainers)
 make            # list all tasks
@@ -130,18 +133,47 @@ Caddy is the only service with published ports: it serves the pages and `/api`, 
 | `BIDEAN_HSTS` | caddy | `Strict-Transport-Security` value: `max-age=0` locally, `max-age=31536000` on a real domain |
 | `BIDEAN_ADMIN_PASSWORD` | backend | Opens `/admin` (user `admin`); unset, nobody can log in |
 | `BIDEAN_PUSH_PUBLIC_KEY`, `BIDEAN_PUSH_PRIVATE_KEY` | backend | VAPID keys; unset, a pair is generated and kept in the database |
+| `BIDEAN_REQUESTS_PER_MINUTE`, `BIDEAN_PAGES_PER_MINUTE` | backend, frontend | What one address may ask in a minute, of the API (1,200) and of pages (120), before it is answered `429` |
 | `GRAFANA_ADMIN_PASSWORD` | grafana | Grafana's admin; anonymous visitors can only view |
 | `BIDEAN_IMAGES`, `BIDEAN_VERSION` | compose | Which images to run: the local build (`bidean`, `local`) or a release (`ghcr.io/asier-ortiz`, `0.1.0`) |
 
 **Deploying** to a server is the same `compose.yaml` with `BIDEAN_HOST` set to the domain, ports 80
 and 443 open, and `BIDEAN_IMAGES`/`BIDEAN_VERSION` pointing at a release (`docker login ghcr.io` first
-while the images are private).
+while the images are private). The services' memory ceilings are sized for a host with 4 GB.
+
+**Limits.** So that one client cannot take the server from the rest, an address may ask the API for
+1,200 requests a minute and the page server for 120 pages (each is rendered anew, the dearest thing
+there is to ask for), hold 100 live streams at once, and get the admin password wrong ten times in a
+quarter of an hour; past that it is answered `429`. The numbers are far above a visitor's needs (the
+page with most cameras asks for some 120 things as it opens, and little after), because many share
+an address behind a mobile network or an office; an IPv6 address counts by its
+/64, and the server's own network is never counted. A camera's snapshot is downloaded from its
+publisher once, however many ask for it, and kept in memory until the camera publishes the next one,
+ten minutes at most. None of this stops requests spread over thousands of addresses: that is for a
+service in front of the server, which Bidean does not bring.
+The limits go by the address Caddy sees. On a host with IPv6, check that Docker passes it on: with
+its default network, visitors who come over IPv6 all reach Caddy with one internal address, and so
+go uncounted.
+
+**Health and version.** From outside, `/healthz` says the page server is up,
+`/api/v1/meta/freshness` says how fresh each feed is, and `/api/v1/meta/health` is the one to point
+an uptime monitor at: it answers only if the proxy, the API and the database all work, with `200`
+while every feed has been read within its own limit and no module event is stuck, and with `503`
+otherwise, saying what is wrong. The monthly imports from OpenStreetMap count among the feeds, and a
+feed never set up (Euskalmet's, without a key) does not make it fail. A module event whose listener
+did not finish is delivered again every five minutes, and dropped after an hour, when it is no
+longer news. `/actuator/health` stays on the internal network, for the containers' own health
+checks. The release that is running is shown in the admin area and by `/actuator/info`, internal
+too: each image is told its number as the release builds it, and a local build says `local`. Swagger
+UI and the API's description are served in development only; the description is in
+`api/openapi.json`.
 
 **Metrics** (`/actuator/prometheus`, internal): besides the JVM, HTTP and Spring Batch ones,
 `bidean_feed_age_seconds`, `bidean_feed_stale_after_seconds` (each feed's own limit) and
 `bidean_feed_failures` per feed, `bidean_incidents_active`,
-`bidean_incidents_changes_total` (opened, updated, cleared), `bidean_live_streams` and
-`bidean_push_notifications_total` (sent, gone, failed). Grafana's dashboard is provisioned from
+`bidean_incidents_changes_total` (opened, updated, cleared), `bidean_live_streams`,
+`bidean_push_notifications_total` (sent, gone, failed) and `bidean_requests_refused_total` (by the
+limit that turned them away: requests, streams, logins). Grafana's dashboard is provisioned from
 `infra/grafana`.
 
 **Releases:** merging into `main` runs semantic-release, which picks the version from the commit

@@ -39,7 +39,7 @@ class SecurityConfiguration {
 
     @Bean
     @Order(1)
-    SecurityFilterChain adminApi(HttpSecurity http) throws Exception {
+    SecurityFilterChain adminApi(HttpSecurity http, LoginAttempts attempts) throws Exception {
         return http.securityMatcher(ADMIN)
                 .authorizeHttpRequests(requests -> requests.requestMatchers("/api/*/admin/login")
                         .permitAll()
@@ -48,8 +48,11 @@ class SecurityConfiguration {
                 .formLogin(login -> login.loginProcessingUrl("/api/v1/admin/login")
                         .successHandler((request, response, authentication) ->
                                 response.setStatus(HttpStatus.NO_CONTENT.value()))
-                        .failureHandler(
-                                (request, response, exception) -> response.setStatus(HttpStatus.UNAUTHORIZED.value())))
+                        .failureHandler((request, response, exception) -> {
+                            // Counted, and the address turned away after a few (RequestLimitFilter).
+                            attempts.failed(request.getRemoteAddr());
+                            response.setStatus(HttpStatus.UNAUTHORIZED.value());
+                        }))
                 .logout(logout -> logout.logoutUrl("/api/v1/admin/logout")
                         .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
                 .csrf(csrf -> csrf.spa())

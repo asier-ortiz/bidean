@@ -11,7 +11,7 @@ import { unsubscribe } from '../api/fn/alerts/unsubscribe';
 import { update } from '../api/fn/alerts/update';
 import { Alert, Leg as ApiLeg } from '../api/models';
 import { currentLang } from './locale';
-import { FollowedRoads } from './followed-roads';
+import { FollowedRoad, FollowedRoads } from './followed-roads';
 import { AlertSchedule, Leg } from './legs';
 import { Way } from './ways';
 
@@ -24,7 +24,27 @@ interface Registration {
   endpoint: string;
 }
 
-export type AlertsAvailability = 'unsupported' | 'blocked' | 'available';
+/**
+ * 'install': an iPhone or iPad showing the web in its browser, where alerts only reach a web that
+ * has been added to the home screen. 'unsupported': any other browser that cannot take them, which
+ * on a computer is a private window or an old browser, and on a phone a page opened inside another
+ * application.
+ */
+export type AlertsAvailability = 'unsupported' | 'install' | 'blocked' | 'available';
+
+/**
+ * Whether this is an iPhone or iPad that has not installed the web. An iPad says it is a Mac, and is
+ * told from one by its touch screen.
+ */
+export function needsInstalling(
+  device: { userAgent: string; platform: string; maxTouchPoints: number; standalone?: boolean },
+  standaloneDisplay: boolean,
+): boolean {
+  const apple =
+    /iPhone|iPad|iPod/.test(device.userAgent) ||
+    (device.platform === 'MacIntel' && device.maxTouchPoints > 1);
+  return apple && !standaloneDisplay && device.standalone !== true;
+}
 
 /** The name followed roads' alerts go by, which the notifications show after the kilometre. */
 const ROADS_ALERT_NAME = $localize`:@@alerts.roadsName:Tus carreteras`;
@@ -55,12 +75,23 @@ export class RoadAlerts {
   /** Whether alerts can be offered here: a service worker (production build) and the Push API. */
   readonly availability = computed<AlertsAvailability>(() => {
     if (!this.browser || !this.swPush.isEnabled || typeof Notification === 'undefined') {
-      return 'unsupported';
+      return this.browser && this.onUninstalledIos() ? 'install' : 'unsupported';
     }
     return this.permission() === 'denied' ? 'blocked' : 'available';
   });
 
   readonly busy = signal(false);
+
+  private onUninstalledIos(): boolean {
+    const view = this.document.defaultView;
+    return (
+      !!view &&
+      needsInstalling(
+        view.navigator,
+        view.matchMedia?.('(display-mode: standalone)').matches ?? false,
+      )
+    );
+  }
 
   /** Fetches the server key ahead of time, so the permission prompt follows the click at once. */
   prepare(): void {
@@ -106,6 +137,13 @@ export class RoadAlerts {
     }
     await this.syncIfAlerted();
     return true;
+  }
+
+  /** Follows again a road just unfollowed, where it was in the list, and tells the server. */
+  async refollow(followed: FollowedRoad, at: number): Promise<boolean> {
+    const restored = this.followed.restore(followed, at);
+    await this.syncIfAlerted();
+    return restored;
   }
 
   /** Follows a followed road one way, or both (undefined), and tells the server, like following. */

@@ -34,6 +34,7 @@ import { ShareButton } from './share-button';
 /**
  * One incident: what, where, since when, and how traffic is affected. The whole card opens it on its
  * road's page, where it is shown in place: on the strip, on the map and through the nearest camera.
+ * There, pressed again or closed by its cross, it goes back to being one of the list.
  */
 @Component({
   selector: 'bd-incident-card',
@@ -59,11 +60,14 @@ import { ShareButton } from './share-button';
           }
         </ng-template>
         @if (path(); as path) {
-          <!-- On the road's own page only the fragment changes, and the page brings the card into view. -->
+          <!--
+            On the road's own page only the fragment changes, and the page brings the card into view.
+            Pressed again there, the card in focus lets go of it: the link leads to the page alone.
+          -->
           <a
             class="title open"
             [routerLink]="path"
-            [fragment]="anchor()"
+            [fragment]="focused() ? undefined : anchor()"
             [scroll]="showRoad() ? undefined : 'manual'"
             [attr.aria-current]="focused() ? 'true' : null"
           >
@@ -112,24 +116,39 @@ import { ShareButton } from './share-button';
           <span class="impact" [attr.data-level]="impactLevel()">{{ impact }}</span>
         }
       </p>
-      @if (focused() && path()) {
-        <!-- In place on its road's page, where its address is: to send it to someone on their way. -->
-        <bd-share-button
-          class="share"
-          [title]="shareTitle()"
-          [text]="shareText()"
-          [fragment]="anchor()"
-          i18n-label="@@incident.share"
-          label="Compartir esta incidencia"
-        />
+      @if (focused() && path(); as path) {
+        <div class="actions">
+          <!-- In place on its road's page, where its address is: to send it to someone on their way. -->
+          <bd-share-button
+            [title]="shareTitle()"
+            [text]="shareText()"
+            [fragment]="anchor()"
+            i18n-label="@@incident.share"
+            label="Compartir esta incidencia"
+          />
+          @if (mapBelow() && incident().geometry) {
+            <!-- Where the map lies under the list, a screen or two away: the way down to it. -->
+            <button type="button" class="to-map" (click)="mapRequested.emit()">
+              <bd-icon name="map" />
+              <span i18n="@@incident.toMap">Ver en el mapa</span>
+            </button>
+          }
+        </div>
+        <a
+          class="unfocus"
+          [routerLink]="path"
+          scroll="manual"
+          i18n-aria-label="@@incident.unfocus"
+          aria-label="Quitar la selección"
+          i18n-title="@@incident.unfocus"
+          title="Quitar la selección"
+        >
+          <bd-icon name="close" />
+        </a>
       }
       @if (camera(); as near) {
-        <button
-          type="button"
-          class="camera"
-          [attr.aria-label]="cameraLabel(near)"
-          (click)="cameraOpened.emit(near.camera.id)"
-        >
+        <!-- Named by what it shows, as it reads, with what pressing it does said after. -->
+        <button type="button" class="camera" (click)="cameraOpened.emit(near.camera.id)">
           @if (cameraImage(near); as src) {
             @if (brokenCamera() !== near.camera.id) {
               <img [src]="src" alt="" decoding="async" (error)="brokenCamera.set(near.camera.id)" />
@@ -138,16 +157,18 @@ import { ShareButton } from './share-button';
             }
           }
           <!-- The camera of the road nearest to the incident, within a few kilometres: said so. -->
+          <!-- The spaces are kept (&ngsp;) for whoever hears the button read out: nothing draws them. -->
           <span class="camera-caption">
             <bd-icon name="videocam" />
-            <span i18n="@@incident.camera.nearest">Cámara más cercana:</span>
-            <strong>{{ near.camera.properties.name }}</strong>
-            <span class="camera-distance">{{ cameraDistance(near) }}</span>
+            <span i18n="@@incident.camera.nearest">Cámara más cercana:</span>&ngsp;
+            <strong>{{ near.camera.properties.name }}</strong>&ngsp;
+            <span class="camera-distance">{{ cameraDistance(near) }}</span>&ngsp;
             @if (cameraAge(near); as age) {
               <span class="camera-age" [class.old]="oldCamera(near)" i18n="@@incident.camera.age"
                 >· imagen de {{ age }}</span
               >
             }
+            <span class="visually-hidden" i18n="@@incident.camera.enlarge">. Ampliar</span>
           </span>
         </button>
       }
@@ -166,8 +187,17 @@ export class IncidentCard {
   /** The nearest camera, shown in the card while it is focused. */
   readonly camera = input<NearCamera | null>(null);
 
+  /**
+   * Whether the page has a map that may lie out of sight under its list, as a road's page has on a
+   * phone: the card in focus then offers the way to it. The page's layout hides the offer where the
+   * map stays beside the list (`--bd-map-jump`).
+   */
+  readonly mapBelow = input(false);
+
   /** The camera in the card was pressed, to see it larger. */
   readonly cameraOpened = output<string>();
+  /** The card in focus asks to be shown on the page's map. */
+  readonly mapRequested = output<void>();
 
   private readonly now = inject(Now);
   private readonly typical = inject(TypicalDurations);
@@ -260,11 +290,6 @@ export class IncidentCard {
 
   protected oldCamera(near: NearCamera): boolean {
     return oldSnapshot(near.camera, this.now.value());
-  }
-
-  protected cameraLabel(near: NearCamera): string {
-    const name = near.camera.properties.name;
-    return $localize`:@@incident.camera.open:Ampliar la cámara ${name}:name:, ${this.cameraDistance(near)}:distance:`;
   }
 
   protected cameraDistance(near: NearCamera): string {

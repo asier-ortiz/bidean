@@ -123,22 +123,52 @@ describe('PassesPage', () => {
     expect(text(page.querySelector('.empty'))).toBe(
       'Ningún puerto con ese nombre ni en esa carretera.',
     );
+
+    // The way back to every pass.
+    (page.querySelector('button.clear') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(names()).toHaveLength(3);
+    expect(page.querySelector('.empty')).toBeNull();
   });
 
-  it('draws every pass on the map, open ones too, and says which ones it cannot place', async () => {
+  it('draws every pass on the map, open ones too', async () => {
     const { fixture, page } = await open([
       pass('Sollube', 'BI-631', 'BIZKAIA'),
       pass('Barezi', 'BI-631', 'BIZKAIA', { longitude: null, latitude: null }),
-      pass('Iruzubieta', 'BI-633', 'BIZKAIA', { longitude: null, latitude: null }),
     ]);
 
     const map = fixture.debugElement.query((element) => element.name === 'bd-live-map')
       .componentInstance as LiveMapStub;
-    expect(map.passes()).toHaveLength(3);
+    expect(map.passes()).toHaveLength(2);
     expect(map.openPasses()).toBe(true);
     expect(map.layerToggles()).toBe(false);
+    // An open pass that nothing places is on the list and that is all: not worth a line.
+    expect(page.querySelector('.note')).toBeNull();
+  });
+
+  const nowhere = { longitude: null, latitude: null };
+  const chains = { cars: 'CHAINS' as const, level: 'T: Cadenas C: Cadenas A: Cerrado' };
+
+  it('says so when a pass that asks something of drivers is not on the map', async () => {
+    const { page } = await open([
+      pass('Sollube', 'BI-631', 'BIZKAIA'),
+      pass('Barezi', 'BI-631', 'BIZKAIA', { ...nowhere, ...chains }),
+      pass('Otro', 'BI-633', 'BIZKAIA', nowhere),
+    ]);
+
     expect(text(page.querySelector('.note'))).toBe(
-      'Barezi e Iruzubieta no están en el mapa: el boletín no dice dónde están.',
+      'Barezi no aparece en el mapa: no se publica dónde está.',
+    );
+  });
+
+  it('names them all when more than one such pass is missing from the map', async () => {
+    const { page } = await open([
+      pass('Barezi', 'BI-631', 'BIZKAIA', { ...nowhere, ...chains }),
+      pass('Otro', 'BI-633', 'BIZKAIA', { ...nowhere, ...chains }),
+    ]);
+
+    expect(text(page.querySelector('.note'))).toBe(
+      'Barezi y Otro no aparecen en el mapa: no se publica dónde están.',
     );
   });
 

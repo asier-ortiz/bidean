@@ -44,6 +44,24 @@ describe('FollowedRoads', () => {
     ]);
   });
 
+  it('puts a road just unfollowed back where it was', () => {
+    const roads = create();
+    roads.follow('AP-68');
+    roads.follow('A-8', 'INCREASING');
+    roads.follow('N-1');
+    roads.unfollow('A-8');
+
+    expect(roads.restore({ road: 'A-8', way: 'INCREASING' }, 1)).toBe(true);
+    expect(roads.list()).toEqual([
+      { road: 'AP-68' },
+      { road: 'A-8', way: 'INCREASING' },
+      { road: 'N-1' },
+    ]);
+    // Already back: nothing changes.
+    expect(roads.restore({ road: 'A-8' }, 0)).toBe(true);
+    expect(roads.list()).toHaveLength(3);
+  });
+
   it('reads the roads followed before ways existed as followed both ways', () => {
     localStorage.setItem(
       'bidean.roads',

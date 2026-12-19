@@ -10,4 +10,5 @@ export interface Status {
   notificationsLastDay: number;
   pendingEvents: number;
   pushSubscriptions: number;
+  version: string;
 }

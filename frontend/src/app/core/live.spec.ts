@@ -165,4 +165,32 @@ describe('LiveUpdates', () => {
 
     expect(live.revision()).toBe(1);
   });
+
+  it('catches up when the stream first opens after failing: the page may have loaded with nothing', async () => {
+    const live = await connect();
+    const source = FakeEventSource.last!;
+
+    // The server was away as the page loaded, and came back.
+    source.onerror!();
+    expect(live.revision()).toBe(0);
+    source.onopen!();
+
+    expect(live.revision()).toBe(1);
+  });
+
+  it('has nothing to catch up on when the stream opens at once', async () => {
+    const live = await connect();
+
+    FakeEventSource.last!.onopen!();
+
+    expect(live.revision()).toBe(0);
+  });
+
+  it('has every page ask again when the reader asks to', async () => {
+    const live = await connect();
+
+    live.catchUp();
+
+    expect(live.revision()).toBe(1);
+  });
 });

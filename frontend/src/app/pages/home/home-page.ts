@@ -22,10 +22,12 @@ import {
   shownFolded,
 } from '../../core/incidents';
 import { IncidentStore } from '../../core/incident-store';
-import { reloadOnLiveRevision } from '../../core/live';
+import { LiveUpdates, reloadOnLiveRevision } from '../../core/live';
 import { currentLang, pagePath } from '../../core/locale';
 import { pageMemory } from '../../core/page-memory';
 import { RoadCatalogue } from '../../core/road-catalogue';
+import { RoadCourses } from '../../core/road-courses';
+import { roadEnds } from '../../core/road-finder';
 import { TownDirectory } from '../../core/towns';
 import { WeatherWarnings } from '../../core/weather';
 import { roadSlug } from '../../core/road-code';
@@ -33,12 +35,14 @@ import { Seo } from '../../core/seo';
 import { FollowedRoads } from '../../core/followed-roads';
 import { Now } from '../../core/now';
 import { restricted } from '../../core/passes';
-import { LiveMap } from '../../map/live-map';
+import { FollowedLine, LiveMap } from '../../map/live-map';
+import { DataUnavailable } from '../../shared/data-unavailable';
 import { Icon } from '../../shared/icon';
 import { IncidentCard } from '../../shared/incident-card';
 import { RoadBadge } from '../../shared/road-badge';
 import { RoadSearch } from '../../shared/road-search';
 import { FollowedRoadsPanel } from './followed-roads-panel';
+import { MainRoads } from './main-roads';
 import { PlannedClosuresPanel } from './planned-closures-panel';
 import { PassesLink } from '../../shared/passes-link';
 import { ProvinceLinks } from './province-links';
@@ -63,10 +67,12 @@ const MAIN_ROADS = [
 @Component({
   selector: 'bd-home-page',
   imports: [
+    DataUnavailable,
     FollowedRoadsPanel,
     Icon,
     IncidentCard,
     LiveMap,
+    MainRoads,
     PlannedClosuresPanel,
     RoadBadge,
     PassesLink,
@@ -87,6 +93,7 @@ export class HomePage {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
 
   protected readonly store = inject(IncidentStore);
+  private readonly live = inject(LiveUpdates);
   protected readonly followed = inject(FollowedRoads);
   protected readonly roadsPath = '/' + pagePath('roads', this.lang);
   protected readonly nearPath = '/' + pagePath('near', this.lang);
@@ -96,6 +103,31 @@ export class HomePage {
     params: () => (this.browser ? true : undefined),
     stream: () => this.api.invoke(cameras),
   });
+
+  /**
+   * Where the roads the visitor follows run, for the map to draw them: asked for in the browser,
+   * which is where the followed roads are known, and once per road.
+   */
+  private readonly roadCourses = inject(RoadCourses);
+  private readonly courses = rxResource({
+    params: () =>
+      this.browser && this.followed.loaded()
+        ? this.followed.list().map((followed) => followed.road)
+        : undefined,
+    stream: ({ params }) => this.roadCourses.of(params),
+  });
+  /**
+   * The followed roads the map draws, each with the ends it is called by, for the map to name a line
+   * that is pressed. A road with no course known is not among them.
+   */
+  protected readonly followedLines = computed<FollowedLine[]>(() => {
+    const byCode = new Map(this.roads().map((road) => [road.code, road]));
+    return (this.courses.hasValue() ? this.courses.value() : []).flatMap(({ road, course }) =>
+      course ? [{ road, course, ends: roadEnds(byCode.get(road) ?? { towns: [] }) }] : [],
+    );
+  });
+  /** The followed road under the pointer in the list, which the map makes stand out. */
+  protected readonly pointedRoad = signal<string | null>(null);
 
   protected readonly roads = inject(RoadCatalogue).list;
   protected readonly weather = inject(WeatherWarnings);
@@ -213,5 +245,10 @@ export class HomePage {
 
   protected roadPath(code: string): string {
     return '/' + pagePath('road', this.lang, roadSlug(code));
+  }
+
+  /** Asks again for everything the page shows, as a reconnection of the live stream does. */
+  protected retry(): void {
+    this.live.catchUp();
   }
 }

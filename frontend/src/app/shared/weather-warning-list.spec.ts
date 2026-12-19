@@ -53,6 +53,27 @@ describe('WeatherWarningList', () => {
     );
   });
 
+  it('carries each level on a plate of its colour, read after what the warning is about', async () => {
+    const list = await create([
+      warning({ severity: 'RED', cause: 'SNOW' }),
+      warning({ id: 'o', severity: 'ORANGE', cause: 'WIND' }),
+      warning({ id: 'y', severity: 'YELLOW', cause: 'FROST' }),
+    ]);
+    const cards = [...list.querySelectorAll('li')];
+
+    expect(cards.map((card) => text(card.querySelector('.plate')))).toEqual([
+      'Alarma roja',
+      'Alerta naranja',
+      'Aviso amarillo',
+    ]);
+    expect(cards.map((card) => card.className)).toEqual([
+      'level-severe',
+      'level-serious',
+      'level-caution',
+    ]);
+    expect(cards[0].querySelector('strong + .plate')).not.toBeNull();
+  });
+
   it('makes one card of a warning issued alike for several zones, and names them in few words', async () => {
     const everywhere = (
       [

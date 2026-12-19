@@ -31,7 +31,9 @@ class FeedMetricsTests {
                                 Duration.ofMinutes(5),
                                 Duration.ofHours(24),
                                 Duration.ofMinutes(30),
-                                Duration.ofMinutes(30)),
+                                Duration.ofMinutes(30),
+                                Duration.ofDays(30),
+                                Duration.ofDays(30)),
                         Clock.fixed(NOW, ZoneOffset.UTC))
                 .bindTo(registry);
 

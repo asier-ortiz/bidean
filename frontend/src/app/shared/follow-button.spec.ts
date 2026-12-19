@@ -3,7 +3,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { SwPush } from '@angular/service-worker';
 import { provideApiConfiguration } from '../api/api-configuration';
-import { FollowedRoads } from '../core/followed-roads';
+import { Confirmation, Confirmations } from '../core/confirmations';
+import { FollowedRoads, MAX_FOLLOWED } from '../core/followed-roads';
 import { FollowButton } from './follow-button';
 
 describe('FollowButton', () => {
@@ -35,40 +36,168 @@ describe('FollowButton', () => {
     expect(button.disabled).toBe(true);
   });
 
-  it('follows the road, then unfollows it', async () => {
+  /** What the button last said back, as the floating notices would show it. */
+  function said() {
+    const all: Confirmation[] = [];
+    TestBed.inject(Confirmations).said.subscribe((confirmation) => all.push(confirmation));
+    return all;
+  }
+
+  const buttons = (fixture: { nativeElement: unknown }) => [
+    ...(fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+  ];
+
+  it('follows the road at one tap, and says where it shows', async () => {
     TestBed.inject(FollowedRoads).loaded.set(true);
+    const confirmations = said();
     const { fixture, button } = await create();
 
     button.click();
     await fixture.whenStable();
-    expect(TestBed.inject(FollowedRoads).list()).toEqual([{ road: 'BI-631' }]);
-    expect(button.getAttribute('aria-pressed')).toBe('true');
-    expect(button.textContent).toContain('Siguiendo');
 
-    button.click();
-    await fixture.whenStable();
-    expect(TestBed.inject(FollowedRoads).list()).toEqual([]);
-    expect(button.getAttribute('aria-pressed')).toBe('false');
+    expect(TestBed.inject(FollowedRoads).list()).toEqual([{ road: 'BI-631' }]);
+    const [opener] = buttons(fixture);
+    expect(opener.textContent).toContain('Siguiendo');
+    expect(opener.getAttribute('aria-expanded')).toBe('false');
+    expect(confirmations).toEqual([
+      {
+        icon: 'star-filled',
+        text: 'Sigues la BI-631',
+        action: { label: 'Ver tus carreteras', path: '/' },
+      },
+    ]);
   });
 
-  it('follows a followed road one way, named after the town at its end', async () => {
+  it('stops following from the list under the button, which can be undone', async () => {
+    const followed = TestBed.inject(FollowedRoads);
+    followed.loaded.set(true);
+    followed.follow('AP-8');
+    followed.follow('BI-631', 'DECREASING');
+    followed.follow('N-1');
+    const confirmations = said();
+    const { fixture } = await create();
+
+    // The first tap only opens what can be done.
+    buttons(fixture)[0].click();
+    await fixture.whenStable();
+    expect(followed.isFollowed('BI-631')).toBe(true);
+    const stop = buttons(fixture).find((button) => button.textContent?.includes('Dejar de seguir'));
+
+    stop!.click();
+    await fixture.whenStable();
+    expect(followed.list().map((road) => road.road)).toEqual(['AP-8', 'N-1']);
+    expect(buttons(fixture).map((button) => button.textContent?.trim())).toEqual(['Seguir']);
+    expect(confirmations[0].text).toBe('Ya no sigues la BI-631');
+    expect(confirmations[0].action?.label).toBe('Deshacer');
+
+    // Undone, it is back where it was and in the way it was followed.
+    confirmations[0].action!.run!();
+    await fixture.whenStable();
+    expect(followed.list()).toEqual([
+      { road: 'AP-8' },
+      { road: 'BI-631', way: 'DECREASING' },
+      { road: 'N-1' },
+    ]);
+  });
+
+  it('follows a followed road one way, named after the town at its end, and says so', async () => {
     TestBed.inject(FollowedRoads).loaded.set(true);
     const { fixture, button } = await create();
     fixture.componentRef.setInput('towns', ['Bilbao', 'Mungia', 'Bermeo']);
     button.click();
     await fixture.whenStable();
-    const select = (fixture.nativeElement as HTMLElement).querySelector('select')!;
+    const confirmations = said();
 
-    expect([...select.options].map((option) => option.textContent?.trim())).toEqual([
+    buttons(fixture)[0].click();
+    await fixture.whenStable();
+    const ways = buttons(fixture).filter((option) => option.hasAttribute('aria-pressed'));
+    expect(ways.map((option) => option.textContent?.trim())).toEqual([
       'Los dos sentidos',
       'Hacia Bermeo',
       'Hacia Bilbao',
     ]);
-    select.value = 'DECREASING';
-    select.dispatchEvent(new Event('change'));
+    expect(ways.map((option) => option.getAttribute('aria-pressed'))).toEqual([
+      'true',
+      'false',
+      'false',
+    ]);
+
+    ways[2].click();
+    await fixture.whenStable();
+    expect(TestBed.inject(FollowedRoads).wayOf('BI-631')).toBe('DECREASING');
+    // The button says the way, the list has closed, and the change is said back.
+    expect(
+      buttons(fixture).map((option) => option.textContent?.replace(/\s+/g, ' ').trim()),
+    ).toEqual(['Siguiendo · Hacia Bilbao']);
+    expect(confirmations.map((confirmation) => confirmation.text)).toEqual([
+      'Sigues la BI-631 · Hacia Bilbao',
+    ]);
+
+    // Both ways again.
+    buttons(fixture)[0].click();
+    await fixture.whenStable();
+    buttons(fixture)[1].click();
+    await fixture.whenStable();
+    expect(TestBed.inject(FollowedRoads).wayOf('BI-631')).toBeUndefined();
+    expect(confirmations.at(-1)?.text).toBe('Sigues la BI-631 · Los dos sentidos');
+  });
+
+  it('closes the list at Escape or at a press elsewhere', async () => {
+    const followed = TestBed.inject(FollowedRoads);
+    followed.loaded.set(true);
+    followed.follow('BI-631');
+    const { fixture } = await create();
+    const host = fixture.nativeElement as HTMLElement;
+
+    buttons(fixture)[0].click();
+    await fixture.whenStable();
+    expect(host.querySelector('.menu')).not.toBeNull();
+    host.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await fixture.whenStable();
+    expect(host.querySelector('.menu')).toBeNull();
+
+    buttons(fixture)[0].click();
+    await fixture.whenStable();
+    document.body.click();
+    await fixture.whenStable();
+    expect(host.querySelector('.menu')).toBeNull();
+    expect(followed.isFollowed('BI-631')).toBe(true);
+  });
+
+  it('says so when there is no room to follow one road more', async () => {
+    const followed = TestBed.inject(FollowedRoads);
+    followed.loaded.set(true);
+    for (let road = 1; road <= MAX_FOLLOWED; road++) {
+      followed.follow(`BI-${road}`);
+    }
+    const confirmations = said();
+    const { fixture, button } = await create();
+
+    button.click();
     await fixture.whenStable();
 
-    expect(TestBed.inject(FollowedRoads).wayOf('BI-631')).toBe('DECREASING');
+    expect(followed.isFollowed('BI-631')).toBe(false);
+    expect(confirmations[0].text).toContain(`Ya sigues ${MAX_FOLLOWED} carreteras`);
+  });
+
+  it('follows and unfollows at one tap where it is only a star', async () => {
+    const followed = TestBed.inject(FollowedRoads);
+    followed.loaded.set(true);
+    const confirmations = said();
+    const { fixture, button } = await create(true);
+
+    button.click();
+    await fixture.whenStable();
+    expect(followed.isFollowed('BI-631')).toBe(true);
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+
+    button.click();
+    await fixture.whenStable();
+    expect(followed.isFollowed('BI-631')).toBe(false);
+    expect(confirmations.map((confirmation) => confirmation.text)).toEqual([
+      'Sigues la BI-631',
+      'Ya no sigues la BI-631',
+    ]);
   });
 
   it('names the road for screen readers when it shows only the star', async () => {

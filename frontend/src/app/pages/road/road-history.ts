@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Api } from '../../api/api';
@@ -11,9 +21,11 @@ import { DARK_CHARTS, LIGHT_CHARTS } from '../../core/chart-colors';
 import { Formats } from '../../core/format';
 import { Now } from '../../core/now';
 import {
+  busiestHours,
   hourChart,
   kilometreChart,
   kilometreRange,
+  kilometreStretches,
   monthChart,
   monthLabel,
   monthRange,
@@ -42,6 +54,11 @@ export const ENOUGH_FOR_CHARTS = 30;
  * lived through yet.
  */
 export const WEEKS_TO_COMPARE_DAYS = 4;
+
+/** The least room a bar of the kilometre chart needs to show, its gap and its edges included. */
+const KM_BAR_PX = 6;
+/** What of the section's width the chart does not draw bars on: its card's padding and its axis. */
+const CHART_MARGINS_PX = 70;
 
 /**
  * What the history says about one road: where on it incidents happen, when, month by month, and how
@@ -103,6 +120,11 @@ export class RoadHistory {
   private readonly colors = computed(() => (this.theme.dark() ? DARK_CHARTS : LIGHT_CHARTS));
   /** On a phone the hours heatmap runs down the screen, a row an hour. */
   protected readonly narrow = narrowScreen();
+  /** The section's width, for the kilometre chart to know how many bars it has room for. */
+  private readonly width = signal(1200);
+  private readonly kmBars = computed(() =>
+    Math.max(10, Math.floor((this.width() - CHART_MARGINS_PX) / KM_BAR_PX)),
+  );
 
   protected readonly seenTiles = computed(() => {
     if (!this.seen.hasValue()) {
@@ -137,7 +159,15 @@ export class RoadHistory {
   protected readonly ownDaysComparable = computed(
     () => this.watchedMinutes() >= WEEKS_TO_COMPARE_DAYS * 7 * 1440,
   );
-  protected readonly watchedFor = computed(() => this.formats.duration(this.watchedMinutes()));
+  /** The day the own record will have lived through every weekday often enough: "10 ene 2027". */
+  protected readonly comparableFrom = computed(() => {
+    const since = this.seen.hasValue() ? this.seen.value().since : null;
+    return since
+      ? this.formats.fullDate(
+          new Date(Date.parse(since) + WEEKS_TO_COMPARE_DAYS * 7 * 86_400_000).toISOString(),
+        )
+      : '';
+  });
 
   protected readonly total = computed(() =>
     Object.values(this.data()?.byType ?? {}).reduce((sum, count) => sum + count, 0),
@@ -166,6 +196,11 @@ export class RoadHistory {
     return $localize`:@@history.blackSpots:Más accidentes en: ${list}:list:`;
   });
 
+  /** How many kilometres a bar of the chart stands for: more than one where a bar each would not fit. */
+  protected readonly kmPerBar = computed(() => {
+    const [first] = kilometreStretches(this.charted()?.kilometres ?? [], this.kmBars());
+    return first ? first.to - first.from + 1 : 1;
+  });
   protected readonly kmOptions = computed(() =>
     kilometreChart(
       this.charted()?.kilometres ?? [],
@@ -176,6 +211,7 @@ export class RoadHistory {
         unit: $localize`:@@history.unit.accidents:accidentes`,
       },
       { label: OTHERS(), unit: $localize`:@@history.unit.others:otras incidencias` },
+      this.kmBars(),
     ),
   );
   protected readonly hourOptions = computed(() =>
@@ -192,9 +228,7 @@ export class RoadHistory {
       (count) => count.accidents + count.breakdowns + count.obstructions + count.other > 0,
     ),
   );
-  protected readonly busiestHours = computed(() =>
-    [...(this.charted()?.hours ?? [])].sort((a, b) => b.count - a.count).slice(0, 5),
-  );
+  protected readonly busiestHours = computed(() => busiestHours(this.charted()?.hours ?? []));
   protected readonly monthTable = computed(() => monthRange(this.data()?.months ?? []));
   protected readonly weekdays = weekdayNames(this.lang);
 
@@ -204,10 +238,19 @@ export class RoadHistory {
   protected readonly trusted = computed(() =>
     this.durations().filter((duration) => duration.incidents >= MIN_SAMPLES),
   );
-  protected readonly measured = computed(() =>
-    this.durations().reduce((sum, duration) => sum + duration.incidents, 0),
-  );
-  protected readonly minSamples = MIN_SAMPLES;
+
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      if (typeof ResizeObserver === 'undefined') {
+        return;
+      }
+      const observer = new ResizeObserver(([entry]) => this.width.set(entry.contentRect.width));
+      observer.observe(host);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
+  }
 
   protected typeLabel(type: TypicalDuration['type']): string {
     return INCIDENT_TYPES[type].many;

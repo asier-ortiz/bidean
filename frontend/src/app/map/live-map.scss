@@ -1,10 +1,12 @@
+// The map, and its credits in a line under it, within the height the page gives.
 :host {
-  display: block;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0.25rem;
 }
 
 .frame {
   position: relative;
-  height: 100%;
   min-height: 18rem;
   border-radius: 1rem;
   overflow: hidden;
@@ -27,8 +29,25 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
-// Top left: the bottom belongs to the attribution, the top right to the zoom buttons. The map stays
-// reachable between the controls.
+// What the map does not show at this zoom, said in its lower corner, out of the way of its marks.
+.cameras-far {
+  position: absolute;
+  left: 0.5rem;
+  bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: calc(100% - 1rem);
+  margin: 0;
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mat-sys-surface) 88%, transparent);
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+  pointer-events: none;
+}
+
+// Top left: the top right belongs to the zoom buttons. The map stays reachable between the controls.
 .controls {
   position: absolute;
   left: 0.5rem;

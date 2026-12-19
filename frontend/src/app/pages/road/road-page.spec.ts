@@ -74,6 +74,7 @@ describe('RoadPage', () => {
     cameras: FeatureCollectionCameraProperties['features'] = [],
     passes: MountainPass[] = [],
     collection: FeatureCollectionIncidentProperties = incidents(),
+    towns = ['Bilbao', 'Orozko', 'Zambrana'],
   ) {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('/api/v1/roads/AP-68').flush({
@@ -86,7 +87,7 @@ describe('RoadPage', () => {
       cameras: 0,
       pastIncidents: 0,
       inHistory: true,
-      towns: ['Bilbao', 'Orozko', 'Zambrana'],
+      towns,
       provinces: [],
       // Bilbao and Zambrana are towns with a page; Orozko stands here for a village that has none.
       townSlugs: { Bilbao: 'bilbao', Zambrana: 'zambrana' },
@@ -185,8 +186,8 @@ describe('RoadPage', () => {
 
     const focused = page.querySelectorAll('bd-incident-card.focused');
     expect([...focused].map((card) => card.id)).toEqual(['incident-GUID_1']);
-    expect(focused[0].querySelector('.camera')?.getAttribute('aria-label')).toBe(
-      'Ampliar la cámara Zuia, a 1,1 km',
+    expect(focused[0].querySelector('.camera')?.textContent?.replace(/\s+/g, ' ')).toContain(
+      'Cámara más cercana: Zuia a 1,1 km',
     );
     expect(page.querySelectorAll('bd-road-strip .marker.focused')).toHaveLength(1);
     expect(map.focus()).toBe('GUID_1');
@@ -195,15 +196,43 @@ describe('RoadPage', () => {
     expect(scrolled.mock.contexts[0]).toBe(focused[0]);
     expect(focused[0].classList).toContain('highlight');
 
-    // A planned incident is shown in place too, though the map leaves it out; it has no camera near.
+    // In force and with a position: nothing to say under the map, and only it on the strip.
+    const onMap = () =>
+      (map.incidents() as FeatureCollectionIncidentProperties).features.map(
+        (feature) => feature.id,
+      );
+    expect(onMap()).toEqual(['GUID_1']);
+    expect(page.querySelector('.unplaced')).toBeNull();
+    expect(page.querySelectorAll('bd-road-strip .marker')).toHaveLength(1);
+
+    // A planned incident is shown in place too: on the strip and the map, which otherwise leave out
+    // what has not started, and marked as planned. It has no camera near. The feed gave it no
+    // coordinates, which is said under the map rather than left for the reader to wonder at.
     await TestBed.inject(Router).navigate([], { fragment: 'incident-GUID_2' });
     await fixture.whenStable();
     expect(page.querySelector('bd-incident-card.focused')?.id).toBe('incident-GUID_2');
     expect(page.querySelector('bd-incident-card .camera')).toBeNull();
+    expect(onMap()).toEqual(['GUID_1', 'GUID_2']);
+    expect(
+      page.querySelector('bd-road-strip .marker.upcoming.focused')?.getAttribute('aria-label'),
+    ).toBe('Programada: Evento, km 12');
+    expect(page.querySelector('.unplaced')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'La incidencia seleccionada no está en el mapa: la fuente da su kilómetro, pero no sus coordenadas.',
+    );
     expect(scrolled).toHaveBeenCalledTimes(2);
     expect([...page.querySelectorAll('.highlight')].map((card) => card.id)).toEqual([
       'incident-GUID_2',
     ]);
+
+    // Let go of (its cross leads to the page with no incident named), the page shows none in place:
+    // no card stands out, the strip marks none and the map goes nowhere.
+    expect(page.querySelector('bd-incident-card.focused .unfocus')).not.toBeNull();
+    await TestBed.inject(Router).navigate([]);
+    await fixture.whenStable();
+    expect(page.querySelector('bd-incident-card.focused')).toBeNull();
+    expect(page.querySelectorAll('bd-road-strip .marker.focused')).toHaveLength(0);
+    expect(map.focus()).toBeNull();
+    expect(scrolled).toHaveBeenCalledTimes(2);
 
     // One that has cleared since the link was shared: the page says so, and scrolls nowhere.
     expect(page.querySelector('.cleared')).toBeNull();
@@ -259,7 +288,7 @@ describe('RoadPage', () => {
       [...page.querySelectorAll('bd-camera-grid .name')].map((name) => name.textContent),
     ).toEqual(['Altube']);
     expect(page.querySelector('bd-camera-grid .silent')?.textContent).toContain(
-      'No se muestra una cámara que lleva más de un día sin publicar imágenes.',
+      'Una cámara más no se muestra: lleva más de un día sin imagen.',
     );
     // Zuia's picture of 2020 is no one's nearest camera.
     expect(

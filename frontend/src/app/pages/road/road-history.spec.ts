@@ -67,14 +67,15 @@ describe('RoadHistory', () => {
       [{ weekday: 5, hour: 18, count: 4 }],
     );
 
-    expect(text).toContain('apenas recoge esta carretera: 184 incidencias desde 2021');
-    expect(text).toContain('Bidean guarda las que se publican en ella desde el 13 dic 2026');
+    expect(text).toContain(
+      'El histórico oficial de la Dirección de Tráfico apenas incluye esta carretera. Estos datos son los que Bidean ha registrado desde el 13 dic 2026.',
+    );
     const tiles = [...section.querySelectorAll('.tile')].map((tile) =>
       [...tile.children].map((part) => part.textContent?.trim()).join(' '),
     );
     expect(tiles).toEqual(['94 incidencias', '6 accidentes', '48 obras']);
     expect(text).toContain(
-      'Cuando Bidean haya visto 30 incidencias en ella, sin contar las obras, aquí se verá dónde y cuándo ocurren: lleva 4.',
+      'Aún hay pocas incidencias registradas para mostrar dónde y cuándo ocurren: 4 de las 30 necesarias.',
     );
     expect(section.querySelector('bd-chart')).toBeNull();
     // Its eight incidents of the last year are not shown as the road's history.
@@ -100,13 +101,18 @@ describe('RoadHistory', () => {
         [...row.children].map((cell) => cell.textContent?.trim()).join(' '),
       );
 
-    // Five days in, the record has seen no Saturday: where is drawn, when is not yet.
-    expect(titles()).toEqual(['Dónde: incidencias por kilómetro', 'Cuánto suelen durar']);
+    // Five days in, the record has seen no Saturday: where is drawn, when is not yet, and its card
+    // says from which day it will be.
+    expect(titles()).toEqual([
+      'Dónde: incidencias por kilómetro',
+      'Cuándo: día y hora',
+      'Cuánto suelen durar',
+    ]);
     expect(section.querySelectorAll('bd-chart')).toHaveLength(1);
     expect(text).toContain('Más accidentes en: km 70 (4), km 104 (2)');
-    expect(text).not.toContain('Cuando Bidean haya visto');
+    expect(text).not.toContain('Aún hay pocas incidencias');
     expect(text).toContain(
-      'El gráfico de día y hora llegará cuando Bidean lleve cuatro semanas siguiendo esta carretera, para que todos los días de la semana cuenten igual: lleva 5 días.',
+      'Disponible a partir del 10 ene 2027, cuando haya cuatro semanas de datos.',
     );
     // The table next to the chart carries the same record.
     expect(rows()).toEqual(['70 4 11', '104 2 15']);
@@ -120,6 +126,7 @@ describe('RoadHistory', () => {
       'Cuánto suelen durar',
     ]);
     expect(section.querySelectorAll('bd-chart')).toHaveLength(2);
+    expect(section.textContent).not.toContain('Disponible a partir del');
     expect(rows()).toEqual(['70 4 11', '104 2 15', 'vie 18:00–19:00 20', 'lun 08:00–09:00 12']);
     http.expectNone((request) => request.url.startsWith('/api/v1/history/roads'));
     http.verify();

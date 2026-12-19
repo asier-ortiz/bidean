@@ -30,12 +30,13 @@ import { IconName } from './icons';
   template: `
     <ul>
       @for (warning of groups(); track warning.id) {
-        <li [attr.data-severity]="warning.severity">
+        <li [attr.data-severity]="warning.severity" [class]="level(warning)">
           <bd-icon [name]="icon(warning)" />
           <span class="body">
             <!-- The spaces are kept (&ngsp;) so that the card is read out word by word. -->
             <strong>{{ cause(warning) }}</strong>&ngsp;
-            <span class="severity">{{ severity(warning) }}</span>&ngsp;
+            <!-- Read after what it is about, and shown on the card's top edge. -->
+            <span class="plate">{{ severity(warning) }}</span>&ngsp;
             <span class="where">{{ zone(warning) }} · {{ day(warning) }}</span
             >&ngsp;
             @if (words(warning); as words) {
@@ -54,24 +55,26 @@ import { IconName } from './icons';
     </p>
   `,
   styles: `
+    /* Each card carries its level on a plate that straddles its top edge: room for half of it above
+       the first card, and between cards. */
     ul {
       display: grid;
-      gap: 0.5rem;
+      gap: 1.2rem;
       margin: 0;
-      padding: 0;
+      padding: 0.7rem 0 0;
       list-style: none;
     }
 
     li {
       --warning-color: light-dark(#8a6100, #fbbf24);
 
+      position: relative;
       display: flex;
       gap: 0.75rem;
       align-items: flex-start;
-      padding: 0.75rem 0.875rem;
+      padding: 1.1rem 0.875rem 0.75rem;
       border-radius: 0.75rem;
-      border: 1px solid var(--mat-sys-outline-variant);
-      border-left: 4px solid var(--warning-color);
+      border: 1px solid color-mix(in srgb, var(--warning-color) 60%, var(--mat-sys-outline-variant));
       background: var(--mat-sys-surface-container-lowest);
 
       &[data-severity='ORANGE'] {
@@ -92,11 +95,6 @@ import { IconName } from './icons';
     .body {
       display: grid;
       gap: 0.125rem;
-    }
-
-    .severity {
-      color: var(--warning-color);
-      font-weight: 600;
     }
 
     .where,
@@ -185,6 +183,18 @@ export class WeatherWarningList {
         return $localize`:@@agenda.tomorrow:Mañana`;
       default:
         return this.formats.weekDay(warning.day);
+    }
+  }
+
+  /** The colours of its plate. */
+  protected level(warning: WarningGroup): string {
+    switch (warning.severity) {
+      case 'RED':
+        return 'level-severe';
+      case 'ORANGE':
+        return 'level-serious';
+      default:
+        return 'level-caution';
     }
   }
 

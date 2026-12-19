@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Road } from '../../api/models';
 import { alertSummary } from '../../core/alerts';
@@ -69,13 +77,24 @@ const SHOWN = 5;
     <ul class="list" id="followed-list">
       @for (entry of shown(); track entry.road) {
         <li [attr.data-type]="entry.inForce[0]?.properties?.type ?? null">
-          <a class="row" [routerLink]="roadPath(entry.road)">
+          <!-- Under the pointer, or reached with the keyboard, its line stands out on the map. -->
+          <a
+            class="row"
+            [routerLink]="roadPath(entry.road)"
+            (mouseenter)="pointed.emit(entry.road)"
+            (mouseleave)="pointed.emit(null)"
+            (focus)="pointed.emit(entry.road)"
+            (blur)="pointed.emit(null)"
+          >
             <bd-road-badge [code]="entry.road" />
             <span class="text">
               @if (entry.ends) {
                 <span class="ends">{{ entry.ends }}</span>
               }
-              @if (!store.loaded()) {
+              @if (!store.loaded() && store.error()) {
+                <!-- Not "loading" for ever: the incidents did not come. -->
+                <span class="state" i18n="@@home.roadNoData">Sin datos ahora mismo</span>
+              } @else if (!store.loaded()) {
                 <span class="state" i18n="@@common.loading">Cargando…</span>
               } @else if (entry.inForce[0]; as worst) {
                 <span class="state busy">
@@ -237,6 +256,11 @@ const SHOWN = 5;
 export class FollowedRoadsPanel {
   /** The catalogue, for the towns at each road's ends. */
   readonly roads = input<readonly Road[]>([]);
+  /**
+   * The road under the pointer or the keyboard's focus, and null once neither is on one: for the
+   * page's map, beside the list on a wide screen, to show which of its lines that road is.
+   */
+  readonly pointed = output<string | null>();
 
   private readonly followed = inject(FollowedRoads);
   protected readonly store = inject(IncidentStore);

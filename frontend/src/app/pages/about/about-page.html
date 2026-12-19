@@ -1,8 +1,8 @@
 <article>
   <h1 i18n="@@about.heading">Acerca de Bidean</h1>
   <p class="lead" i18n="@@about.lead">
-    <em>Bidean</em> significa «en camino» en euskera. Reúne lo que pasa ahora en las carreteras de
-    Euskadi, para mirarlo en el móvil antes de salir.
+    Bidean reúne lo que pasa ahora en las carreteras de Euskadi: incidencias, obras, cámaras y
+    puertos de montaña, con los datos oficiales de tráfico.
   </p>
 
   <section aria-labelledby="sources-title">
@@ -13,7 +13,12 @@
         acceso de datos de la DGT. Bidean las lee cada cinco minutos.
       </li>
       <li i18n="@@about.source.openData">
-        <strong>Histórico, cámaras y puertos de montaña:</strong> Open Data Euskadi.
+        <strong>Histórico, cámaras y puertos de montaña:</strong>&ngsp;
+        <a href="https://opendata.euskadi.eus/" rel="noopener" target="_blank">Open Data Euskadi</a
+        >, con licencia
+        <a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener" target="_blank"
+          >CC BY 4.0</a
+        >.
       </li>
       <li i18n="@@about.source.weather">
         <strong>Avisos meteorológicos:</strong> Euskalmet, la agencia vasca de meteorología, a
@@ -43,11 +48,25 @@
     <p i18n="@@about.privacyAlerts">
       Si activas los avisos, el servidor guarda lo necesario para enviártelos: la dirección que da
       tu navegador para recibirlos, tus carreteras y tus horas. No lleva tu nombre ni tu correo, y
-      se borra cuando los desactivas.
+      se borra cuando los desactivas. Los avisos viajan por el servicio de notificaciones de tu
+      navegador (el de Google, Mozilla, Apple o Microsoft, según cuál uses), que sabe que te llega
+      un aviso pero no puede leerlo.
     </p>
     <p i18n="@@about.privacyLocation">
-      «Cerca de ti» calcula en tu navegador qué tienes cerca: Bidean no recibe tu ubicación. El mapa
-      sí pide a OpenFreeMap las imágenes de tu zona, como cuando lo mueves a mano.
+      El mapa se carga desde
+      <a href="https://openfreemap.org/" rel="noopener" target="_blank">OpenFreeMap</a>: tu
+      navegador le pide directamente las imágenes de la zona que ves, así que ese servidor recibe tu
+      dirección IP, como cualquier web que visitas. «Cerca de ti» calcula en tu navegador qué tienes
+      cerca: Bidean no recibe tu ubicación.
+    </p>
+    <p i18n="@@about.privacyRights">
+      Los datos de los avisos se usan solo para enviártelos, y porque tú los activas. Como no
+      guardamos nada que diga quién eres, la forma de borrarlos es desactivar los avisos en el mismo
+      navegador; si no puedes, escríbenos. Si crees que tus datos no se han tratado bien, puedes
+      reclamar ante la
+      <a href="https://www.aepd.es/" rel="noopener" target="_blank"
+        >Agencia Española de Protección de Datos</a
+      >.
     </p>
   </section>
 
@@ -62,11 +81,11 @@
     </p>
   </section>
 
-  <section aria-labelledby="code-title">
-    <h2 id="code-title" i18n="@@about.codeTitle">Código abierto</h2>
-    <p i18n="@@about.codeBody">
-      Bidean está hecho con Spring Boot y Angular por Asier Ortiz, y su código es abierto en
-      <a href="https://github.com/asier-ortiz/bidean" rel="noopener" target="_blank">GitHub</a>.
+  <section aria-labelledby="contact-title">
+    <h2 id="contact-title" i18n="@@about.contactTitle">Contacto</h2>
+    <p i18n="@@about.contactBody">
+      Bidean es un proyecto personal de Asier Ortiz. Para avisar de un error, o para cualquier cosa
+      sobre tus datos, escribe a <a [href]="'mailto:' + contact">{{ contact }}</a>.
     </p>
   </section>
 </article>

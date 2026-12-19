@@ -104,6 +104,24 @@ export class FollowedRoads {
     );
   }
 
+  /**
+   * Puts a road just unfollowed back where it was in the list, in the way it was followed.
+   *
+   * @returns false when the list has filled up meanwhile
+   */
+  restore(followed: FollowedRoad, at: number): boolean {
+    if (this.isFollowed(followed.road)) {
+      return true;
+    }
+    if (this.list().length >= MAX_FOLLOWED) {
+      return false;
+    }
+    const roads = [...this.list()];
+    roads.splice(Math.min(Math.max(at, 0), roads.length), 0, followed);
+    this.write(roads, this.alert());
+    return true;
+  }
+
   /** Follows a followed road one way, or both (undefined). */
   setWay(road: string, way: Way | undefined): void {
     this.write(

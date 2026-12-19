@@ -14,15 +14,20 @@ import { Api } from '../../api/api';
 import { historyCoverage } from '../../api/fn/history/history-coverage';
 import { historyHexagons } from '../../api/fn/history/history-hexagons';
 import { historyOverview } from '../../api/fn/history/history-overview';
-import { MonthCount } from '../../api/models';
+import { MonthCount, Road } from '../../api/models';
 import { DARK_CHARTS, LIGHT_CHARTS } from '../../core/chart-colors';
 import { Formats } from '../../core/format';
 import {
+  busiestDays,
+  busiestHours,
   calendarChart,
   calendarHeight,
   hourChart,
   monthChart,
+  monthLabel,
+  monthRange,
   weekdayNames,
+  weekdayOf,
 } from '../../core/history-charts';
 import { INCIDENT_TYPES, IncidentType } from '../../core/incidents';
 import { currentLang, pagePath } from '../../core/locale';
@@ -51,8 +56,8 @@ const TYPES: IncidentType[] = [
  * The history of the Basque Country's roads since 2021, filtered by period and type through the URL
  * (?p=2024&t=ACCIDENT), so a view can be shared as a link.
  */
-/** How many of the roads the history leaves out are named, before an ellipsis. */
-const LEFT_OUT_SHOWN = 12;
+/** How many of the roads the history leaves out are named: the best known, for the rest to be guessed. */
+const LEFT_OUT_NAMED = 4;
 
 @Component({
   selector: 'bd-data-page',
@@ -77,17 +82,25 @@ export class DataPage {
 
   /**
    * The roads the history leaves out although the live feed publishes their incidents (the AP-8, the
-   * GI-20, the BI-30…): the page's figures say nothing of them, and it says which they are.
+   * A-1, the GI-20…): the page's figures say nothing of them, and a reader who looks for the AP-8
+   * among the roads with most incidents has to be told why it is not there. The few with most going
+   * on are named, those with most cameras and incidents, which are the ones a reader would miss.
    */
   private readonly catalogue = inject(RoadCatalogue);
   protected readonly leftOut = computed(() => {
-    const codes = this.catalogue
+    const weight = (road: Road) => road.cameras + road.activeIncidents + road.pastIncidents;
+    const roads = this.catalogue
       .list()
       .filter((road) => !road.inHistory)
-      .map((road) => road.code);
-    return codes.length === 0
-      ? null
-      : codes.slice(0, LEFT_OUT_SHOWN).join(', ') + (codes.length > LEFT_OUT_SHOWN ? '…' : '');
+      .sort((a, b) => weight(b) - weight(a));
+    if (roads.length === 0) {
+      return null;
+    }
+    const named = roads.slice(0, LEFT_OUT_NAMED).map((road) => road.code);
+    return {
+      names: new Intl.ListFormat(this.lang, { type: 'conjunction' }).format(named),
+      others: roads.length > named.length,
+    };
   });
 
   /** "year" for the last twelve months, a year such as "2024", or "all". */
@@ -143,10 +156,7 @@ export class DataPage {
   );
   protected readonly accidents = computed(() => this.data()?.byType['ACCIDENT'] ?? 0);
   protected readonly topRoad = computed(() => this.data()?.roads[0] ?? null);
-  protected readonly busiest = computed(() => {
-    const hours = [...(this.data()?.hours ?? [])].sort((a, b) => b.count - a.count);
-    return hours[0] ?? null;
-  });
+  protected readonly busiest = computed(() => this.busiestHours()[0] ?? null);
   protected readonly weekdays = weekdayNames(this.lang);
   protected readonly maxRoad = computed(() => this.data()?.roads[0]?.count ?? 1);
 
@@ -168,17 +178,28 @@ export class DataPage {
     const data = this.data();
     return data && this.narrow() ? calendarHeight(data.from, data.to) : null;
   });
-  protected readonly months = computed(() => {
+  private readonly monthCounts = computed<MonthCount[]>(() => {
     const byMonth = new Map<string, number>();
     for (const day of this.data()?.days ?? []) {
       const month = day.day.slice(0, 7);
       byMonth.set(month, (byMonth.get(month) ?? 0) + day.count);
     }
-    const months: MonthCount[] = [...byMonth.entries()]
+    return [...byMonth.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([month, incidents]) => ({ month, incidents, accidents: 0 }));
-    return monthChart(months, this.colors(), this.lang, UNIT(), NO_DATA());
   });
+  protected readonly months = computed(() =>
+    monthChart(this.monthCounts(), this.colors(), this.lang, UNIT(), NO_DATA()),
+  );
+
+  /**
+   * What the charts say, in a few rows under each: nothing on the page depends on reading a colour
+   * or hovering a mark. The calendar's busiest days, every month of a longer period, and the hours
+   * of the week with most incidents.
+   */
+  protected readonly busiestDays = computed(() => busiestDays(this.data()?.days ?? []));
+  protected readonly monthTable = computed(() => monthRange(this.monthCounts()));
+  protected readonly busiestHours = computed(() => busiestHours(this.data()?.hours ?? []));
   protected readonly hours = computed(() =>
     hourChart(this.data()?.hours ?? [], this.colors(), this.lang, UNIT(), {
       vertical: this.narrow(),
@@ -224,6 +245,15 @@ export class DataPage {
   protected hourRange(hour: number): string {
     const pad = (value: number) => String(value).padStart(2, '0');
     return `${pad(hour)}:00–${pad(hour + 1)}:00`;
+  }
+
+  /** "sáb 14 feb 2026": its weekday first, which is what tells a day of traffic from another. */
+  protected dayLabel(day: string): string {
+    return `${this.weekdays[weekdayOf(day) - 1]} ${this.formats.fullDate(day)}`;
+  }
+
+  protected month(month: string): string {
+    return monthLabel(month, this.lang);
   }
 }
 

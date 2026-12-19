@@ -9,6 +9,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { IncidentClearedMessage, IncidentOpenedMessage } from '../api/models';
+import { Confirmation, Confirmations } from '../core/confirmations';
 import { FollowedRoads } from '../core/followed-roads';
 import { Formats } from '../core/format';
 import { INCIDENT_TYPES, IncidentType, closesRoad } from '../core/incidents';
@@ -18,12 +19,15 @@ import { currentLang, pagePath } from '../core/locale';
 import { onLeg } from '../core/legs';
 import { roadSlug } from '../core/road-code';
 import { Icon } from './icon';
+import { IconName } from './icons';
 
 interface Notice {
   id: number;
   type: IncidentType | null;
   text: string;
   road: string | null;
+  /** Not news from a road: what the visitor has just done, said back, with what to do next. */
+  done?: Confirmation;
 }
 
 /** Started earlier than this and it is not news: after a deployment every incident is "opened". */
@@ -31,12 +35,16 @@ const NEWS_WINDOW_MS = 60 * 60_000;
 /** Starting later than this, it is an announcement (works, a race next week), not news from the road. */
 const ANNOUNCED_AHEAD_MS = 5 * 60_000;
 const SHOWN_FOR_MS = 20_000;
+/** What the visitor did themselves needs less reading; longer when it can still be undone. */
+const DONE_SHOWN_FOR_MS = 6_000;
+const UNDOABLE_SHOWN_FOR_MS = 9_000;
 const MAX_SHOWN = 3;
 
 /**
  * Says so, on whatever page is open, when an incident appears on one of the roads the visitor follows,
  * in the way they follow it, or one on them clears. Roadworks are left out: they are planned and
- * seldom news.
+ * seldom news. The same place says back what the visitor has just done (a road followed, the way
+ * changed), one such notice at a time.
  */
 @Component({
   selector: 'bd-live-notices',
@@ -45,14 +53,28 @@ const MAX_SHOWN = 3;
   template: `
     <div class="notices" aria-live="polite">
       @for (notice of notices(); track notice.id) {
-        <div class="notice" [attr.data-type]="notice.type" [class.cleared]="!notice.type">
-          <bd-icon [name]="notice.type ? 'warning' : 'check-circle'" />
+        <div
+          class="notice"
+          [attr.data-type]="notice.type"
+          [class.cleared]="!notice.type && !notice.done"
+          [class.done]="notice.done"
+        >
+          <bd-icon [name]="icon(notice)" [class.star]="notice.done?.icon === 'star-filled'" />
           @if (notice.road) {
             <a [routerLink]="roadPath(notice.road)" (click)="dismiss(notice.id)">{{
               notice.text
             }}</a>
           } @else {
             <span>{{ notice.text }}</span>
+          }
+          @if (notice.done?.action; as action) {
+            @if (action.path) {
+              <a class="act" [routerLink]="action.path" (click)="dismiss(notice.id)">{{
+                action.label
+              }}</a>
+            } @else {
+              <button type="button" class="act" (click)="act(notice)">{{ action.label }}</button>
+            }
           }
           <button
             type="button"
@@ -96,6 +118,10 @@ export class LiveNotices {
       }
     });
 
+    inject(Confirmations)
+      .said.pipe(takeUntilDestroyed())
+      .subscribe((done) => this.confirm(done));
+
     inject(LiveUpdates)
       .messages.pipe(takeUntilDestroyed(inject(DestroyRef)))
       .subscribe((message) => {
@@ -109,6 +135,35 @@ export class LiveNotices {
 
   protected dismiss(id: number): void {
     this.notices.update((notices) => notices.filter((notice) => notice.id !== id));
+  }
+
+  protected icon(notice: Notice): IconName {
+    return notice.done
+      ? (notice.done.icon ?? 'check-circle')
+      : notice.type
+        ? 'warning'
+        : 'check-circle';
+  }
+
+  /** Does what a confirmation offers, undoing it say, and takes the notice away. */
+  protected act(notice: Notice): void {
+    notice.done?.action?.run?.();
+    this.dismiss(notice.id);
+  }
+
+  /** What the visitor has just done takes the place of what they did before: the last one stands. */
+  private confirm(done: Confirmation): void {
+    const id = ++this.sequence;
+    this.notices.update((notices) =>
+      [
+        ...notices.filter((notice) => !notice.done),
+        { id, type: null, road: null, text: done.text, done },
+      ].slice(-MAX_SHOWN),
+    );
+    setTimeout(
+      () => this.dismiss(id),
+      done.action?.run ? UNDOABLE_SHOWN_FOR_MS : DONE_SHOWN_FOR_MS,
+    );
   }
 
   protected roadPath(road: string): string {

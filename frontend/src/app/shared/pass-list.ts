@@ -5,7 +5,7 @@ import { MountainPass } from '../api/models';
 import { Formats } from '../core/format';
 import { currentLang, pagePath } from '../core/locale';
 import { Now } from '../core/now';
-import { passCause, passName, passStates, worstState } from '../core/passes';
+import { PASS_STATES, passCause, passName, passStates, worstState } from '../core/passes';
 import { roadSlug } from '../core/road-code';
 import { Icon } from './icon';
 import { RoadBadge } from './road-badge';
@@ -21,7 +21,7 @@ import { RoadBadge } from './road-badge';
   template: `
     <ul class="passes" [class.compact]="compact()">
       @for (pass of passes(); track pass.id) {
-        <li [attr.data-state]="worst(pass)">
+        <li [attr.data-state]="worst(pass)" [class]="level(pass)">
           @if (linked() && pass.road) {
             <a class="pass" [routerLink]="roadPath(pass.road)">
               <ng-container *ngTemplateOutlet="content; context: { $implicit: pass }" />
@@ -44,7 +44,12 @@ import { RoadBadge } from './road-badge';
             &ngsp;<bd-road-badge [code]="pass.road" />
           }
         </span>
-        &ngsp;<span class="state">{{ states(pass) }}</span>
+        @if (plate(pass); as plate) {
+          &ngsp;<span class="plate">{{ plate }}</span>
+        }
+        @if (states(pass) !== plate(pass)) {
+          &ngsp;<span class="state">{{ states(pass) }}</span>
+        }
         @if (!compact() || cause(pass)) {
           <span class="meta">
             @if (cause(pass); as cause) {
@@ -82,6 +87,29 @@ export class PassList {
   protected readonly name = passName;
   protected readonly states = passStates;
   protected readonly worst = worstState;
+
+  /**
+   * What the pass asks, in a word, on the card's top edge: the most any vehicle is asked. Not in the
+   * list of them all, a row each, where the state is said at the end of the row.
+   */
+  protected plate(pass: MountainPass): string | null {
+    const worst = worstState(pass);
+    return this.compact() || worst === 'UNKNOWN' ? null : PASS_STATES[worst].label;
+  }
+
+  /** The colours of its plate. */
+  protected level(pass: MountainPass): string {
+    switch (worstState(pass)) {
+      case 'CLOSED':
+        return 'level-severe';
+      case 'CHAINS':
+        return 'level-serious';
+      case 'CAUTION':
+        return 'level-caution';
+      default:
+        return 'level-fine';
+    }
+  }
 
   protected cause(pass: MountainPass): string | null {
     return passCause(pass.cause);

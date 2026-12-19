@@ -13,6 +13,7 @@
     <mat-label i18n="@@roads.filter">Filtrar por código o localidad</mat-label>
     <bd-icon matPrefix name="search" class="prefix" />
     <input
+      #filter
       matInput
       type="search"
       autocomplete="off"
@@ -63,6 +64,15 @@
       Ninguna carretera coincide con lo escrito. Prueba con el código, como BI-631, o con una
       localidad por la que pase.
     </p>
+    <!-- The way back to the whole list, where the field has no cross of its own to clear it. -->
+    <button
+      type="button"
+      class="text-button clear"
+      (click)="query.set(''); filter.focus()"
+      i18n="@@common.clearFilter"
+    >
+      Quitar el filtro
+    </button>
   }
 } @else if (catalogue.error()) {
   <p class="empty" i18n="@@roads.loadError">No se ha podido cargar la lista de carreteras.</p>

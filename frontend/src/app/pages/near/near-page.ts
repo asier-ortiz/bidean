@@ -35,6 +35,7 @@ import { FollowButton } from '../../shared/follow-button';
 import { Icon } from '../../shared/icon';
 import { IncidentCard } from '../../shared/incident-card';
 import { RoadBadge } from '../../shared/road-badge';
+import { SearchInstead } from './search-instead';
 
 /** How far around the visitor the page looks, in kilometres. */
 export const RADII = [5, 10, 25] as const;
@@ -65,7 +66,16 @@ interface NearRoadEntry {
  */
 @Component({
   selector: 'bd-near-page',
-  imports: [CameraGrid, FollowButton, Icon, IncidentCard, LiveMap, RoadBadge, RouterLink],
+  imports: [
+    CameraGrid,
+    FollowButton,
+    Icon,
+    IncidentCard,
+    LiveMap,
+    RoadBadge,
+    RouterLink,
+    SearchInstead,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './near-page.html',
   styleUrl: './near-page.scss',
@@ -79,6 +89,7 @@ export class NearPage {
   protected readonly store = inject(IncidentStore);
   protected readonly radii = RADII;
   protected readonly roadsPath = '/' + pagePath('roads', this.lang);
+  protected readonly aboutPath = '/' + pagePath('about', this.lang);
 
   protected readonly radius = signal<Radius>(10);
   protected readonly allRoads = signal(false);
@@ -209,12 +220,24 @@ export class NearPage {
     return position ? `${position.takenAt}:${this.radius()}` : null;
   });
 
+  /**
+   * Asked where they are and left with nothing: the position did not come and there is none from
+   * before. The page then offers the search, in place of a message and a blank.
+   */
+  protected readonly stranded = computed(() => {
+    const state = this.here.state();
+    return (
+      this.here.position() === null &&
+      (state === 'denied' || state === 'unavailable' || state === 'unsupported')
+    );
+  });
+
   constructor() {
     reloadCamerasEveryMinute(() => this.cameraList.reload());
     inject(Seo).update({
       page: 'near',
       title: $localize`:@@near.title:Cerca de ti`,
-      description: $localize`:@@near.description:Las incidencias, carreteras y cámaras de Euskadi más cercanas a ti. Tu ubicación no sale de tu dispositivo.`,
+      description: $localize`:@@near.description:Las incidencias, carreteras y cámaras de Euskadi más cercanas a ti. Bidean no recibe tu ubicación.`,
     });
 
     // Only in the browser, and without asking: a visitor who allowed it before sees what is near at

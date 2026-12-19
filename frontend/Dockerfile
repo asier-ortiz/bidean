@@ -23,6 +23,9 @@ WORKDIR /app
 COPY --from=build --chown=node:node /app/dist/bidean ./dist/bidean
 USER node
 EXPOSE 4000
+# The release this image is, as in the backend's image: `printenv BIDEAN_VERSION` in the container.
+ARG VERSION=dev
+ENV BIDEAN_VERSION=${VERSION}
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 \
     CMD ["wget", "-q", "--spider", "http://127.0.0.1:4000/healthz"]
 CMD ["node", "dist/bidean/server/server.mjs"]

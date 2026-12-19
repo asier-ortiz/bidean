@@ -392,7 +392,7 @@
       "gridPos": {
         "x": 0,
         "y": 14,
-        "w": 12,
+        "w": 8,
         "h": 8
       },
       "targets": [
@@ -423,9 +423,9 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 12,
+        "x": 8,
         "y": 14,
-        "w": 12,
+        "w": 8,
         "h": 8
       },
       "targets": [
@@ -438,6 +438,38 @@
       "fieldConfig": {
         "defaults": {
           "unit": "reqps",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "type": "timeseries",
+      "title": "Requests refused per hour",
+      "description": "Turned away by a limit on what one address may do: requests to the API in a minute, live streams held at once, wrong admin passwords. Next to nothing is the normal state; a steady number means a limit is too low for the visitors there are, or somebody is trying.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 14,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (limit) (increase(bidean_requests_refused_total[1h]))",
+          "legendFormat": "{{limit}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
           "custom": {
             "lineWidth": 2,
             "fillOpacity": 10

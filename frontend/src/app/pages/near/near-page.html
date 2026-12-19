@@ -44,18 +44,24 @@
 
     <p class="privacy">
       <bd-icon name="lock" />
-      <span i18n="@@near.privacy"
-        >Tu ubicación se queda en este dispositivo: Bidean no la recibe ni la guarda. Solo el mapa
-        pide a OpenFreeMap las imágenes de tu zona, como cuando lo mueves a mano.</span
-      >
+      <!-- What matters before the browser asks; the rest (the map's tiles) is on the About page. -->
+      <span>
+        <ng-container i18n="@@near.privacy"
+          >Bidean no recibe ni guarda tu ubicación: lo que tienes cerca se calcula en este
+          dispositivo.</ng-container
+        >
+        {{ ' ' }}<a [routerLink]="aboutPath" i18n="@@near.privacyMore">Más sobre la privacidad</a>
+      </span>
     </p>
 
     <div class="status" role="status">
       @switch (here.state()) {
         @case ('denied') {
+          <!-- A phone with its location switched off answers the same as a browser told no. -->
           <p class="problem" i18n="@@near.denied">
-            Este sitio no tiene permiso para usar tu ubicación. Puedes dárselo en los ajustes del
-            navegador y volver a intentarlo.
+            Este sitio no tiene permiso para usar tu ubicación. Comprueba que la ubicación del
+            dispositivo está activada y que el navegador se la permite a esta web, y vuelve a
+            intentarlo.
           </p>
         }
         @case ('unavailable') {
@@ -77,6 +83,10 @@
         </p>
       }
     </div>
+
+    @if (stranded()) {
+      <bd-search-instead />
+    }
   </header>
 
   @if (here.position()) {

@@ -1,64 +1,118 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RoadAlerts } from '../core/alerts';
+import { Confirmations } from '../core/confirmations';
 import { FollowedRoads, MAX_FOLLOWED } from '../core/followed-roads';
 import { WAYS, Way, wayLabel } from '../core/ways';
 import { Icon } from './icon';
 
+let menus = 0;
+
 /**
- * A star that follows a road, so that it shows on the home page and its alerts tell of it; once
- * followed, beside it, the way it is followed in: both, or towards one end. It waits for the stored
- * roads to be read: before that, a tap could not know whether it follows or unfollows.
+ * Follows a road, so that it shows on the home page and its alerts tell of it. Not followed, one tap
+ * follows it. Followed, the same button says so, with the way if it is one, and opens what can be
+ * done about it: follow it both ways or towards one end, or stop. In a list it is only a star, which
+ * follows and unfollows. Whatever it does is said back in a floating notice, since the result shows
+ * on another page. It waits for the stored roads to be read: before that, a tap could not know
+ * whether it follows or unfollows.
  */
 @Component({
   selector: 'bd-follow-button',
   imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.compact]': 'compact()' },
+  host: {
+    '[class.compact]': 'compact()',
+    '(document:click)': 'closeFromOutside($event)',
+    '(keydown.escape)': 'close(true)',
+  },
   template: `
-    <button
-      type="button"
-      [attr.aria-pressed]="following()"
-      [attr.aria-label]="compact() ? label() : null"
-      [title]="full() ? fullText : label()"
-      [disabled]="!followed.loaded()"
-      (click)="toggle()"
-    >
-      <bd-icon [name]="following() ? 'star-filled' : 'star'" />
-      @if (!compact()) {
-        @if (following()) {
-          <span i18n="@@follow.following">Siguiendo</span>
-        } @else {
-          <span i18n="@@follow.follow">Seguir</span>
+    @if (compact()) {
+      <button
+        type="button"
+        class="star"
+        [attr.aria-pressed]="following()"
+        [attr.aria-label]="label()"
+        [title]="label()"
+        [disabled]="!followed.loaded()"
+        (click)="toggle()"
+      >
+        <bd-icon [name]="following() ? 'star-filled' : 'star'" />
+      </button>
+    } @else if (!following()) {
+      <button
+        type="button"
+        class="pill"
+        [title]="label()"
+        [disabled]="!followed.loaded()"
+        (click)="toggle()"
+      >
+        <bd-icon name="star" />
+        <span i18n="@@follow.follow">Seguir</span>
+      </button>
+    } @else {
+      <button
+        #opener
+        type="button"
+        class="pill on"
+        [attr.aria-expanded]="open()"
+        [attr.aria-controls]="menuId"
+        (click)="open.set(!open())"
+      >
+        <bd-icon name="star-filled" />
+        <span i18n="@@follow.following">Siguiendo</span>
+        @if (followedWay(); as way) {
+          <!-- The space is for whoever hears the button read out: nothing draws it. -->
+          <span class="way-name">&ngsp;· {{ wayName(way) }}</span>
         }
-      }
-    </button>
-    @if (following() && !compact()) {
-      <label class="way">
-        <span class="visually-hidden" i18n="@@follow.way">Sentido que sigues</span>
-        <select (change)="changeWay($any($event.target).value)">
-          <option value="" [selected]="!followedWay()" i18n="@@follow.bothWays">
-            Los dos sentidos
-          </option>
+        <bd-icon class="caret" name="chevron-right" />
+      </button>
+      @if (open()) {
+        <div class="menu" [id]="menuId" role="group" [attr.aria-labelledby]="menuId + '-title'">
+          <p class="menu-title" [id]="menuId + '-title'" i18n="@@follow.way">Sentido que sigues</p>
+          <button type="button" [attr.aria-pressed]="!followedWay()" (click)="changeWay(undefined)">
+            <span class="mark"></span>
+            <span i18n="@@follow.bothWays">Los dos sentidos</span>
+          </button>
           @for (way of ways; track way) {
-            <option [value]="way" [selected]="followedWay() === way">{{ wayName(way) }}</option>
+            <button
+              type="button"
+              [attr.aria-pressed]="followedWay() === way"
+              (click)="changeWay(way)"
+            >
+              <span class="mark"></span>
+              <span>{{ wayName(way) }}</span>
+            </button>
           }
-        </select>
-      </label>
-    }
-    @if (full()) {
-      <span class="full" role="status">{{ fullText }}</span>
+          <span class="rule" aria-hidden="true"></span>
+          <button type="button" class="stop" (click)="toggle()">
+            <bd-icon name="close" />
+            <span i18n="@@follow.stop">Dejar de seguir</span>
+          </button>
+        </div>
+      }
     }
   `,
   styles: `
     :host {
+      position: relative;
       display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
+      max-width: 100%;
     }
-    button {
+    .pill {
       display: inline-flex;
       align-items: center;
       gap: 0.35rem;
+      max-width: 100%;
       min-height: var(--bd-target);
       padding: 0.45rem 0.9rem;
       border-radius: 999px;
@@ -68,14 +122,145 @@ import { Icon } from './icon';
       font: var(--mat-sys-label-large);
       cursor: pointer;
 
-      &[aria-pressed='true'] {
+      &.on {
+        padding-right: 0.55rem;
         border-color: transparent;
         background: var(--mat-sys-secondary-container);
         color: var(--mat-sys-on-secondary-container);
 
-        bd-icon {
+        bd-icon:first-child {
           color: var(--bd-sign-amber);
         }
+      }
+
+      &:hover:not(:disabled),
+      &:focus-visible {
+        background: var(--mat-sys-surface-container-high);
+      }
+
+      // Followed, it keeps its colour under the pointer and while its list is open.
+      &.on:hover,
+      &.on:focus-visible,
+      &.on[aria-expanded='true'] {
+        background: color-mix(
+          in srgb,
+          var(--mat-sys-on-secondary-container) 9%,
+          var(--mat-sys-secondary-container)
+        );
+      }
+
+      &:disabled {
+        cursor: default;
+        opacity: 0.6;
+      }
+    }
+    // The way a road is followed in, when it is one: a long town's name gives way first.
+    .way-name {
+      overflow: hidden;
+      min-width: 0;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    // The arrow of a list that opens under the button; up while it is open.
+    .caret {
+      flex: none;
+      transform: rotate(90deg);
+      transition: transform 120ms ease;
+
+      [aria-expanded='true'] > & {
+        transform: rotate(-90deg);
+      }
+    }
+    .menu {
+      position: absolute;
+      z-index: 4;
+      top: calc(100% + 0.35rem);
+      left: 0;
+      display: grid;
+      width: max-content;
+      min-width: 100%;
+      max-width: min(20rem, calc(100vw - 2rem));
+      padding: 0.35rem;
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: 0.875rem;
+      background: var(--mat-sys-surface-container);
+      color: var(--mat-sys-on-surface);
+      box-shadow: var(--mat-sys-level2);
+
+      button {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        min-height: max(2.5rem, var(--bd-target));
+        padding: 0.4rem 0.9rem 0.4rem 0.6rem;
+        border: 0;
+        border-radius: 0.5rem;
+        background: none;
+        color: inherit;
+        font: var(--mat-sys-body-large);
+        text-align: start;
+        cursor: pointer;
+
+        &:hover,
+        &:focus-visible {
+          background: var(--mat-sys-surface-container-highest);
+        }
+
+        &:focus-visible {
+          outline: 2px solid var(--mat-sys-primary);
+          outline-offset: -2px;
+        }
+
+        &[aria-pressed='true'] {
+          font-weight: 600;
+        }
+      }
+    }
+    .menu-title {
+      margin: 0;
+      padding: 0.4rem 0.6rem 0.25rem;
+      color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-label-medium);
+    }
+    // One of them is chosen, as a radio button shows it.
+    .mark {
+      flex: none;
+      box-sizing: border-box;
+      width: 1.1rem;
+      height: 1.1rem;
+      border: 2px solid var(--bd-control-edge);
+      border-radius: 50%;
+
+      [aria-pressed='true'] > & {
+        border: 0.35rem solid var(--mat-sys-primary);
+      }
+    }
+    // Stopping is apart from the ways, under a rule.
+    .rule {
+      margin: 0.35rem 0.25rem;
+      border-top: 1px solid var(--mat-sys-outline-variant);
+    }
+    .stop bd-icon {
+      width: 1.1rem;
+      color: var(--mat-sys-on-surface-variant);
+    }
+    // An icon alone, beside a road in a list.
+    .star {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.75rem;
+      height: 2.75rem;
+      padding: 0;
+      border: 0;
+      border-radius: 999px;
+      background: none;
+      color: var(--mat-sys-on-surface-variant);
+      font-size: 1.15rem;
+      cursor: pointer;
+
+      &[aria-pressed='true'] bd-icon {
+        color: var(--bd-sign-amber);
       }
 
       &:hover:not(:disabled),
@@ -87,33 +272,6 @@ import { Icon } from './icon';
         cursor: default;
         opacity: 0.6;
       }
-    }
-    // An icon alone, beside a road in a list.
-    :host(.compact) button {
-      justify-content: center;
-      width: 2.75rem;
-      height: 2.75rem;
-      padding: 0;
-      border: 0;
-      color: var(--mat-sys-on-surface-variant);
-      font-size: 1.15rem;
-
-      &[aria-pressed='true'] {
-        background: none;
-      }
-    }
-    .way select {
-      min-height: max(2.3rem, var(--bd-target));
-      padding: 0 0.6rem;
-      border: 1px solid var(--bd-control-edge);
-      border-radius: 999px;
-      background: var(--mat-sys-surface);
-      color: var(--mat-sys-on-surface);
-      font: var(--mat-sys-label-large);
-    }
-    .full {
-      color: var(--mat-sys-error);
-      font: var(--mat-sys-body-small);
     }
   `,
 })
@@ -128,12 +286,17 @@ export class FollowButton {
 
   protected readonly followed = inject(FollowedRoads);
   private readonly alerts = inject(RoadAlerts);
+  private readonly confirmations = inject(Confirmations);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  private readonly opener = viewChild<ElementRef<HTMLButtonElement>>('opener');
 
   protected readonly ways = WAYS;
   protected readonly following = computed(() => this.followed.isFollowed(this.road()));
   protected readonly followedWay = computed(() => this.followed.wayOf(this.road()));
-  protected readonly full = signal(false);
-  protected readonly fullText = $localize`:@@follow.full:Ya sigues ${MAX_FOLLOWED}:max: carreteras, el máximo. Deja de seguir alguna para seguir esta.`;
+  /** What can be done about a followed road, open under the button. */
+  protected readonly open = signal(false);
+  protected readonly menuId = `follow-menu-${++menus}`;
 
   protected readonly label = computed(() =>
     this.following()
@@ -141,18 +304,83 @@ export class FollowButton {
       : $localize`:@@follow.followRoad:Seguir la ${this.road()}:road:`,
   );
 
+  /** Follows the road, or stops following it, and says so; a road unfollowed can be put back. */
   protected async toggle(): Promise<void> {
-    this.full.set(!(await this.alerts.toggleFollow(this.road(), this.way() ?? undefined)));
+    const road = this.road();
+    const at = this.followed.list().findIndex((followed) => followed.road === road);
+    const was = this.followed.list()[at];
+    if (this.open()) {
+      this.open.set(false);
+      // The button the list hung from goes with it: the keyboard moves to the one in its place.
+      afterNextRender(() => this.host.nativeElement.querySelector('button')?.focus(), {
+        injector: this.injector,
+      });
+    }
+    if (!(await this.alerts.toggleFollow(road, this.way() ?? undefined))) {
+      this.confirmations.say({
+        icon: 'info',
+        text: $localize`:@@follow.full:Ya sigues ${MAX_FOLLOWED}:max: carreteras, el máximo. Deja de seguir alguna para seguir esta.`,
+      });
+      return;
+    }
+    if (was) {
+      this.confirmations.say({
+        text: $localize`:@@follow.saidStopped:Ya no sigues la ${road}:road:`,
+        action: {
+          label: $localize`:@@common.undo:Deshacer`,
+          run: () => void this.alerts.refollow(was, at),
+        },
+      });
+    } else {
+      this.confirmations.say({
+        icon: 'star-filled',
+        text: this.followedText(),
+        action: { label: $localize`:@@follow.seeMine:Ver tus carreteras`, path: '/' },
+      });
+    }
   }
 
   protected wayName(way: Way): string {
     return wayLabel(way, this.towns());
   }
 
-  protected async changeWay(value: string): Promise<void> {
-    await this.alerts.setWay(
-      this.road(),
-      WAYS.find((way) => way === value),
-    );
+  /** Follows the road one way, or both (undefined), and says which it is now. */
+  protected async changeWay(way: Way | undefined): Promise<void> {
+    this.close(true);
+    if (way === this.followedWay()) {
+      return;
+    }
+    await this.alerts.setWay(this.road(), way);
+    this.confirmations.say({
+      icon: 'star-filled',
+      text: $localize`:@@follow.saidWay:Sigues la ${this.road()}:road: · ${way ? this.wayName(way) : BOTH_WAYS()}:way:`,
+    });
+  }
+
+  /** "Sigues la AP-8", with the way when it is followed in one. */
+  private followedText(): string {
+    const road = this.road();
+    const way = this.followedWay();
+    return way
+      ? $localize`:@@follow.saidWay:Sigues la ${road}:road: · ${this.wayName(way)}:way:`
+      : $localize`:@@follow.said:Sigues la ${road}:road:`;
+  }
+
+  /** Closes what is open under the button; the keyboard goes back to the button it came from. */
+  protected close(refocus = false): void {
+    if (this.open()) {
+      this.open.set(false);
+      if (refocus) {
+        this.opener()?.nativeElement.focus();
+      }
+    }
+  }
+
+  protected closeFromOutside(event: Event): void {
+    if (this.open() && !this.host.nativeElement.contains(event.target as Node)) {
+      this.open.set(false);
+    }
   }
 }
+
+const BOTH_WAYS = () => $localize`:@@follow.bothWays:Los dos sentidos`;

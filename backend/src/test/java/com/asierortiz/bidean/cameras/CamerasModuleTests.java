@@ -22,11 +22,18 @@ import com.asierortiz.bidean.shared.RoadCode;
 import com.asierortiz.bidean.towns.Province;
 import com.asierortiz.bidean.towns.Town;
 import com.asierortiz.bidean.towns.TownAreas;
+import com.github.benmanes.caffeine.cache.Ticker;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import java.net.URI;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -36,8 +43,10 @@ import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.Polygon;
 import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.cache.CacheManager;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -59,6 +68,18 @@ class CamerasModuleTests {
     static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 0x10, 'J', 'F', 'I', 'F'};
 
     static final URI IMAGE = URI.create("http://www.bizkaimove.com/camaras/cam1.jpg");
+
+    /** The time the image cache goes by, in nanoseconds: it passes only when a test says so. */
+    static final AtomicLong CACHE_TIME = new AtomicLong();
+
+    @TestConfiguration
+    static class CacheTime {
+
+        @Bean
+        Ticker cacheTime() {
+            return CACHE_TIME::get;
+        }
+    }
 
     @MockitoBean
     CameraFeed feed;
@@ -291,6 +312,36 @@ class CamerasModuleTests {
     }
 
     @Test
+    void downloadsASnapshotOnceHoweverManyAskForItAtOnce() throws Exception {
+        // Slow enough for every request to arrive before the first download ends.
+        publisher.stubFor(get("/camaras/cam1.jpg")
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "image/jpeg")
+                        .withBody(JPEG)
+                        .withFixedDelay(400)));
+        given(feed.fetchAll()).willReturn(List.of(kukularra(URI.create(publisher.baseUrl() + "/camaras/cam1.jpg"))));
+        ingestion.refresh();
+
+        List<Integer> statuses;
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var answers = IntStream.range(0, 8)
+                    .mapToObj(i -> executor.submit(() -> mvc.get()
+                            .uri("/api/v1/cameras/2:77/image")
+                            .exchange()
+                            .getResponse()
+                            .getStatus()))
+                    .toList();
+            statuses = new ArrayList<>();
+            for (var answer : answers) {
+                statuses.add(answer.get(10, TimeUnit.SECONDS));
+            }
+        }
+
+        assertThat(statuses).hasSize(8).containsOnly(200);
+        publisher.verify(1, getRequestedFor(urlPathEqualTo("/camaras/cam1.jpg")));
+    }
+
+    @Test
     void learnsWhenEachCameraLastPublishedASnapshotAndSaysSo() {
         // Only asked for the headers: no image is downloaded.
         publisher.stubFor(any(urlPathEqualTo("/camaras/cam1.jpg"))
@@ -351,9 +402,66 @@ class CamerasModuleTests {
         assertThat(mvc.get().uri("/api/v1/cameras/2:77/image?at=1797499688")).hasStatusOk();
         publisher.verify(1, getRequestedFor(urlPathEqualTo("/camaras/cam1.jpg")));
 
-        // The camera publishes again, and the next check learns of it: within the minute's cache.
+        // The camera publishes again, and the next check learns of it: long before what is kept runs out.
         snapshots.record("2:77", Instant.parse("2026-12-17T09:32:08Z"));
 
+        assertThat(mvc.get().uri("/api/v1/cameras/2:77/image")).hasStatusOk();
+        publisher.verify(2, getRequestedFor(urlPathEqualTo("/camaras/cam1.jpg")));
+    }
+
+    @Test
+    void keepsTheSnapshotACameraIsKnownToHaveForTenMinutesHoweverOftenItIsAskedFor() {
+        publisher.stubFor(get("/camaras/cam1.jpg")
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "image/jpeg")
+                        .withHeader("Last-Modified", "Thu, 17 Dec 2026 09:28:08 GMT")
+                        .withBody(JPEG)));
+        given(feed.fetchAll()).willReturn(List.of(kukularra(URI.create(publisher.baseUrl() + "/camaras/cam1.jpg"))));
+        ingestion.refresh();
+        snapshots.record("2:77", Instant.parse("2026-12-17T09:28:08Z"));
+
+        assertThat(mvc.get().uri("/api/v1/cameras/2:77/image")).hasStatusOk();
+        pass(Duration.ofMinutes(9));
+        assertThat(mvc.get().uri("/api/v1/cameras/2:77/image")).hasStatusOk();
+        publisher.verify(1, getRequestedFor(urlPathEqualTo("/camaras/cam1.jpg")));
+
+        // Eleven minutes after it was fetched, two after it was last asked for.
+        pass(Duration.ofMinutes(2));
+        assertThat(mvc.get().uri("/api/v1/cameras/2:77/image")).hasStatusOk();
+        publisher.verify(2, getRequestedFor(urlPathEqualTo("/camaras/cam1.jpg")));
+    }
+
+    @Test
+    void keepsForAMinuteAnImageOfACameraWhoseSnapshotTimeIsNotKnown() {
+        publisher.stubFor(get("/camaras/cam1.jpg")
+                .willReturn(aResponse().withHeader("Content-Type", "image/jpeg").withBody(JPEG)));
+        given(feed.fetchAll()).willReturn(List.of(kukularra(URI.create(publisher.baseUrl() + "/camaras/cam1.jpg"))));
+        ingestion.refresh();
+
+        assertThat(mvc.get().uri("/api/v1/cameras/2:77/image")).hasStatusOk();
+        pass(Duration.ofSeconds(59));
+        assertThat(mvc.get().uri("/api/v1/cameras/2:77/image")).hasStatusOk();
+        publisher.verify(1, getRequestedFor(urlPathEqualTo("/camaras/cam1.jpg")));
+
+        pass(Duration.ofSeconds(2));
+        assertThat(mvc.get().uri("/api/v1/cameras/2:77/image")).hasStatusOk();
+        publisher.verify(2, getRequestedFor(urlPathEqualTo("/camaras/cam1.jpg")));
+    }
+
+    @Test
+    void keepsForAMinuteAnImageOlderThanTheSnapshotAskedFor() {
+        // One of the publisher's servers still has the snapshot before the one the check learnt of.
+        publisher.stubFor(get("/camaras/cam1.jpg")
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "image/jpeg")
+                        .withHeader("Last-Modified", "Thu, 17 Dec 2026 09:28:08 GMT")
+                        .withBody(JPEG)));
+        given(feed.fetchAll()).willReturn(List.of(kukularra(URI.create(publisher.baseUrl() + "/camaras/cam1.jpg"))));
+        ingestion.refresh();
+        snapshots.record("2:77", Instant.parse("2026-12-17T09:32:08Z"));
+
+        assertThat(mvc.get().uri("/api/v1/cameras/2:77/image")).hasStatusOk();
+        pass(Duration.ofSeconds(61));
         assertThat(mvc.get().uri("/api/v1/cameras/2:77/image")).hasStatusOk();
         publisher.verify(2, getRequestedFor(urlPathEqualTo("/camaras/cam1.jpg")));
     }
@@ -366,6 +474,10 @@ class CamerasModuleTests {
 
         assertThat(mvc.get().uri("/api/v1/cameras/2:77/image")).hasStatus(HttpStatus.BAD_GATEWAY);
         assertThat(mvc.get().uri("/api/v1/cameras/9:999/image")).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    private static void pass(Duration time) {
+        CACHE_TIME.addAndGet(time.toNanos());
     }
 
     private Instant imageAt(String id) {

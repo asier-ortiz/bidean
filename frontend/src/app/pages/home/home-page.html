@@ -2,59 +2,44 @@
   <section class="intro">
     <h1 i18n="@@home.heading">Las carreteras vascas, <span class="accent">ahora</span>.</h1>
     <p class="lead" i18n="@@home.lead">
-      Accidentes, obras y cámaras de las carreteras de Euskadi, con los datos oficiales de tráfico
-      en tiempo real.
+      Accidentes, cortes, obras, cámaras y puertos de montaña de las carreteras de Euskadi, con los
+      datos oficiales de tráfico en tiempo real.
     </p>
     <bd-road-search [roads]="roads()" [towns]="towns()" [townsPending]="townsPending()" />
-    <a class="button tonal near-link" [routerLink]="nearPath">
-      <bd-icon name="near-me" />
-      <span i18n="@@home.near">Qué hay cerca de mí</span>
-    </a>
-    <nav class="quick" i18n-aria-label="@@home.mainRoads" aria-label="Carreteras principales">
-      @for (road of mainRoads(); track road.code) {
-        <a [routerLink]="roadPath(road.code)" class="quick-road">
-          <bd-road-badge [code]="road.code" />
-          @if (road.incidents > 0) {
-            <span class="road-count" aria-hidden="true">{{ road.incidents }}</span>
-            <span class="visually-hidden" i18n="@@home.mainRoadCount">{road.incidents, plural,
-              =1 {1 incidencia}
-              other {{{road.incidents}} incidencias}
-            }</span>
-          } @else if (road.works > 0) {
-            <span class="road-count works" aria-hidden="true"
-              ><bd-icon name="construction" />{{ road.works }}</span
-            >
-            <span class="visually-hidden" i18n="@@home.mainRoadWorks">{road.works, plural,
-              =1 {1 obra}
-              other {{{road.works}} obras}
-            }</span>
-          }
-        </a>
-      }
+    <!-- The two other ways in: by where the reader is, and by the list of every road. -->
+    <div class="shortcuts">
+      <a class="button tonal" [routerLink]="nearPath">
+        <bd-icon name="near-me" />
+        <span i18n="@@home.near">Cerca de mí</span>
+      </a>
       <a [routerLink]="roadsPath" class="quick-all">
         <span i18n="@@home.allRoads">Todas las carreteras</span>
         <bd-icon name="chevron-right" />
       </a>
-    </nav>
+    </div>
+    @if (mainRoads().length > 0) {
+      <bd-main-roads class="quick" [roads]="mainRoads()" />
+    }
   </section>
 
-  @if (followed.loaded()) {
-    <div class="mine">
-      @if (followed.list().length > 0) {
-        <section aria-labelledby="followed-title">
-          <bd-followed-roads-panel [roads]="roads()" />
-        </section>
-      } @else {
-        <a class="invite" [routerLink]="roadsPath">
-          <bd-icon name="star" />
-          <span i18n="@@home.followInvite"
-            >Pulsa la estrella de una carretera para seguirla: aquí verás cómo está.</span
-          >
-          <bd-icon name="chevron-right" />
-        </a>
-      }
-    </div>
-  }
+  <!-- The invitation is what the server draws, which knows of no followed road, and what a first
+       visit shows. A browser that follows roads keeps their room from before the first paint
+       (theme.js) until they are read, so that nothing under them moves when they are drawn. -->
+  <div class="mine" [class.pending]="!followed.loaded()">
+    @if (followed.loaded() && followed.list().length > 0) {
+      <section aria-labelledby="followed-title">
+        <bd-followed-roads-panel [roads]="roads()" (pointed)="pointedRoad.set($event)" />
+      </section>
+    } @else {
+      <a class="invite" [routerLink]="roadsPath">
+        <bd-icon name="star" />
+        <span i18n="@@home.followInvite"
+          >Pulsa la estrella de una carretera para seguirla: aquí verás cómo está.</span
+        >
+        <bd-icon name="chevron-right" />
+      </a>
+    }
+  </div>
 
   <section class="summary" aria-labelledby="summary-title">
     <h2 id="summary-title" i18n="@@home.summaryTitle">En Euskadi ahora mismo</h2>
@@ -76,9 +61,7 @@
         </ul>
       }
     } @else if (store.error()) {
-      <p class="error" i18n="@@home.loadError">
-        No se han podido cargar las incidencias. Vuelve a intentarlo en un momento.
-      </p>
+      <bd-data-unavailable (retry)="retry()" />
     } @else {
       <p class="loading" i18n="@@common.loading">Cargando…</p>
     }
@@ -92,45 +75,48 @@
     }
   </section>
 
-  <section class="notable" aria-labelledby="notable-title">
-    <h2 id="notable-title" i18n="@@home.notableTitle">Lo importante</h2>
-    <!-- Snow, frost, rain or wind that Euskalmet warns of: before what is on the roads now. -->
-    @if (weather.all().length > 0) {
-      <bd-weather-panel [warnings]="weather.all()" />
-    }
-    @if (incidentCollection() && notable().length === 0) {
-      <p class="all-clear">
-        <bd-icon name="check-circle" />
-        <span i18n="@@home.notableEmpty"
-          >Ni accidentes, ni averías, ni cortes en este momento.</span
-        >
-      </p>
-    }
-    <ul class="cards" id="notable-list">
-      @for (incident of notableShown(); track incident.id) {
-        <li><bd-incident-card [incident]="incident" /></li>
+  <!-- Not while there is nothing to say under it: a heading alone, with the incidents not loaded. -->
+  @if (incidentCollection() || weather.all().length > 0 || restrictedPasses().length > 0) {
+    <section class="notable" aria-labelledby="notable-title">
+      <h2 id="notable-title" i18n="@@home.notableTitle">Lo importante</h2>
+      <!-- Snow, frost, rain or wind that Euskalmet warns of: before what is on the roads now. -->
+      @if (weather.all().length > 0) {
+        <bd-weather-panel [warnings]="weather.all()" />
       }
-    </ul>
-    @if (folded() > 0) {
-      <button
-        type="button"
-        class="text-button more-cards"
-        aria-controls="notable-list"
-        [attr.aria-expanded]="unfolded()"
-        (click)="unfolded.set(!unfolded())"
-      >
-        @if (unfolded()) {
-          <span i18n="@@common.showLess">Ver menos</span>
-        } @else {
-          <span i18n="@@home.notableMore">Ver {{ folded() }} incidencias más</span>
+      @if (incidentCollection() && notable().length === 0) {
+        <p class="all-clear">
+          <bd-icon name="check-circle" />
+          <span i18n="@@home.notableEmpty"
+            >Ni accidentes, ni averías, ni cortes en este momento.</span
+          >
+        </p>
+      }
+      <ul class="cards" id="notable-list">
+        @for (incident of notableShown(); track incident.id) {
+          <li><bd-incident-card [incident]="incident" /></li>
         }
-      </button>
-    }
-    <!-- In winter, the passes that ask something of drivers: none out of season. -->
-    @if (restrictedPasses().length > 0) {
-      <bd-restricted-passes-panel [passes]="restrictedPasses()" />
-    }
-  </section>
+      </ul>
+      @if (folded() > 0) {
+        <button
+          type="button"
+          class="text-button more-cards"
+          aria-controls="notable-list"
+          [attr.aria-expanded]="unfolded()"
+          (click)="unfolded.set(!unfolded())"
+        >
+          @if (unfolded()) {
+            <span i18n="@@common.showLess">Ver menos</span>
+          } @else {
+            <span i18n="@@home.notableMore">Ver {{ folded() }} incidencias más</span>
+          }
+        </button>
+      }
+      <!-- In winter, the passes that ask something of drivers: none out of season. -->
+      @if (restrictedPasses().length > 0) {
+        <bd-restricted-passes-panel [passes]="restrictedPasses()" />
+      }
+    </section>
+  }
 
   @if (closures().length > 0) {
     <section class="closures" aria-labelledby="closures-title">
@@ -163,6 +149,8 @@
     [incidents]="incidentCollection()"
     [cameras]="cameraCollection()"
     [passes]="restrictedPasses()"
+    [followed]="followedLines()"
+    [pointed]="pointedRoad()"
     i18n-label="@@home.mapLabel"
     label="Mapa de incidencias y cámaras de Euskadi"
   />

@@ -38,6 +38,23 @@ describe('ShareButton', () => {
     await fixture.whenStable();
 
     expect(writeText).toHaveBeenCalledWith(location.href.split('#')[0]);
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Enlace copiado');
+    const host = fixture.nativeElement as HTMLElement;
+    // Said in the button, in place of what it does, and aloud for a screen reader.
+    const shown = [...host.querySelectorAll('button .texts span')].filter(
+      (text) => !text.classList.contains('away'),
+    );
+    expect(shown.map((text) => text.textContent)).toEqual(['Copiado']);
+    expect(host.querySelector('[role=status]')?.textContent).toContain('Enlace copiado');
+  });
+
+  it('says what it does until it is pressed', async () => {
+    const fixture = await create();
+    const host = fixture.nativeElement as HTMLElement;
+
+    const shown = [...host.querySelectorAll('button .texts span')].filter(
+      (text) => !text.classList.contains('away'),
+    );
+    expect(shown.map((text) => text.textContent)).toEqual(['Compartir']);
+    expect(host.querySelector('[role=status]')?.textContent?.trim()).toBe('');
   });
 });

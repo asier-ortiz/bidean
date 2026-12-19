@@ -97,9 +97,19 @@ describe('RoadsPage', () => {
     input.dispatchEvent(new Event('input'));
     await fixture.whenStable();
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('.empty')?.textContent).toContain(
-      'Ninguna carretera coincide',
-    );
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('.empty')?.textContent).toContain('Ninguna carretera coincide');
+    expect(page.querySelectorAll('.group')).toHaveLength(0);
+
+    // The way back to the whole list, with the field ready to be typed in again.
+    const clear = page.querySelector('button.clear') as HTMLButtonElement;
+    expect(clear.textContent?.trim()).toBe('Quitar el filtro');
+    clear.click();
+    await fixture.whenStable();
+    expect(input.value).toBe('');
+    expect(page.querySelector('.empty')).toBeNull();
+    expect(page.querySelectorAll('.group').length).toBeGreaterThan(0);
+    expect(document.activeElement).toBe(input);
   });
 });
 

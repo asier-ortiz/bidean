@@ -19,36 +19,7 @@
     <div class="road-title">
       <h1 i18n="@@road.heading">Estado de la {{ roadCode() }} ahora</h1>
       @if (towns().length > 0) {
-        <p class="towns" id="road-towns" [class.expanded]="townsOpen()">
-          <bd-icon name="location-on" />
-          <span class="visually-hidden" i18n="@@road.towns">Localidades por las que pasa:</span>
-          <span class="list">
-            @for (town of townLinks(); track town.name; let last = $last) {
-              @if (town.path) {
-                <a [routerLink]="town.path">{{ town.name }}</a>
-              } @else {
-                <span>{{ town.name }}</span>
-              }
-              <!-- The separator is a string, so that its spaces are kept. -->
-              <span aria-hidden="true">{{ last ? '' : ' · ' }}</span>
-            }
-          </span>
-        </p>
-        @if (towns().length > 4) {
-          <button
-            type="button"
-            class="text-button towns-toggle"
-            aria-controls="road-towns"
-            [attr.aria-expanded]="townsOpen()"
-            (click)="townsOpen.set(!townsOpen())"
-          >
-            @if (townsOpen()) {
-              <span i18n="@@road.townsLess">Ver menos</span>
-            } @else {
-              <span i18n="@@road.townsAll">Ver las {{ towns().length }} localidades</span>
-            }
-          </button>
-        }
+        <bd-road-towns [towns]="towns()" [slugs]="townSlugs()" />
       }
       @for (other of otherNames(); track other.name) {
         <p class="other-name">
@@ -140,116 +111,135 @@
     }
   }
 
-  @if (road.hasValue() && road.value().kmFrom !== null && road.value().kmTo !== null) {
-    <section class="strip-panel" aria-labelledby="strip-title">
-      <h2 id="strip-title" class="visually-hidden" i18n="@@road.stripTitle">Recorrido</h2>
-      <bd-road-strip
-        [kmFrom]="road.value().kmFrom!"
-        [kmTo]="road.value().kmTo!"
-        [incidents]="inForce()"
-        [cameras]="cameraFeatures()"
-        [focused]="focusedId()"
-        (incidentsSelected)="select($event)"
-        (cameraSelected)="openCamera($event)"
-      />
-    </section>
-  }
-
-  <div class="columns">
-    <div class="lists">
-      <section aria-labelledby="now-title">
-        <h2 id="now-title" i18n="@@road.nowTitle">Ahora</h2>
-        @if (cleared(); as gone) {
-          <p class="cleared" role="status">
-            <bd-icon name="check-circle" />
-            <span i18n="@@road.linkCleared"
-              >La incidencia de este enlace terminó {{ gone.ago }}: {{ gone.what }}.</span
-            >
-          </p>
-        }
-        @if (inForce().length === 0 && incidentCollection()) {
-          <p class="empty" i18n="@@road.nowEmpty">
-            Nada que destacar: no hay incidencias publicadas en esta carretera.
-          </p>
-        }
-        <ul class="cards" id="now-list">
-          @for (incident of inForceShown(); track incident.id) {
-            <li>
-              <bd-incident-card
-                [incident]="incident"
-                [showRoad]="false"
-                [focused]="incident.id === focusedId()"
-                [camera]="incident.id === focusedId() ? focusedCamera() : null"
-                (cameraOpened)="openCamera($event)"
-              />
-            </li>
-          }
-        </ul>
-        @if (foldedWorks() > 0) {
-          <button
-            type="button"
-            class="text-button more-cards"
-            aria-controls="now-list"
-            [attr.aria-expanded]="worksUnfolded()"
-            (click)="worksUnfolded.set(!worksUnfolded())"
-          >
-            @if (worksUnfolded()) {
-              <span i18n="@@common.showLess">Ver menos</span>
-            } @else {
-              <span i18n="@@road.worksMore">Ver {{ foldedWorks() }} obras más</span>
-            }
-          </button>
-        }
-      </section>
-
-      @if (roadPasses().length > 0) {
-        <section aria-labelledby="passes-title">
-          <h2 id="passes-title" i18n="@@road.passesTitle">Puertos de montaña</h2>
-          <bd-pass-list [passes]="roadPasses()" />
-          <a class="text-button more-cards" [routerLink]="passesPath">
-            <span i18n="@@road.allPasses">Todos los puertos de montaña</span>
-            <bd-icon name="chevron-right" />
-          </a>
+  <!-- What is on the road now: its strip, which stays in sight over its list and its map. -->
+  <div class="live">
+    @if (road.hasValue() && road.value().kmFrom !== null && road.value().kmTo !== null) {
+      <div #stripMark class="strip-mark" aria-hidden="true"></div>
+      <div #stripSlot class="strip-slot">
+        <section class="strip-panel" aria-labelledby="strip-title">
+          <h2 id="strip-title" class="visually-hidden" i18n="@@road.stripTitle">Recorrido</h2>
+          <bd-road-strip
+            [kmFrom]="road.value().kmFrom!"
+            [kmTo]="road.value().kmTo!"
+            [incidents]="placed()"
+            [cameras]="cameraFeatures()"
+            [focused]="focusedId()"
+            (incidentsSelected)="select($event)"
+            (cameraSelected)="openCamera($event)"
+          />
         </section>
-      }
+      </div>
+    }
 
-      @if (upcoming().length > 0) {
-        <section aria-labelledby="upcoming-title">
-          <h2 id="upcoming-title" i18n="@@road.upcomingTitle">Próximamente</h2>
-          <ul class="cards">
-            @for (incident of upcoming(); track incident.id) {
+    <div class="columns">
+      <div class="lists">
+        <section aria-labelledby="now-title">
+          <h2 id="now-title" i18n="@@road.nowTitle">Ahora</h2>
+          @if (cleared(); as gone) {
+            <p class="cleared" role="status">
+              <bd-icon name="check-circle" />
+              <span i18n="@@road.linkCleared"
+                >La incidencia de este enlace terminó {{ gone.ago }}: {{ gone.what }}.</span
+              >
+            </p>
+          }
+          @if (inForce().length === 0 && incidentCollection()) {
+            <p class="empty" i18n="@@road.nowEmpty">
+              Nada que destacar: no hay incidencias publicadas en esta carretera.
+            </p>
+          }
+          <ul class="cards" id="now-list">
+            @for (incident of inForceShown(); track incident.id) {
               <li>
                 <bd-incident-card
                   [incident]="incident"
                   [showRoad]="false"
                   [focused]="incident.id === focusedId()"
                   [camera]="incident.id === focusedId() ? focusedCamera() : null"
+                  [mapBelow]="true"
                   (cameraOpened)="openCamera($event)"
+                  (mapRequested)="showMap()"
                 />
               </li>
             }
           </ul>
+          @if (foldedWorks() > 0) {
+            <button
+              type="button"
+              class="text-button more-cards"
+              aria-controls="now-list"
+              [attr.aria-expanded]="worksUnfolded()"
+              (click)="worksUnfolded.set(!worksUnfolded())"
+            >
+              @if (worksUnfolded()) {
+                <span i18n="@@common.showLess">Ver menos</span>
+              } @else {
+                <span i18n="@@road.worksMore">Ver {{ foldedWorks() }} obras más</span>
+              }
+            </button>
+          }
         </section>
-      }
-    </div>
 
-    <div class="map-area">
-      <bd-live-map
-        class="map"
-        fit="features"
-        [fitKey]="roadCode()"
-        [road]="roadCode()"
-        [bounds]="roadBounds()"
-        [trace]="road.hasValue() ? road.value().trace : null"
-        [traceExact]="road.hasValue() && road.value().traceSource === 'OPENSTREETMAP'"
-        [incidents]="mapIncidents()"
-        [cameras]="cameraCollection()"
-        [passes]="restrictedPasses()"
-        [focus]="focusedId()"
-        i18n-label="@@road.mapLabel"
-        label="Mapa de la carretera"
-      />
-      <bd-traffic-link [bounds]="roadBounds()" />
+        @if (roadPasses().length > 0) {
+          <section aria-labelledby="passes-title">
+            <h2 id="passes-title" i18n="@@road.passesTitle">Puertos de montaña</h2>
+            <bd-pass-list [passes]="roadPasses()" />
+            <a class="text-button more-cards" [routerLink]="passesPath">
+              <span i18n="@@road.allPasses">Todos los puertos de montaña</span>
+              <bd-icon name="chevron-right" />
+            </a>
+          </section>
+        }
+
+        @if (upcoming().length > 0) {
+          <section aria-labelledby="upcoming-title">
+            <h2 id="upcoming-title" i18n="@@road.upcomingTitle">Próximamente</h2>
+            <ul class="cards">
+              @for (incident of upcoming(); track incident.id) {
+                <li>
+                  <bd-incident-card
+                    [incident]="incident"
+                    [showRoad]="false"
+                    [focused]="incident.id === focusedId()"
+                    [camera]="incident.id === focusedId() ? focusedCamera() : null"
+                    [mapBelow]="true"
+                    (cameraOpened)="openCamera($event)"
+                    (mapRequested)="showMap()"
+                  />
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+
+      <div #mapArea class="map-area">
+        <bd-live-map
+          class="map"
+          fit="features"
+          [fitKey]="roadCode()"
+          [road]="roadCode()"
+          [bounds]="roadBounds()"
+          [trace]="road.hasValue() ? road.value().trace : null"
+          [traceExact]="road.hasValue() && road.value().traceSource === 'OPENSTREETMAP'"
+          [incidents]="mapIncidents()"
+          [cameras]="cameraCollection()"
+          [passes]="restrictedPasses()"
+          [focus]="focusedId()"
+          i18n-label="@@road.mapLabel"
+          label="Mapa de la carretera"
+        />
+        @if (focusedUnplaced()) {
+          <p class="unplaced" role="status">
+            <bd-icon name="info" />
+            <span i18n="@@road.focusedUnplaced"
+              >La incidencia seleccionada no está en el mapa: la fuente da su kilómetro, pero no sus
+              coordenadas.</span
+            >
+          </p>
+        }
+        <bd-traffic-link [bounds]="roadBounds()" />
+      </div>
     </div>
   </div>
 

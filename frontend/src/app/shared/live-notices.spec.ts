@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter } from '@angular/router';
 import { provideApiConfiguration } from '../api/api-configuration';
 import { IncidentOpenedMessage } from '../api/models';
+import { Confirmations } from '../core/confirmations';
 import { LiveUpdates } from '../core/live';
 import { LiveNotices } from './live-notices';
 
@@ -50,7 +51,7 @@ describe('LiveNotices', () => {
         notice.textContent?.trim(),
       );
     };
-    return { send, notices };
+    return { fixture, send, notices };
   }
 
   it('announces an accident on a followed road', async () => {
@@ -79,6 +80,27 @@ describe('LiveNotices', () => {
     send({ type: 'ROADWORKS', kmFrom: 82, kmTo: 84, trafficImpact: 'impossible' });
 
     expect(await notices()).toEqual(['Paso cortado en AP-8 km 82–84 (obras)']);
+  });
+
+  it('says back what the visitor has just done, the last thing only, beside the news', async () => {
+    const { fixture, send, notices } = await create();
+    const confirmations = TestBed.inject(Confirmations);
+    const undone = vi.fn();
+
+    send({});
+    confirmations.say({
+      text: 'Sigues la A-8',
+      action: { label: 'Ver tus carreteras', path: '/' },
+    });
+    confirmations.say({ text: 'Ya no sigues la A-8', action: { label: 'Deshacer', run: undone } });
+
+    expect(await notices()).toEqual(['Accidente en AP-8 km 82', 'Ya no sigues la A-8Deshacer']);
+    const undo = (fixture.nativeElement as HTMLElement).querySelector(
+      '.notice.done button.act',
+    ) as HTMLButtonElement;
+    undo.click();
+    expect(undone).toHaveBeenCalledOnce();
+    expect(await notices()).toEqual(['Accidente en AP-8 km 82']);
   });
 
   it('takes a closed slip road for what it is: works on a junction, with the road open', async () => {

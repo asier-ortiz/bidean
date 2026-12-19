@@ -74,11 +74,11 @@
       @if (unplaced().count > 0) {
         @if (unplaced().count === 1) {
           <p class="note" i18n="@@passes.unplacedOne">
-            {{ unplaced().names }} no está en el mapa: el boletín no dice dónde está.
+            {{ unplaced().names }} no aparece en el mapa: no se publica dónde está.
           </p>
         } @else {
           <p class="note" i18n="@@passes.unplacedMany">
-            {{ unplaced().names }} no están en el mapa: el boletín no dice dónde están.
+            {{ unplaced().names }} no aparecen en el mapa: no se publica dónde están.
           </p>
         }
       }
@@ -90,6 +90,7 @@
         <mat-label i18n="@@passes.filter">Filtrar por nombre o carretera</mat-label>
         <bd-icon matPrefix name="search" class="prefix" />
         <input
+          #filter
           matInput
           type="search"
           autocomplete="off"
@@ -112,9 +113,17 @@
           />
         </section>
       } @empty {
-        <p class="empty" i18n="@@passes.noMatch">
+        <p class="empty" role="status" i18n="@@passes.noMatch">
           Ningún puerto con ese nombre ni en esa carretera.
         </p>
+        <button
+          type="button"
+          class="text-button clear"
+          (click)="query.set(''); filter.focus()"
+          i18n="@@common.clearFilter"
+        >
+          Quitar el filtro
+        </button>
       }
     </section>
   }

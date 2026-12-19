@@ -26,6 +26,19 @@
   grid-area: mine;
   display: grid;
   gap: 1.25rem;
+  align-content: start;
+
+  // Until the followed roads are read: their room, known before the first paint to a browser that
+  // follows any.
+  &.pending {
+    min-height: var(--bd-followed-room, 0);
+  }
+}
+
+// Where roads are followed the invitation is not for this visitor: its place is kept, unseen, for
+// the instant before the roads are drawn.
+:host-context([data-follows]) .pending .invite {
+  visibility: hidden;
 }
 .summary {
   grid-area: summary;
@@ -71,65 +84,33 @@ h1 {
   font: var(--mat-sys-body-large);
 }
 
-.near-link {
+.shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
   margin-top: 0.75rem;
 }
 
 .quick {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
+  margin-top: 1rem;
 }
 
-// A road's chip and the link to them all: what they share.
-.quick-road,
+// The link to every road, beside the button for what is near.
 .quick-all {
   display: inline-flex;
   align-items: center;
   box-sizing: border-box;
   min-height: var(--bd-target);
+  padding: 0.2rem 0.25rem 0.2rem 0.55rem;
   border-radius: 0.55rem;
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-label-large);
   text-decoration: none;
 
   &:hover,
   &:focus-visible {
     background: var(--mat-sys-surface-container-high);
-  }
-}
-
-.quick-road {
-  gap: 0.4rem;
-  padding: 0.2rem 0.55rem 0.2rem 0.2rem;
-  border: 1px solid var(--bd-control-edge);
-  background: var(--mat-sys-surface-container-low);
-  color: var(--mat-sys-on-surface);
-  font-size: 1rem;
-  transition: background-color 120ms ease;
-
-  // Roads with nothing on them just show the badge.
-  &:not(:has(.road-count)) {
-    padding-right: 0.2rem;
-  }
-}
-
-.quick-all {
-  padding: 0.2rem 0.25rem 0.2rem 0.55rem;
-  color: var(--mat-sys-primary);
-  font: var(--mat-sys-label-large);
-}
-
-.road-count {
-  font-family: var(--bd-font-condensed);
-  font-weight: 700;
-  color: var(--mat-sys-error);
-
-  // Only roadworks: planned, not news, so not in red.
-  &.works {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.1rem;
-    color: var(--bd-slow);
   }
 }
 
@@ -190,10 +171,6 @@ h2 {
 
 .loading {
   color: var(--mat-sys-on-surface-variant);
-}
-
-.error {
-  color: var(--mat-sys-error);
 }
 
 .cards {

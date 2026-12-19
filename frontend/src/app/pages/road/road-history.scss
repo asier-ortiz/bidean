@@ -148,34 +148,6 @@ h3 {
   }
 }
 
-details {
-  font: var(--mat-sys-body-small);
-
-  summary {
-    cursor: pointer;
-    color: var(--mat-sys-primary);
-    font: var(--mat-sys-label-large);
-  }
-
-  table {
-    margin-top: 0.5rem;
-    border-collapse: collapse;
-    font-variant-numeric: tabular-nums;
-  }
-
-  th,
-  td {
-    padding: 0.2rem 1rem 0.2rem 0;
-    text-align: left;
-    font-weight: 400;
-    border-bottom: 1px solid var(--mat-sys-outline-variant);
-  }
-
-  thead th {
-    font-weight: 600;
-  }
-}
-
 .durations ul {
   display: grid;
   gap: 0.6rem;
@@ -188,13 +160,31 @@ details {
     grid-template-columns: minmax(7rem, auto) auto 1fr;
     align-items: baseline;
     gap: 0.25rem 0.75rem;
-    padding-left: 0.6rem;
-    border-left: 4px solid var(--bd-type-color);
+
+    // On a phone the note had a third of the line to wrap in: there it goes under, whole.
+    @media (max-width: 599px) {
+      grid-template-columns: 1fr auto;
+
+      .duration-note {
+        grid-column: 1 / -1;
+      }
+    }
   }
 }
 
 .duration-type {
   font-weight: 600;
+
+  // The type's colour, as in a chart's legend.
+  &::before {
+    content: '';
+    display: inline-block;
+    width: 0.7rem;
+    height: 0.7rem;
+    margin-right: 0.45rem;
+    border-radius: 50%;
+    background: var(--bd-type-color);
+  }
 }
 
 .duration-value {

@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DOCUMENT,
+  ElementRef,
   RESPONSE_INIT,
   afterRenderEffect,
   computed,
@@ -55,6 +56,8 @@ import { TrafficLink } from '../../shared/traffic-link';
 import { TypeCount } from '../../shared/type-count';
 import { RoadHistory } from './road-history';
 import { RoadStrip } from './road-strip';
+import { RoadTowns } from './road-towns';
+import { slimWhileStuck } from './stuck-strip';
 
 /** Everything about one road right now: incidents along it, works coming up and its cameras. */
 @Component({
@@ -69,6 +72,7 @@ import { RoadStrip } from './road-strip';
     RoadBadge,
     RoadHistory,
     RoadStrip,
+    RoadTowns,
     RouterLink,
     ShareButton,
     TrafficLink,
@@ -91,6 +95,9 @@ export class RoadPage {
   private readonly now = inject(Now);
   private readonly lang = currentLang();
   private readonly grid = viewChild(CameraGrid);
+  private readonly stripMark = viewChild<ElementRef<HTMLElement>>('stripMark');
+  private readonly stripSlot = viewChild<ElementRef<HTMLElement>>('stripSlot');
+  private readonly mapArea = viewChild<ElementRef<HTMLElement>>('mapArea');
 
   /** Null when the URL holds something that is not a road code at all. */
   private readonly parsed = computed(() => parseRoadCode(this.code()));
@@ -184,12 +191,29 @@ export class RoadPage {
   protected readonly inForceShown = computed(() =>
     this.worksUnfolded() ? this.inForce() : this.inForce().slice(0, this.kept()),
   );
-  /** In force only: upcoming works would clutter the map of what is happening now. */
+  /**
+   * What the strip and the map show: what is in force, and of what is announced only the incident
+   * the page was opened at, to answer where it will be. Every upcoming works would clutter the map
+   * of what is happening now.
+   */
+  protected readonly placed = computed(() => {
+    const focused = this.focused();
+    return focused?.properties.upcoming ? [...this.inForce(), focused] : this.inForce();
+  });
   protected readonly mapIncidents = computed(() =>
     this.incidentCollection()
-      ? { type: 'FeatureCollection' as const, features: this.inForce() }
+      ? { type: 'FeatureCollection' as const, features: this.placed() }
       : null,
   );
+  /**
+   * The incident the page was opened at, when nothing says where it is: the feed gave no
+   * coordinates and its kilometre could not be placed on the road. Said under the map, which
+   * otherwise shows nothing of what the reader came for.
+   */
+  protected readonly focusedUnplaced = computed(() => {
+    const focused = this.focused();
+    return !!focused && focused.geometry === null;
+  });
   private readonly passList = rxResource({
     params: () => this.parsed() ?? undefined,
     stream: ({ params }) => this.api.invoke(passes, { road: params }),
@@ -292,14 +316,10 @@ export class RoadPage {
 
   /** The municipalities along the road, from one end to the other. */
   protected readonly towns = computed(() => (this.road.hasValue() ? this.road.value().towns : []));
-  /** Each with the page of its town, when it is one: a village at the end of a lane has none. */
-  protected readonly townLinks = computed(() => {
-    const slugs = this.road.hasValue() ? this.road.value().townSlugs : {};
-    return this.towns().map((name) => ({
-      name,
-      path: slugs[name] ? '/' + pagePath('town', this.lang, slugs[name]) : null,
-    }));
-  });
+  /** The page of each town that has one, by its name. */
+  protected readonly townSlugs = computed(() =>
+    this.road.hasValue() ? this.road.value().townSlugs : {},
+  );
   /**
    * What else the road is called: the name it had (the BI-30 was the N-637), or the official name of
    * a stretch of it (the A-8 through Bilbao is the BI-10), with the kilometres it runs between.
@@ -317,9 +337,6 @@ export class RoadPage {
   protected readonly shareText = computed(
     () => $localize`:@@road.shareText:Estado de la ${this.roadCode()}:road: ahora, en Bidean`,
   );
-  /** On a phone the municipalities show in two lines, all of them when asked. */
-  protected readonly townsOpen = linkedSignal({ source: this.roadCode, computation: () => false });
-
   protected readonly roadsPath = '/' + pagePath('roads', currentLang());
 
   constructor() {
@@ -333,6 +350,15 @@ export class RoadPage {
         if (at >= untracked(this.kept)) {
           this.worksUnfolded.set(true);
         }
+      }
+    });
+
+    // The strip stays in sight over the list, slimmer: set up whenever the strip is drawn.
+    afterRenderEffect((onCleanup) => {
+      const mark = this.stripMark()?.nativeElement;
+      const slot = this.stripSlot()?.nativeElement;
+      if (mark && slot) {
+        onCleanup(slimWhileStuck(mark, slot));
       }
     });
 
@@ -430,6 +456,11 @@ export class RoadPage {
   }
 
   private flashTimer?: ReturnType<typeof setTimeout>;
+
+  /** Brings the map into view, where it lies under the list: it already shows the incident in focus. */
+  protected showMap(): void {
+    this.mapArea()?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   protected openCamera(id: string): void {
     this.grid()?.reveal(id);

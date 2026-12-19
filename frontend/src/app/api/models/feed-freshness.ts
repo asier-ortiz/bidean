@@ -3,7 +3,7 @@
 
 export interface FeedFreshness {
   consecutiveFailures: number;
-  feed: 'DATEX_SITUATIONS' | 'EUSKADI_CAMERAS' | 'EUSKADI_INCIDENCES' | 'EUSKALMET_WARNINGS';
+  feed: 'DATEX_SITUATIONS' | 'EUSKADI_CAMERAS' | 'EUSKADI_INCIDENCES' | 'EUSKALMET_WARNINGS' | 'OSM_ROADS' | 'OSM_TOWNS';
   lastFailureAt: (string | null);
   lastSuccessAt: (string | null);
   publishedAt: (string | null);

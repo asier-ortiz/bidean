@@ -1,7 +1,11 @@
+// As tall as the screen at least, so that the footer lies at its foot on a page with little in it
+// (no road matching what was typed, a page that is not there). A share of the body's height would
+// come to nothing: the body has a least height, not a height.
 :host {
   display: flex;
   flex-direction: column;
-  min-height: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .skip-link {
@@ -27,7 +31,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  height: 3.75rem;
+  height: var(--bd-header);
   padding: 0 max(1rem, env(safe-area-inset-left));
   background: color-mix(in srgb, var(--mat-sys-surface) 85%, transparent);
   backdrop-filter: blur(10px);

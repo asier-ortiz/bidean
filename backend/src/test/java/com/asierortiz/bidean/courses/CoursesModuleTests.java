@@ -3,11 +3,17 @@ package com.asierortiz.bidean.courses;
 import static com.asierortiz.bidean.courses.RoadCourseTests.line;
 import static com.asierortiz.bidean.courses.RoadCourseTests.point;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 import com.asierortiz.bidean.TestcontainersConfiguration;
 import com.asierortiz.bidean.feeds.FeedPlace;
 import com.asierortiz.bidean.feeds.FeedRoadWay;
+import com.asierortiz.bidean.feeds.FeedUnavailableException;
+import com.asierortiz.bidean.feeds.OpenStreetMapImports;
+import com.asierortiz.bidean.feeds.OpenStreetMapImports.Dataset;
 import com.asierortiz.bidean.feeds.RoadCourseFeed;
 import com.asierortiz.bidean.shared.RoadCode;
 import java.util.List;
@@ -31,6 +37,10 @@ class CoursesModuleTests {
 
     @MockitoBean
     RoadCourseFeed feed;
+
+    /** Where the import says how it went. */
+    @MockitoBean
+    OpenStreetMapImports outcomes;
 
     @Autowired
     CourseImport imports;
@@ -99,5 +109,19 @@ class CoursesModuleTests {
         assertThat(imports.importNow()).isZero();
 
         assertThat(courses.course(AP68)).isPresent();
+        // One import kept and one not: each says so where the feeds' health is shown.
+        verify(outcomes).succeeded(Dataset.ROADS);
+        verify(outcomes).refused(Dataset.ROADS, "OpenStreetMap returned no roads");
+    }
+
+    @Test
+    void saysThatOpenStreetMapCouldNotBeRead() {
+        FeedUnavailableException down = new FeedUnavailableException("OpenStreetMap (Overpass) unavailable", null);
+        given(feed.ways()).willThrow(down);
+
+        assertThatExceptionOfType(FeedUnavailableException.class).isThrownBy(imports::importNow);
+
+        verify(outcomes).failed(Dataset.ROADS, down);
+        verify(outcomes, never()).succeeded(Dataset.ROADS);
     }
 }

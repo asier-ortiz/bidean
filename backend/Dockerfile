@@ -35,7 +35,10 @@ RUN java -XX:AOTCacheOutput=app.aot -Dspring.context.exit=onRefresh -Dspring.pro
 
 USER bidean
 EXPOSE 8081
-ENV SPRING_PROFILES_ACTIVE=container
+# The release this image is, for the application to say which one is running (bidean.version). Last,
+# so that a new number rebuilds nothing above it.
+ARG VERSION=dev
+ENV SPRING_PROFILES_ACTIVE=container BIDEAN_VERSION=${VERSION}
 HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=5 \
     CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
 ENTRYPOINT ["java", "-XX:AOTCache=app.aot", "-XX:MaxRAMPercentage=75", "org.springframework.boot.loader.launch.JarLauncher"]

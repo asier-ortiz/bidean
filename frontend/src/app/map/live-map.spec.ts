@@ -3,8 +3,11 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { provideApiConfiguration } from '../api/api-configuration';
-import { FeatureCollectionIncidentProperties } from '../api/models';
-import { LiveMap, drawable } from './live-map';
+import {
+  FeatureCollectionCameraProperties,
+  FeatureCollectionIncidentProperties,
+} from '../api/models';
+import { LiveMap, closedMarks, drawable } from './live-map';
 
 describe('drawable', () => {
   it('keeps points and short stretches as published', () => {
@@ -54,6 +57,48 @@ describe('drawable', () => {
   });
 });
 
+describe('closedMarks', () => {
+  // The BI-626 closed for roadworks between km 2 and 3 on 19 Dec 2026: one record each way.
+  const oneWay = [
+    [-2.931711, 43.271494],
+    [-2.931912, 43.271747],
+    [-2.931995, 43.2719],
+    [-2.932063, 43.272267],
+    [-2.933124, 43.281009],
+  ];
+  const line = (coordinates: number[][]) => ({ type: 'LineString' as const, coordinates });
+
+  it('adds the middle of a closed stretch, where its sign goes', () => {
+    const [stretch, sign] = closedMarks([
+      line([
+        [-2.9, 43.0],
+        [-2.9, 43.01],
+        [-2.9, 43.04],
+      ]),
+    ]);
+
+    expect(stretch.type).toBe('LineString');
+    expect(sign.type).toBe('Point');
+    // Half the length, not the middle point of the list.
+    expect(sign.coordinates[0]).toBeCloseTo(-2.9, 6);
+    expect(sign.coordinates[1]).toBeCloseTo(43.02, 6);
+  });
+
+  it('draws both directions of a closed stretch from the same end', () => {
+    const there = closedMarks([line(oneWay)]);
+    const back = closedMarks([line([...oneWay].reverse())]);
+
+    expect(back).toEqual(there);
+    expect(there[0].coordinates).toEqual([...oneWay].reverse());
+  });
+
+  it('leaves a closed point where it is', () => {
+    const point = { type: 'Point' as const, coordinates: [-2.9262, 43.2769] };
+
+    expect(closedMarks([point])).toEqual([point]);
+  });
+});
+
 describe('LiveMap legend', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -99,7 +144,173 @@ describe('LiveMap legend', () => {
     expect(legend.hidden).toBe(true);
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
   });
+
+  it('says so when the cameras are switched on and the map is too far out to draw them', async () => {
+    const fixture = TestBed.createComponent(LiveMap);
+    fixture.componentRef.setInput('label', 'Mapa');
+    fixture.componentRef.setInput('cameras', cameras());
+    await fixture.whenStable();
+    const host = fixture.nativeElement as HTMLElement;
+    const button = host.querySelector<HTMLButtonElement>('.layer.camera')!;
+    const legend = () =>
+      [...host.querySelectorAll('.legend li')].map((item) => item.textContent!.trim());
+
+    // Close enough, as a wide map opens: the cameras are drawn and the legend names them.
+    expect(host.querySelector('.cameras-far')).toBeNull();
+    expect(legend()).toContain('Cámara');
+
+    // Farther out, as a phone's map opens: none is drawn, and the map says why.
+    fixture.componentInstance['farOut'].set(true);
+    await fixture.whenStable();
+    const note = host.querySelector('.cameras-far')!;
+    expect(note.textContent?.trim()).toBe('Acerca el mapa para ver las cámaras');
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    expect(button.getAttribute('aria-describedby')).toBe(note.id);
+    expect(legend()).not.toContain('Cámara');
+
+    // Switched off, there is nothing to explain.
+    button.click();
+    await fixture.whenStable();
+    expect(host.querySelector('.cameras-far')).toBeNull();
+    expect(button.hasAttribute('aria-describedby')).toBe(false);
+
+    // A road's map draws its cameras however far out it is.
+    button.click();
+    fixture.componentRef.setInput('fit', 'features');
+    await fixture.whenStable();
+    expect(host.querySelector('.cameras-far')).toBeNull();
+    expect(legend()).toContain('Cámara');
+  });
+
+  it('names the lines of the roads the visitor follows while it draws any', async () => {
+    const fixture = TestBed.createComponent(LiveMap);
+    fixture.componentRef.setInput('label', 'Mapa');
+    await fixture.whenStable();
+    const host = fixture.nativeElement as HTMLElement;
+    const legend = () =>
+      [...host.querySelectorAll('.legend li')].map((item) => item.textContent!.trim());
+    expect(legend()).not.toContain('Tus carreteras');
+
+    fixture.componentRef.setInput('followed', [
+      {
+        road: 'AP-68',
+        ends: 'Bilbao – Zambrana',
+        course: {
+          type: 'MultiLineString',
+          coordinates: [
+            [
+              [-2.9, 43.2],
+              [-2.8, 43.1],
+            ],
+          ],
+        },
+      },
+    ]);
+    await fixture.whenStable();
+    expect(legend()).toContain('Tus carreteras');
+  });
+
+  it('explains the sign of a closed road while one is on the map', async () => {
+    const fixture = TestBed.createComponent(LiveMap);
+    fixture.componentRef.setInput('label', 'Mapa');
+    const some = incidents();
+    // Roadworks that let nothing through; a junction's closed slip road leaves the road open.
+    Object.assign(some.features[0].properties, { trafficImpact: 'impossible', junction: false });
+    Object.assign(some.features[1].properties, { trafficImpact: 'impossible', junction: true });
+    fixture.componentRef.setInput('incidents', some);
+    await fixture.whenStable();
+    const host = fixture.nativeElement as HTMLElement;
+    const items = () =>
+      [...host.querySelectorAll('.legend li')].map((item) => item.textContent!.trim());
+
+    // The closed roadworks are a point: the sign stands for them, and no amber dot is on the map.
+    expect(items()).toEqual(['Accidentes y retenciones', 'Tramo afectado', 'Carretera cortada']);
+
+    // With a stretch, its dashes are amber, and the legend says what amber is.
+    some.features[0].geometry = {
+      type: 'LineString',
+      coordinates: [
+        [-2.9, 43.0],
+        [-2.89, 43.01],
+      ],
+    };
+    fixture.componentRef.setInput('incidents', { ...some });
+    await fixture.whenStable();
+    expect(items()).toEqual([
+      'Accidentes y retenciones',
+      'Obras',
+      'Tramo afectado',
+      'Carretera cortada',
+    ]);
+
+    // Roadworks that close a road are news, as in the page's lists: they stay when roadworks are
+    // hidden, and go with the incidents.
+    const press = async (name: string) => {
+      [...host.querySelectorAll<HTMLButtonElement>('.layer')]
+        .find((button) => button.textContent!.includes(name))!
+        .click();
+      await fixture.whenStable();
+    };
+    await press('Obras');
+    expect(items()).toEqual([
+      'Accidentes y retenciones',
+      'Obras',
+      'Tramo afectado',
+      'Carretera cortada',
+    ]);
+
+    await press('Incidencias');
+    expect(items()).toEqual(['Tramo afectado']);
+  });
+
+  it('tells an announced incident apart, and does not call its road closed yet', async () => {
+    const fixture = TestBed.createComponent(LiveMap);
+    fixture.componentRef.setInput('label', 'Mapa');
+    const some = incidents();
+    // A race that will close the road tomorrow, put on the map by the page that was opened at it.
+    Object.assign(some.features[0].properties, {
+      type: 'EVENT',
+      trafficImpact: 'impossible',
+      junction: false,
+      upcoming: true,
+    });
+    fixture.componentRef.setInput('incidents', some);
+    await fixture.whenStable();
+    const items = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.legend li')].map(
+      (item) => item.textContent!.trim(),
+    );
+
+    // Its ring is of the colour of events, which the legend names; the no-entry sign is not there.
+    expect(items).toEqual([
+      'Accidentes y retenciones',
+      'Eventos',
+      'Tramo afectado',
+      'Programada, aún no ha empezado',
+    ]);
+  });
 });
+
+function cameras(): FeatureCollectionCameraProperties {
+  return {
+    type: 'FeatureCollection',
+    features: [
+      {
+        type: 'Feature',
+        id: '1:31',
+        geometry: { type: 'Point', coordinates: [-2.8997, 43.0185] },
+        properties: {
+          name: 'Zuia',
+          road: 'AP-68',
+          km: 31,
+          address: null,
+          sourceId: '1',
+          imageAt: null,
+          updatedAt: '2026-12-13T08:00:00Z',
+        },
+      },
+    ],
+  };
+}
 
 function incidents(): FeatureCollectionIncidentProperties {
   const feature = (

@@ -18,8 +18,8 @@ import org.jspecify.annotations.Nullable;
  *     pass once per direction and the two were merged
  * @param cause as published ("Nevando", "Nieve / Hielo"), when the bulletin gives one
  * @param level the bulletin's own words, such as {@code T: Cadenas C: Cerrado A: Cerrado}
- * @param longitude where the pass is, in WGS 84; null, with the latitude, for the two the bulletin
- *     gives another pass's position and no kilometre: nothing says where they are
+ * @param longitude where the pass is, in WGS 84; null, with the latitude, for the one the bulletin
+ *     gives another pass's position and no kilometre, and nothing else places (Barezi)
  */
 record MountainPass(
         String id,

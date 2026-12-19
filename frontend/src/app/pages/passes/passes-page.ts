@@ -61,9 +61,13 @@ export class PassesPage {
       .map((pass) => pass.reportedAt)
       .reduce<string | null>((latest, at) => (latest === null || at > latest ? at : latest), null),
   );
-  /** The passes the bulletin gives no place for, by name: on the list, not on the map. */
+  /**
+   * The passes that ask something of drivers and that nothing places, by name: among those listed
+   * first and missing from the map, which is said under it. An open pass the map lacks is not worth a
+   * line to whoever came to see which ones are not.
+   */
   protected readonly unplaced = computed(() => {
-    const names = this.all()
+    const names = this.restricted()
       .filter((pass) => pass.longitude === null || pass.latitude === null)
       .map(passName);
     return { count: names.length, names: this.list(names) };

@@ -1,5 +1,6 @@
 package com.asierortiz.bidean.cameras;
 
+import com.asierortiz.bidean.cameras.CameraImageCache.Snapshot;
 import com.asierortiz.bidean.shared.OutboundTls;
 import java.net.URI;
 import java.time.Duration;
@@ -25,17 +26,15 @@ import org.springframework.web.client.RestClientException;
 /**
  * Fetches a camera's latest snapshot from its publisher. Only URLs stored from the official feed are
  * ever fetched, looked up by camera id: the endpoint cannot be used to make the server request
- * arbitrary addresses. Snapshots are cached for a minute (see {@code spring.cache.caffeine.spec}), by
- * camera and by the snapshot the camera is known to have: one newer than the cached image is fetched
- * as soon as {@link CameraSnapshots} learns of it.
+ * arbitrary addresses. Snapshots are kept in memory for a while (see {@link CameraImageCache}), by
+ * camera and by the snapshot the camera is known to have: one newer than the image kept is fetched as
+ * soon as {@link CameraSnapshots} learns of it.
  */
 @Service
 class CameraImages {
 
-    /** Snapshots are 20–300 KB; anything far larger is not a camera image. */
+    /** Snapshots are 20–700 KB; anything far larger is not a camera image. */
     static final int MAX_BYTES = 2 * 1024 * 1024;
-
-    static final String CACHE = "camera-images";
 
     private final CameraRepository cameras;
     private final Cache cache;
@@ -43,7 +42,7 @@ class CameraImages {
 
     CameraImages(CameraRepository cameras, CacheManager caches, RestClient.Builder builder, SslBundles sslBundles) {
         this.cameras = cameras;
-        this.cache = Objects.requireNonNull(caches.getCache(CACHE), CACHE);
+        this.cache = Objects.requireNonNull(caches.getCache(CameraImageCache.NAME), CameraImageCache.NAME);
         HttpClientSettings settings = HttpClientSettings.ofSslBundle(sslBundles.getBundle(OutboundTls.BUNDLE))
                 .withTimeouts(Duration.ofSeconds(5), Duration.ofSeconds(8))
                 .withRedirects(HttpRedirects.FOLLOW);
@@ -58,16 +57,29 @@ class CameraImages {
         if (camera.imageUrl() == null) {
             throw problem(HttpStatus.NOT_FOUND, "No image", "Camera " + cameraId + " publishes no image");
         }
-        String key = cameraId + "@" + camera.imageAt();
-        CameraImage cached = cache.get(key, CameraImage.class);
-        if (cached != null) {
-            return cached;
+        Snapshot asked = new Snapshot(cameraId, camera.imageAt());
+        String imageUrl = camera.imageUrl();
+        CameraImage image;
+        try {
+            // One download per snapshot, however many ask for it at once: the rest wait for the first
+            // and get what it got. Without this, a burst of requests for an image not yet cached would
+            // each go out to the publisher, whose server is not ours to load.
+            image = cache.get(asked, () -> fetch(imageUrl, cameraId));
+        } catch (Cache.ValueRetrievalException e) {
+            // A failed download is not kept: whoever waited tries in turn, one at a time.
+            if (e.getCause() instanceof ErrorResponseException unavailable) {
+                throw unavailable;
+            }
+            throw e;
         }
-        CameraImage image = fetch(camera.imageUrl(), cameraId);
-        cache.put(key, image);
-        if (image.at() != null) {
-            // Asked for by the time the next check will have learnt.
-            cache.put(cameraId + "@" + image.at(), image);
+        if (image == null) {
+            throw unavailable(cameraId);
+        }
+        if (image.at() != null && (asked.at() == null || image.at().isAfter(asked.at()))) {
+            // Newer than the camera was known to have: asked for by the time the next check will have
+            // learnt. Left alone when already there: written again with every request, the time it is
+            // kept for would never run out.
+            cache.putIfAbsent(new Snapshot(cameraId, image.at()), image);
         }
         return image;
     }

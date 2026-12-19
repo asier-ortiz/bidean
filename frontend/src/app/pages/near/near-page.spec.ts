@@ -51,9 +51,51 @@ describe('NearPage', () => {
     const page = fixture.nativeElement as HTMLElement;
 
     expect(text(page.querySelector('button.locate'))).toBe('Usar mi ubicación');
-    expect(text(page.querySelector('.privacy'))).toContain('no la recibe ni la guarda');
+    expect(text(page.querySelector('.privacy'))).toBe(
+      'Bidean no recibe ni guarda tu ubicación: lo que tienes cerca se calcula en este dispositivo. Más sobre la privacidad',
+    );
+    expect(page.querySelector('.privacy a')?.getAttribute('href')).toBe('/acerca');
     expect(page.querySelector('#near-incidents')).toBeNull();
+    // Nothing to search with either, until there is a reason to offer it.
+    expect(page.querySelector('bd-search-instead')).toBeNull();
     TestBed.inject(HttpTestingController).verify();
+  });
+
+  it('offers the search when the position does not come, which fetches what it searches', async () => {
+    const fixture = TestBed.createComponent(NearPage);
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    const here = TestBed.inject(CurrentPosition);
+    const http = TestBed.inject(HttpTestingController);
+
+    // A phone with its location off answers as a browser told no does.
+    // The lists it searches are asked for as it shows, and the page is not at rest until they come.
+    here.state.set('denied');
+    fixture.detectChanges();
+    http.expectOne('/api/v1/roads').flush([]);
+    http.expectOne('/api/v1/towns').flush([]);
+    await fixture.whenStable();
+    expect(text(page.querySelector('.problem'))).toBe(
+      'Este sitio no tiene permiso para usar tu ubicación. Comprueba que la ubicación del dispositivo está activada y que el navegador se la permite a esta web, y vuelve a intentarlo.',
+    );
+    expect(text(page.querySelector('bd-search-instead p'))).toBe(
+      'Mientras tanto, busca tu localidad o tu carretera:',
+    );
+    expect(page.querySelector('bd-search-instead input[type=search]')).not.toBeNull();
+
+    // No signal, or a browser that cannot say where it is: the same way out.
+    here.state.set('unavailable');
+    await fixture.whenStable();
+    expect(page.querySelector('bd-search-instead')).not.toBeNull();
+    here.state.set('unsupported');
+    await fixture.whenStable();
+    expect(page.querySelector('bd-search-instead')).not.toBeNull();
+
+    // While it is being looked for there is nothing to make up for yet.
+    here.state.set('locating');
+    await fixture.whenStable();
+    expect(page.querySelector('bd-search-instead')).toBeNull();
+    http.verify();
   });
 
   it('lists what is near, measured on the device, and narrows it with the radius', async () => {
