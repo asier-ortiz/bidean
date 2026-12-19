@@ -135,43 +135,6 @@ describe('RoadPage', () => {
     expect(map.bounds()).toEqual({ minLon: -3.0, minLat: 42.6, maxLon: -2.8, maxLat: 43.3 });
   });
 
-  it('folds the towns in the middle of a long road, and offers them only then', async () => {
-    const fixture = await open('ap-68');
-    const towns = ['Bilbao', 'Arrigorriaga', 'Ugao', 'Arakaldo', 'Orozko', 'Zuia', 'Zambrana'];
-    flushAp68([], [], incidents(), towns);
-    await fixture.whenStable();
-    const page = fixture.nativeElement as HTMLElement;
-    const names = (selector: string) =>
-      [...page.querySelectorAll(selector)].map((town) =>
-        town.textContent?.replace(/[\s·…]+/g, ' ').trim(),
-      );
-
-    // The first three and the last stay; the gap is marked after the third.
-    expect(names('.towns .middle')).toEqual(['Arakaldo', 'Orozko', 'Zuia']);
-    expect(page.querySelector('.towns .list')?.textContent?.replace(/\s+/g, ' ')).toContain(
-      'Ugao · … · Arakaldo',
-    );
-    const toggle = page.querySelector('.towns-toggle') as HTMLButtonElement;
-    expect(toggle.textContent).toContain('Ver las 7 localidades');
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-
-    toggle.click();
-    await fixture.whenStable();
-    expect(page.querySelector('.towns')?.classList).toContain('expanded');
-    expect(toggle.textContent).toContain('Ver menos');
-  });
-
-  it('shows every town of a road with a few, with nothing to unfold', async () => {
-    const fixture = await open('ap-68');
-    flushAp68([], [], incidents(), ['Bilbao', 'Ugao', 'Arakaldo', 'Orozko', 'Zuia', 'Zambrana']);
-    await fixture.whenStable();
-    const page = fixture.nativeElement as HTMLElement;
-
-    expect(page.querySelectorAll('.towns .middle')).toHaveLength(0);
-    expect(page.querySelector('.towns .gap')).toBeNull();
-    expect(page.querySelector('.towns-toggle')).toBeNull();
-  });
-
   it('leaves out what only concerns the other way, once the visitor picks one', async () => {
     const fixture = await open('ap-68');
     flushAp68();
@@ -260,6 +223,16 @@ describe('RoadPage', () => {
     expect([...page.querySelectorAll('.highlight')].map((card) => card.id)).toEqual([
       'incident-GUID_2',
     ]);
+
+    // Let go of (its cross leads to the page with no incident named), the page shows none in place:
+    // no card stands out, the strip marks none and the map goes nowhere.
+    expect(page.querySelector('bd-incident-card.focused .unfocus')).not.toBeNull();
+    await TestBed.inject(Router).navigate([]);
+    await fixture.whenStable();
+    expect(page.querySelector('bd-incident-card.focused')).toBeNull();
+    expect(page.querySelectorAll('bd-road-strip .marker.focused')).toHaveLength(0);
+    expect(map.focus()).toBeNull();
+    expect(scrolled).toHaveBeenCalledTimes(2);
 
     // One that has cleared since the link was shared: the page says so, and scrolls nowhere.
     expect(page.querySelector('.cleared')).toBeNull();

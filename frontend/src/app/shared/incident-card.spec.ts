@@ -53,6 +53,39 @@ describe('IncidentCard', () => {
     expect(card.classList).toContain('focused');
   });
 
+  it('lets go of the focus when pressed again, or by its cross', async () => {
+    const { card } = await create(accident('AP-68'), { showRoad: false, focused: true });
+    const [title, cross] = card.querySelectorAll('a');
+
+    // Both lead to the road's page with no incident named, which is what takes the focus away.
+    expect(title.getAttribute('href')).toBe('/carretera/ap-68');
+    expect(cross.getAttribute('href')).toBe('/carretera/ap-68');
+    expect(cross.getAttribute('aria-label')).toBe('Quitar la selección');
+  });
+
+  it('offers the way to the map where the page says it lies under the list', async () => {
+    const placed: Incident = {
+      ...accident('AP-68'),
+      geometry: { type: 'Point', coordinates: [-2.8997, 43.0085] },
+    };
+    const { fixture, card } = await create(placed, { showRoad: false, focused: true });
+    expect(card.querySelector('.to-map')).toBeNull();
+
+    fixture.componentRef.setInput('mapBelow', true);
+    const asked = vi.fn();
+    fixture.componentInstance.mapRequested.subscribe(asked);
+    await fixture.whenStable();
+    const toMap = card.querySelector('.to-map') as HTMLButtonElement;
+    expect(toMap.textContent).toContain('Ver en el mapa');
+    toMap.click();
+    expect(asked).toHaveBeenCalledOnce();
+
+    // An incident the feed gives no coordinates is not on the map: nothing to show there.
+    fixture.componentRef.setInput('incident', accident('AP-68'));
+    await fixture.whenStable();
+    expect(card.querySelector('.to-map')).toBeNull();
+  });
+
   it('says when it is on the slip roads of a junction rather than on the road', async () => {
     const onTheRoad = accident('AP-68');
     const { card } = await create({

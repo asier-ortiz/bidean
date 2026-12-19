@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DOCUMENT,
+  ElementRef,
   RESPONSE_INIT,
   afterRenderEffect,
   computed,
@@ -55,11 +56,8 @@ import { TrafficLink } from '../../shared/traffic-link';
 import { TypeCount } from '../../shared/type-count';
 import { RoadHistory } from './road-history';
 import { RoadStrip } from './road-strip';
-
-/** A road with more municipalities than these shows only its first ones and its last on a phone. */
-const TOWNS_SHOWN_WHOLE = 6;
-/** How many lead a folded list, before the gap and the last one. */
-const TOWNS_LEADING = 3;
+import { RoadTowns } from './road-towns';
+import { slimWhileStuck } from './stuck-strip';
 
 /** Everything about one road right now: incidents along it, works coming up and its cameras. */
 @Component({
@@ -74,6 +72,7 @@ const TOWNS_LEADING = 3;
     RoadBadge,
     RoadHistory,
     RoadStrip,
+    RoadTowns,
     RouterLink,
     ShareButton,
     TrafficLink,
@@ -96,6 +95,9 @@ export class RoadPage {
   private readonly now = inject(Now);
   private readonly lang = currentLang();
   private readonly grid = viewChild(CameraGrid);
+  private readonly stripMark = viewChild<ElementRef<HTMLElement>>('stripMark');
+  private readonly stripSlot = viewChild<ElementRef<HTMLElement>>('stripSlot');
+  private readonly mapArea = viewChild<ElementRef<HTMLElement>>('mapArea');
 
   /** Null when the URL holds something that is not a road code at all. */
   private readonly parsed = computed(() => parseRoadCode(this.code()));
@@ -314,26 +316,10 @@ export class RoadPage {
 
   /** The municipalities along the road, from one end to the other. */
   protected readonly towns = computed(() => (this.road.hasValue() ? this.road.value().towns : []));
-  /**
-   * A long road passes through fifteen or twenty-five municipalities. On a phone those in the middle
-   * wait folded, between the first three and the last: the two ends say where the road goes, and
-   * what the button offers is always more than is shown.
-   */
-  protected readonly townsFold = computed(() => this.towns().length > TOWNS_SHOWN_WHOLE);
-  /** Each with the page of its town, when it is one: a village at the end of a lane has none. */
-  protected readonly townLinks = computed(() => {
-    const slugs = this.road.hasValue() ? this.road.value().townSlugs : {};
-    const towns = this.towns();
-    const fold = this.townsFold();
-    return towns.map((name, at) => ({
-      name,
-      path: slugs[name] ? '/' + pagePath('town', this.lang, slugs[name]) : null,
-      /** Folded away on a phone until asked for. */
-      middle: fold && at >= TOWNS_LEADING && at < towns.length - 1,
-      /** The last one before those folded: the gap is marked after it. */
-      beforeGap: fold && at === TOWNS_LEADING - 1,
-    }));
-  });
+  /** The page of each town that has one, by its name. */
+  protected readonly townSlugs = computed(() =>
+    this.road.hasValue() ? this.road.value().townSlugs : {},
+  );
   /**
    * What else the road is called: the name it had (the BI-30 was the N-637), or the official name of
    * a stretch of it (the A-8 through Bilbao is the BI-10), with the kilometres it runs between.
@@ -351,9 +337,6 @@ export class RoadPage {
   protected readonly shareText = computed(
     () => $localize`:@@road.shareText:Estado de la ${this.roadCode()}:road: ahora, en Bidean`,
   );
-  /** On a phone a long road's municipalities show folded; all of them when asked. */
-  protected readonly townsOpen = linkedSignal({ source: this.roadCode, computation: () => false });
-
   protected readonly roadsPath = '/' + pagePath('roads', currentLang());
 
   constructor() {
@@ -367,6 +350,15 @@ export class RoadPage {
         if (at >= untracked(this.kept)) {
           this.worksUnfolded.set(true);
         }
+      }
+    });
+
+    // The strip stays in sight over the list, slimmer: set up whenever the strip is drawn.
+    afterRenderEffect((onCleanup) => {
+      const mark = this.stripMark()?.nativeElement;
+      const slot = this.stripSlot()?.nativeElement;
+      if (mark && slot) {
+        onCleanup(slimWhileStuck(mark, slot));
       }
     });
 
@@ -464,6 +456,11 @@ export class RoadPage {
   }
 
   private flashTimer?: ReturnType<typeof setTimeout>;
+
+  /** Brings the map into view, where it lies under the list: it already shows the incident in focus. */
+  protected showMap(): void {
+    this.mapArea()?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   protected openCamera(id: string): void {
     this.grid()?.reveal(id);

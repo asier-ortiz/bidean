@@ -34,68 +34,20 @@
   }
 }
 
-.towns {
+// A line of note under what it is about, led by its icon: another name the road has, or what the
+// map cannot show.
+.other-name,
+.unplaced {
   display: flex;
   align-items: flex-start;
-  gap: 0.25rem;
+  gap: 0.3rem;
   margin: 0.25rem 0 0;
   color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-body-medium);
 
   bd-icon {
+    flex: none;
     margin-top: 0.05rem;
-  }
-
-  // A town's name leads to its page: underlined, in the colour of the line it is in.
-  a {
-    color: inherit;
-    text-decoration-color: var(--mat-sys-outline);
-    text-underline-offset: 0.15em;
-
-    &:hover,
-    &:focus-visible {
-      color: var(--mat-sys-primary);
-      text-decoration-color: currentColor;
-    }
-  }
-
-  // What stands for the towns folded away: only where they are.
-  .gap {
-    display: none;
-  }
-
-  // On a phone a long road's municipalities took four lines before the strip: its first ones and
-  // its last, until asked.
-  @media (max-width: 599px) {
-    &:not(.expanded) {
-      .middle {
-        display: none;
-      }
-      .gap {
-        display: inline;
-      }
-    }
-  }
-}
-
-.other-name {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.25rem;
-  margin: 0.25rem 0 0;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-medium);
-
-  bd-icon {
-    margin-top: 0.05rem;
-  }
-}
-
-.towns-toggle {
-  margin-left: 1.5rem;
-
-  @media (min-width: 600px) {
-    display: none;
   }
 }
 
@@ -182,9 +134,60 @@
   }
 }
 
+// What is on the road now: the strip, and under it the list and the map. The strip stays in sight
+// over them, stuck under the header, and leaves with them.
+.live {
+  // How tall the strip is while stuck, its slot's padding over it included.
+  --strip-stuck: 6.75rem;
+}
+
+// Just before the strip's slot, to tell when the slot is stuck: gone above the line it sticks at.
+.strip-mark {
+  height: 1px;
+  margin-bottom: -1px;
+}
+
+// The strip's place in the page. Stuck, it is a band of the page's own colour, so that what scrolls
+// behind does not show around the strip's corners; what goes under it fades out.
+.strip-slot {
+  --strip-gap: 1.5rem;
+  top: calc(var(--bd-header) + 1px);
+  margin-bottom: var(--strip-gap);
+
+  // A phone held sideways has no height to spare: there the strip scrolls away with the page.
+  @media (min-height: 600px) {
+    --strip-gap: 1rem;
+    position: sticky;
+    z-index: 3;
+    margin-top: -0.5rem;
+    margin-inline: -0.25rem;
+    padding: 0.5rem 0.25rem;
+    background: var(--mat-sys-surface);
+  }
+
+  &.stuck {
+    padding-bottom: 0;
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      right: 0;
+      left: 0;
+      height: 0.75rem;
+      background: linear-gradient(var(--mat-sys-surface), transparent);
+      pointer-events: none;
+    }
+
+    .strip-panel {
+      padding: 0.5rem 0 0.35rem;
+      box-shadow: var(--mat-sys-level1);
+    }
+  }
+}
+
 .strip-panel {
   padding: 1rem 0 0.75rem;
-  margin-bottom: 1.5rem;
   border-radius: 1rem;
   background: var(--mat-sys-surface-container-low);
   border: 1px solid var(--mat-sys-outline-variant);
@@ -200,38 +203,42 @@
   }
 }
 
-// The map and, under it, the way to a map of how the traffic moves: together they stay in view.
-.map-area {
-  display: grid;
-  gap: 0.25rem;
+.lists {
+  // A card scrolled to stops clear of the header, and of the strip where it sticks.
+  @media (min-height: 600px) {
+    --bd-scroll-clear: calc(var(--bd-header) + var(--strip-stuck) + 0.75rem);
+  }
 
+  // Beside the list the map is always in sight: nothing to offer the way to.
   @media (min-width: 960px) {
-    position: sticky;
-    top: 5rem;
+    --bd-map-jump: none;
   }
 }
 
-// What the map cannot show, said under it.
-.unplaced {
-  display: flex;
-  gap: 0.4rem;
-  align-items: flex-start;
-  margin: 0.25rem 0 0;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-medium);
+// The map and, under it, the way to a map of how the traffic moves: together they stay in view,
+// under the strip where it sticks.
+.map-area {
+  --clear: 5rem;
+  display: grid;
+  gap: 0.25rem;
+  scroll-margin-top: var(--clear);
 
-  bd-icon {
-    flex: none;
-    margin-top: 0.1rem;
-    font-size: 1.1rem;
+  @media (min-height: 600px) {
+    --clear: calc(var(--bd-header) + var(--strip-stuck) + 0.75rem);
+  }
+
+  @media (min-width: 960px) {
+    position: sticky;
+    top: var(--clear);
   }
 }
 
 .map {
   height: 22rem;
 
+  // As tall as the screen leaves under the header and the strip, the line under the map counted.
   @media (min-width: 960px) {
-    height: 32rem;
+    height: clamp(16rem, 100dvh - var(--clear) - 4.5rem, 32rem);
   }
 }
 

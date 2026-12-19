@@ -7,7 +7,8 @@
   border-radius: 0.875rem;
   background: var(--mat-sys-surface-container-low);
   border: 1px solid var(--mat-sys-outline-variant);
-  scroll-margin-top: 5rem;
+  // Clear of what stays at the top of the page: the header, and on a road's page its strip too.
+  scroll-margin-top: var(--bd-scroll-clear, 5rem);
   transition:
     box-shadow 200ms ease,
     background-color 150ms ease;
@@ -86,11 +87,72 @@ p {
   }
 }
 
-/* Above the card's link, as the camera is: to share the incident rather than open it. */
-.share {
+/* Above the card's link, as the camera is: to share the incident or find it on the map. */
+.actions {
   position: relative;
   z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   margin-top: 0.6rem;
+}
+
+.to-map {
+  // Only where the page's map is not beside the list, which the page says.
+  display: var(--bd-map-jump, inline-flex);
+  align-items: center;
+  gap: 0.35rem;
+  min-height: var(--bd-target);
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--bd-control-edge);
+  border-radius: 999px;
+  background: none;
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-label-large);
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--mat-sys-surface-container-high);
+  }
+}
+
+/* The cross that lets go of the card in focus, in its corner; the title keeps clear of it. */
+.unfocus {
+  position: absolute;
+  z-index: 1;
+  top: 0.35rem;
+  right: 0.35rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 1.15rem;
+
+  // As far as a finger needs, around a cross drawn small.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: min(0px, (2rem - var(--bd-target)) / 2);
+    border-radius: 50%;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: var(--mat-sys-surface-container-highest);
+    color: var(--mat-sys-on-surface);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 1px;
+  }
+}
+
+:host(.focused) .headline {
+  padding-right: 1.75rem;
 }
 
 /* Above the card's link, to open the camera rather than the incident. */

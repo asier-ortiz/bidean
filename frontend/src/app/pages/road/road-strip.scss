@@ -154,11 +154,6 @@
   transform: translateX(-50%);
   cursor: pointer;
 
-  .count {
-    top: -0.35rem;
-    right: -0.6rem;
-  }
-
   // Small to look at, not to tap: the button reaches a few pixels past its circle, and on a touch
   // screen as far as a finger needs.
   &::after {
@@ -186,7 +181,6 @@
 .tick {
   position: absolute;
   transform: translateX(-50%);
-  white-space: nowrap;
 }
 
 .note {
@@ -255,5 +249,18 @@
 
   .cameras-list & {
     color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+// Stuck under the header while the list scrolls (the road's page marks its slot), the strip keeps
+// what says where things are: the markers, the road and its kilometres.
+:host-context(.stuck) {
+  .cameras,
+  .note {
+    display: none;
+  }
+
+  .road {
+    margin-bottom: 0.3rem;
   }
 }

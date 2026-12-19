@@ -119,6 +119,10 @@ html {
   // surface it lies on, which is what tells it from a card.
   --bd-control-edge: light-dark(#857f75, #777a82);
 
+  // The height of the header that stays at the top of every page, for what sticks or scrolls to
+  // just under it.
+  --bd-header: 3.75rem;
+
   // What a finger presses is 44 px at least along its shorter side; a mouse needs less, and chips and
   // buttons are drawn for it. Each takes this as its least height, which is nothing but on a touch
   // screen. A link counts its padding apart unless told otherwise (box-sizing), which a button does not.

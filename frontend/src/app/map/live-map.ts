@@ -140,6 +140,12 @@ const INCIDENT_LAYERS: Record<string, unknown[]> = {
 
 const CLOSED_IMAGE = 'road-closed';
 
+/**
+ * The room kept around the incident the map goes to. Most of it above, where its popup opens: the
+ * buttons along the top take some sixty pixels, and the popup the best part of two hundred.
+ */
+const FOCUS_PADDING = { top: 190, bottom: 40, left: 60, right: 60 };
+
 /** A road closed now: one announced to close is not, and is drawn as any other announced incident. */
 function closedNow(feature: Incident): boolean {
   return closesRoad(feature) && !feature.properties.upcoming;
@@ -867,7 +873,9 @@ export class LiveMap {
     if (positions.length === 0) {
       return;
     }
-    map.fitBounds(bounds(positions), { padding: 80, maxZoom: 13, duration: 600 });
+    // Lower than the middle of the map: its popup opens over it, and on a phone's short map it would
+    // otherwise reach up under the buttons along the top.
+    map.fitBounds(bounds(positions), { padding: FOCUS_PADDING, maxZoom: 13, duration: 600 });
     const at = positions[Math.floor(positions.length / 2)];
     const popup = this.popup;
     if (popup) {
