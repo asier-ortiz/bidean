@@ -96,6 +96,31 @@
   opacity: 0.9;
 }
 
+// A closed road, as on the map: the no-entry sign for a pin, whatever closes the road, and its
+// stretch dashed in the colour of what closes it.
+.marker.closed,
+.item-icon.closed {
+  --bd-type-color: var(--bd-type-closure);
+  --bd-type-ink: #fff;
+}
+
+.bar {
+  width: 62%;
+  height: 18%;
+  border-radius: 1px;
+  background: var(--bd-type-ink);
+}
+
+.affected.closed {
+  border-radius: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--bd-type-color) 0 0.9rem,
+    transparent 0.9rem 1.35rem
+  );
+  opacity: 1;
+}
+
 .cameras {
   position: relative;
   height: 1.9rem;

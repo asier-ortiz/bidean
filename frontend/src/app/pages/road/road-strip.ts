@@ -12,7 +12,13 @@ import {
 } from '@angular/core';
 import { FeatureCameraProperties } from '../../api/models';
 import { Formats } from '../../core/format';
-import { INCIDENT_TYPES, Incident, IncidentType } from '../../core/incidents';
+import {
+  INCIDENT_TYPES,
+  Incident,
+  IncidentType,
+  ROAD_CLOSED,
+  closesRoad,
+} from '../../core/incidents';
 import { currentLang } from '../../core/locale';
 import { Icon } from '../../shared/icon';
 import { IconName } from '../../shared/icons';
@@ -26,6 +32,8 @@ interface IncidentItem {
   rank: number;
   icon: IconName;
   label: string;
+  /** Nothing gets through: the no-entry sign for a pin and a dashed stretch, as on the map. */
+  closed: boolean;
 }
 
 interface CameraItem {
@@ -44,7 +52,13 @@ interface OpenedMarker {
   /** The marker, by its first item. */
   key: string;
   left: number;
-  items: { id: string; label: string; icon: IconName; type: IncidentType | null }[];
+  items: {
+    id: string;
+    label: string;
+    icon: IconName;
+    type: IncidentType | null;
+    closed: boolean;
+  }[];
 }
 
 /**
@@ -80,7 +94,8 @@ export class RoadStrip {
   protected readonly opened = signal<OpenedMarker | null>(null);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  private readonly formats = new Formats(currentLang());
+  private readonly lang = currentLang();
+  private readonly formats = new Formats(this.lang);
   /** Measured in the browser; the server lays the strip out for a typical desktop width. */
   private readonly width = signal(900);
 
@@ -90,6 +105,7 @@ export class RoadStrip {
       .map((incident) => {
         const type = INCIDENT_TYPES[incident.properties.type];
         const km = this.formats.place(incident.properties);
+        const closed = closesRoad(incident);
         return {
           id: incident.id,
           from: incident.properties.kmFrom!,
@@ -97,7 +113,11 @@ export class RoadStrip {
           type: incident.properties.type,
           rank: type.rank,
           icon: type.icon,
-          label: `${type.one}, ${km}`,
+          // What closes it after the fact that it is closed: "Carretera cortada, obras, km 2–3".
+          label: closed
+            ? `${ROAD_CLOSED}, ${type.one.toLocaleLowerCase(this.lang)}, ${km}`
+            : `${type.one}, ${km}`,
+          closed,
         };
       });
     const cameras: CameraItem[] = this.cameras()
@@ -136,9 +156,11 @@ export class RoadStrip {
     });
   }
 
-  /** The most serious incident of a marker gives it its icon and colour. */
+  /** The most serious incident of a marker gives it its icon and colour: a closed road before all. */
   protected lead(cluster: Cluster<IncidentItem>): IncidentItem {
-    return cluster.items.reduce((lead, item) => (item.rank < lead.rank ? item : lead));
+    const before = (a: IncidentItem, b: IncidentItem) =>
+      a.closed !== b.closed ? a.closed : a.rank < b.rank;
+    return cluster.items.reduce((lead, item) => (before(item, lead) ? item : lead));
   }
 
   protected describe(cluster: Cluster<IncidentItem | CameraItem>): string {
@@ -166,7 +188,13 @@ export class RoadStrip {
       left: cluster.left,
       items: [...cluster.items]
         .sort((a, b) => a.from - b.from)
-        .map((item) => ({ id: item.id, label: item.label, icon: item.icon, type: item.type })),
+        .map((item) => ({
+          id: item.id,
+          label: item.label,
+          icon: item.icon,
+          type: item.type,
+          closed: item.closed,
+        })),
     });
   }
 
@@ -182,7 +210,13 @@ export class RoadStrip {
       left: cluster.left,
       items: [...cluster.items]
         .sort((a, b) => a.from - b.from)
-        .map((item) => ({ id: item.id, label: item.label, icon: 'videocam', type: null })),
+        .map((item) => ({
+          id: item.id,
+          label: item.label,
+          icon: 'videocam',
+          type: null,
+          closed: false,
+        })),
     });
   }
 

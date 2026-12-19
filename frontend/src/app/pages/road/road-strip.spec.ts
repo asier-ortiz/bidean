@@ -56,6 +56,28 @@ describe('RoadStrip', () => {
     expect(host.querySelector('.marker-list')).toBeNull();
   });
 
+  it('gives a closed road the no-entry sign, before anything else at its marker', async () => {
+    // Roadworks that let nothing through, half a kilometre from an accident: one marker.
+    const works = incident('works', 'ROADWORKS', 40.5);
+    Object.assign(works.properties, { kmTo: 42, trafficImpact: 'impossible', junction: false });
+    const { fixture, host } = await strip([incident('crash', 'ACCIDENT', 40), works]);
+    const marker = host.querySelector<HTMLButtonElement>('.marker')!;
+
+    expect(marker.classList).toContain('closed');
+    expect(marker.querySelector('.pin .bar')).not.toBeNull();
+    expect(marker.querySelector('.pin bd-icon')).toBeNull();
+    expect(host.querySelector('.affected[data-type="ROADWORKS"]')!.classList).toContain('closed');
+
+    marker.click();
+    await fixture.whenStable();
+    const items = [...host.querySelectorAll<HTMLButtonElement>('.marker-list button')];
+    expect(items.map((item) => item.textContent!.trim())).toEqual([
+      'Accidente, km 40',
+      'Carretera cortada, obras, km 40,5–42',
+    ]);
+    expect(items[1].querySelector('.item-icon.closed .bar')).not.toBeNull();
+  });
+
   it('closes the list on Escape or a press elsewhere', async () => {
     const { fixture, host } = await strip([
       incident('a', 'ACCIDENT', 40),

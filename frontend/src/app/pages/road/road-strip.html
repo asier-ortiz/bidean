@@ -5,6 +5,7 @@
       <button
         type="button"
         class="marker"
+        [class.closed]="lead.closed"
         [class.focused]="holdsFocus(cluster)"
         [attr.data-type]="lead.type"
         [style.left.%]="cluster.left"
@@ -14,7 +15,11 @@
         (click)="pressIncidents(cluster)"
       >
         <span class="pin">
-          <bd-icon [name]="lead.icon" />
+          @if (lead.closed) {
+            <span class="bar"></span>
+          } @else {
+            <bd-icon [name]="lead.icon" />
+          }
           @if (cluster.items.length > 1) {
             <span class="count">{{ cluster.items.length }}</span>
           }
@@ -28,6 +33,7 @@
     @for (segment of layout().segments; track segment.item.id) {
       <span
         class="affected"
+        [class.closed]="segment.item.closed"
         [attr.data-type]="segment.item.type"
         [style.left.%]="segment.left"
         [style.width]="segment.width > 0.4 ? segment.width + '%' : '6px'"
@@ -63,7 +69,13 @@
       @for (item of marker.items; track item.id) {
         <li>
           <button type="button" [attr.data-type]="item.type" (click)="pick(marker.kind, item.id)">
-            <span class="item-icon"><bd-icon [name]="item.icon" /></span>
+            <span class="item-icon" [class.closed]="item.closed">
+              @if (item.closed) {
+                <span class="bar"></span>
+              } @else {
+                <bd-icon [name]="item.icon" />
+              }
+            </span>
             {{ item.label }}
           </button>
         </li>
