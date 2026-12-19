@@ -62,9 +62,12 @@ class OfficialPassesTests {
         // Published at the road's km 6, with the kilometres of the Alto de Eizaga.
         assertThat(passes.of("GI-2632", 11, -2.26169, 43.05027))
                 .contains(new OfficialPasses.Pass("Eitzaga", true, -2.3102, 43.0863));
-        // Published at Iturburu, 32 km from its road.
+        // Published at Iturburu, 32 km from its road, on which OpenStreetMap maps the place it is named after.
         assertThat(passes.of("BI-633", 0, -2.16203, 43.15236))
-                .contains(new OfficialPasses.Pass("Iruzubieta", false, null, null));
+                .contains(new OfficialPasses.Pass("Iruzubieta", true, -2.5274, 43.2530));
+        // Published at Sollube, with no kilometre and no place of its name on its road.
+        assertThat(passes.of("BI-631", 0, -2.76024, 43.4045))
+                .contains(new OfficialPasses.Pass("Barezi", false, null, null));
         // Most are where the bulletin says.
         assertThat(passes.of("BI-633", 39.3, -2.55292, 43.20058))
                 .contains(new OfficialPasses.Pass("Arrangizgana (Trabakua)", true, null, null));

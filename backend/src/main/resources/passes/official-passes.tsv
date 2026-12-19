@@ -8,8 +8,12 @@
 #
 # road, km, latitude, longitude: the bulletin's own, to know the pass by.
 # place: where the pass is when the bulletin's position is not it; "-" when it is not known.
-#   BI-631 Barezi and BI-633 Iruzubieta come with the position of another pass (Sollube; Iturburu, 32 km
-#   away in Gipuzkoa) and no kilometre: nothing says where they are.
+#   BI-631 Barezi comes with the position of another pass, Sollube, and no kilometre: nothing says
+#   where it is. OpenStreetMap maps a pass and a neighbourhood called Paresi, but 3 km from the BI-631,
+#   on the BI-3123: not known to be it.
+#   BI-633 Iruzubieta comes with the position of Iturburu, 32 km away in Gipuzkoa, and no kilometre. It
+#   goes where OpenStreetMap maps the neighbourhood of Iruzubieta, 65 m from the BI-633, where the
+#   BI-2224 leaves it.
 #   GI-2632 Eitzaga comes at the road's km 6 while its kilometres are 11 to 12, where OpenStreetMap maps
 #   the Alto de Eizaga, 131 m from the official post of km 12; GI-2634 Bidania comes with Iturburu's
 #   position while its kilometres are 5 to 7, where OpenStreetMap maps Bidania mendatea, 306 m from the
@@ -63,7 +67,7 @@ BI-631	0	43.40450	-2.76024	Barezi	-
 BI-631	8.1	43.26947	-2.90585	Agirleta/Santo Domingo	
 BI-631	8.6	43.32093	-2.87457	Artebakarra	
 BI-631	28	43.40450	-2.76024	Sollube	
-BI-633	0	43.15236	-2.16203	Iruzubieta	-
+BI-633	0	43.15236	-2.16203	Iruzubieta	43.2530,-2.5274
 BI-633	39.3	43.20058	-2.55292	Arrangizgana (Trabakua)	
 BI-636	0	43.26224	-2.97054	Kastrexana	
 BI-636	14.5	43.20313	-3.17326	Herrera	

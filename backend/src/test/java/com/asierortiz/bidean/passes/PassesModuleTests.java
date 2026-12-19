@@ -150,19 +150,27 @@ class PassesModuleTests {
                     json.assertThat().extractingPath("$[0].longitude").isEqualTo(-2.1572);
                     json.assertThat().extractingPath("$[1].latitude").isEqualTo(43.15241);
                 });
-        // Sollube and Barezi come at one position, on one road: two passes all the same.
+        // Sollube and Barezi come at one position, on one road: two passes all the same. Nothing says
+        // where Barezi is: it has its name and its state, and no place.
         assertThat(mvc.get().uri("/api/v1/passes?road=bi-631"))
+                .hasStatusOk()
                 .bodyJson()
-                .extractingPath("$[*].name")
-                .isEqualTo(List.of("Barezi", "Sollube"));
-        // Nothing says where Iruzubieta is: it has its name and its state, and no place.
+                .satisfies(json -> {
+                    json.assertThat().extractingPath("$[*].name").isEqualTo(List.of("Barezi", "Sollube"));
+                    json.assertThat().extractingPath("$[0].latitude").isNull();
+                    json.assertThat().extractingPath("$[0].longitude").isNull();
+                    json.assertThat().extractingPath("$[0].province").isEqualTo("BIZKAIA");
+                    json.assertThat().extractingPath("$[0].cars").isEqualTo("OPEN");
+                    json.assertThat().extractingPath("$[1].latitude").isEqualTo(43.4045);
+                });
+        // Iruzubieta is where OpenStreetMap maps the place of its name, on its own road in Bizkaia.
         assertThat(mvc.get().uri("/api/v1/passes?road=bi-633"))
                 .hasStatusOk()
                 .bodyJson()
                 .satisfies(json -> {
                     json.assertThat().extractingPath("$[*].name").isEqualTo(List.of("Iruzubieta"));
-                    json.assertThat().extractingPath("$[0].latitude").isNull();
-                    json.assertThat().extractingPath("$[0].longitude").isNull();
+                    json.assertThat().extractingPath("$[0].latitude").isEqualTo(43.253);
+                    json.assertThat().extractingPath("$[0].longitude").isEqualTo(-2.5274);
                     json.assertThat().extractingPath("$[0].province").isEqualTo("BIZKAIA");
                     json.assertThat().extractingPath("$[0].cars").isEqualTo("OPEN");
                 });

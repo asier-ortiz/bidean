@@ -216,7 +216,9 @@ for the Puerto de Salinas, Bianditz for Artikutza. It still names a pass the lis
 
 **Positions that are another pass's.** The bulletin gives Barezi (BI-631) the position of Sollube, on
 the same road, and Iruzubieta (BI-633, in Bizkaia) that of Iturburu, 32 km away in Gipuzkoa, both with
-no kilometre: nothing says where they are, and they are listed without a place and left off the map.
+no kilometre. Iruzubieta goes where OpenStreetMap maps the neighbourhood of that name, 65 m from the
+BI-633, where the BI-2224 leaves it. Nothing says where Barezi is (OpenStreetMap has a pass called
+Paresi, but on the BI-3123, 3 km from the BI-631): it is listed without a place and left off the map.
 It gives Bidania (GI-2634, km 5 to 7) Iturburu's position too, and places Eitzaga (GI-2632, km 11 to
 12) at the road's km 6; OpenStreetMap maps Bidania mendatea 306 m from the official post of km 7 and
 the Alto de Eizaga 131 m from that of km 12, and both passes go there. Reports were told apart by
