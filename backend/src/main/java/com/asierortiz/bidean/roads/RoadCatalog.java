@@ -32,8 +32,12 @@ import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Envelope;
+import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.LineString;
+import org.locationtech.jts.geom.MultiLineString;
 import org.locationtech.jts.geom.PrecisionModel;
+import org.locationtech.jts.simplify.DouglasPeuckerSimplifier;
 import org.springframework.stereotype.Service;
 
 /** Every road with an incident, live or past, or a camera, merged from what each module knows about it. */
@@ -52,6 +56,9 @@ class RoadCatalog {
 
     /** Around a road's extent, in degrees (about 500 m): a road with a single known point is still a rectangle. */
     static final double MARGIN = 0.005;
+
+    /** How far a road drawn among others may stray from where it runs, in degrees: about ten metres. */
+    static final double TRACE_TOLERANCE_DEGREES = 0.0001;
 
     /** Fewer incidents than this on a road say nothing of whether the history records it. */
     static final int ENOUGH_TO_TELL = 5;
@@ -171,6 +178,38 @@ class RoadCatalog {
                     outline.isPresent() ? TraceSource.KILOMETRE_POINTS : null,
                     townSlugs(road));
         });
+    }
+
+    /**
+     * The lines to draw several roads with on one map, in the order asked and each once. A road the
+     * catalogue does not hold, or that nothing places, is left out: a visitor's list of followed roads
+     * may name one that is no longer here.
+     */
+    List<RoadTrace> traces(List<RoadCode> codes) {
+        return codes.stream()
+                .distinct()
+                .filter(code -> find(code).isPresent())
+                .flatMap(code -> courses
+                        .course(code)
+                        .or(() -> kilometres.outline(code))
+                        .map(line -> new RoadTrace(code.value(), MultiLineStringGeometry.from(lighter(line))))
+                        .stream())
+                .toList();
+    }
+
+    /**
+     * A line without the vertices that move it less than about ten metres: half of them, on the
+     * courses OpenStreetMap gives. Drawn a few pixels wide among other roads it looks the same.
+     */
+    private static MultiLineString lighter(MultiLineString line) {
+        Geometry simplified = DouglasPeuckerSimplifier.simplify(line, TRACE_TOLERANCE_DEGREES);
+        if (simplified instanceof MultiLineString lines && !lines.isEmpty()) {
+            return lines;
+        }
+        if (simplified instanceof LineString one && !one.isEmpty()) {
+            return line.getFactory().createMultiLineString(new LineString[] {one});
+        }
+        return line;
     }
 
     /**

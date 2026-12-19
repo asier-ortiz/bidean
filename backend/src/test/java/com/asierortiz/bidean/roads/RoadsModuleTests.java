@@ -391,6 +391,61 @@ class RoadsModuleTests {
     }
 
     @Test
+    void drawsSeveralRoadsAtOnceEachWithALighterLine() {
+        var factory = new GeometryFactory(new PrecisionModel(), 4326);
+        // A course with a vertex two metres off the straight line between its neighbours, and one a
+        // hundred metres off: the first goes, the second stays.
+        given(courses.course(RoadCode.valueOf("AP-68")))
+                .willReturn(Optional.of(factory.createMultiLineString(new LineString[] {
+                    factory.createLineString(new Coordinate[] {
+                        new Coordinate(-2.9, 43.0),
+                        new Coordinate(-2.895, 43.00002),
+                        new Coordinate(-2.89, 43.0),
+                        new Coordinate(-2.885, 43.001),
+                        new Coordinate(-2.88, 43.0)
+                    })
+                })));
+        // No course from OpenStreetMap: the line through its kilometre points, as its page draws it.
+        given(kilometres.outline(RoadCode.valueOf("A-8")))
+                .willReturn(Optional.of(factory.createMultiLineString(new LineString[] {
+                    factory.createLineString(new Coordinate[] {new Coordinate(-2.9, 43.3), new Coordinate(-2.8, 43.4)})
+                })));
+
+        // In the order asked, each once; a road the catalogue does not hold (N-240) is left out, and
+        // so is one that nothing places (A-15).
+        assertThat(mvc.get().uri("/api/v1/roads/traces?roads=a8,AP-68,N-240,ap68,A-15"))
+                .hasStatusOk()
+                .hasHeader("Cache-Control", "max-age=3600, public")
+                .bodyJson()
+                .satisfies(json -> {
+                    json.assertThat().extractingPath("$[*].code").isEqualTo(List.of("A-8", "AP-68"));
+                    json.assertThat().extractingPath("$[0].trace.type").isEqualTo("MultiLineString");
+                    json.assertThat()
+                            .extractingPath("$[1].trace.coordinates")
+                            .isEqualTo(List.of(List.of(
+                                    List.of(-2.9, 43.0),
+                                    List.of(-2.89, 43.0),
+                                    List.of(-2.885, 43.001),
+                                    List.of(-2.88, 43.0))));
+                });
+    }
+
+    @Test
+    void refusesToDrawMoreRoadsThanAVisitorMayFollow() {
+        String tooMany = java.util.stream.IntStream.rangeClosed(1, RoadController.MAX_TRACES + 1)
+                .mapToObj(number -> "BI-" + number)
+                .collect(java.util.stream.Collectors.joining(","));
+
+        assertThat(mvc.get().uri("/api/v1/roads/traces?roads=" + tooMany))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson()
+                .extractingPath("$.title")
+                .isEqualTo("Too many roads");
+        // And what is not a road code is refused as on a road's own address.
+        assertThat(mvc.get().uri("/api/v1/roads/traces?roads=AP-68,not-a-road")).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void listsTheKilometrePointsOfEveryRoadForTheBrowserToFindWhatIsNear() {
         given(kilometres.points())
                 .willReturn(List.of(

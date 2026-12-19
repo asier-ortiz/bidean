@@ -5,6 +5,7 @@ import com.asierortiz.bidean.towns.Province;
 import com.asierortiz.bidean.towns.TownAreas;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.Duration;
@@ -25,6 +26,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/{version}/roads")
 @Tag(name = "Roads", description = "Roads with incidents or cameras, and the stretch they cover")
 class RoadController {
+
+    /** As many roads as a visitor may follow: what a map of their roads asks for at most. */
+    static final int MAX_TRACES = 40;
 
     private final RoadCatalog catalog;
     private final TownAreas towns;
@@ -79,6 +83,31 @@ class RoadController {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePublic())
                 .body(catalog.kilometres());
+    }
+
+    /** Courses change with a monthly import: an hour in a cache, as the kilometre points have. */
+    @GetMapping(path = "/traces", version = "v1")
+    @Operation(
+            summary = "Where several roads run, to draw them on one map",
+            description = "Each road's course, or else the line through its kilometre points, without the"
+                    + " vertices that move it less than some ten metres: about half the weight of the"
+                    + " trace a road's own answer carries. In the order asked; a road that is not in the"
+                    + " catalogue, or that nothing places, is left out. At most " + MAX_TRACES + " roads.")
+    ResponseEntity<List<RoadTrace>> traces(
+            @RequestParam
+                    @Parameter(
+                            description = "Road codes, any spelling",
+                            array = @ArraySchema(schema = @Schema(type = "string", example = "AP-68")))
+                    List<RoadCode> roads) {
+        if (roads.size() > MAX_TRACES) {
+            ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                    HttpStatus.BAD_REQUEST, "At most " + MAX_TRACES + " roads can be asked for at once");
+            problem.setTitle("Too many roads");
+            throw new ErrorResponseException(HttpStatus.BAD_REQUEST, problem, null);
+        }
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePublic())
+                .body(catalog.traces(roads));
     }
 
     @GetMapping(path = "/{code}", version = "v1")

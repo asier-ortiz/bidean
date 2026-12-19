@@ -33,6 +33,8 @@ export type { Roads$Params as Roads$Params } from './fn/roads/roads';
 export { roads as roads } from './fn/roads/roads';
 export type { Road$Params as Road$Params } from './fn/roads/road';
 export { road as road } from './fn/roads/road';
+export type { Traces$Params as Traces$Params } from './fn/roads/traces';
+export { traces as traces } from './fn/roads/traces';
 export type { KilometrePoints$Params as KilometrePoints$Params } from './fn/roads/kilometre-points';
 export { kilometrePoints as kilometrePoints } from './fn/roads/kilometre-points';
 export type { Province$Params as Province$Params } from './fn/provinces/province';

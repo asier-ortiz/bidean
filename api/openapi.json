@@ -368,6 +368,42 @@
         }
       }
     },
+    "/api/v1/roads/traces" : {
+      "get" : {
+        "tags" : [ "Roads" ],
+        "summary" : "Where several roads run, to draw them on one map",
+        "description" : "Each road's course, or else the line through its kilometre points, without the vertices that move it less than some ten metres: about half the weight of the trace a road's own answer carries. In the order asked; a road that is not in the catalogue, or that nothing places, is left out. At most 40 roads.",
+        "operationId" : "traces",
+        "parameters" : [ {
+          "name" : "roads",
+          "in" : "query",
+          "description" : "Road codes, any spelling",
+          "required" : true,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "example" : "AP-68"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RoadTrace"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/roads/kilometre-points" : {
       "get" : {
         "tags" : [ "Roads" ],
@@ -1439,6 +1475,18 @@
           }
         },
         "required" : [ "activeIncidents", "bounds", "cameras", "code", "inHistory", "kmFrom", "kmTo", "otherNames", "pastIncidents", "slug", "townSlugs", "towns", "trace", "traceSource", "upcomingIncidents" ]
+      },
+      "RoadTrace" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "trace" : {
+            "$ref" : "#/components/schemas/MultiLineStringGeometry"
+          }
+        },
+        "required" : [ "code", "trace" ]
       },
       "KilometrePosition" : {
         "type" : "object",
