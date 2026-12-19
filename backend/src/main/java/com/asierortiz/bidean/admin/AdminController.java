@@ -14,6 +14,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -42,6 +43,7 @@ class AdminController {
     private final IncompleteEventPublications events;
     private final JdbcClient jdbc;
     private final Clock clock;
+    private final String version;
 
     AdminController(
             FeedHealth feeds,
@@ -50,7 +52,9 @@ class AdminController {
             AlertStatistics alerts,
             IncompleteEventPublications events,
             JdbcClient jdbc,
-            Clock clock) {
+            Clock clock,
+            @Value("${bidean.version}") String version) {
+        this.version = version;
         this.feeds = feeds;
         this.history = history;
         this.live = live;
@@ -70,6 +74,7 @@ class AdminController {
     @Operation(summary = "How Bidean is doing")
     Status status() {
         return new Status(
+                version,
                 feeds.all(),
                 history.recentImports(10),
                 live.open(),
@@ -105,11 +110,13 @@ class AdminController {
     record Me(String username) {}
 
     /**
+     * @param version the release that is running, as its image was built; "dev" outside an image
      * @param liveStreams pages connected to the live stream right now
      * @param notificationsLastDay Web Push notifications sent in the last 24 hours
      * @param pendingEvents module events not yet delivered to every listener
      */
     record Status(
+            String version,
             List<FeedHealth.State> feeds,
             List<ImportRun> imports,
             int liveStreams,

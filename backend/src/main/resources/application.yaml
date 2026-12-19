@@ -80,6 +80,10 @@ spring:
       completion-mode: delete
 
 bidean:
+  # The release that is running. An image is told as it is built (BIDEAN_VERSION, from the release's
+  # own number); anywhere else, a developer's machine or a test, it is just "dev". The admin area shows
+  # it, and so does /actuator/info, on the internal network.
+  version: dev
   feeds:
     retry:
       max-retries: 3
@@ -158,7 +162,15 @@ springdoc:
   swagger-ui:
     path: /swagger-ui.html
 
+info:
+  app:
+    version: ${bidean.version}
+
 management:
+  info:
+    env:
+      # What is under "info" above.
+      enabled: true
   endpoints:
     web:
       exposure:

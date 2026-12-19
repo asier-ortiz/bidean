@@ -2411,6 +2411,9 @@
       "Status" : {
         "type" : "object",
         "properties" : {
+          "version" : {
+            "type" : "string"
+          },
           "feeds" : {
             "type" : "array",
             "items" : {
@@ -2440,7 +2443,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "feeds", "imports", "liveStreams", "notificationsLastDay", "pendingEvents", "pushSubscriptions" ]
+        "required" : [ "feeds", "imports", "liveStreams", "notificationsLastDay", "pendingEvents", "pushSubscriptions", "version" ]
       },
       "Me" : {
         "type" : "object",

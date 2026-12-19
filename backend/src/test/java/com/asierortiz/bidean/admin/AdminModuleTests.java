@@ -63,6 +63,8 @@ class AdminModuleTests {
                 .hasStatusOk()
                 .bodyJson()
                 .satisfies(json -> {
+                    // Outside an image, where the release's number is written as it is built.
+                    json.assertThat().extractingPath("$.version").isEqualTo("dev");
                     json.assertThat().extractingPath("$.feeds[0].feed").isEqualTo("DATEX_SITUATIONS");
                     json.assertThat().extractingPath("$.liveStreams").isEqualTo(3);
                 });
