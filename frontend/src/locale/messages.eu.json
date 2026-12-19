@@ -141,6 +141,7 @@
     "history.unit.incidents": "gorabehera",
     "map.failed": "Ezin izan da mapa kargatu.",
     "map.loading": "Mapa kargatzen…",
+    "map.camerasFar": "Hurbildu mapa kamerak ikusteko",
     "map.layers": "Maparen geruzak",
     "map.layer.incidents": "Gorabeherak",
     "map.layer.roadworks": "Obrak",

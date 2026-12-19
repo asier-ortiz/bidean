@@ -3,7 +3,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { provideApiConfiguration } from '../api/api-configuration';
-import { FeatureCollectionIncidentProperties } from '../api/models';
+import {
+  FeatureCollectionCameraProperties,
+  FeatureCollectionIncidentProperties,
+} from '../api/models';
 import { LiveMap, closedMarks, drawable } from './live-map';
 
 describe('drawable', () => {
@@ -142,6 +145,43 @@ describe('LiveMap legend', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('says so when the cameras are switched on and the map is too far out to draw them', async () => {
+    const fixture = TestBed.createComponent(LiveMap);
+    fixture.componentRef.setInput('label', 'Mapa');
+    fixture.componentRef.setInput('cameras', cameras());
+    await fixture.whenStable();
+    const host = fixture.nativeElement as HTMLElement;
+    const button = host.querySelector<HTMLButtonElement>('.layer.camera')!;
+    const legend = () =>
+      [...host.querySelectorAll('.legend li')].map((item) => item.textContent!.trim());
+
+    // Close enough, as a wide map opens: the cameras are drawn and the legend names them.
+    expect(host.querySelector('.cameras-far')).toBeNull();
+    expect(legend()).toContain('Cámara');
+
+    // Farther out, as a phone's map opens: none is drawn, and the map says why.
+    fixture.componentInstance['farOut'].set(true);
+    await fixture.whenStable();
+    const note = host.querySelector('.cameras-far')!;
+    expect(note.textContent?.trim()).toBe('Acerca el mapa para ver las cámaras');
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    expect(button.getAttribute('aria-describedby')).toBe(note.id);
+    expect(legend()).not.toContain('Cámara');
+
+    // Switched off, there is nothing to explain.
+    button.click();
+    await fixture.whenStable();
+    expect(host.querySelector('.cameras-far')).toBeNull();
+    expect(button.hasAttribute('aria-describedby')).toBe(false);
+
+    // A road's map draws its cameras however far out it is.
+    button.click();
+    fixture.componentRef.setInput('fit', 'features');
+    await fixture.whenStable();
+    expect(host.querySelector('.cameras-far')).toBeNull();
+    expect(legend()).toContain('Cámara');
+  });
+
   it('explains the sign of a closed road while one is on the map', async () => {
     const fixture = TestBed.createComponent(LiveMap);
     fixture.componentRef.setInput('label', 'Mapa');
@@ -221,6 +261,28 @@ describe('LiveMap legend', () => {
     ]);
   });
 });
+
+function cameras(): FeatureCollectionCameraProperties {
+  return {
+    type: 'FeatureCollection',
+    features: [
+      {
+        type: 'Feature',
+        id: '1:31',
+        geometry: { type: 'Point', coordinates: [-2.8997, 43.0185] },
+        properties: {
+          name: 'Zuia',
+          road: 'AP-68',
+          km: 31,
+          address: null,
+          sourceId: '1',
+          imageAt: null,
+          updatedAt: '2026-12-13T08:00:00Z',
+        },
+      },
+    ],
+  };
+}
 
 function incidents(): FeatureCollectionIncidentProperties {
   const feature = (

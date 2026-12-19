@@ -141,6 +141,7 @@
     "history.unit.incidents": "incidencias",
     "map.failed": "No se ha podido cargar el mapa.",
     "map.loading": "Cargando el mapa…",
+    "map.camerasFar": "Acerca el mapa para ver las cámaras",
     "map.layers": "Capas del mapa",
     "map.layer.incidents": "Incidencias",
     "map.layer.roadworks": "Obras",

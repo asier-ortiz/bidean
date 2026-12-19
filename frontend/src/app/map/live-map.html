@@ -11,6 +11,14 @@
     </div>
   }
 
+  @if (camerasFar()) {
+    <!-- Switched on and none in sight: they show from closer in, and the map says so. -->
+    <p class="cameras-far" [id]="camerasNoteId">
+      <bd-icon name="videocam" />
+      <span i18n="@@map.camerasFar">Acerca el mapa para ver las cámaras</span>
+    </p>
+  }
+
   <div class="controls">
     @if (layerToggles()) {
       <fieldset class="layers">
@@ -39,6 +47,7 @@
           type="button"
           class="layer camera"
           [attr.aria-pressed]="visible().cameras"
+          [attr.aria-describedby]="camerasFar() ? camerasNoteId : null"
           (click)="toggle('cameras')"
         >
           <bd-icon name="videocam" />

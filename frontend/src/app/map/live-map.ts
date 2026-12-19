@@ -141,6 +141,12 @@ const INCIDENT_LAYERS: Record<string, unknown[]> = {
 const CLOSED_IMAGE = 'road-closed';
 
 /**
+ * From this zoom the cameras are drawn on a map of the whole region: farther out its hundreds of
+ * them would bury what is happening on the roads.
+ */
+const CAMERAS_FROM_ZOOM = 8;
+
+/**
  * The room kept around the incident the map goes to. Most of it above, where its popup opens: the
  * buttons along the top take some sixty pixels, and the popup the best part of two hundred.
  */
@@ -311,11 +317,23 @@ export class LiveMap {
         drawable(feature.geometry).length > 0,
     );
   });
-  protected readonly legendCameras = computed(
+  /** Whether the map is too far out for the cameras of a map of the region to be drawn. */
+  private readonly farOut = signal(false);
+  private readonly camerasOn = computed(
     () =>
       this.visible().cameras &&
       (this.cameras()?.features ?? []).some((feature) => feature.geometry !== null),
   );
+  /**
+   * The cameras are switched on and not one is drawn: the map is farther out than they show from. As
+   * it opens that depends on how wide the map is (a phone's is, a wide window's is not), so the map
+   * says it: a button that reads "cameras", pressed, over a map with none, explains nothing.
+   */
+  protected readonly camerasFar = computed(
+    () => this.fit() === 'region' && this.farOut() && this.camerasOn(),
+  );
+  protected readonly camerasNoteId = `map-cameras-far-${legends}`;
+  protected readonly legendCameras = computed(() => this.camerasOn() && !this.camerasFar());
   /** The map's own colours, for the legend to draw its marks with. */
   protected readonly palette = computed(() => {
     const dark = this.theme.dark();
@@ -444,6 +462,11 @@ export class LiveMap {
     map.touchZoomRotate.disableRotation();
     this.map = map;
     this.popup = new maplibre.Popup({ closeButton: true, maxWidth: '18rem', offset: 10 });
+    // Told only when it crosses the line: the signal keeps still while the map zooms on one side.
+    const far = () => this.farOut.set(map.getZoom() < CAMERAS_FROM_ZOOM);
+    map.on('zoom', far);
+    map.on('load', far);
+    far();
 
     // Fired for the first style and again after every theme switch, which replaces all layers.
     map.on('style.load', () => {
@@ -566,7 +589,7 @@ export class LiveMap {
       type: 'circle',
       source: 'cameras',
       // Across the whole region cameras would be noise; on a road's map they are the point.
-      minzoom: this.fit() === 'features' ? 0 : 8,
+      minzoom: this.fit() === 'features' ? 0 : CAMERAS_FROM_ZOOM,
       paint: {
         'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 3, 13, 6],
         'circle-color': this.theme.dark() ? '#b0bec5' : '#37474f',

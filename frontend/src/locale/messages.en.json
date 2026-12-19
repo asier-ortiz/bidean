@@ -141,6 +141,7 @@
     "history.unit.incidents": "incidents",
     "map.failed": "The map could not be loaded.",
     "map.loading": "Loading the map…",
+    "map.camerasFar": "Zoom in to see the cameras",
     "map.layers": "Map layers",
     "map.layer.incidents": "Incidents",
     "map.layer.roadworks": "Roadworks",
