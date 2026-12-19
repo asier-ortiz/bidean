@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { expectAccessible } from './support';
 
 test('the data page draws the history', async ({ page }) => {
   await page.goto('/es/datos');
@@ -7,6 +8,14 @@ test('the data page draws the history', async ({ page }) => {
   await expect(days.locator('svg').first()).toBeVisible();
   const roads = page.getByRole('region', { name: 'Carreteras con más incidencias' });
   await expect(roads.getByRole('link').first()).toBeVisible();
+
+  // What each chart says is also in a few rows under it, for whoever cannot read it off a colour.
+  await days.getByText('Los días con más incidencias').click();
+  await expect(days.getByRole('row').first()).toBeVisible();
+  const hours = page.getByRole('region', { name: 'Cuándo: día y hora' });
+  await hours.getByText('Las horas con más incidencias').click();
+  await expect(hours.getByRole('row').first()).toContainText(/\d{2}:00–\d{2}:00/);
+  await expectAccessible(page);
 
   await page.getByRole('group', { name: 'Tipo de incidencia' }).getByRole('button').nth(1).click();
   await expect(days.locator('svg').first()).toBeVisible();

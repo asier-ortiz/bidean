@@ -170,6 +170,27 @@ export function kilometreChart(
   };
 }
 
+/** The hours with most incidents, the most first: what a heatmap of the week says, in a few rows. */
+export function busiestHours(hours: HourCount[], most = 5): HourCount[] {
+  return [...hours]
+    .filter((hour) => hour.count > 0)
+    .sort((a, b) => b.count - a.count || a.weekday - b.weekday || a.hour - b.hour)
+    .slice(0, most);
+}
+
+/** The days with most incidents, the most first, the earlier first of two alike. */
+export function busiestDays(days: DayCount[], most = 5): DayCount[] {
+  return [...days]
+    .filter((day) => day.count > 0)
+    .sort((a, b) => b.count - a.count || a.day.localeCompare(b.day))
+    .slice(0, most);
+}
+
+/** Which weekday a calendar day (YYYY-MM-DD) is, Monday being 1 and Sunday 7. */
+export function weekdayOf(day: string): number {
+  return ((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
+}
+
 /** Short weekday names, Monday first, in the page's language. */
 export function weekdayNames(lang: Lang): string[] {
   if (lang === 'eu') {

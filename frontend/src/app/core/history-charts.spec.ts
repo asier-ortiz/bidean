@@ -2,6 +2,8 @@ import { DayCount, HourCount, KmCount, MonthCount } from '../api/models';
 import { LIGHT_CHARTS } from './chart-colors';
 import {
   CALENDAR_ROW,
+  busiestDays,
+  busiestHours,
   calendarChart,
   calendarHeight,
   hourChart,
@@ -11,6 +13,7 @@ import {
   monthChart,
   monthRange,
   weekdayNames,
+  weekdayOf,
 } from './history-charts';
 
 type Options = Record<string, unknown> & { series: { data: unknown[] }[] };
@@ -94,6 +97,36 @@ describe('history charts', () => {
     expect(data).toContainEqual([8, 0, 4]);
     expect(data).toContainEqual([23, 6, 1]);
     expect(weekdayNames('en')[0]).toBe('Mon');
+  });
+
+  it('picks the busiest hours and days, the most first, leaving out those with nothing', () => {
+    const hours: HourCount[] = [
+      { weekday: 5, hour: 18, count: 4 },
+      { weekday: 1, hour: 8, count: 9 },
+      { weekday: 3, hour: 8, count: 9 },
+      { weekday: 2, hour: 3, count: 0 },
+    ];
+    expect(busiestHours(hours, 2)).toEqual([
+      { weekday: 1, hour: 8, count: 9 },
+      { weekday: 3, hour: 8, count: 9 },
+    ]);
+    expect(busiestHours(hours)).toHaveLength(3);
+
+    const days: DayCount[] = [
+      { day: '2026-02-14', count: 12 },
+      { day: '2026-01-03', count: 30 },
+      { day: '2026-01-02', count: 30 },
+      { day: '2026-03-01', count: 0 },
+    ];
+    expect(busiestDays(days, 2).map((day) => day.day)).toEqual(['2026-01-02', '2026-01-03']);
+    expect(busiestDays(days)).toHaveLength(3);
+  });
+
+  it('knows the weekday of a calendar day, Monday first', () => {
+    // 14 February 2026 was a Saturday; 2 March 2026, a Monday.
+    expect(weekdayOf('2026-02-14')).toBe(6);
+    expect(weekdayOf('2026-03-02')).toBe(1);
+    expect(weekdayOf('2026-03-01')).toBe(7);
   });
 
   it('shows months without data as gaps, not zeros', () => {

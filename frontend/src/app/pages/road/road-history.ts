@@ -21,6 +21,7 @@ import { DARK_CHARTS, LIGHT_CHARTS } from '../../core/chart-colors';
 import { Formats } from '../../core/format';
 import { Now } from '../../core/now';
 import {
+  busiestHours,
   hourChart,
   kilometreChart,
   kilometreRange,
@@ -227,9 +228,7 @@ export class RoadHistory {
       (count) => count.accidents + count.breakdowns + count.obstructions + count.other > 0,
     ),
   );
-  protected readonly busiestHours = computed(() =>
-    [...(this.charted()?.hours ?? [])].sort((a, b) => b.count - a.count).slice(0, 5),
-  );
+  protected readonly busiestHours = computed(() => busiestHours(this.charted()?.hours ?? []));
   protected readonly monthTable = computed(() => monthRange(this.data()?.months ?? []));
   protected readonly weekdays = weekdayNames(this.lang);
 

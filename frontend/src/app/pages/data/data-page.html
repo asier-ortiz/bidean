@@ -105,6 +105,21 @@
             label="Incidencias por día"
           />
           <bd-heat-scale />
+          <details class="chart-data">
+            <summary i18n="@@data.busiestDays">Los días con más incidencias</summary>
+            <div class="table-box pairs">
+              <table>
+                <tbody>
+                  @for (day of busiestDays(); track day.day) {
+                    <tr>
+                      <th scope="row">{{ dayLabel(day.day) }}</th>
+                      <td>{{ formats.amount(day.count) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </details>
         } @else {
           <bd-chart
             [options]="months()"
@@ -112,6 +127,30 @@
             i18n-label="@@history.monthChart"
             label="Incidencias por mes"
           />
+          <details class="chart-data">
+            <summary i18n="@@history.table">Ver los datos</summary>
+            <!-- Five years are sixty rows: the table scrolls in a box, which the keyboard reaches. -->
+            <div
+              class="table-box pairs"
+              tabindex="0"
+              role="group"
+              i18n-aria-label="@@history.monthChart"
+              aria-label="Incidencias por mes"
+            >
+              <table>
+                <tbody>
+                  @for (entry of monthTable(); track entry.month) {
+                    <tr>
+                      <th scope="row">{{ month(entry.month) }}</th>
+                      <td [class.none]="!entry.count">
+                        {{ entry.count ? formats.amount(entry.count.incidents) : '—' }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </details>
         }
       </section>
 
@@ -168,6 +207,21 @@
           label="Incidencias por día de la semana y hora"
         />
         <bd-heat-scale />
+        <details class="chart-data">
+          <summary i18n="@@history.busiest">Las horas con más incidencias</summary>
+          <div class="table-box pairs">
+            <table>
+              <tbody>
+                @for (hour of busiestHours(); track $index) {
+                  <tr>
+                    <th scope="row">{{ weekdays[hour.weekday - 1] }} {{ hourRange(hour.hour) }}</th>
+                    <td>{{ formats.amount(hour.count) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </details>
       </section>
     }
   </div>

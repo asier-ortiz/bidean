@@ -18,11 +18,16 @@ import { MonthCount, Road } from '../../api/models';
 import { DARK_CHARTS, LIGHT_CHARTS } from '../../core/chart-colors';
 import { Formats } from '../../core/format';
 import {
+  busiestDays,
+  busiestHours,
   calendarChart,
   calendarHeight,
   hourChart,
   monthChart,
+  monthLabel,
+  monthRange,
   weekdayNames,
+  weekdayOf,
 } from '../../core/history-charts';
 import { INCIDENT_TYPES, IncidentType } from '../../core/incidents';
 import { currentLang, pagePath } from '../../core/locale';
@@ -151,10 +156,7 @@ export class DataPage {
   );
   protected readonly accidents = computed(() => this.data()?.byType['ACCIDENT'] ?? 0);
   protected readonly topRoad = computed(() => this.data()?.roads[0] ?? null);
-  protected readonly busiest = computed(() => {
-    const hours = [...(this.data()?.hours ?? [])].sort((a, b) => b.count - a.count);
-    return hours[0] ?? null;
-  });
+  protected readonly busiest = computed(() => this.busiestHours()[0] ?? null);
   protected readonly weekdays = weekdayNames(this.lang);
   protected readonly maxRoad = computed(() => this.data()?.roads[0]?.count ?? 1);
 
@@ -176,17 +178,28 @@ export class DataPage {
     const data = this.data();
     return data && this.narrow() ? calendarHeight(data.from, data.to) : null;
   });
-  protected readonly months = computed(() => {
+  private readonly monthCounts = computed<MonthCount[]>(() => {
     const byMonth = new Map<string, number>();
     for (const day of this.data()?.days ?? []) {
       const month = day.day.slice(0, 7);
       byMonth.set(month, (byMonth.get(month) ?? 0) + day.count);
     }
-    const months: MonthCount[] = [...byMonth.entries()]
+    return [...byMonth.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([month, incidents]) => ({ month, incidents, accidents: 0 }));
-    return monthChart(months, this.colors(), this.lang, UNIT(), NO_DATA());
   });
+  protected readonly months = computed(() =>
+    monthChart(this.monthCounts(), this.colors(), this.lang, UNIT(), NO_DATA()),
+  );
+
+  /**
+   * What the charts say, in a few rows under each: nothing on the page depends on reading a colour
+   * or hovering a mark. The calendar's busiest days, every month of a longer period, and the hours
+   * of the week with most incidents.
+   */
+  protected readonly busiestDays = computed(() => busiestDays(this.data()?.days ?? []));
+  protected readonly monthTable = computed(() => monthRange(this.monthCounts()));
+  protected readonly busiestHours = computed(() => busiestHours(this.data()?.hours ?? []));
   protected readonly hours = computed(() =>
     hourChart(this.data()?.hours ?? [], this.colors(), this.lang, UNIT(), {
       vertical: this.narrow(),
@@ -232,6 +245,15 @@ export class DataPage {
   protected hourRange(hour: number): string {
     const pad = (value: number) => String(value).padStart(2, '0');
     return `${pad(hour)}:00–${pad(hour + 1)}:00`;
+  }
+
+  /** "sáb 14 feb 2026": its weekday first, which is what tells a day of traffic from another. */
+  protected dayLabel(day: string): string {
+    return `${this.weekdays[weekdayOf(day) - 1]} ${this.formats.fullDate(day)}`;
+  }
+
+  protected month(month: string): string {
+    return monthLabel(month, this.lang);
   }
 }
 
