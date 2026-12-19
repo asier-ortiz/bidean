@@ -1,5 +1,59 @@
 # Changelog
 
+## [0.17.0](https://github.com/asier-ortiz/bidean/compare/v0.16.0...v0.17.0) (2026-12-19)
+
+### Features
+
+* **backend:** answer a monitor with 200 or 503 by whether all is up to date ([ab3f02c](https://github.com/asier-ortiz/bidean/commit/ab3f02cb9003f353c556e08c1443572c444d7178))
+* **backend:** cap the live streams one address may hold ([71398e5](https://github.com/asier-ortiz/bidean/commit/71398e520cd2cdf1d014b64bb4755e78fa160b83))
+* **backend:** deliver again, unasked, the events a listener did not finish ([6755da8](https://github.com/asier-ortiz/bidean/commit/6755da869a46f9935e0d73af44e9f6c7b294efce))
+* **backend:** limit requests and wrong admin passwords by address ([fc233b5](https://github.com/asier-ortiz/bidean/commit/fc233b54afeda0c3d5a5cb0034a2d01701f820f6))
+* **backend:** make the admin login's lock a setting ([bd6394c](https://github.com/asier-ortiz/bidean/commit/bd6394c289e6000fe87d713b36e884ee6ed897c4))
+* **backend:** place Iruzubieta where OpenStreetMap maps it ([73ad9f6](https://github.com/asier-ortiz/bidean/commit/73ad9f6a3730f7c1107721115e39dcd1d1fcbb41))
+* **backend:** say which release is running ([bc3a4ae](https://github.com/asier-ortiz/bidean/commit/bc3a4ae662e99a61b016e7445c45f0942c6a96bd))
+* **backend:** show the imports from OpenStreetMap with the feeds' health ([90881d0](https://github.com/asier-ortiz/bidean/commit/90881d028fa8021893c357bed0423f8602cffce5))
+* bring the lines of several roads in one request, lighter ([beeaa58](https://github.com/asier-ortiz/bidean/commit/beeaa58611a75a12b3af34e1a75cc23503b1258f))
+* **frontend:** carry a card's level on a plate, not on its left edge ([beccc25](https://github.com/asier-ortiz/bidean/commit/beccc2579f93d5d1470a7897ac5c677b5753f77d))
+* **frontend:** draw the roads the visitor follows on the home page's map ([c255bee](https://github.com/asier-ortiz/bidean/commit/c255bee07a343a29c5373eacc6549a57e2cc3f94))
+* **frontend:** fold the figures under the data page's charts ([1fbc5b5](https://github.com/asier-ortiz/bidean/commit/1fbc5b50f1ae01dadcd821e8be1fb915f0cc52c0))
+* **frontend:** keep a closed road on the map when roadworks are hidden ([91f0195](https://github.com/asier-ortiz/bidean/commit/91f0195d226689dfd69884a6bbee17c50b3fc60b))
+* **frontend:** keep the road's strip in sight, and let go of the incident in focus ([df6f23f](https://github.com/asier-ortiz/bidean/commit/df6f23f17176391f690e411b6e13b5c4d2d333ff))
+* **frontend:** limit the pages one address may have rendered ([24d6edc](https://github.com/asier-ortiz/bidean/commit/24d6edc8d8a2e7eace0da50d331ca5a2a2842c8b))
+* **frontend:** mark a closed road on the map with its own sign ([855c759](https://github.com/asier-ortiz/bidean/commit/855c759c520b5696ba7464f927f561e446f34ba3))
+* **frontend:** plainer words in a road's history, and tables that fit ([a942837](https://github.com/asier-ortiz/bidean/commit/a942837e2a5e8539af209d1f26ac69ccb2a6f92c))
+* **frontend:** put the map's credits in a line under it ([a702b75](https://github.com/asier-ortiz/bidean/commit/a702b75f0d84cb1c64dde05df3bfb3c54e9d2460))
+* **frontend:** say back what following and sharing have done ([4933402](https://github.com/asier-ortiz/bidean/commit/493340271d5c156254712e25e759d380f303e2b2))
+* **frontend:** say less about the position before asking, and offer the search when it does not come ([dee8255](https://github.com/asier-ortiz/bidean/commit/dee825517ff2ccd4c785ba56ebccd473785fc59f))
+* **frontend:** say on the About page whose data it is, who else sees a visit and who answers for the site ([18d527d](https://github.com/asier-ortiz/bidean/commit/18d527d306d8ddb2041a7b3d9707df1ccc3d1ea1))
+* **frontend:** say on the home page what it offers and how its shortcuts are chosen ([a3400e8](https://github.com/asier-ortiz/bidean/commit/a3400e86f680aded24b8c8984b3f5cf132e49bff))
+* **frontend:** say on the map when its cameras show only from closer in ([a2be189](https://github.com/asier-ortiz/bidean/commit/a2be189b78c09f92d27618690564ffeeab4c944a))
+* **frontend:** say so when the data does not come, and ask again when it is back ([575b9b6](https://github.com/asier-ortiz/bidean/commit/575b9b676ed9dbd96cecdcbb0fcac59552c4a9b8))
+* **frontend:** say that a pass is missing from the map only when it matters ([84f11b5](https://github.com/asier-ortiz/bidean/commit/84f11b5269703e27326efc5addbe660435d537a1))
+* **frontend:** say what Bidean is in a line, and leave the open-source note for later ([790183b](https://github.com/asier-ortiz/bidean/commit/790183b3744d68d45225da802f273c79fde60173))
+* **frontend:** show a closed road on the road strip as on the map ([ecc5911](https://github.com/asier-ortiz/bidean/commit/ecc59115fc7a4d1c75db7aa48b50dafd3c0c5233))
+* **frontend:** show on a road's map the announced incident a link points at ([9a8be0f](https://github.com/asier-ortiz/bidean/commit/9a8be0f6d88926daab6d26a57069e5395c28c87d))
+* **frontend:** show the running release in the admin area ([0fd08d5](https://github.com/asier-ortiz/bidean/commit/0fd08d575326b195f3d3d617b9eb3e8340019331))
+* **frontend:** tell the followed roads' lines apart, from the list and on the map ([44e6334](https://github.com/asier-ortiz/bidean/commit/44e633455171a8359bcf96a8ca3b30eb0567bc06))
+* **infra:** give every service a memory ceiling ([6007544](https://github.com/asier-ortiz/bidean/commit/6007544fe3ad9dff0050272f3aedeea45df74a3f))
+* **infra:** show on the dashboard what each limit refuses ([3e6900a](https://github.com/asier-ortiz/bidean/commit/3e6900a08a967b6c601e5d674a06b693b85aed73))
+* **infra:** write the release's number into each image ([a9f38f0](https://github.com/asier-ortiz/bidean/commit/a9f38f09c4d1f106dfee76eecdac0193ecb5ea9d))
+
+### Bug Fixes
+
+* **backend:** download a camera's snapshot once however many ask at once ([fd91d9a](https://github.com/asier-ortiz/bidean/commit/fd91d9a25aaa5546ce040af05a6e24f1206f387a))
+* **frontend:** draw the kilometre chart on a narrow screen ([c02815a](https://github.com/asier-ortiz/bidean/commit/c02815aa6827370e2f0d329bb0cee3d06ed095e2))
+* **frontend:** keep the footer at the foot of a page with little in it ([f5fa552](https://github.com/asier-ortiz/bidean/commit/f5fa552faf0897e23342b40afe57d7a12ee4342d))
+* **frontend:** keep the history's tables from scrolling sideways ([c540382](https://github.com/asier-ortiz/bidean/commit/c540382b4dfe83b6ab3e2edf857fa8d99ca6d84a))
+* **frontend:** keep the page still while it loads ([5db9eec](https://github.com/asier-ortiz/bidean/commit/5db9eecc72d33129e2330c11f3816962ab8e09ad))
+* **frontend:** keep the passes' filter its own height when little matches ([9d7811c](https://github.com/asier-ortiz/bidean/commit/9d7811c224af7788f26c903af579468a5b25876e))
+* **frontend:** let a page with charts narrow with its window ([4dcffcc](https://github.com/asier-ortiz/bidean/commit/4dcffccc4e4925c3b86c5f8d223fcca764faebda))
+* **frontend:** offer the rest of a road's towns only when some are folded ([19fad25](https://github.com/asier-ortiz/bidean/commit/19fad25b98cad3436c6f813875f77dabf8fee1b9))
+* **frontend:** word the alerts panel for the device it is on ([32bfa96](https://github.com/asier-ortiz/bidean/commit/32bfa965af58a0e8933ba5dd73a996de379e37f8))
+
+### Performance Improvements
+
+* **backend:** keep a camera's snapshot until the next one, not a minute ([5280fa6](https://github.com/asier-ortiz/bidean/commit/5280fa65f9521e24fce22378a0afe3a61af1195f))
+
 ## [0.16.0](https://github.com/asier-ortiz/bidean/compare/v0.15.0...v0.16.0) (2026-12-18)
 
 ### Features
