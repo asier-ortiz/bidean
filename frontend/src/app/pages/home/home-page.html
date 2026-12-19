@@ -60,9 +60,7 @@
         </ul>
       }
     } @else if (store.error()) {
-      <p class="error" i18n="@@home.loadError">
-        No se han podido cargar las incidencias. Vuelve a intentarlo en un momento.
-      </p>
+      <bd-data-unavailable (retry)="retry()" />
     } @else {
       <p class="loading" i18n="@@common.loading">Cargando…</p>
     }
@@ -76,45 +74,48 @@
     }
   </section>
 
-  <section class="notable" aria-labelledby="notable-title">
-    <h2 id="notable-title" i18n="@@home.notableTitle">Lo importante</h2>
-    <!-- Snow, frost, rain or wind that Euskalmet warns of: before what is on the roads now. -->
-    @if (weather.all().length > 0) {
-      <bd-weather-panel [warnings]="weather.all()" />
-    }
-    @if (incidentCollection() && notable().length === 0) {
-      <p class="all-clear">
-        <bd-icon name="check-circle" />
-        <span i18n="@@home.notableEmpty"
-          >Ni accidentes, ni averías, ni cortes en este momento.</span
-        >
-      </p>
-    }
-    <ul class="cards" id="notable-list">
-      @for (incident of notableShown(); track incident.id) {
-        <li><bd-incident-card [incident]="incident" /></li>
+  <!-- Not while there is nothing to say under it: a heading alone, with the incidents not loaded. -->
+  @if (incidentCollection() || weather.all().length > 0 || restrictedPasses().length > 0) {
+    <section class="notable" aria-labelledby="notable-title">
+      <h2 id="notable-title" i18n="@@home.notableTitle">Lo importante</h2>
+      <!-- Snow, frost, rain or wind that Euskalmet warns of: before what is on the roads now. -->
+      @if (weather.all().length > 0) {
+        <bd-weather-panel [warnings]="weather.all()" />
       }
-    </ul>
-    @if (folded() > 0) {
-      <button
-        type="button"
-        class="text-button more-cards"
-        aria-controls="notable-list"
-        [attr.aria-expanded]="unfolded()"
-        (click)="unfolded.set(!unfolded())"
-      >
-        @if (unfolded()) {
-          <span i18n="@@common.showLess">Ver menos</span>
-        } @else {
-          <span i18n="@@home.notableMore">Ver {{ folded() }} incidencias más</span>
+      @if (incidentCollection() && notable().length === 0) {
+        <p class="all-clear">
+          <bd-icon name="check-circle" />
+          <span i18n="@@home.notableEmpty"
+            >Ni accidentes, ni averías, ni cortes en este momento.</span
+          >
+        </p>
+      }
+      <ul class="cards" id="notable-list">
+        @for (incident of notableShown(); track incident.id) {
+          <li><bd-incident-card [incident]="incident" /></li>
         }
-      </button>
-    }
-    <!-- In winter, the passes that ask something of drivers: none out of season. -->
-    @if (restrictedPasses().length > 0) {
-      <bd-restricted-passes-panel [passes]="restrictedPasses()" />
-    }
-  </section>
+      </ul>
+      @if (folded() > 0) {
+        <button
+          type="button"
+          class="text-button more-cards"
+          aria-controls="notable-list"
+          [attr.aria-expanded]="unfolded()"
+          (click)="unfolded.set(!unfolded())"
+        >
+          @if (unfolded()) {
+            <span i18n="@@common.showLess">Ver menos</span>
+          } @else {
+            <span i18n="@@home.notableMore">Ver {{ folded() }} incidencias más</span>
+          }
+        </button>
+      }
+      <!-- In winter, the passes that ask something of drivers: none out of season. -->
+      @if (restrictedPasses().length > 0) {
+        <bd-restricted-passes-panel [passes]="restrictedPasses()" />
+      }
+    </section>
+  }
 
   @if (closures().length > 0) {
     <section class="closures" aria-labelledby="closures-title">

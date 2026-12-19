@@ -75,7 +75,10 @@ const SHOWN = 5;
               @if (entry.ends) {
                 <span class="ends">{{ entry.ends }}</span>
               }
-              @if (!store.loaded()) {
+              @if (!store.loaded() && store.error()) {
+                <!-- Not "loading" for ever: the incidents did not come. -->
+                <span class="state" i18n="@@home.roadNoData">Sin datos ahora mismo</span>
+              } @else if (!store.loaded()) {
                 <span class="state" i18n="@@common.loading">Cargando…</span>
               } @else if (entry.inForce[0]; as worst) {
                 <span class="state busy">

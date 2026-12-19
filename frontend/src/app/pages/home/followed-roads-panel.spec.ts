@@ -50,6 +50,20 @@ describe('FollowedRoadsPanel', () => {
     expect(rows[0]).not.toContain('Cargando');
   });
 
+  it('says there is no data, rather than loading for ever, when the incidents did not come', async () => {
+    TestBed.overrideProvider(IncidentStore, {
+      useValue: { loaded: () => false, error: () => new Error('502'), inForce: () => [] },
+    });
+    const fixture = TestBed.createComponent(FollowedRoadsPanel);
+    fixture.componentRef.setInput('roads', roads);
+    await fixture.whenStable();
+    const states = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.state')].map(
+      (state) => state.textContent?.trim(),
+    );
+
+    expect(states).toEqual(['Sin datos ahora mismo', 'Sin datos ahora mismo']);
+  });
+
   it('puts the roads with something in force first and folds the clear ones past five', async () => {
     follow(['N-1', 'N-622', 'A-8', 'A-1', 'GI-20', 'BI-631', 'AP-68']);
     const fixture = TestBed.createComponent(FollowedRoadsPanel);

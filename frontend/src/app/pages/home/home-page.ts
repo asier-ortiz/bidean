@@ -22,7 +22,7 @@ import {
   shownFolded,
 } from '../../core/incidents';
 import { IncidentStore } from '../../core/incident-store';
-import { reloadOnLiveRevision } from '../../core/live';
+import { LiveUpdates, reloadOnLiveRevision } from '../../core/live';
 import { currentLang, pagePath } from '../../core/locale';
 import { pageMemory } from '../../core/page-memory';
 import { RoadCatalogue } from '../../core/road-catalogue';
@@ -34,6 +34,7 @@ import { FollowedRoads } from '../../core/followed-roads';
 import { Now } from '../../core/now';
 import { restricted } from '../../core/passes';
 import { LiveMap } from '../../map/live-map';
+import { DataUnavailable } from '../../shared/data-unavailable';
 import { Icon } from '../../shared/icon';
 import { IncidentCard } from '../../shared/incident-card';
 import { RoadBadge } from '../../shared/road-badge';
@@ -64,6 +65,7 @@ const MAIN_ROADS = [
 @Component({
   selector: 'bd-home-page',
   imports: [
+    DataUnavailable,
     FollowedRoadsPanel,
     Icon,
     IncidentCard,
@@ -89,6 +91,7 @@ export class HomePage {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
 
   protected readonly store = inject(IncidentStore);
+  private readonly live = inject(LiveUpdates);
   protected readonly followed = inject(FollowedRoads);
   protected readonly roadsPath = '/' + pagePath('roads', this.lang);
   protected readonly nearPath = '/' + pagePath('near', this.lang);
@@ -215,5 +218,10 @@ export class HomePage {
 
   protected roadPath(code: string): string {
     return '/' + pagePath('road', this.lang, roadSlug(code));
+  }
+
+  /** Asks again for everything the page shows, as a reconnection of the live stream does. */
+  protected retry(): void {
+    this.live.catchUp();
   }
 }

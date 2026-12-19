@@ -52,6 +52,8 @@ export class LiveUpdates {
   private name?: string;
   private retry?: ReturnType<typeof setTimeout>;
   private wasOpen = false;
+  /** The stream failed since it last opened, or before it ever did: the server may have been away. */
+  private missed = false;
 
   readonly status = signal<LiveStatus>('off');
 
@@ -82,6 +84,11 @@ export class LiveUpdates {
     });
   }
 
+  /** Has every page ask for its data again: after a reconnection, or when the reader asks to. */
+  catchUp(): void {
+    this.revision.update((revision) => revision + 1);
+  }
+
   private connect(): void {
     clearTimeout(this.retry);
     this.status.set('connecting');
@@ -93,13 +100,17 @@ export class LiveUpdates {
 
     source.onopen = () => {
       this.status.set('live');
-      // A reconnection may have missed events: everything shown could be stale.
-      if (this.wasOpen) {
-        this.revision.update((revision) => revision + 1);
+      // A reconnection may have missed events: everything shown could be stale. And a stream that
+      // opens after failing, even for the first time, comes after a spell without the server, in
+      // which the page may have loaded with nothing to show: it asks again now.
+      if (this.wasOpen || this.missed) {
+        this.catchUp();
       }
       this.wasOpen = true;
+      this.missed = false;
     };
     source.onerror = () => {
+      this.missed = true;
       this.status.set('lost');
       if (source.readyState === EventSource.CLOSED) {
         this.disconnect();
