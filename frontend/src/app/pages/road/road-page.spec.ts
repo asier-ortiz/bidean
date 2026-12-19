@@ -186,8 +186,8 @@ describe('RoadPage', () => {
 
     const focused = page.querySelectorAll('bd-incident-card.focused');
     expect([...focused].map((card) => card.id)).toEqual(['incident-GUID_1']);
-    expect(focused[0].querySelector('.camera')?.getAttribute('aria-label')).toBe(
-      'Ampliar la cámara Zuia, a 1,1 km',
+    expect(focused[0].querySelector('.camera')?.textContent?.replace(/\s+/g, ' ')).toContain(
+      'Cámara más cercana: Zuia a 1,1 km',
     );
     expect(page.querySelectorAll('bd-road-strip .marker.focused')).toHaveLength(1);
     expect(map.focus()).toBe('GUID_1');
@@ -288,7 +288,7 @@ describe('RoadPage', () => {
       [...page.querySelectorAll('bd-camera-grid .name')].map((name) => name.textContent),
     ).toEqual(['Altube']);
     expect(page.querySelector('bd-camera-grid .silent')?.textContent).toContain(
-      'No se muestra una cámara que lleva más de un día sin publicar imágenes.',
+      'Una cámara más no se muestra: lleva más de un día sin imagen.',
     );
     // Zuia's picture of 2020 is no one's nearest camera.
     expect(

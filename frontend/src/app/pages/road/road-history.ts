@@ -158,7 +158,15 @@ export class RoadHistory {
   protected readonly ownDaysComparable = computed(
     () => this.watchedMinutes() >= WEEKS_TO_COMPARE_DAYS * 7 * 1440,
   );
-  protected readonly watchedFor = computed(() => this.formats.duration(this.watchedMinutes()));
+  /** The day the own record will have lived through every weekday often enough: "10 ene 2027". */
+  protected readonly comparableFrom = computed(() => {
+    const since = this.seen.hasValue() ? this.seen.value().since : null;
+    return since
+      ? this.formats.fullDate(
+          new Date(Date.parse(since) + WEEKS_TO_COMPARE_DAYS * 7 * 86_400_000).toISOString(),
+        )
+      : '';
+  });
 
   protected readonly total = computed(() =>
     Object.values(this.data()?.byType ?? {}).reduce((sum, count) => sum + count, 0),
@@ -231,10 +239,6 @@ export class RoadHistory {
   protected readonly trusted = computed(() =>
     this.durations().filter((duration) => duration.incidents >= MIN_SAMPLES),
   );
-  protected readonly measured = computed(() =>
-    this.durations().reduce((sum, duration) => sum + duration.incidents, 0),
-  );
-  protected readonly minSamples = MIN_SAMPLES;
 
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

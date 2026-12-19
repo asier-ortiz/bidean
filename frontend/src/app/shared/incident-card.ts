@@ -147,12 +147,8 @@ import { ShareButton } from './share-button';
         </a>
       }
       @if (camera(); as near) {
-        <button
-          type="button"
-          class="camera"
-          [attr.aria-label]="cameraLabel(near)"
-          (click)="cameraOpened.emit(near.camera.id)"
-        >
+        <!-- Named by what it shows, as it reads, with what pressing it does said after. -->
+        <button type="button" class="camera" (click)="cameraOpened.emit(near.camera.id)">
           @if (cameraImage(near); as src) {
             @if (brokenCamera() !== near.camera.id) {
               <img [src]="src" alt="" decoding="async" (error)="brokenCamera.set(near.camera.id)" />
@@ -161,16 +157,18 @@ import { ShareButton } from './share-button';
             }
           }
           <!-- The camera of the road nearest to the incident, within a few kilometres: said so. -->
+          <!-- The spaces are kept (&ngsp;) for whoever hears the button read out: nothing draws them. -->
           <span class="camera-caption">
             <bd-icon name="videocam" />
-            <span i18n="@@incident.camera.nearest">Cámara más cercana:</span>
-            <strong>{{ near.camera.properties.name }}</strong>
-            <span class="camera-distance">{{ cameraDistance(near) }}</span>
+            <span i18n="@@incident.camera.nearest">Cámara más cercana:</span>&ngsp;
+            <strong>{{ near.camera.properties.name }}</strong>&ngsp;
+            <span class="camera-distance">{{ cameraDistance(near) }}</span>&ngsp;
             @if (cameraAge(near); as age) {
               <span class="camera-age" [class.old]="oldCamera(near)" i18n="@@incident.camera.age"
                 >· imagen de {{ age }}</span
               >
             }
+            <span class="visually-hidden" i18n="@@incident.camera.enlarge">. Ampliar</span>
           </span>
         </button>
       }
@@ -292,11 +290,6 @@ export class IncidentCard {
 
   protected oldCamera(near: NearCamera): boolean {
     return oldSnapshot(near.camera, this.now.value());
-  }
-
-  protected cameraLabel(near: NearCamera): string {
-    const name = near.camera.properties.name;
-    return $localize`:@@incident.camera.open:Ampliar la cámara ${name}:name:, ${this.cameraDistance(near)}:distance:`;
   }
 
   protected cameraDistance(near: NearCamera): string {

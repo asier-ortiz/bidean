@@ -304,7 +304,7 @@ test('a road page shows its cameras, how old each snapshot is, and none that has
   // Añorga's latest picture is from 2020: left out, and said so.
   await expect(cameras.getByRole('button', { name: /Añorga/ })).toHaveCount(0);
   await expect(cameras).toContainText(
-    'No se muestra una cámara que lleva más de un día sin publicar imágenes.',
+    'Una cámara más no se muestra: lleva más de un día sin imagen.',
   );
 });
 

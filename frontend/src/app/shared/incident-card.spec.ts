@@ -110,7 +110,11 @@ describe('IncidentCard', () => {
     fixture.componentInstance.cameraOpened.subscribe((id) => opened.push(id));
     const button = card.querySelector<HTMLButtonElement>('button.camera')!;
 
-    expect(button.getAttribute('aria-label')).toBe('Ampliar la cámara Lasarte, a 1,7 km');
+    // Named by what is written in it, which is what a voice command would say.
+    expect(button.hasAttribute('aria-label')).toBe(false);
+    expect(button.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Cámara más cercana: Lasarte a 1,7 km . Ampliar',
+    );
     expect(button.querySelector('img')?.getAttribute('src')).toMatch(
       /^\/api\/v1\/cameras\/1%3A76\/image\?t=\d+$/,
     );

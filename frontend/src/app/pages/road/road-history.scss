@@ -149,7 +149,7 @@ h3 {
 }
 
 details {
-  font: var(--mat-sys-body-small);
+  font: var(--mat-sys-body-medium);
 
   summary {
     cursor: pointer;
@@ -157,22 +157,62 @@ details {
     font: var(--mat-sys-label-large);
   }
 
+  // As wide as its table and no taller than a few rows: a long road's kilometres scroll inside it,
+  // under their headings.
+  .table-box {
+    width: fit-content;
+    max-width: 100%;
+    max-height: 17.5rem;
+    margin-top: 0.6rem;
+    overflow: auto;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: 0.75rem;
+
+    &:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: 1px;
+    }
+  }
+
   table {
-    margin-top: 0.5rem;
     border-collapse: collapse;
     font-variant-numeric: tabular-nums;
   }
 
   th,
   td {
-    padding: 0.2rem 1rem 0.2rem 0;
-    text-align: left;
+    padding: 0.35rem 1rem;
     font-weight: 400;
-    border-bottom: 1px solid var(--mat-sys-outline-variant);
+    text-align: start;
+    white-space: nowrap;
+  }
+
+  // Figures in a column, their units under one another.
+  td,
+  thead th:not(:first-child) {
+    text-align: end;
   }
 
   thead th {
+    position: sticky;
+    top: 0;
+    background: var(--mat-sys-surface-container-high);
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-label-medium);
+  }
+
+  tbody tr:nth-child(even) {
+    background: var(--mat-sys-surface-container-low);
+  }
+
+  // A figure stands out; nothing there is said, out of the way of the rows that count.
+  td {
     font-weight: 600;
+  }
+
+  .none {
+    color: var(--mat-sys-on-surface-variant);
+    font-weight: 400;
   }
 }
 
@@ -188,6 +228,15 @@ details {
     grid-template-columns: minmax(7rem, auto) auto 1fr;
     align-items: baseline;
     gap: 0.25rem 0.75rem;
+
+    // On a phone the note had a third of the line to wrap in: there it goes under, whole.
+    @media (max-width: 599px) {
+      grid-template-columns: 1fr auto;
+
+      .duration-note {
+        grid-column: 1 / -1;
+      }
+    }
   }
 }
 

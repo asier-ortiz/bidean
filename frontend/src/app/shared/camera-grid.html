@@ -34,8 +34,8 @@
 @if (silent() > 0) {
   <p class="silent">
     <ng-container i18n="@@cameras.silent">{silent(), plural,
-      =1 {No se muestra una cámara que lleva más de un día sin publicar imágenes.}
-      other {No se muestran {{ silent() }} cámaras que llevan más de un día sin publicar imágenes.}
+      =1 {Una cámara más no se muestra: lleva más de un día sin imagen.}
+      other {{{ silent() }} cámaras más no se muestran: llevan más de un día sin imagen.}
     }</ng-container>
   </p>
 }

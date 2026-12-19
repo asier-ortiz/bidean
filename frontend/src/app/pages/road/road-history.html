@@ -51,24 +51,35 @@
       />
       <details>
         <summary i18n="@@history.table">Ver los datos</summary>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">km</th>
-              <th scope="col" i18n="@@history.legend.accidents">Accidentes</th>
-              <th scope="col" i18n="@@history.others">Otras incidencias</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (count of kmTable(); track count.km) {
+        <!-- A long road has a row a kilometre: the table scrolls in a box, which the keyboard reaches. -->
+        <div
+          class="table-box"
+          tabindex="0"
+          role="group"
+          i18n-aria-label="@@history.kmChart"
+          aria-label="Incidencias por kilómetro"
+        >
+          <table>
+            <thead>
               <tr>
-                <th scope="row">{{ count.km }}</th>
-                <td>{{ formats.amount(count.accidents) }}</td>
-                <td>{{ formats.amount(others(count)) }}</td>
+                <th scope="col">km</th>
+                <th scope="col" i18n="@@history.legend.accidents">Accidentes</th>
+                <th scope="col" i18n="@@history.others">Otras incidencias</th>
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (count of kmTable(); track count.km) {
+                <tr>
+                  <th scope="row">{{ count.km }}</th>
+                  <td [class.none]="count.accidents === 0">
+                    {{ formats.amount(count.accidents) }}
+                  </td>
+                  <td [class.none]="others(count) === 0">{{ formats.amount(others(count)) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       </details>
     </article>
   </ng-template>
@@ -89,16 +100,18 @@
       <bd-heat-scale />
       <details>
         <summary i18n="@@history.busiest">Las horas con más incidencias</summary>
-        <table>
-          <tbody>
-            @for (hour of busiestHours(); track $index) {
-              <tr>
-                <th scope="row">{{ weekdays[hour.weekday - 1] }} {{ hourRange(hour.hour) }}</th>
-                <td>{{ formats.amount(hour.count) }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
+        <div class="table-box">
+          <table>
+            <tbody>
+              @for (hour of busiestHours(); track $index) {
+                <tr>
+                  <th scope="row">{{ weekdays[hour.weekday - 1] }} {{ hourRange(hour.hour) }}</th>
+                  <td>{{ formats.amount(hour.count) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       </details>
     </article>
   </ng-template>
@@ -107,18 +120,18 @@
     <p class="left-out">
       @if (pastIncidents() === 0) {
         <ng-container i18n="@@history.leftOut"
-          >El histórico público de la Dirección de Tráfico no recoge esta carretera.</ng-container
+          >El histórico oficial de la Dirección de Tráfico no incluye esta carretera.</ng-container
         >
       } @else {
         <ng-container i18n="@@history.hardlyKept"
-          >El histórico público de la Dirección de Tráfico apenas recoge esta carretera:
-          {{ formats.amount(pastIncidents()) }} incidencias desde 2021.</ng-container
+          >El histórico oficial de la Dirección de Tráfico apenas incluye esta
+          carretera.</ng-container
         >
       }
       @if (seenTiles()?.since; as since) {
         {{ ' '
         }}<ng-container i18n="@@history.ownRecord"
-          >Bidean guarda las que se publican en ella desde el {{ since }}:</ng-container
+          >Estos datos son los que Bidean ha registrado desde el {{ since }}.</ng-container
         >
       }
     </p>
@@ -142,15 +155,18 @@
         @if (ownDaysComparable()) {
           <ng-container *ngTemplateOutlet="when" />
         } @else {
-          <p class="empty" i18n="@@history.ownWhenPending">
-            El gráfico de día y hora llegará cuando Bidean lleve cuatro semanas siguiendo esta
-            carretera, para que todos los días de la semana cuenten igual: lleva {{ watchedFor() }}.
-          </p>
+          <!-- In its first weeks a record has lived through some weekdays once and others never. -->
+          <article>
+            <h3 i18n="@@history.when">Cuándo: día y hora</h3>
+            <p class="empty" i18n="@@history.ownWhenPending">
+              Disponible a partir del {{ comparableFrom() }}, cuando haya cuatro semanas de datos.
+            </p>
+          </article>
         }
       } @else {
         <p class="empty" i18n="@@history.ownChartsPending">
-          Cuando Bidean haya visto {{ enoughForCharts }} incidencias en ella, sin contar las obras,
-          aquí se verá dónde y cuándo ocurren: lleva {{ ownUnplanned() }}.
+          Aún hay pocas incidencias registradas para mostrar dónde y cuándo ocurren:
+          {{ ownUnplanned() }} de las {{ enoughForCharts }} necesarias.
         </p>
       }
     } @else if (seen.error()) {
@@ -190,16 +206,26 @@
         />
         <details>
           <summary i18n="@@history.table">Ver los datos</summary>
-          <table>
-            <tbody>
-              @for (entry of monthTable(); track entry.month) {
-                <tr>
-                  <th scope="row">{{ month(entry.month) }}</th>
-                  <td>{{ entry.count ? formats.amount(entry.count.incidents) : '—' }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
+          <div
+            class="table-box"
+            tabindex="0"
+            role="group"
+            i18n-aria-label="@@history.monthChart"
+            aria-label="Incidencias por mes"
+          >
+            <table>
+              <tbody>
+                @for (entry of monthTable(); track entry.month) {
+                  <tr>
+                    <th scope="row">{{ month(entry.month) }}</th>
+                    <td [class.none]="!entry.count">
+                      {{ entry.count ? formats.amount(entry.count.incidents) : '—' }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
         </details>
       </article>
     }
@@ -229,8 +255,7 @@
       </ul>
     } @else {
       <p class="empty" i18n="@@history.durationsPending">
-        Aún no hay datos suficientes: hacen falta al menos {{ minSamples }} incidencias terminadas
-        de un mismo tipo, y en esta carretera Bidean ha medido {{ measured() }} en total.
+        Aún no hay suficientes incidencias terminadas en esta carretera para calcularlo.
       </p>
     }
   </article>
