@@ -148,8 +148,9 @@ quarter of an hour; past that it is answered `429`. The numbers are far above a 
 page with most cameras asks for some 120 things as it opens, and little after), because many share
 an address behind a mobile network or an office; an IPv6 address counts by its
 /64, and the server's own network is never counted. A camera's snapshot is downloaded from its
-publisher once, however many ask for it at the same moment. None of this stops requests spread over
-thousands of addresses: that is for a service in front of the server, which Bidean does not bring.
+publisher once, however many ask for it, and kept in memory until the camera publishes the next one,
+ten minutes at most. None of this stops requests spread over thousands of addresses: that is for a
+service in front of the server, which Bidean does not bring.
 The limits go by the address Caddy sees. On a host with IPv6, check that Docker passes it on: with
 its default network, visitors who come over IPv6 all reach Caddy with one internal address, and so
 go uncounted.

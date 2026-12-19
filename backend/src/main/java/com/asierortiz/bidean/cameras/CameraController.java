@@ -120,8 +120,9 @@ class CameraController {
     @GetMapping(path = "/{id}/image", version = "v1")
     @Operation(
             summary = "The camera's latest snapshot",
-            description = "Proxied from the publisher, cached for a minute. A client may add any query string,"
-                    + " such as the snapshot's time, to tell snapshots apart in its own cache.")
+            description = "Proxied from the publisher and kept until the camera publishes its next snapshot,"
+                    + " ten minutes at most. A client may add any query string, such as the snapshot's time,"
+                    + " to tell snapshots apart in its own cache.")
     @ApiResponse(responseCode = "200", content = @Content(mediaType = "image/jpeg"))
     ResponseEntity<byte[]> cameraImage(@PathVariable String id) {
         CameraImage image = images.latest(id);

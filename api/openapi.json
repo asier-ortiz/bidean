@@ -892,7 +892,7 @@
       "get" : {
         "tags" : [ "Cameras" ],
         "summary" : "The camera's latest snapshot",
-        "description" : "Proxied from the publisher, cached for a minute. A client may add any query string, such as the snapshot's time, to tell snapshots apart in its own cache.",
+        "description" : "Proxied from the publisher and kept until the camera publishes its next snapshot, ten minutes at most. A client may add any query string, such as the snapshot's time, to tell snapshots apart in its own cache.",
         "operationId" : "cameraImage",
         "parameters" : [ {
           "name" : "id",
