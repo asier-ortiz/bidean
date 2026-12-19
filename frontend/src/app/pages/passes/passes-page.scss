@@ -43,9 +43,13 @@
   gap: 0.5rem;
 }
 
+// Its parts keep their own height. Beside the map the section is as tall as the map leaves it, and
+// with a pass or none matching the filter its parts would share that height out: a field five lines
+// tall, and the way back to the list a screen below what it answers.
 .all {
   display: grid;
   gap: 1rem;
+  align-content: start;
 }
 
 .map-area {
