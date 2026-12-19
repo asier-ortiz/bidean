@@ -51,9 +51,10 @@ A mobile-first web app that answers one question in two seconds: *how is my road
   The home page also lists the roads that are going to be closed, day by day, as races and works are
   announced.
 - **A live map** of the whole Basque Country, with a legend of what is on it, and a road search that
-  understands `ap68`, `n 1` or `N-I`. Incidents published without coordinates are placed at their
-  kilometre, through an index of kilometre points learnt from the history and from the live feed
-  itself, as precisely as the feed's own coordinates.
+  understands `ap68`, `n 1` or `N-I`. A closed road has the no-entry sign, whatever closes it, and its
+  stretch is drawn dashed; hiding the roadworks leaves it on the map. Incidents published without
+  coordinates are placed at their kilometre, through an index of kilometre points learnt from the
+  history and from the live feed itself, as precisely as the feed's own coordinates.
 - **Live**: pages update by themselves when the traffic feed changes (server-sent events), and a notice
   appears when something happens on a road you follow.
 - **Your roads**: follow a road with one tap, both ways or towards one of its ends ("Hacia Bilbao"),
