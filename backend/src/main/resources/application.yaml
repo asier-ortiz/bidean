@@ -124,6 +124,9 @@ bidean:
     # opens), since many share an address behind a mobile network or an office. Addresses of the
     # server's own network (the page server as it renders) are not counted.
     requests-per-minute: 1200
+    # The wrong passwords one address may try on the admin area in a quarter of an hour, before it
+    # is turned away without its next one being checked.
+    login-failures: 10
   live:
     # Below the minute or so after which proxies and mobile networks drop a quiet connection.
     heartbeat: 25s

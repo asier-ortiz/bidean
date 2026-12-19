@@ -42,6 +42,9 @@ services:
       BIDEAN_PASSES_REQUESTDELAY: 0s
       BIDEAN_PASSES_WHOLEBULLETIN: "3"
       BIDEAN_HISTORY_BACKFILLFROM: "2026-12-10"
+      # Every run of the admin test tries a wrong password, twice, from the one address the tests
+      # have: against a stack kept up between runs, the fifth would find the login closed.
+      BIDEAN_LIMITS_LOGINFAILURES: "1000"
       BIDEAN_HISTORY_REQUESTDELAY: 0s
     depends_on:
       wiremock:

@@ -4,6 +4,7 @@ import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
@@ -18,11 +19,15 @@ import org.springframework.stereotype.Component;
 @Component
 class LoginAttempts {
 
-    static final int MAX_FAILURES = 10;
     static final Duration WINDOW = Duration.ofMinutes(15);
 
+    private final int maxFailures;
     private final Cache<String, AtomicInteger> failures =
             Caffeine.newBuilder().expireAfterWrite(WINDOW).maximumSize(100_000).build();
+
+    LoginAttempts(@Value("${bidean.limits.login-failures:10}") int maxFailures) {
+        this.maxFailures = maxFailures;
+    }
 
     void failed(String address) {
         failures.get(address, any -> new AtomicInteger()).incrementAndGet();
@@ -30,6 +35,6 @@ class LoginAttempts {
 
     boolean blocked(String address) {
         AtomicInteger count = failures.getIfPresent(address);
-        return count != null && count.get() >= MAX_FAILURES;
+        return count != null && count.get() >= maxFailures;
     }
 }

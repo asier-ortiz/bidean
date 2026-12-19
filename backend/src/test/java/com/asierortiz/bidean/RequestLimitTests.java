@@ -21,6 +21,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 @TestPropertySource(
         properties = {
             "bidean.limits.requests-per-minute=5",
+            "bidean.limits.login-failures=3",
             "bidean.admin.username=admin",
             "bidean.admin.password=test-only-secret"
         })
@@ -66,7 +67,7 @@ class RequestLimitTests {
 
     @Test
     void closesTheLoginToAnAddressThatKeepsGettingThePasswordWrong() {
-        for (int i = 0; i < LoginAttempts.MAX_FAILURES; i++) {
+        for (int i = 0; i < 3; i++) {
             assertThat(login("10.9.9.9", "a-guess-" + i)).hasStatus(HttpStatus.UNAUTHORIZED);
         }
 
