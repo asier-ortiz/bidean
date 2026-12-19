@@ -99,6 +99,13 @@ h3 {
   color: var(--mat-sys-on-surface-variant);
 }
 
+// Right under the words it answers, closer than the section's blocks stand from one another, and
+// in line with them: the button's padding to their left.
+.clear {
+  justify-self: start;
+  margin: -0.75rem 0 0 -0.7rem;
+}
+
 .lead {
   font: var(--mat-sys-body-large);
 }

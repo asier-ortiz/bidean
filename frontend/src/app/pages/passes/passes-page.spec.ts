@@ -123,6 +123,12 @@ describe('PassesPage', () => {
     expect(text(page.querySelector('.empty'))).toBe(
       'Ningún puerto con ese nombre ni en esa carretera.',
     );
+
+    // The way back to every pass.
+    (page.querySelector('button.clear') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(names()).toHaveLength(3);
+    expect(page.querySelector('.empty')).toBeNull();
   });
 
   it('draws every pass on the map, open ones too, and says which ones it cannot place', async () => {

@@ -327,6 +327,7 @@
     "passes.allTitle": "Todos los puertos",
     "passes.filter": "Filtrar por nombre o carretera",
     "passes.noMatch": " Ningún puerto con ese nombre ni en esa carretera. ",
+    "common.clearFilter": " Quitar el filtro ",
     "passes.otherProvince": "Otros",
     "passes.title": "Puertos de montaña de Euskadi hoy: abiertos, con cadenas o cerrados",
     "passes.description": "Cómo están ahora los puertos de montaña de Álava, Bizkaia y Gipuzkoa según el último boletín de la Dirección de Tráfico: Urkiola, Altube, Barazar, Etzegarate, Orduña y los demás, uno por uno y en el mapa.",

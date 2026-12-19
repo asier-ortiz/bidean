@@ -327,6 +327,7 @@
     "passes.allTitle": "Mendate guztiak",
     "passes.filter": "Iragazi izenaren edo errepidearen arabera",
     "passes.noMatch": " Ez dago izen hori duen mendaterik, ezta errepide horretan ere. ",
+    "common.clearFilter": " Kendu iragazkia ",
     "passes.otherProvince": "Beste batzuk",
     "passes.title": "Euskadiko mendateak gaur: irekita, kateekin edo itxita",
     "passes.description": "Nola dauden orain Arabako, Bizkaiko eta Gipuzkoako mendateak, Trafiko Zuzendaritzaren azken buletinaren arabera: Urkiola, Altube, Barazar, Etzegarate, Urduña eta gainerakoak, banan-banan eta mapan.",

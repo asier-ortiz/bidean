@@ -118,3 +118,10 @@ summary {
   margin: 0;
   color: var(--mat-sys-on-surface-variant);
 }
+
+// Right under the words it answers, closer than the page's blocks stand from one another, and in
+// line with them: the button's padding to their left.
+.clear {
+  justify-self: start;
+  margin: -1rem 0 0 -0.7rem;
+}
