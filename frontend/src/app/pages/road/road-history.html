@@ -39,6 +39,9 @@
           <span class="swatch context"></span
           ><ng-container i18n="@@history.legend.others">Averías, obstáculos y otras</ng-container>
         </li>
+        @if (kmPerBar() > 1) {
+          <li i18n="@@history.perBar">Cada barra, {{ kmPerBar() }} km</li>
+        }
       </ul>
       <bd-chart
         [options]="kmOptions()"

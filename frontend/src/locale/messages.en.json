@@ -364,6 +364,7 @@
     "history.where": "Where: incidents by kilometre",
     "history.legend.accidents": "Accidents",
     "history.legend.others": "Breakdowns, obstructions and others",
+    "history.perBar": "Each bar, {$INTERPOLATION} km",
     "history.kmChart": "Incidents by kilometre",
     "history.table": "Show the data",
     "history.others": "Other incidents",

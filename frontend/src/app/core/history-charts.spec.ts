@@ -7,6 +7,7 @@ import {
   hourChart,
   kilometreChart,
   kilometreRange,
+  kilometreStretches,
   monthChart,
   monthRange,
   weekdayNames,
@@ -40,6 +41,44 @@ describe('history charts', () => {
 
     expect(options.series[0].data).toEqual([2, 0, 1]);
     expect(options.series[1].data).toEqual([3, 0, 0]);
+  });
+
+  it('draws a bar a kilometre while they fit', () => {
+    expect(kilometreStretches([km(10, 2, 3), km(12, 1)], 40)).toEqual([
+      { from: 10, to: 10, accidents: 2, others: 3 },
+      { from: 11, to: 11, accidents: 0, others: 0 },
+      { from: 12, to: 12, accidents: 1, others: 0 },
+    ]);
+    expect(kilometreStretches([], 40)).toEqual([]);
+  });
+
+  it('draws a long road in stretches from a round kilometre, where a bar each would not show', () => {
+    // 130 kilometres in room for 40 bars: five kilometres a bar.
+    const stretches = kilometreStretches([km(3, 1), km(7, 2, 1), km(8, 0, 4), km(132, 1)], 40);
+
+    expect(stretches).toHaveLength(27);
+    expect(stretches[0]).toEqual({ from: 0, to: 4, accidents: 1, others: 0 });
+    expect(stretches[1]).toEqual({ from: 5, to: 9, accidents: 2, others: 5 });
+    expect(stretches[26]).toEqual({ from: 130, to: 134, accidents: 1, others: 0 });
+    expect(stretches.reduce((sum, stretch) => sum + stretch.accidents, 0)).toBe(4);
+  });
+
+  it('names a stretch by its two ends', () => {
+    const options = kilometreChart(
+      [km(3, 1), km(132, 1)],
+      LIGHT_CHARTS,
+      'es',
+      { label: 'A', unit: 'accidentes' },
+      { label: 'O', unit: 'otras' },
+      40,
+    ) as Options & {
+      xAxis: { data: string[] };
+      tooltip: { formatter: (params: { dataIndex: number }[]) => string };
+    };
+
+    expect(options.xAxis.data.slice(0, 3)).toEqual(['0', '5', '10']);
+    expect(options.tooltip.formatter([{ dataIndex: 0 }])).toContain('km 0–4');
+    expect(options.series[0].data).toHaveLength(27);
   });
 
   it('fills every weekday and hour, Monday first', () => {

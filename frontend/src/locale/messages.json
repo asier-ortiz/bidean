@@ -364,6 +364,7 @@
     "history.where": "Dónde: incidencias por kilómetro",
     "history.legend.accidents": "Accidentes",
     "history.legend.others": "Averías, obstáculos y otras",
+    "history.perBar": "Cada barra, {$INTERPOLATION} km",
     "history.kmChart": "Incidencias por kilómetro",
     "history.table": "Ver los datos",
     "history.others": "Otras incidencias",

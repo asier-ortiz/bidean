@@ -364,6 +364,7 @@
     "history.where": "Non: gorabeherak kilometroka",
     "history.legend.accidents": "Istripuak",
     "history.legend.others": "Matxurak, oztopoak eta besteak",
+    "history.perBar": "Barra bakoitza, {$INTERPOLATION} km",
     "history.kmChart": "Gorabeherak kilometroka",
     "history.table": "Ikusi datuak",
     "history.others": "Beste gorabehera batzuk",

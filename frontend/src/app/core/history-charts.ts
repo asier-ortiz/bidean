@@ -66,9 +66,50 @@ export function kilometreRange(kilometres: KmCount[]): KmCount[] {
   return range;
 }
 
+/** A stretch of the road drawn as one bar: a kilometre, or a few when the chart has no room for each. */
+export interface KmStretch {
+  from: number;
+  to: number;
+  accidents: number;
+  others: number;
+}
+
+/** How many kilometres a bar may stand for: round figures, so that its ends read as places. */
+const STRETCH_SIZES = [1, 2, 5, 10, 20, 50];
+
+/**
+ * The road as bars from its first to its last kilometre with data, at most `maxBars` of them. A long
+ * road on a phone has less than two pixels a kilometre, which draws nothing: there the bars stand for
+ * stretches of a few kilometres, counted from a round one (30–34, 35–39).
+ */
+export function kilometreStretches(kilometres: KmCount[], maxBars = Infinity): KmStretch[] {
+  const range = kilometreRange(kilometres);
+  if (range.length === 0) {
+    return [];
+  }
+  const first = range[0].km;
+  const last = range[range.length - 1].km;
+  const bars = (size: number) => Math.floor(last / size) - Math.floor(first / size) + 1;
+  const size =
+    STRETCH_SIZES.find((size) => bars(size) <= maxBars) ?? STRETCH_SIZES[STRETCH_SIZES.length - 1];
+  const stretches: KmStretch[] = [];
+  for (const count of range) {
+    const from = Math.floor(count.km / size) * size;
+    let stretch = stretches[stretches.length - 1];
+    if (stretch?.from !== from) {
+      stretch = { from, to: from + size - 1, accidents: 0, others: 0 };
+      stretches.push(stretch);
+    }
+    stretch.accidents += count.accidents;
+    stretch.others += count.breakdowns + count.obstructions + count.other;
+  }
+  return stretches;
+}
+
 /**
  * Accidents per kilometre, the black spots, in red; the other unplanned incidents stacked above in
  * gray, as context. Roadworks are left out: they are planned, not something that happens to drivers.
+ * Where the chart is too narrow for a bar a kilometre, each bar is a stretch of a few.
  */
 export function kilometreChart(
   kilometres: KmCount[],
@@ -76,10 +117,12 @@ export function kilometreChart(
   lang: Lang,
   accidents: Series,
   others: Series,
+  maxBars = Infinity,
 ): EChartsCoreOption {
-  const range = kilometreRange(kilometres);
+  const stretches = kilometreStretches(kilometres, maxBars);
   const amount = amounts(lang);
-  const rest = (count: KmCount) => count.breakdowns + count.obstructions + count.other;
+  const place = (stretch: KmStretch) =>
+    stretch.from === stretch.to ? `km ${stretch.from}` : `km ${stretch.from}–${stretch.to}`;
   return {
     animation: false,
     grid: { left: 8, right: 8, top: 16, bottom: 8, containLabel: true },
@@ -88,13 +131,13 @@ export function kilometreChart(
       trigger: 'axis',
       axisPointer: { type: 'shadow', shadowStyle: { color: colors.grid, opacity: 0.5 } },
       formatter: (params: { dataIndex: number }[]) => {
-        const count = range[params[0].dataIndex];
-        return `<strong>km ${count.km}</strong><br>${amount(count.accidents)} ${accidents.unit}<br>${amount(rest(count))} ${others.unit}`;
+        const stretch = stretches[params[0].dataIndex];
+        return `<strong>${place(stretch)}</strong><br>${amount(stretch.accidents)} ${accidents.unit}<br>${amount(stretch.others)} ${others.unit}`;
       },
     },
     xAxis: {
       type: 'category',
-      data: range.map((count) => String(count.km)),
+      data: stretches.map((stretch) => String(stretch.from)),
       ...axisStyle(colors),
       splitLine: { show: false },
       axisLabel: { ...axisStyle(colors).axisLabel, interval: 'auto', hideOverlap: true },
@@ -108,7 +151,7 @@ export function kilometreChart(
         barMaxWidth: 24,
         barCategoryGap: '20%',
         itemStyle: { color: colors.accident, borderColor: colors.surface, borderWidth: 1 },
-        data: range.map((count) => count.accidents),
+        data: stretches.map((stretch) => stretch.accidents),
       },
       {
         name: others.label,
@@ -121,7 +164,7 @@ export function kilometreChart(
           borderWidth: 1,
           borderRadius: [4, 4, 0, 0],
         },
-        data: range.map(rest),
+        data: stretches.map((stretch) => stretch.others),
       },
     ],
   };
