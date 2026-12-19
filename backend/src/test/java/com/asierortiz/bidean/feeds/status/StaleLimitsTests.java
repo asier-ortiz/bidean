@@ -11,9 +11,17 @@ class StaleLimitsTests {
 
     static final Instant NOW = Instant.parse("2026-12-18T10:00:00Z");
 
-    /** The intervals of application.yaml: DATEX every five minutes, cameras daily, history half-hourly. */
+    /**
+     * The intervals of application.yaml: DATEX every five minutes, cameras daily, history half-hourly,
+     * OpenStreetMap monthly.
+     */
     final StaleLimits limits = new StaleLimits(
-            Duration.ofMinutes(5), Duration.ofHours(24), Duration.ofMinutes(30), Duration.ofMinutes(30));
+            Duration.ofMinutes(5),
+            Duration.ofHours(24),
+            Duration.ofMinutes(30),
+            Duration.ofMinutes(30),
+            Duration.ofDays(30),
+            Duration.ofDays(30));
 
     @Test
     void allowsEachFeedTwoOfItsOwnReads() {
@@ -29,7 +37,12 @@ class StaleLimitsTests {
     @Test
     void followsAChangedSchedule() {
         StaleLimits weekly = new StaleLimits(
-                Duration.ofMinutes(5), Duration.ofDays(7), Duration.ofMinutes(30), Duration.ofMinutes(30));
+                Duration.ofMinutes(5),
+                Duration.ofDays(7),
+                Duration.ofMinutes(30),
+                Duration.ofMinutes(30),
+                Duration.ofDays(30),
+                Duration.ofDays(30));
 
         assertThat(weekly.of(FeedName.EUSKADI_CAMERAS)).isEqualTo(Duration.ofDays(14));
     }
@@ -63,6 +76,15 @@ class StaleLimitsTests {
                 .isFalse();
         assertThat(readAgo(FeedName.DATEX_SITUATIONS, Duration.ofMinutes(31)).stale())
                 .isTrue();
+    }
+
+    @Test
+    void anImportFromOpenStreetMapIsStaleAfterAWeekOfFailedNightsOnceItIsDue() {
+        // Imported a month ago: due tonight, and not stale for being so.
+        assertThat(readAgo(FeedName.OSM_ROADS, Duration.ofDays(31)).stale()).isFalse();
+        assertThat(readAgo(FeedName.OSM_ROADS, Duration.ofDays(36)).stale()).isFalse();
+        assertThat(readAgo(FeedName.OSM_ROADS, Duration.ofDays(38)).stale()).isTrue();
+        assertThat(readAgo(FeedName.OSM_TOWNS, Duration.ofDays(38)).stale()).isTrue();
     }
 
     @Test

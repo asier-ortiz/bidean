@@ -9,6 +9,7 @@ import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMoc
 import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.asierortiz.bidean.TestcontainersConfiguration;
 import com.github.tomakehurst.wiremock.WireMockServer;
@@ -98,6 +99,12 @@ class FeedsIntegrationTests {
 
     @Autowired
     WeatherWarningFeed warnings;
+
+    @Autowired
+    OpenStreetMapImports osmImports;
+
+    @Autowired
+    FeedHealth health;
 
     @Autowired
     JdbcClient jdbc;
@@ -352,6 +359,25 @@ class FeedsIntegrationTests {
                         .query(Integer.class)
                         .single())
                 .isEqualTo(1);
+    }
+
+    @Test
+    void keepsHowEachImportFromOpenStreetMapWentWithTheFeedsHealth() {
+        osmImports.succeeded(OpenStreetMapImports.Dataset.ROADS);
+        osmImports.failed(
+                OpenStreetMapImports.Dataset.TOWNS,
+                new FeedUnavailableException("OpenStreetMap (Overpass) unavailable", null));
+        osmImports.refused(
+                OpenStreetMapImports.Dataset.TOWNS, "OpenStreetMap returned 1 municipalities where there were 252");
+
+        assertThat(health.all())
+                .filteredOn(state -> state.feed().startsWith("OSM_"))
+                .extracting(FeedHealth.State::feed, FeedHealth.State::consecutiveFailures, FeedHealth.State::stale)
+                .containsExactly(tuple("OSM_ROADS", 0, false), tuple("OSM_TOWNS", 2, true));
+        assertThat(jdbc.sql("SELECT last_error FROM feed_status WHERE feed = 'OSM_TOWNS'")
+                        .query(String.class)
+                        .single())
+                .isEqualTo("OpenStreetMap returned 1 municipalities where there were 252");
     }
 
     private Instant publishedAt(String feed) {

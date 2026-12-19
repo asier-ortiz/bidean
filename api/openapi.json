@@ -1550,7 +1550,7 @@
         "properties" : {
           "feed" : {
             "type" : "string",
-            "enum" : [ "DATEX_SITUATIONS", "EUSKADI_CAMERAS", "EUSKADI_INCIDENCES", "EUSKALMET_WARNINGS" ]
+            "enum" : [ "DATEX_SITUATIONS", "EUSKADI_CAMERAS", "EUSKADI_INCIDENCES", "EUSKALMET_WARNINGS", "OSM_ROADS", "OSM_TOWNS" ]
           },
           "lastSuccessAt" : {
             "type" : [ "string", "null" ],

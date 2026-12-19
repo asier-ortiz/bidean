@@ -3,6 +3,8 @@ package com.asierortiz.bidean.courses;
 import com.asierortiz.bidean.feeds.FeedPlace;
 import com.asierortiz.bidean.feeds.FeedRoadWay;
 import com.asierortiz.bidean.feeds.FeedUnavailableException;
+import com.asierortiz.bidean.feeds.OpenStreetMapImports;
+import com.asierortiz.bidean.feeds.OpenStreetMapImports.Dataset;
 import com.asierortiz.bidean.feeds.RoadCourseFeed;
 import com.asierortiz.bidean.shared.RoadCode;
 import java.time.Clock;
@@ -28,7 +30,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Imports the roads' courses from OpenStreetMap: at startup when there are none yet, and a month after
- * the last import, checked every night. A failed import keeps the courses there were.
+ * the last import, checked every night. A failed import keeps the courses there were, and says so
+ * where the feeds' health is shown.
  */
 @Component
 class CourseImport {
@@ -42,6 +45,7 @@ class CourseImport {
 
     private final RoadCourseFeed feed;
     private final JdbcRoadCourses courses;
+    private final OpenStreetMapImports outcomes;
     private final Duration refreshAfter;
     private final boolean importOnStartup;
     private final Clock clock;
@@ -49,11 +53,13 @@ class CourseImport {
     CourseImport(
             RoadCourseFeed feed,
             JdbcRoadCourses courses,
+            OpenStreetMapImports outcomes,
             @Value("${bidean.courses.refresh-after:30d}") Duration refreshAfter,
             @Value("${bidean.courses.import-on-startup:true}") boolean importOnStartup,
             Clock clock) {
         this.feed = feed;
         this.courses = courses;
+        this.outcomes = outcomes;
         this.refreshAfter = refreshAfter;
         this.importOnStartup = importOnStartup;
         this.clock = clock;
@@ -81,9 +87,16 @@ class CourseImport {
 
     /** @return how many roads have a course after the import */
     int importNow() {
-        List<FeedRoadWay> ways = feed.ways();
+        List<FeedRoadWay> ways;
+        try {
+            ways = feed.ways();
+        } catch (FeedUnavailableException e) {
+            outcomes.failed(Dataset.ROADS, e);
+            throw e;
+        }
         if (ways.isEmpty()) {
             log.warn("OpenStreetMap returned no roads; the courses are kept as they were");
+            outcomes.refused(Dataset.ROADS, "OpenStreetMap returned no roads");
             return 0;
         }
         Map<RoadCode, List<FeedRoadWay>> byRoad = ways.stream().collect(Collectors.groupingBy(FeedRoadWay::road));
@@ -100,6 +113,7 @@ class CourseImport {
             courses.replacePlaces(places);
         }
         courses.load();
+        outcomes.succeeded(Dataset.ROADS);
         log.info(
                 "Road courses imported from OpenStreetMap: {} roads from {} ways, {} places",
                 merged.size(),

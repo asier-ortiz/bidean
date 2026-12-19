@@ -2,6 +2,8 @@ package com.asierortiz.bidean.towns;
 
 import com.asierortiz.bidean.feeds.FeedTown;
 import com.asierortiz.bidean.feeds.FeedUnavailableException;
+import com.asierortiz.bidean.feeds.OpenStreetMapImports;
+import com.asierortiz.bidean.feeds.OpenStreetMapImports.Dataset;
 import com.asierortiz.bidean.feeds.TownFeed;
 import java.time.Clock;
 import java.time.Duration;
@@ -17,7 +19,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Imports the municipalities from OpenStreetMap: at startup when there are none yet, and a month after
- * the last import, checked every night. A failed import keeps the municipalities there were.
+ * the last import, checked every night. A failed import keeps the municipalities there were, and says
+ * so where the feeds' health is shown.
  */
 @Component
 class TownImport {
@@ -32,6 +35,7 @@ class TownImport {
 
     private final TownFeed feed;
     private final JdbcTownAreas towns;
+    private final OpenStreetMapImports outcomes;
     private final Duration refreshAfter;
     private final boolean importOnStartup;
     private final Clock clock;
@@ -39,11 +43,13 @@ class TownImport {
     TownImport(
             TownFeed feed,
             JdbcTownAreas towns,
+            OpenStreetMapImports outcomes,
             @Value("${bidean.towns.refresh-after:30d}") Duration refreshAfter,
             @Value("${bidean.towns.import-on-startup:true}") boolean importOnStartup,
             Clock clock) {
         this.feed = feed;
         this.towns = towns;
+        this.outcomes = outcomes;
         this.refreshAfter = refreshAfter;
         this.importOnStartup = importOnStartup;
         this.clock = clock;
@@ -70,16 +76,26 @@ class TownImport {
 
     /** @return how many municipalities there are after the import */
     int importNow() {
-        List<FeedTown> found = feed.towns();
+        List<FeedTown> found;
+        try {
+            found = feed.towns();
+        } catch (FeedUnavailableException e) {
+            outcomes.failed(Dataset.TOWNS, e);
+            throw e;
+        }
         if (found.size() < WHOLE * towns.count() || found.isEmpty()) {
             log.warn(
                     "OpenStreetMap returned {} municipalities where there were {}; they are kept as they were",
                     found.size(),
                     towns.count());
+            outcomes.refused(
+                    Dataset.TOWNS,
+                    "OpenStreetMap returned " + found.size() + " municipalities where there were " + towns.count());
             return towns.count();
         }
         towns.replace(found, clock.instant());
         towns.load();
+        outcomes.succeeded(Dataset.TOWNS);
         log.info("Towns imported from OpenStreetMap: {} municipalities", towns.count());
         return towns.count();
     }

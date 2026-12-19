@@ -31,7 +31,12 @@ public class FeedStatusRecorder {
     }
 
     public void failed(FeedName feed, Throwable error) {
-        update(feed, status -> status.failed(clock.instant(), describe(error)));
+        failed(feed, describe(error));
+    }
+
+    /** A read that ended without an error and still gave nothing to keep. */
+    public void failed(FeedName feed, String why) {
+        update(feed, status -> status.failed(clock.instant(), why));
     }
 
     private void update(FeedName feed, java.util.function.Consumer<FeedStatus> change) {

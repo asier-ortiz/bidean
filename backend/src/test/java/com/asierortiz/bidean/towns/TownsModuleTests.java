@@ -4,10 +4,15 @@ import static com.asierortiz.bidean.towns.TownIndexTests.WGS84;
 import static com.asierortiz.bidean.towns.TownIndexTests.square;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 import com.asierortiz.bidean.TestcontainersConfiguration;
 import com.asierortiz.bidean.feeds.FeedTown;
 import com.asierortiz.bidean.feeds.FeedUnavailableException;
+import com.asierortiz.bidean.feeds.OpenStreetMapImports;
+import com.asierortiz.bidean.feeds.OpenStreetMapImports.Dataset;
 import com.asierortiz.bidean.feeds.TownFeed;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -40,6 +45,10 @@ class TownsModuleTests {
     @MockitoBean
     TownFeed feed;
 
+    /** Where the import says how it went. */
+    @MockitoBean
+    OpenStreetMapImports outcomes;
+
     @Autowired
     TownImport imports;
 
@@ -58,6 +67,8 @@ class TownsModuleTests {
         given(feed.towns()).willReturn(List.of(BILBAO, DONOSTIA, LEGUTIO));
         imports.loadAndImportIfNone();
         assertThat(imports.importNow()).isEqualTo(3);
+        verify(outcomes).succeeded(Dataset.TOWNS);
+        clearInvocations(outcomes);
     }
 
     @Test
@@ -89,9 +100,13 @@ class TownsModuleTests {
     void keepsTheTownsThereWereWhenOpenStreetMapAnswersWithAFewOrNone() {
         given(feed.towns()).willReturn(List.of(BILBAO));
         assertThat(imports.importNow()).isEqualTo(3);
+        // Read without an error and still not kept: only the import can tell, and it says so.
+        verify(outcomes).refused(Dataset.TOWNS, "OpenStreetMap returned 1 municipalities where there were 3");
 
         given(feed.towns()).willReturn(List.of());
         assertThat(imports.importNow()).isEqualTo(3);
+        verify(outcomes).refused(Dataset.TOWNS, "OpenStreetMap returned 0 municipalities where there were 3");
+        verify(outcomes, never()).succeeded(Dataset.TOWNS);
 
         assertThat(towns.find("legutio")).isPresent();
     }
