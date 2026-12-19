@@ -31,7 +31,11 @@ services:
 
   backend:
     image: ${BIDEAN_IMAGES:-bidean}/bidean-backend:${BIDEAN_VERSION:-local}
-    build: ./backend
+    build:
+      context: ./backend
+      # A local build says so in the admin area; a release's image carries its own number.
+      args:
+        VERSION: ${BIDEAN_VERSION:-local}
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgis:5432/bidean
       SPRING_DATASOURCE_USERNAME: bidean
@@ -58,7 +62,10 @@ services:
 
   frontend:
     image: ${BIDEAN_IMAGES:-bidean}/bidean-frontend:${BIDEAN_VERSION:-local}
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        VERSION: ${BIDEAN_VERSION:-local}
     environment:
       API_URL: http://backend:8081
       NG_ALLOWED_HOSTS: ${BIDEAN_HOST:-localhost}
