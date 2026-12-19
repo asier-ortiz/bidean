@@ -189,6 +189,7 @@
     "admin.password": "Pasahitza",
     "admin.login": "Sartu",
     "admin.loginFailed": "Erabiltzailea edo pasahitza okerra.",
+    "admin.version": "Bertsioa",
     "admin.liveStreams": "Zuzeneko orriak",
     "admin.subscriptions": "Abisu-harpidetzak",
     "admin.notifications": "Abisuak 24 orduan",

@@ -42,6 +42,11 @@
   @let state = status.value();
   <div class="tiles">
     <div class="tile">
+      <!-- The release that is running: after an update, that it is the new one. -->
+      <span class="label" i18n="@@admin.version">Versión</span>
+      <span class="value">{{ state.version }}</span>
+    </div>
+    <div class="tile">
       <span class="label" i18n="@@admin.liveStreams">Páginas en directo</span>
       <span class="value">{{ state.liveStreams }}</span>
     </div>

@@ -189,6 +189,7 @@
     "admin.password": "Contraseña",
     "admin.login": "Entrar",
     "admin.loginFailed": "Usuario o contraseña incorrectos.",
+    "admin.version": "Versión",
     "admin.liveStreams": "Páginas en directo",
     "admin.subscriptions": "Suscripciones a avisos",
     "admin.notifications": "Avisos en 24 h",

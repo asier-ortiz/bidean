@@ -17,6 +17,8 @@ test('the admin area asks for the password and then shows the feeds', async ({ p
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page.getByRole('heading', { name: 'Fuentes' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Importaciones del histórico' })).toBeVisible();
+  // The release the stack's images were built as (e2e/e2e.env): written into them, and read back.
+  await expect(page.locator('.tile', { hasText: 'Versión' })).toContainText('local');
   await expectAccessible(page);
 
   await page.getByRole('button', { name: 'Salir' }).click();
