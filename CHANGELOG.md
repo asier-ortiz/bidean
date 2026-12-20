@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.18.0](https://github.com/asier-ortiz/bidean/compare/v0.17.0...v0.18.0) (2026-12-20)
+
+### Features
+
+* **frontend:** give the site's own address for contact ([505d71e](https://github.com/asier-ortiz/bidean/commit/505d71e09973822b2b410457d2b5063acf1b3b38))
+* **infra:** give Grafana its own host, closed on a server ([7746f8b](https://github.com/asier-ortiz/bidean/commit/7746f8bce032a79188924cebb6424c509eb39f8e))
+* **infra:** prepare the server and keep it current on its own ([f404a16](https://github.com/asier-ortiz/bidean/commit/f404a16b84250e5954f0c4a3e8ac9532d9a73394))
+
+### Bug Fixes
+
+* **infra:** let visitors over IPv6 keep their address on a server ([2db04dc](https://github.com/asier-ortiz/bidean/commit/2db04dc3215d27548a97d4e6dd40974812142f53))
+
 ## [0.17.0](https://github.com/asier-ortiz/bidean/compare/v0.16.0...v0.17.0) (2026-12-19)
 
 ### Features
