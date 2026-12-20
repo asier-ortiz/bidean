@@ -1,0 +1,8 @@
+[Unit]
+Description=Copy Bidean's database
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/bidean/infra/server/bidean-backup
