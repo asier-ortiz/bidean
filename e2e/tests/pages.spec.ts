@@ -56,6 +56,23 @@ test('the language menu leads to the same page in another language', async ({ pa
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/AP-68/);
 });
 
+test("an address without a language opens the page in the browser's language", async ({
+  request,
+}) => {
+  // A shared or typed address with no /es, /eu or /en: the same page, named in the visitor's language.
+  const basque = await request.get('/carretera/ap-68?from=link', {
+    headers: { 'Accept-Language': 'eu-ES,eu;q=0.9,es;q=0.8' },
+    maxRedirects: 0,
+  });
+  expect(basque.status()).toBe(302);
+  expect(basque.headers()['location']).toBe('/eu/errepidea/ap-68?from=link');
+
+  // A language the site is not in gets the Spanish page.
+  const other = await request.get('/road/ap-68', { headers: { 'Accept-Language': 'fr-FR' } });
+  expect(other.url()).toMatch(/\/es\/carretera\/ap-68$/);
+  expect(await other.text()).toContain('lang="es"');
+});
+
 test('the home page sends a visitor to the road they look for', async ({ page }) => {
   await page.goto('/es/');
   const search = page.getByRole('search').getByRole('combobox');

@@ -8,6 +8,8 @@ import express from 'express';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
+import { LANGS, Lang } from './app/core/locale';
+import { localizedAddress } from './app/core/locale-redirect';
 import { PageLimit, countedClient } from './app/core/page-limit';
 import { robotsTxt, sitemapXml } from './app/core/sitemap';
 
@@ -202,6 +204,24 @@ app.use(
     },
   }),
 );
+
+// An address without a language (a shared /carretera/a-1, a typed /admin) goes to the same page in
+// the browser's language, as `/` does, instead of ending at a bare 404. Production only: the
+// development server serves one language without a prefix.
+if (process.env['NODE_ENV'] === 'production') {
+  app.use((req, res, next) => {
+    const target =
+      req.method === 'GET' || req.method === 'HEAD'
+        ? localizedAddress(req.originalUrl, (req.acceptsLanguages(...LANGS) || 'es') as Lang)
+        : null;
+    if (target === null) {
+      next();
+      return;
+    }
+    res.setHeader('Vary', 'Accept-Language');
+    res.redirect(302, target);
+  });
+}
 
 // What one address may have rendered in a minute (PAGES_PER_MINUTE). Only pages count: the files
 // above cost next to nothing to serve.
