@@ -1,0 +1,131 @@
+# Running Bidean on a server
+
+One server runs the whole of `compose.yaml`, Prometheus and Grafana included. It looks for a new
+release every 15 minutes and moves to it on its own, copies the database every night, and installs
+the operating system's security updates by itself. Day to day there is nothing to do; this page is
+for setting a server up, and for the days when something goes wrong.
+
+| What | Where |
+| --- | --- |
+| Server | Contabo Cloud VPS 4: 4 vCPU (x86), 8 GB, 100 GB, in the EU, Ubuntu 26.04 LTS, with the provider's daily Auto Backup (10 days) |
+| Domain and DNS | `bidean.eus` at OVHcloud, with its DNS zone |
+| Site | `https://bidean.eus` (`www.` redirects to it) |
+| Grafana | `https://grafana.bidean.eus`, user `admin` |
+| Files | the repository at `/opt/bidean`, checked out at the running release's tag, with its `.env` |
+| Database copies | `/var/backups/bidean`, the last seven nights |
+
+## Setting up a server
+
+As root on a fresh server, from a machine whose SSH key is meant to manage it.
+
+1. **Your SSH key**, while passwords still work: `ssh-copy-id root@SERVER`.
+2. **The system**: `scp infra/server/provision.sh root@SERVER: && ssh root@SERVER bash provision.sh`.
+   It sets the name and time zone, 2 GB of swap, security updates with a reboot at 04:30 when one
+   needs it, Docker, a firewall open only to SSH and the web, and SSH with keys only. Open a new SSH
+   session before closing the old one.
+3. **DNS**, in the domain's zone: `A` (the server's IPv4) and `AAAA` (its IPv6) records for the domain
+   itself, `www` and `grafana`. Remove the registrar's own records for those names, if it made any.
+4. **Reading the private repository and its images** (while they are private):
+   - A deploy key, read-only:
+     `ssh-keygen -t ed25519 -f /root/.ssh/bidean-deploy -N '' -C bidean-server`, then add
+     `/root/.ssh/bidean-deploy.pub` under the repository's *Settings → Deploy keys*, without write
+     access.
+   - The repository:
+     `git clone -c core.sshCommand='ssh -i /root/.ssh/bidean-deploy -o IdentitiesOnly=yes' git@github.com:asier-ortiz/bidean.git /opt/bidean`
+   - The images: a classic personal access token with only `read:packages`, then
+     `docker login ghcr.io -u asier-ortiz` and paste the token when asked.
+5. **`.env`**: `cd /opt/bidean && cp .env.example .env && chmod 600 .env`, then set:
+
+   ```
+   BIDEAN_HOST=bidean.eus
+   BIDEAN_HSTS=max-age=31536000
+   GRAFANA_HOST=grafana.bidean.eus
+   BIDEAN_PUSH_SUBJECT=https://bidean.eus
+   BIDEAN_IMAGES=ghcr.io/asier-ortiz
+   BIDEAN_VERSION=0.17.0
+   COMPOSE_FILE=compose.yaml:compose.prod.yaml
+   COMPOSE_PROFILES=observability
+   ```
+
+   and three passwords: `POSTGRES_PASSWORD` (long and random, `openssl rand -hex 24`; nobody types
+   it), `BIDEAN_ADMIN_PASSWORD` (for `/admin`) and `GRAFANA_ADMIN_PASSWORD` (for Grafana).
+   `BIDEAN_VERSION` is the release to start with; the updates rewrite it.
+
+   With `COMPOSE_FILE` and `COMPOSE_PROFILES` there, a plain `docker compose` in `/opt/bidean` always
+   means the production stack.
+6. **Euskalmet's key** (optional, for the weather warnings): copy the private key to
+   `/etc/bidean/euskalmet-private-key.pem`, then `chown 10001 /etc/bidean/euskalmet-private-key.pem`
+   and `chmod 400` it, and set `BIDEAN_EUSKALMET_PRIVATE_KEY_FILE` to that path and
+   `BIDEAN_EUSKALMET_LOGIN_ID` to its fingerprint in `.env`.
+7. **The first start**, at the tag of that release:
+   `git checkout v0.17.0 && docker compose pull && docker compose up --detach --no-build --wait`.
+   Caddy gets the certificates as soon as DNS points at the server. The first hours, the backend
+   imports the official history and the roads' courses on its own.
+8. **The timers**:
+
+   ```
+   cp infra/server/*.service infra/server/*.timer /etc/systemd/system/
+   systemctl daemon-reload
+   systemctl enable --now bidean-update.timer bidean-backup.timer
+   ```
+
+9. **An uptime monitor** (UptimeRobot or similar) on `https://bidean.eus/api/v1/meta/health`: it
+   answers `200` only while the proxy, the API, the database and every feed are well.
+
+## Day to day
+
+```
+cd /opt/bidean
+docker compose ps                         # what runs, and whether it is healthy
+docker compose logs --tail 100 backend    # a service's last lines
+systemctl list-timers 'bidean-*'          # when the next update check and copy run
+journalctl -u bidean-update -n 20         # what the last update checks did
+journalctl -u bidean-backup -n 5          # the last copies
+```
+
+- **Releases** arrive on their own: `bidean-update` (every 15 minutes) checks out the newest tag and
+  pulls its images, and if they are not published yet it stays where it is and tries again later. To
+  look now: `systemctl start bidean-update`.
+- **Going back** to an earlier release: set `BIDEAN_VERSION` in `.env`, `git checkout` its tag and
+  `docker compose up --detach --no-build`. Only if the newer one changed nothing in the database: a
+  release's migrations do not undo themselves.
+- **The system** updates itself and reboots at 04:30 when an update needs it; the containers come
+  back on their own.
+- **Docker** is not among the automatic updates, because updating it restarts every container. Once
+  a month or so:
+  `apt-get update && apt-get install --only-upgrade docker-ce docker-ce-cli containerd.io docker-compose-plugin`.
+- **Disk**: `df -h /` and `docker system df`. Old images are removed after each update.
+
+## Copies of the database
+
+`bidean-backup` saves a copy each night at 03:30 in `/var/backups/bidean` and keeps the last seven;
+the provider's daily backup of the whole disk carries them off the server. Most of the data can be
+imported again from its sources; what cannot is the live incidents recorded since the server
+started (from which typical durations come) and the visitors' alert subscriptions.
+
+To put a copy back, with the site stopped meanwhile:
+
+```
+cd /opt/bidean
+docker compose stop caddy frontend backend
+docker compose exec -T postgis dropdb -U bidean bidean
+docker compose exec -T postgis createdb -U bidean bidean
+docker compose exec -T postgis pg_restore -U bidean -d bidean --no-owner --exit-on-error \
+  < /var/backups/bidean/bidean-YYYY-MM-DD.dump
+docker compose up --detach --no-build --wait
+```
+
+If the whole server is lost: restore the provider's backup from its panel, or set up a new server as
+above and put the latest copy back before the first start.
+
+## Grafana
+
+`https://grafana.bidean.eus`, user `admin`. `GRAFANA_ADMIN_PASSWORD` is read only when Grafana first
+starts; to change it later:
+`docker compose exec grafana grafana cli admin reset-admin-password 'NEW PASSWORD'`.
+
+## Locked out
+
+Without a working SSH key, the provider's emergency console still opens the server with the root
+password: switch VNC on in the provider's panel, log in, add a key to `/root/.ssh/authorized_keys`,
+and switch VNC off again.

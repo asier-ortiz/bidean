@@ -1,11 +1,8 @@
 # The public entry point. Locally, https://localhost with Caddy's own certificate authority (accept the
 # browser's warning, or run `caddy trust`); with BIDEAN_HOST set to a real domain, a Let's Encrypt
-# certificate is obtained and renewed on its own.
-{$BIDEAN_HOST:localhost} {
-	# The live stream (server-sent events) must not wait in a compression buffer.
-	@compressible not path /api/v1/live
-	encode @compressible zstd gzip
+# certificate is obtained and renewed on its own, for each of the names below.
 
+(headers) {
 	header {
 		# max-age=0 by default, so that trying it on localhost leaves no lasting rule in the browser;
 		# set BIDEAN_HSTS=max-age=31536000 for a real domain.
@@ -17,6 +14,14 @@
 		Permissions-Policy "camera=(), microphone=(), geolocation=(self), payment=(), usb=()"
 		-Server
 	}
+}
+
+{$BIDEAN_HOST:localhost} {
+	# The live stream (server-sent events) must not wait in a compression buffer.
+	@compressible not path /api/v1/live
+	encode @compressible zstd gzip
+
+	import headers
 
 	# The API. /actuator is never routed: health and metrics stay on the internal network.
 	handle /api/* {
@@ -27,4 +32,18 @@
 	handle {
 		reverse_proxy frontend:4000
 	}
+}
+
+# Those who type www. land on the site itself.
+www.{$BIDEAN_HOST:localhost} {
+	import headers
+	redir https://{$BIDEAN_HOST:localhost}{uri} permanent
+}
+
+# Grafana, with the observability profile: grafana.localhost here, its own subdomain on a server
+# (GRAFANA_HOST). Without the profile there is nothing behind it, and it answers 502.
+{$GRAFANA_HOST:grafana.localhost} {
+	encode zstd gzip
+	import headers
+	reverse_proxy grafana:3000
 }

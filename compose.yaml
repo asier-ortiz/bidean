@@ -2,7 +2,8 @@
 #   cp .env.example .env    # then fill it in
 #   make up                 # https://localhost
 # Profiles: observability (Prometheus and Grafana on http://localhost:3000).
-# compose.e2e.yaml swaps the real feeds for WireMock, for the end-to-end tests.
+# compose.e2e.yaml swaps the real feeds for WireMock, for the end-to-end tests; compose.prod.yaml is
+# what a server adds (docs/deploy.md).
 #
 # Every service has a ceiling on its memory (mem_limit), so that one of them growing, under a burst of
 # requests or by a fault, is restarted on its own instead of taking the machine and the rest with it.
@@ -43,6 +44,8 @@ services:
       BIDEAN_ADMIN_PASSWORD: ${BIDEAN_ADMIN_PASSWORD:-}
       BIDEAN_PUSH_PUBLIC_KEY: ${BIDEAN_PUSH_PUBLIC_KEY:-}
       BIDEAN_PUSH_PRIVATE_KEY: ${BIDEAN_PUSH_PRIVATE_KEY:-}
+      # Who push services may contact about this server (RFC 8292): the site's own address on a server.
+      BIDEAN_PUSH_SUBJECT: ${BIDEAN_PUSH_SUBJECT:-https://github.com/asier-ortiz/bidean}
       # Euskalmet's weather warnings, read only once a key has been given (see .env.example). The
       # backend is told where the key is only when there is one: it is mounted just below.
       BIDEAN_EUSKALMET_LOGIN_ID: ${BIDEAN_EUSKALMET_LOGIN_ID:-}
@@ -91,6 +94,7 @@ services:
     environment:
       BIDEAN_HOST: ${BIDEAN_HOST:-localhost}
       BIDEAN_HSTS: ${BIDEAN_HSTS:-max-age=0}
+      GRAFANA_HOST: ${GRAFANA_HOST:-grafana.localhost}
     volumes:
       - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
@@ -114,7 +118,8 @@ services:
   grafana:
     image: grafana/grafana:13.4.0
     profiles: [observability]
-    # Local only: dashboards are read-only for anonymous visitors, editing needs the admin password.
+    # Here, dashboards are read-only for anonymous visitors and editing needs the admin password; on a
+    # server, compose.prod.yaml closes it to anyone without the password.
     ports:
       - "127.0.0.1:3000:3000"
     environment:

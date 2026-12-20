@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Moves the server to Bidean's newest release when there is one newer than what runs: the files of its
+# tag (compose files, Caddyfile, Grafana's dashboards) and its images, together.
+# bidean-update.timer runs it every 15 minutes; by hand: systemctl start bidean-update
+set -euo pipefail
+
+dir=${BIDEAN_DIR:-/opt/bidean}
+
+main() {
+	cd "$dir"
+	git fetch --quiet --tags origin
+	# What runs is the version .env names, whatever the checkout says.
+	local running latest
+	running=v$(sed -n 's/^BIDEAN_VERSION=//p' .env)
+	latest=$(git tag --list 'v[0-9]*' --sort=-version:refname | head -n 1)
+	if [ -z "$latest" ] || [ "$latest" = "$running" ]; then
+		return 0
+	fi
+
+	echo "Moving from $running to $latest"
+	git -c advice.detachedHead=false checkout --quiet "$latest"
+	# The images are published some minutes after the tag, and not at all if the scan refuses one:
+	# until they are there, stay on what runs, and try again the next time.
+	if ! BIDEAN_VERSION=${latest#v} docker compose pull --quiet; then
+		echo "The images of $latest cannot be pulled (yet): staying on $running." >&2
+		if git rev-parse --quiet --verify "refs/tags/$running" > /dev/null; then
+			git -c advice.detachedHead=false checkout --quiet "$running"
+		fi
+		return 1
+	fi
+	set_version "${latest#v}"
+	docker compose up --detach --no-build --remove-orphans --wait --wait-timeout 600
+	docker image prune --force > /dev/null
+	echo "Running $latest"
+}
+
+# Writes the version into .env, keeping the file itself (and so its permissions).
+set_version() {
+	local rest
+	rest=$(grep -v '^BIDEAN_VERSION=' .env || true)
+	printf '%s\nBIDEAN_VERSION=%s\n' "$rest" "$1" > .env
+}
+
+# Called last, so that bash has read the whole script before the checkout above replaces this file.
+main "$@"

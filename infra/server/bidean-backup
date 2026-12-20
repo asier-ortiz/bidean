@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# A copy of the database every night, kept on the server for a week: the provider's daily backup of
+# the whole disk carries them off it. bidean-backup.timer runs it at 03:30; by hand:
+# systemctl start bidean-backup. Restoring one is in docs/deploy.md.
+set -euo pipefail
+
+dir=${BIDEAN_DIR:-/opt/bidean}
+backups=${BIDEAN_BACKUPS:-/var/backups/bidean}
+keep=7
+
+main() {
+	cd "$dir"
+	install -d -m 700 "$backups"
+	local file
+	file="$backups/bidean-$(date +%F).dump"
+	docker compose exec -T postgis pg_dump --username=bidean --dbname=bidean --format=custom > "$file.partial"
+	# A copy that cannot be read back is no copy.
+	docker compose exec -T postgis pg_restore --list < "$file.partial" > /dev/null
+	mv "$file.partial" "$file"
+	# The names sort by date: keep the newest.
+	ls -1 "$backups"/bidean-*.dump | sort -r | tail -n +$((keep + 1)) | xargs -r rm --
+	echo "Saved $file ($(du -h "$file" | cut -f1))"
+}
+
+main "$@"
