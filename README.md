@@ -134,12 +134,16 @@ Caddy is the only service with published ports: it serves the pages and `/api`, 
 | `BIDEAN_ADMIN_PASSWORD` | backend | Opens `/admin` (user `admin`); unset, nobody can log in |
 | `BIDEAN_PUSH_PUBLIC_KEY`, `BIDEAN_PUSH_PRIVATE_KEY` | backend | VAPID keys; unset, a pair is generated and kept in the database |
 | `BIDEAN_REQUESTS_PER_MINUTE`, `BIDEAN_PAGES_PER_MINUTE` | backend, frontend | What one address may ask in a minute, of the API (1,200) and of pages (120), before it is answered `429` |
-| `GRAFANA_ADMIN_PASSWORD` | grafana | Grafana's admin; anonymous visitors can only view |
+| `BIDEAN_PUSH_SUBJECT` | backend | Who push services may contact about the server: the repository by default, the site on a server |
+| `GRAFANA_ADMIN_PASSWORD`, `GRAFANA_HOST` | grafana, caddy | Grafana's admin, and its host behind Caddy (`grafana.localhost`); locally anonymous visitors can view, on a server nobody without the password |
 | `BIDEAN_IMAGES`, `BIDEAN_VERSION` | compose | Which images to run: the local build (`bidean`, `local`) or a release (`ghcr.io/asier-ortiz`, `0.1.0`) |
 
-**Deploying** to a server is the same `compose.yaml` with `BIDEAN_HOST` set to the domain, ports 80
-and 443 open, and `BIDEAN_IMAGES`/`BIDEAN_VERSION` pointing at a release (`docker login ghcr.io` first
-while the images are private). The services' memory ceilings are sized for a host with 4 GB.
+**Deploying** to a server is the same `compose.yaml`, with `compose.prod.yaml` on top (Grafana behind
+the password only), `BIDEAN_HOST` set to the domain and `BIDEAN_IMAGES`/`BIDEAN_VERSION` pointing at a
+release. [docs/deploy.md](docs/deploy.md) has the whole of it: preparing the server
+(`infra/server/provision.sh`), the move to each new release on its own and the nightly copy of the
+database (`infra/server`, as systemd timers), and what to do when something goes wrong. The services'
+memory ceilings are sized for a host with 4 GB.
 
 **Limits.** So that one client cannot take the server from the rest, an address may ask the API for
 1,200 requests a minute and the page server for 120 pages (each is rendered anew, the dearest thing
@@ -189,8 +193,9 @@ api/        The OpenAPI contract: written by a backend test, read by the fronten
 backend/    Spring Boot API (Maven), one package per application module
 frontend/   Angular app with server-side rendering, localized into es, eu and en
 e2e/        Playwright and axe-core tests of the whole stack
-infra/      Caddy, Prometheus, Grafana and the WireMock feeds of the end-to-end stack
-docs/       Data sources and design notes
+infra/      Caddy, Prometheus, Grafana, the WireMock feeds of the end-to-end stack, and the server's
+            scripts and timers (infra/server)
+docs/       Data sources, design notes and how the server is run (deploy.md)
 ```
 
 ---
