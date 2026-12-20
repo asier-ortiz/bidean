@@ -155,9 +155,9 @@ an address behind a mobile network or an office; an IPv6 address counts by its
 publisher once, however many ask for it, and kept in memory until the camera publishes the next one,
 ten minutes at most. None of this stops requests spread over thousands of addresses: that is for a
 service in front of the server, which Bidean does not bring.
-The limits go by the address Caddy sees. On a host with IPv6, check that Docker passes it on: with
-its default network, visitors who come over IPv6 all reach Caddy with one internal address, and so
-go uncounted.
+The limits go by the address Caddy sees. On a network without IPv6, Docker hands every visitor who
+comes over IPv6 to Caddy with one internal address, which would go uncounted; compose.prod.yaml
+gives the server's network IPv6, so that they keep their own.
 
 **Health and version.** From outside, `/healthz` says the page server is up,
 `/api/v1/meta/freshness` says how fresh each feed is, and `/api/v1/meta/health` is the one to point

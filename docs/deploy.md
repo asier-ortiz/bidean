@@ -71,9 +71,6 @@ As root on a fresh server, from a machine whose SSH key is meant to manage it.
 
 9. **An uptime monitor** (UptimeRobot or similar) on `https://bidean.eus/api/v1/meta/health`: it
    answers `200` only while the proxy, the API, the database and every feed are well.
-10. **Visitors' addresses.** The limits per address go by the address Caddy sees: check in the
-    backend's log, or with `docker compose logs caddy`, that visitors over IPv6 arrive with their own
-    address and not with one internal to Docker (see the README).
 
 ## Day to day
 

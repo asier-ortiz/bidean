@@ -16,3 +16,10 @@ services:
       GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
       GF_SECURITY_DISABLE_GRAVATAR: "true"
       GF_NEWS_NEWS_FEED_ENABLED: "false"
+
+networks:
+  default:
+    # Visitors over IPv6 keep their own address only on a network with IPv6. On an IPv4 one, Docker's
+    # proxy hands them all to Caddy with the network's gateway (172.18.0.1, as tried on the server),
+    # and the limits per address, which never count the server's own network, would let them all by.
+    enable_ipv6: true
