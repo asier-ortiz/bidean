@@ -21,8 +21,9 @@ As root on a fresh server, from a machine whose SSH key is meant to manage it.
 1. **Your SSH key**, while passwords still work: `ssh-copy-id root@SERVER`.
 2. **The system**: `scp infra/server/provision.sh root@SERVER: && ssh root@SERVER bash provision.sh`.
    It sets the name and time zone, 2 GB of swap, security updates with a reboot at 04:30 when one
-   needs it, Docker, a firewall open only to SSH and the web, and SSH with keys only. Open a new SSH
-   session before closing the old one.
+   needs it, Docker, a firewall open only to SSH and the web, SSH with keys only, and logs (the
+   containers' among them) kept in the journal for two weeks, as the privacy notes say. Open a new
+   SSH session before closing the old one.
 3. **DNS**, in the domain's zone: `A` (the server's IPv4) and `AAAA` (its IPv6) records for the domain
    itself, `www` and `grafana`. Remove the registrar's own records for those names, if it made any.
 4. **Reading the private repository and its images** (while they are private):
@@ -81,7 +82,11 @@ docker compose logs --tail 100 backend    # a service's last lines
 systemctl list-timers 'bidean-*'          # when the next update check and copy run
 journalctl -u bidean-update -n 20         # what the last update checks did
 journalctl -u bidean-backup -n 5          # the last copies
+journalctl --since -1h                    # everything the server wrote down in the last hour
 ```
+
+Logs, the containers' included, are kept in the journal for two weeks and then deleted: the About
+page tells visitors so. Keep it that way when adding anything that writes logs.
 
 - **Releases** arrive on their own: `bidean-update` (every 15 minutes) checks out the newest tag and
   pulls its images, and if they are not published yet it stays where it is and tries again later. To

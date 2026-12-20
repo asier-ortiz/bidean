@@ -58,14 +58,29 @@ main() {
 	apt-get update -qq
 	apt-get install -y -qq docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin > /dev/null
 	mkdir -p /etc/docker
-	# The containers' logs, capped: 30 MB each at most.
+	# The containers' logs go to the journal, and so follow its two weeks (below).
 	cat > /etc/docker/daemon.json <<-EOF
 		{
-		  "log-driver": "local",
-		  "log-opts": { "max-size": "10m", "max-file": "3" }
+		  "log-driver": "journald",
+		  "log-opts": { "tag": "{{.Name}}" }
 		}
 	EOF
 	systemctl restart docker
+
+	echo "== Logs: two weeks, then gone"
+	# The privacy notes promise it: a visitor's address is only written down when something fails
+	# or a request is refused, and such lines go after two weeks. The journal keeps everything, in
+	# daily files so that the limit is kept to the day; rsyslog's copies would outlive it.
+	mkdir -p /etc/systemd/journald.conf.d
+	cat > /etc/systemd/journald.conf.d/00-bidean.conf <<-EOF
+		[Journal]
+		Storage=persistent
+		MaxRetentionSec=2week
+		MaxFileSec=1day
+	EOF
+	systemctl restart systemd-journald
+	systemctl disable --now rsyslog.service rsyslog.socket 2> /dev/null || true
+	rm -f /var/log/syslog* /var/log/auth.log* /var/log/kern.log* /var/log/ufw.log*
 
 	echo "== Firewall: SSH and the web only"
 	ufw default deny incoming > /dev/null
@@ -75,6 +90,8 @@ main() {
 	ufw allow 443/tcp comment "HTTPS" > /dev/null
 	ufw allow 443/udp comment "HTTPS over HTTP/3" > /dev/null
 	ufw --force enable > /dev/null
+	# It blocks without writing down what it blocks.
+	ufw logging off > /dev/null
 	# Docker's published ports go around ufw: only Caddy publishes any (80 and 443), and Grafana's
 	# 3000 only on 127.0.0.1.
 
