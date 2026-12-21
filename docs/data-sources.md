@@ -12,7 +12,7 @@ was observed on the live feeds on 12–13 December 2026; the samples used by the
 | URL | `https://nap.dgt.es/datex2/dt-gv/SituationPublication/all/content.xml` |
 | Publisher | Dirección de Tráfico del Gobierno Vasco (DT-GV), through the DGT National Access Point |
 | Format | DATEX II v1.0, one `SituationPublication` with every **active** situation (~590 KB) |
-| Refresh | `publicationTime` advances every 10 minutes (00:38:38 → 00:48:38); the CDN caches 33 s |
+| Refresh | `publicationTime` advances every 10 minutes (00:38:38 → 00:48:38), by day and by night; the CDN caches 33 s. On 21 Dec 2026, the day the DGT announced a cyberattack, the feed kept answering with the publication of 13:48 for hours: Bidean counts it as stale once `publicationTime` has not advanced for an hour |
 | Licence | The NAP page says *Creative Commons Attribution* in one place and *no licence* in another. We attribute the publisher in the footer and on the about page. |
 
 **Content of one snapshot** (13 Dec 2026, 00:48 CET): 111 situations with 116 records: 82
@@ -474,6 +474,12 @@ until it is followed, in another tab or, on a phone, in the app.
   from two consecutive snapshots is marked as cleared; that gives each incident a real duration.
 - **Typical durations** can only be measured from those observations (the REST history has no end
   times), so they accumulate from the day ingestion starts and are shown only with enough samples.
+  An incident that cleared across a silence of the feed (its publisher stopped, or Bidean could not
+  read it) ended at some unknown time in it, and is left out of them.
+- **A silent feed is said so.** While the feed is unread for half an hour, or read fine but with a
+  `publicationTime` over an hour old, every page warns above its content that recent incidents may
+  be missing and others that have cleared may still show, the footer says so too, and
+  `/api/v1/meta/health` answers `503`.
 - **History, mountain passes and cameras** come from the REST API.
 - **Long stretches** are published as a straight line between their first and last kilometre
   points (GI-2634 km 0–38 crosses the hills). The API traces them through the kilometre-point index
