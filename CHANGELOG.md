@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.18.1](https://github.com/asier-ortiz/bidean/compare/v0.18.0...v0.18.1) (2026-12-21)
+
+### Bug Fixes
+
+* **frontend:** send addresses without a language to the page ([928bd8d](https://github.com/asier-ortiz/bidean/commit/928bd8d3a74d53dd17abae6dd1dd90777ae75c9b))
+* **frontend:** tell visitors where the server is and what it keeps ([6289e2f](https://github.com/asier-ortiz/bidean/commit/6289e2ff0494e6e5508b7aee18905a98e2de433d))
+* **infra:** keep the server's logs for two weeks only ([0cc80f9](https://github.com/asier-ortiz/bidean/commit/0cc80f9ae7132a6d35fc870da86fd2484b3dfe28))
+* **infra:** try an image pull three times before giving up ([cee858b](https://github.com/asier-ortiz/bidean/commit/cee858b91c6015f6a060ffdf116858ef2a632c06))
+
 ## [0.18.0](https://github.com/asier-ortiz/bidean/compare/v0.17.0...v0.18.0) (2026-12-20)
 
 ### Features
