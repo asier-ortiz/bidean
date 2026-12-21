@@ -1,8 +1,10 @@
 package com.asierortiz.bidean.incidents;
 
+import com.asierortiz.bidean.feeds.DatexFeed;
 import com.asierortiz.bidean.shared.IncidentType;
 import com.asierortiz.bidean.shared.RoadCode;
 import java.util.List;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -15,9 +17,16 @@ import org.springframework.stereotype.Component;
  * <p>Every incident card shows its kind's figure, so every page asks for them, and they move only
  * when an incident clears: answers are kept for a minute rather than sorting every cleared incident
  * again for each visitor.
+ *
+ * <p>An incident is cleared at the first publication it is missing from, so it ended between the one
+ * before, where it was last seen, and that one: ten minutes, as a rule. Across a silence of the feed's
+ * (its publisher stopped, or Bidean could not read it) the two are hours apart, and when in them the
+ * incident ended is not known: those incidents are left out, not counted as lasting the whole silence.
  */
 @Component
 class IncidentDurations {
+
+    private static final long SILENCE_SECONDS = DatexFeed.SILENT_AFTER.toSeconds();
 
     private final JdbcClient jdbc;
 
@@ -32,11 +41,15 @@ class IncidentDurations {
                                percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM cleared_at - valid_from)) / 60 AS median,
                                percentile_cont(0.75) WITHIN GROUP (ORDER BY extract(epoch FROM cleared_at - valid_from)) / 60 AS p75
                         FROM incident
-                        WHERE status = 'CLEARED' AND cleared_at > valid_from %s
+                        WHERE status = 'CLEARED' AND cleared_at > valid_from
+                          AND extract(epoch FROM cleared_at - last_seen_at) <= :silence %s
                         GROUP BY type
                         ORDER BY n DESC
                         """.formatted(road == null ? "" : "AND road = :road"))
-                .params(road == null ? java.util.Map.of() : java.util.Map.of("road", road.value()))
+                .params(
+                        road == null
+                                ? Map.of("silence", SILENCE_SECONDS)
+                                : Map.of("silence", SILENCE_SECONDS, "road", road.value()))
                 .query((rs, row) -> new TypicalDuration(
                         IncidentType.valueOf(rs.getString("type")),
                         rs.getInt("n"),
