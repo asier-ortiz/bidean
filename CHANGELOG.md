@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.1](https://github.com/asier-ortiz/bidean/compare/v0.19.0...v0.19.1) (2026-12-21)
+
+### Bug Fixes
+
+* **infra:** give the containers room for a slow start ([5da85e8](https://github.com/asier-ortiz/bidean/commit/5da85e864de99cf3e111b52eef255dde1d497b62))
+* **infra:** try an update's start once more before giving up ([1a5f179](https://github.com/asier-ortiz/bidean/commit/1a5f179920478d6b7876f0dea446eb9b6f5accdd))
+
 ## [0.19.0](https://github.com/asier-ortiz/bidean/compare/v0.18.1...v0.19.0) (2026-12-21)
 
 ### Features
