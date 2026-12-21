@@ -5,6 +5,8 @@
 set -euo pipefail
 
 dir=${BIDEAN_DIR:-/opt/bidean}
+# Seconds between tries of a pull.
+pull_wait=${BIDEAN_PULL_WAIT:-30}
 
 main() {
 	cd "$dir"
@@ -21,7 +23,7 @@ main() {
 	git -c advice.detachedHead=false checkout --quiet "$latest"
 	# The images are published some minutes after the tag, and not at all if the scan refuses one:
 	# until they are there, stay on what runs, and try again the next time.
-	if ! BIDEAN_VERSION=${latest#v} docker compose pull --quiet; then
+	if ! pull "${latest#v}"; then
 		echo "The images of $latest cannot be pulled (yet): staying on $running." >&2
 		if git rev-parse --quiet --verify "refs/tags/$running" > /dev/null; then
 			git -c advice.detachedHead=false checkout --quiet "$running"
@@ -32,6 +34,19 @@ main() {
 	docker compose up --detach --no-build --remove-orphans --wait --wait-timeout 600
 	docker image prune --force > /dev/null
 	echo "Running $latest"
+}
+
+# Pulls a release's images, three times at most: a pull cut short by the network (the registry once
+# reset the connection halfway) is no reason to wait for the next run.
+pull() {
+	local attempt
+	for attempt in 1 2 3; do
+		if BIDEAN_VERSION=$1 docker compose pull --quiet; then
+			return 0
+		fi
+		[ "$attempt" -eq 3 ] || sleep "$pull_wait"
+	done
+	return 1
 }
 
 # Writes the version into .env, keeping the file itself (and so its permissions).
