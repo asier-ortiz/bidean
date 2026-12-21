@@ -91,8 +91,12 @@ Logs, the containers' included, are kept in the journal for two weeks and then d
 page tells visitors so. Keep it that way when adding anything that writes logs.
 
 - **Releases** arrive on their own: `bidean-update` (every 15 minutes) checks out the newest tag and
-  pulls its images, and if they are not published yet it stays where it is and tries again later. To
-  look now: `systemctl start bidean-update`.
+  pulls its images, and if they are not published yet it stays where it is and tries again later.
+  It then starts them and waits for them to be healthy, once more if the first go is not, since a
+  service that is late stops compose before it starts those that wait for it. If both fail, the
+  frontend may be left stopped: `journalctl -u bidean-update` says why, and `docker compose up
+  --detach --no-build --wait` starts what is left once the slow one is ready. To look now:
+  `systemctl start bidean-update`.
 - **Going back** to an earlier release: set `BIDEAN_VERSION` in `.env`, `git checkout` its tag and
   `docker compose up --detach --no-build`. Only if the newer one changed nothing in the database: a
   release's migrations do not undo themselves.

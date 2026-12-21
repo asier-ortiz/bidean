@@ -39,6 +39,9 @@ EXPOSE 8081
 # so that a new number rebuilds nothing above it.
 ARG VERSION=dev
 ENV SPRING_PROFILES_ACTIVE=container BIDEAN_VERSION=${VERSION}
-HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=5 \
+# Five minutes to start before a failed check counts: on 21 Dec 2026 the server, busy pulling the
+# images, took 173 s to start a backend it starts in 40, and the update gave up on it and left the
+# frontend stopped. Checked every 5 s meanwhile, it is healthy as soon as it is ready.
+HEALTHCHECK --interval=15s --timeout=5s --start-period=5m --start-interval=5s --retries=5 \
     CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
 ENTRYPOINT ["java", "-XX:AOTCache=app.aot", "-XX:MaxRAMPercentage=75", "org.springframework.boot.loader.launch.JarLauncher"]
