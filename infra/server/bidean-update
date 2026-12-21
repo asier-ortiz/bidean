@@ -31,7 +31,13 @@ main() {
 		return 1
 	fi
 	set_version "${latest#v}"
-	docker compose up --detach --no-build --remove-orphans --wait --wait-timeout 600
+	# A service that is not healthy in time stops compose before it starts the ones that wait for it:
+	# on 21 Dec 2026 a slow backend left the frontend created but stopped, and the site down. The
+	# slow one goes on starting; a second go starts the rest once it is ready, or fails as before.
+	if ! docker compose up --detach --no-build --remove-orphans --wait --wait-timeout 600; then
+		echo "Not everything was healthy in time: trying once more." >&2
+		docker compose up --detach --no-build --remove-orphans --wait --wait-timeout 600
+	fi
 	docker image prune --force > /dev/null
 	echo "Running $latest"
 }
