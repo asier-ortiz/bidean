@@ -743,6 +743,31 @@ class IncidentsModuleTests {
     }
 
     @Test
+    void leavesOutOfTheDurationsWhatClearedWhileTheFeedWasSilent() {
+        Instant beforeSilence = nextPublication();
+        // Seven hours without a new publication, as from 13:48 on 21 Dec 2026.
+        publications.addAndGet(42);
+        Instant afterSilence = nextPublication();
+        given(feed.fetch())
+                .willReturn(snapshot(beforeSilence, accident("GUID_16")))
+                .willReturn(snapshot(afterSilence))
+                .willReturn(snapshot(nextPublication()));
+        ingestion.ingest();
+        ingestion.ingest();
+        ingestion.ingest();
+
+        // Cleared, at the first publication after the silence: it ended at some time in it.
+        assertThat(incidents.findById("GUID_16"))
+                .get()
+                .extracting(Incident::status, Incident::clearedAt)
+                .containsExactly(IncidentStatus.CLEARED, afterSilence);
+        assertThat(mvc.get().uri("/api/v1/incidents/durations?road=ap68"))
+                .hasStatusOk()
+                .bodyJson()
+                .isLenientlyEqualTo("[]");
+    }
+
+    @Test
     void answersErrorsWithProblemDetails() {
         assertThat(mvc.get().uri("/api/v1/incidents/GUID_none"))
                 .hasStatus(HttpStatus.NOT_FOUND)

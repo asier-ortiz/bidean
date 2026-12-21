@@ -1,6 +1,7 @@
 package com.asierortiz.bidean.feeds.status;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
@@ -63,6 +64,19 @@ class FeedHealthReportTests {
 
         given(warnings.configured()).willReturn(true);
         assertThat(report.overdue()).extracting(FeedHealth.State::feed).contains("EUSKALMET_WARNINGS");
+    }
+
+    @Test
+    void countsAsOverdueTheLiveFeedWhosePublisherHasFallenSilent() {
+        given(warnings.configured()).willReturn(true);
+        FeedStatus situations = new FeedStatus(FeedName.DATEX_SITUATIONS);
+        situations.succeeded(NOW.minus(Duration.ofMinutes(2)), NOW.minus(Duration.ofHours(7)));
+        given(statuses.findAll()).willReturn(List.of(situations));
+
+        assertThat(report.overdue())
+                .filteredOn(state -> state.feed().equals("DATEX_SITUATIONS"))
+                .extracting(FeedHealth.State::stale, FeedHealth.State::silent)
+                .containsExactly(tuple(true, true));
     }
 
     private static FeedStatus read(FeedName feed, Duration ago) {

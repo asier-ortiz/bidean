@@ -1,6 +1,8 @@
 package com.asierortiz.bidean.feeds.status;
 
+import com.asierortiz.bidean.feeds.DatexFeed;
 import java.time.Duration;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -55,6 +57,18 @@ class StaleLimits {
             case OSM_ROADS -> roads.plus(NIGHTS_TO_RETRY);
             case OSM_TOWNS -> towns.plus(NIGHTS_TO_RETRY);
         };
+    }
+
+    /**
+     * How long the feed's publisher may go without publishing anything new while the feed is still read
+     * fine, for the one feed whose publisher keeps a clock: DATEX publishes every ten minutes. Euskalmet
+     * publishes its warnings when they change, which can be days apart, and the other feeds give no
+     * time of their own.
+     *
+     * @return null for a feed whose publications say nothing by their age
+     */
+    @Nullable Duration silentAfter(FeedName feed) {
+        return feed == FeedName.DATEX_SITUATIONS ? DatexFeed.SILENT_AFTER : null;
     }
 
     private static Duration twoReads(Duration readEvery) {

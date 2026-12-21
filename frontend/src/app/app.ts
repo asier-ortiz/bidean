@@ -6,13 +6,14 @@ import { LANGS, LANG_NAMES, Lang, Page, currentLang, localizedPath, pagePath } f
 import { LiveUpdates } from './core/live';
 import { Theme } from './core/theme';
 import { Freshness } from './shared/freshness';
+import { SourceWarning } from './shared/source-warning';
 import { Icon } from './shared/icon';
 import { LiveNotices } from './shared/live-notices';
 
 /** Application shell: header with language and theme, the routed page, and the footer. */
 @Component({
   selector: 'bd-root',
-  imports: [Freshness, Icon, LiveNotices, RouterLink, RouterOutlet],
+  imports: [Freshness, Icon, LiveNotices, RouterLink, RouterOutlet, SourceWarning],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
   styleUrl: './app.scss',

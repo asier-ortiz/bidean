@@ -19,7 +19,9 @@ public interface FeedHealth {
     /**
      * @param feed the feed's name, e.g. DATEX_SITUATIONS
      * @param stale no successful read for two of the feed's own intervals (half an hour at least), or
-     *     ever
+     *     ever, or silent
+     * @param silent read fine, but its publisher has published nothing new for longer than it ever goes
+     *     quiet ({@link DatexFeed#SILENT_AFTER})
      */
     record State(
             String feed,
@@ -27,5 +29,6 @@ public interface FeedHealth {
             @Nullable Instant publishedAt,
             @Nullable Instant lastFailureAt,
             int consecutiveFailures,
-            boolean stale) {}
+            boolean stale,
+            boolean silent) {}
 }

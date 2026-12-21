@@ -71,7 +71,9 @@ As root on a fresh server, from a machine whose SSH key is meant to manage it.
    ```
 
 9. **An uptime monitor** (UptimeRobot or similar) on `https://bidean.eus/api/v1/meta/health`: it
-   answers `200` only while the proxy, the API, the database and every feed are well.
+   answers `200` only while the proxy, the API, the database and every feed are well, the live
+   feed's publisher included: it fails too when the feed answers but has published nothing for an
+   hour.
 
 ## Day to day
 
