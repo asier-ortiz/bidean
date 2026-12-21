@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.asierortiz.bidean.feeds.status.FreshnessController.FeedFreshness;
 import java.time.Duration;
 import java.time.Instant;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 class StaleLimitsTests {
@@ -89,20 +90,59 @@ class StaleLimitsTests {
 
     @Test
     void aFeedNeverReadIsStale() {
-        assertThat(FeedFreshness.of(FeedName.EUSKADI_CAMERAS, null, NOW, limits.of(FeedName.EUSKADI_CAMERAS))
-                        .stale())
-                .isTrue();
+        assertThat(freshness(FeedName.EUSKADI_CAMERAS, null).stale()).isTrue();
 
         FeedStatus onlyFailed = new FeedStatus(FeedName.EUSKADI_CAMERAS);
         onlyFailed.failed(NOW.minusSeconds(60), "503");
-        assertThat(FeedFreshness.of(FeedName.EUSKADI_CAMERAS, onlyFailed, NOW, limits.of(FeedName.EUSKADI_CAMERAS))
-                        .stale())
-                .isTrue();
+        assertThat(freshness(FeedName.EUSKADI_CAMERAS, onlyFailed).stale()).isTrue();
+    }
+
+    @Test
+    void liveTrafficReadFineIsStaleOnceItsPublisherHasPublishedNothingForAnHour() {
+        // It publishes every ten minutes: one of fifty minutes ago is a few late, as happens.
+        assertThat(publishedAgo(FeedName.DATEX_SITUATIONS, Duration.ofMinutes(50)))
+                .extracting(FeedFreshness::stale, FeedFreshness::silent)
+                .containsExactly(false, false);
+        // On 21 Dec 2026 it answered for hours with the publication of 13:48.
+        assertThat(publishedAgo(FeedName.DATEX_SITUATIONS, Duration.ofHours(7)))
+                .extracting(FeedFreshness::stale, FeedFreshness::silent)
+                .containsExactly(true, true);
+    }
+
+    @Test
+    void weatherWarningsThatHaveNotChangedForDaysAreNotSilent() {
+        // Euskalmet publishes when its warnings change: three days of the same ones are news of nothing.
+        assertThat(publishedAgo(FeedName.EUSKALMET_WARNINGS, Duration.ofDays(3)))
+                .extracting(FeedFreshness::stale, FeedFreshness::silent)
+                .containsExactly(false, false);
+    }
+
+    @Test
+    void aFeedThatCannotBeReadIsStaleButNotSilent() {
+        // Its last publication is old because the reading fails, which says nothing of the publisher.
+        FeedStatus status = new FeedStatus(FeedName.DATEX_SITUATIONS);
+        status.succeeded(NOW.minus(Duration.ofHours(2)), NOW.minus(Duration.ofHours(2)));
+        status.failed(NOW.minusSeconds(60), "503");
+
+        assertThat(freshness(FeedName.DATEX_SITUATIONS, status))
+                .extracting(FeedFreshness::stale, FeedFreshness::silent)
+                .containsExactly(true, false);
     }
 
     private FeedFreshness readAgo(FeedName feed, Duration ago) {
         FeedStatus status = new FeedStatus(feed);
         status.succeeded(NOW.minus(ago), null);
-        return FeedFreshness.of(feed, status, NOW, limits.of(feed));
+        return freshness(feed, status);
+    }
+
+    /** Read two minutes ago, which found the publisher's last publication this old. */
+    private FeedFreshness publishedAgo(FeedName feed, Duration ago) {
+        FeedStatus status = new FeedStatus(feed);
+        status.succeeded(NOW.minus(Duration.ofMinutes(2)), NOW.minus(ago));
+        return freshness(feed, status);
+    }
+
+    private FeedFreshness freshness(FeedName feed, @Nullable FeedStatus status) {
+        return FeedFreshness.of(feed, status, NOW, limits.of(feed), limits.silentAfter(feed));
     }
 }

@@ -7,5 +7,6 @@ export interface FeedFreshness {
   lastFailureAt: (string | null);
   lastSuccessAt: (string | null);
   publishedAt: (string | null);
+  silent: boolean;
   stale: boolean;
 }

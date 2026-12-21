@@ -162,8 +162,9 @@ gives the server's network IPv6, so that they keep their own.
 **Health and version.** From outside, `/healthz` says the page server is up,
 `/api/v1/meta/freshness` says how fresh each feed is, and `/api/v1/meta/health` is the one to point
 an uptime monitor at: it answers only if the proxy, the API and the database all work, with `200`
-while every feed has been read within its own limit and no module event is stuck, and with `503`
-otherwise, saying what is wrong. The monthly imports from OpenStreetMap count among the feeds, and a
+while every feed has been read within its own limit, the live feed's publisher has published
+within the hour and no module event is stuck, and with `503` otherwise, saying what is wrong. The
+pages warn their visitors of the same stale live feed above their content. The monthly imports from OpenStreetMap count among the feeds, and a
 feed never set up (Euskalmet's, without a key) does not make it fail. A module event whose listener
 did not finish is delivered again every five minutes, and dropped after an hour, when it is no
 longer news. `/actuator/health` stays on the internal network, for the containers' own health

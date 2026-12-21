@@ -38,6 +38,7 @@ class FeedHealthReport implements FeedHealth {
                 feed.publishedAt(),
                 feed.lastFailureAt(),
                 feed.consecutiveFailures(),
-                feed.stale());
+                feed.stale(),
+                feed.silent());
     }
 }

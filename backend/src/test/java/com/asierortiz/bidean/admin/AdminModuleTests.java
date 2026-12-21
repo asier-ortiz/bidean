@@ -66,7 +66,8 @@ class AdminModuleTests {
 
     @Test
     void showsTheStatusOnceLoggedIn() {
-        given(feeds.all()).willReturn(List.of(new FeedHealth.State("DATEX_SITUATIONS", null, null, null, 0, false)));
+        given(feeds.all())
+                .willReturn(List.of(new FeedHealth.State("DATEX_SITUATIONS", null, null, null, 0, false, false)));
         given(live.open()).willReturn(3);
         MockHttpSession session = session();
 
@@ -134,8 +135,8 @@ class AdminModuleTests {
         given(feeds.overdue())
                 .willReturn(List.of(
                         new FeedHealth.State(
-                                "DATEX_SITUATIONS", Instant.parse("2026-12-19T08:00:00Z"), null, null, 12, true),
-                        new FeedHealth.State("OSM_TOWNS", null, null, null, 0, true)));
+                                "DATEX_SITUATIONS", Instant.parse("2026-12-19T08:00:00Z"), null, null, 12, true, false),
+                        new FeedHealth.State("OSM_TOWNS", null, null, null, 0, true, false)));
 
         assertThat(mvc.get().uri("/api/v1/meta/health"))
                 .hasStatus(HttpStatus.SERVICE_UNAVAILABLE)
@@ -145,6 +146,25 @@ class AdminModuleTests {
                           "DATEX_SITUATIONS was last read at 2026-12-19T08:00:00Z",
                           "OSM_TOWNS has never been read"]}
                         """);
+    }
+
+    @Test
+    void tellsAMonitorWhenTheLiveFeedsPublisherHasFallenSilent() {
+        given(feeds.overdue())
+                .willReturn(List.of(new FeedHealth.State(
+                        "DATEX_SITUATIONS",
+                        Instant.parse("2026-12-21T19:19:26Z"),
+                        Instant.parse("2026-12-21T12:48:37Z"),
+                        null,
+                        0,
+                        true,
+                        true)));
+
+        assertThat(mvc.get().uri("/api/v1/meta/health"))
+                .hasStatus(HttpStatus.SERVICE_UNAVAILABLE)
+                .bodyJson()
+                .extractingPath("$.problems[0]")
+                .isEqualTo("DATEX_SITUATIONS has published nothing new since 2026-12-21T12:48:37Z");
     }
 
     @Test

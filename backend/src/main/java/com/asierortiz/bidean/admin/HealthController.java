@@ -48,17 +48,23 @@ class HealthController {
     @GetMapping(path = "/health", version = "v1")
     @Operation(
             summary = "Whether all that feeds the pages is up to date",
-            description = "For an uptime monitor: 200 while every feed has been read within its own limit and no"
-                    + " module event is stuck, 503 otherwise, with what is wrong in the body either way.")
+            description = "For an uptime monitor: 200 while every feed has been read within its own limit, the live"
+                    + " feed's publisher is still publishing and no module event is stuck, 503 otherwise, with what"
+                    + " is wrong in the body either way.")
     @ApiResponse(responseCode = "200", description = "Everything is up to date")
-    @ApiResponse(responseCode = "503", description = "A feed is stale, or events have waited over ten minutes")
+    @ApiResponse(
+            responseCode = "503",
+            description = "A feed is stale or its publisher silent, or events have waited over ten minutes")
     ResponseEntity<Health> health() {
         List<String> problems = new ArrayList<>();
         for (FeedHealth.State feed : feeds.overdue()) {
-            problems.add(
-                    feed.lastSuccessAt() == null
-                            ? feed.feed() + " has never been read"
-                            : feed.feed() + " was last read at " + feed.lastSuccessAt());
+            if (feed.lastSuccessAt() == null) {
+                problems.add(feed.feed() + " has never been read");
+            } else if (feed.silent()) {
+                problems.add(feed.feed() + " has published nothing new since " + feed.publishedAt());
+            } else {
+                problems.add(feed.feed() + " was last read at " + feed.lastSuccessAt());
+            }
         }
         long stuck = jdbc.sql("SELECT count(*) FROM event_publication"
                         + " WHERE completion_date IS NULL AND publication_date < :before")

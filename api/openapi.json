@@ -512,7 +512,7 @@
       "get" : {
         "tags" : [ "Meta" ],
         "summary" : "Whether all that feeds the pages is up to date",
-        "description" : "For an uptime monitor: 200 while every feed has been read within its own limit and no module event is stuck, 503 otherwise, with what is wrong in the body either way.",
+        "description" : "For an uptime monitor: 200 while every feed has been read within its own limit, the live feed's publisher is still publishing and no module event is stuck, 503 otherwise, with what is wrong in the body either way.",
         "operationId" : "health",
         "responses" : {
           "200" : {
@@ -526,7 +526,7 @@
             }
           },
           "503" : {
-            "description" : "A feed is stale, or events have waited over ten minutes",
+            "description" : "A feed is stale or its publisher silent, or events have waited over ten minutes",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -542,6 +542,7 @@
       "get" : {
         "tags" : [ "Meta" ],
         "summary" : "When each source was last read successfully",
+        "description" : "And whether what it gave may be out of date: unread for too long, or read fine from a publisher that has stopped publishing.",
         "operationId" : "freshness",
         "responses" : {
           "200" : {
@@ -1663,9 +1664,12 @@
           },
           "stale" : {
             "type" : "boolean"
+          },
+          "silent" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "consecutiveFailures", "feed", "lastFailureAt", "lastSuccessAt", "publishedAt", "stale" ]
+        "required" : [ "consecutiveFailures", "feed", "lastFailureAt", "lastSuccessAt", "publishedAt", "silent", "stale" ]
       },
       "IncidentClearedMessage" : {
         "type" : "object",
@@ -2497,9 +2501,12 @@
           },
           "stale" : {
             "type" : "boolean"
+          },
+          "silent" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "consecutiveFailures", "feed", "lastFailureAt", "lastSuccessAt", "publishedAt", "stale" ]
+        "required" : [ "consecutiveFailures", "feed", "lastFailureAt", "lastSuccessAt", "publishedAt", "silent", "stale" ]
       },
       "Status" : {
         "type" : "object",
