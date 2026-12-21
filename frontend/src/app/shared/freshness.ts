@@ -1,11 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
-import { Api } from '../api/api';
-import { freshness } from '../api/fn/meta/freshness';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Formats } from '../core/format';
 import { currentLang } from '../core/locale';
-import { reloadOnLiveRevision } from '../core/live';
 import { Now } from '../core/now';
+import { TrafficFreshness } from '../core/traffic-freshness';
 import { Icon } from './icon';
 
 /** "Traffic updated 3 min ago": how old the data behind the page is, and a warning when stale. */
@@ -17,7 +14,12 @@ import { Icon } from './icon';
     @if (traffic(); as feed) {
       <p [class.stale]="feed.stale">
         <bd-icon [name]="feed.stale ? 'warning' : 'schedule'" />
-        @if (feed.stale) {
+        @if (feed.silent && feed.at) {
+          <span i18n="@@freshness.silent"
+            >Tráfico actualizado {{ formats.relativeTime(feed.at, now.value()) }}: la fuente oficial
+            no publica nada nuevo.</span
+          >
+        } @else if (feed.stale) {
           <span i18n="@@freshness.stale"
             >La fuente de tráfico no responde: los datos pueden estar desactualizados.</span
           >
@@ -43,19 +45,7 @@ import { Icon } from './icon';
   `,
 })
 export class Freshness {
-  private readonly api = inject(Api);
   protected readonly now = inject(Now);
   protected readonly formats = new Formats(currentLang());
-
-  private readonly feeds = rxResource({ stream: () => this.api.invoke(freshness) });
-
-  constructor() {
-    reloadOnLiveRevision(() => this.feeds.reload());
-  }
-
-  protected readonly traffic = computed(() => {
-    const feeds = this.feeds.hasValue() ? this.feeds.value() : [];
-    const feed = feeds.find((f) => f.feed === 'DATEX_SITUATIONS');
-    return feed ? { stale: feed.stale, at: feed.publishedAt ?? feed.lastSuccessAt } : null;
-  });
+  protected readonly traffic = inject(TrafficFreshness).traffic;
 }
