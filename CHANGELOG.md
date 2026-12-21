@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.19.0](https://github.com/asier-ortiz/bidean/compare/v0.18.1...v0.19.0) (2026-12-21)
+
+### Features
+
+* **frontend:** warn above every page while live traffic may be stale ([3b29ec4](https://github.com/asier-ortiz/bidean/commit/3b29ec49494133d1395a3680ed339c7d6746be43))
+
+### Bug Fixes
+
+* **backend:** count the live feed as stale when its publisher falls silent ([d09fc72](https://github.com/asier-ortiz/bidean/commit/d09fc72ae403e6a84627385362a4646c5ed67947))
+* **backend:** leave incidents that cleared in a silence out of durations ([0d11e3c](https://github.com/asier-ortiz/bidean/commit/0d11e3ceaa8f8d10c4a994c82b81f00c2c178769))
+
 ## [0.18.1](https://github.com/asier-ortiz/bidean/compare/v0.18.0...v0.18.1) (2026-12-21)
 
 ### Bug Fixes
