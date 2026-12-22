@@ -4,6 +4,7 @@ import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from 
 import { filter, map } from 'rxjs';
 import { LANGS, LANG_NAMES, Lang, Page, currentLang, localizedPath, pagePath } from './core/locale';
 import { LiveUpdates } from './core/live';
+import { TrafficFreshness } from './core/traffic-freshness';
 import { Theme } from './core/theme';
 import { Freshness } from './shared/freshness';
 import { SourceWarning } from './shared/source-warning';
@@ -23,6 +24,7 @@ export class App {
   private readonly route = inject(ActivatedRoute);
   protected readonly theme = inject(Theme);
   protected readonly live = inject(LiveUpdates);
+  private readonly freshness = inject(TrafficFreshness);
 
   protected readonly lang = currentLang();
   protected readonly langs = LANGS;
@@ -60,11 +62,25 @@ export class App {
     this.theme.dark() ? ('light-mode' as const) : ('dark-mode' as const),
   );
 
-  protected readonly liveLabel = computed(() =>
-    this.live.status() === 'live'
-      ? $localize`:@@live.on:En directo`
-      : $localize`:@@live.off:Sin conexión`,
-  );
+  /**
+   * The badge's state: connected to Bidean is not live while the official source publishes nothing
+   * new. Then it is grey and still, as the warning under the header says why.
+   */
+  protected readonly liveState = computed(() => {
+    const status = this.live.status();
+    return status === 'live' && this.freshness.traffic()?.stale ? 'stale' : status;
+  });
+
+  protected readonly liveLabel = computed(() => {
+    switch (this.liveState()) {
+      case 'live':
+        return $localize`:@@live.on:En directo`;
+      case 'stale':
+        return $localize`:@@live.stale:Sin datos nuevos de la fuente oficial`;
+      default:
+        return $localize`:@@live.off:Sin conexión`;
+    }
+  });
 
   /** The same page in another language, keeping its query (the data page's filters, for one). */
   protected alternate(lang: Lang): string {

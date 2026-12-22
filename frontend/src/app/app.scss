@@ -84,7 +84,8 @@
   background: color-mix(in srgb, var(--bd-ok) 12%, transparent);
 
   &[data-status='connecting'],
-  &[data-status='lost'] {
+  &[data-status='lost'],
+  &[data-status='stale'] {
     --bd-ok: var(--mat-sys-on-surface-variant);
     color: var(--mat-sys-on-surface-variant);
     background: var(--mat-sys-surface-container-high);

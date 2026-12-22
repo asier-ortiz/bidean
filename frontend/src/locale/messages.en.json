@@ -11,6 +11,7 @@
     "theme.toLight": "Use the light theme",
     "theme.toDark": "Use the dark theme",
     "live.on": "Live",
+    "live.stale": "No new data from the official source",
     "live.off": "Offline",
     "alerts.roadsName": "Your roads",
     "alerts.everyDay": "every day",

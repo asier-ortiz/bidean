@@ -11,6 +11,7 @@
     "theme.toLight": "Usar el tema claro",
     "theme.toDark": "Usar el tema oscuro",
     "live.on": "En directo",
+    "live.stale": "Sin datos nuevos de la fuente oficial",
     "live.off": "Sin conexión",
     "alerts.roadsName": "Tus carreteras",
     "alerts.everyDay": "todos los días",
