@@ -9,17 +9,18 @@ test('the home page gives Euskalmet’s warning once for the province, with its 
   await page.goto('/es/');
   const weather = page.getByRole('group', { name: 'Avisos meteorológicos' });
 
-  // Issued for the coast and for the interior with the same words: one card, for Bizkaia.
-  const cards = weather.getByRole('listitem');
-  await expect(cards).toHaveCount(1);
-  await expect(cards).toContainText('Nieve');
-  await expect(cards).toContainText('Aviso amarillo');
-  await expect(cards).toContainText('Bizkaia · Hoy, 06–18 h');
+  // Issued for the coast and for the interior with the same words: one line, for Bizkaia.
+  const lines = weather.getByRole('listitem');
+  await expect(lines).toHaveCount(1);
+  await expect(lines).toContainText('Nieve');
+  await expect(lines).toContainText('Aviso amarillo');
+  await expect(lines).toContainText('Bizkaia · Hoy, 06–18 h');
   await expect(weather).not.toContainText('Galerna');
 
-  const words = cards.getByText('La cota de nieve bajará hasta los 600 m.');
+  // Its words are folded under the card, which holds every warning.
+  const words = weather.getByText('La cota de nieve bajará hasta los 600 m.');
   await expect(words).toBeHidden();
-  await cards.getByText('Ver el aviso de Euskalmet').click();
+  await weather.getByText('Ver el aviso de Euskalmet').click();
   await expect(words).toBeVisible();
   await expect(words).toHaveAttribute('lang', 'es');
   await expectAccessible(page);
