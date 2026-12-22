@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.21.0](https://github.com/asier-ortiz/bidean/compare/v0.20.0...v0.21.0) (2026-12-22)
+
+### Features
+
+* **frontend:** open the live map full screen ([0c2941b](https://github.com/asier-ortiz/bidean/commit/0c2941b101b38e00427bfd1cc9a2fabb36106971))
+
+### Bug Fixes
+
+* **frontend:** draw the grey live badge as a circle ([5286215](https://github.com/asier-ortiz/bidean/commit/5286215f4497320e7de4d3a8b4a8cc495af51b7a))
+
 ## [0.20.0](https://github.com/asier-ortiz/bidean/compare/v0.19.2...v0.20.0) (2026-12-22)
 
 ### Features
