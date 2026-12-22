@@ -51,6 +51,8 @@ export class PassesPage {
 
   protected readonly loaded = computed(() => this.bulletin.hasValue());
   protected readonly failed = computed(() => !!this.bulletin.error());
+  /** Still to come: shapes keep the room of the page's parts meanwhile. */
+  protected readonly pending = computed(() => !this.loaded() && !this.failed());
   protected readonly all = computed<MountainPass[]>(() =>
     this.bulletin.hasValue() ? this.bulletin.value() : [],
   );

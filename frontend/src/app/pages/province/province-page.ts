@@ -47,6 +47,7 @@ import { PassList } from '../../shared/pass-list';
 import { PassesLink } from '../../shared/passes-link';
 import { RoadBadge } from '../../shared/road-badge';
 import { ShareButton } from '../../shared/share-button';
+import { SkeletonCards } from '../../shared/skeleton-cards';
 import { WeatherWarningList } from '../../shared/weather-warning-list';
 import { TrafficLink } from '../../shared/traffic-link';
 
@@ -87,6 +88,7 @@ interface ProvinceTownRow {
     RoadBadge,
     RouterLink,
     ShareButton,
+    SkeletonCards,
     TrafficLink,
     WeatherWarningList,
   ],
@@ -144,6 +146,10 @@ export class ProvincePage {
 
   protected readonly incidentCollection = computed(() =>
     this.incidents.hasValue() ? this.incidents.value() : null,
+  );
+  /** Still to come for the first time: shapes keep the cards' room meanwhile. */
+  protected readonly incidentsPending = computed(
+    () => !this.incidents.hasValue() && !this.incidents.error(),
   );
   /** One incident published once per carriageway is one card, in both ways. */
   private readonly merged = computed(

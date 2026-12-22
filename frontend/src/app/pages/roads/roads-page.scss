@@ -119,6 +119,21 @@ summary {
   color: var(--mat-sys-on-surface-variant);
 }
 
+// While the list comes (styles.scss, `.skeleton`): the field's outline, and in each group the shape
+// of its name, as tall as its line.
+.filter-skeleton {
+  box-sizing: border-box;
+  height: 3.5rem;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 0.25rem;
+}
+
+.group-skeleton {
+  width: 9rem;
+  height: 1.1rem;
+  margin: 0.925rem 1rem;
+}
+
 // Right under the words it answers, closer than the page's blocks stand from one another, and in
 // line with them: the button's padding to their left.
 .clear {

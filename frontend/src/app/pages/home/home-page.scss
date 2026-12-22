@@ -169,8 +169,28 @@ h2 {
   font: var(--mat-sys-title-medium);
 }
 
-.loading {
-  color: var(--mat-sys-on-surface-variant);
+// While the counts come (styles.scss, `.skeleton`): a tile's frame, as tall as a tile, with its
+// figure and its name as shapes.
+.tile-skeleton {
+  display: grid;
+  align-content: center;
+  gap: 0.35rem;
+  box-sizing: border-box;
+  height: 3.9375rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.875rem;
+  background: var(--mat-sys-surface-container-low);
+  border: 1px solid var(--mat-sys-outline-variant);
+
+  .skeleton {
+    width: 2.5rem;
+    height: 1.2rem;
+
+    & + .skeleton {
+      width: min(4.5rem, 100%);
+      height: 0.7rem;
+    }
+  }
 }
 
 .cards {

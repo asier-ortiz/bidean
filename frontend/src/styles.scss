@@ -610,6 +610,49 @@ bd-road-search .mat-mdc-form-field-subscript-wrapper {
   }
 }
 
+// What stands for a part of a page while its data comes: grey shapes the size of what is coming, so
+// that nothing moves when it does. A `.skeleton` is one shape (a line, a figure, a chart); a
+// `.skeleton-frame` is the card or panel that will hold what comes, drawn as it will be. Neither
+// shows for the first moment, which most loads fit in: the page keeps their room and stays still,
+// and the shapes come only when there is something to wait for. They are for the eye alone: the
+// page says "Cargando…" in words to whoever has it read out.
+.skeleton {
+  display: block;
+  border-radius: 0.375rem;
+  background: var(--mat-sys-surface-container-highest);
+  animation:
+    skeleton-in 200ms 150ms backwards,
+    skeleton-pulse 1.6s 350ms ease-in-out infinite;
+}
+
+.skeleton-frame {
+  animation: skeleton-in 200ms 150ms backwards;
+}
+
+// A map still to come, on what is as tall as the map will be: drawn as the map's own frame is while
+// the map itself loads (live-map.scss), over the room of the credits' line under it.
+.skeleton-map::before {
+  content: '';
+  display: block;
+  box-sizing: border-box;
+  height: calc(100% - 1.25rem);
+  border-radius: 1rem;
+  background: var(--mat-sys-surface-container);
+  border: 1px solid var(--mat-sys-outline-variant);
+}
+
+@keyframes skeleton-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
 .visually-hidden {
   position: absolute !important;
   width: 1px;
@@ -628,5 +671,11 @@ bd-road-search .mat-mdc-form-field-subscript-wrapper {
   *::after {
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+
+  // Still shapes, there from the start.
+  .skeleton,
+  .skeleton-frame {
+    animation: none;
   }
 }

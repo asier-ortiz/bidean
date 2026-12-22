@@ -143,6 +143,85 @@ h3 {
   color: var(--mat-sys-error);
 }
 
+// While the bulletin comes (styles.scss, `.skeleton`): the two lines under the heading, then the
+// passes that ask something as two cards, the map, and the list of them all as its heading, its
+// field and a few rows, each shape in the room of what it stands for.
+.status-skeleton {
+  width: min(22rem, 100%);
+  height: 1.1rem;
+  margin-block: 0.2rem;
+}
+
+.bulletin-skeleton {
+  width: min(19rem, 85%);
+  height: 0.75rem;
+  margin-block: 0.25rem;
+}
+
+.heading-skeleton {
+  width: min(15rem, 70%);
+  height: 1.1rem;
+  margin: 0.075rem 0 0.825rem;
+}
+
+.all .heading-skeleton {
+  width: 9rem;
+  margin-bottom: 0.075rem;
+}
+
+// As the cards of the passes are laid out (pass-list.scss), a plate's half above each.
+.pass-skeletons {
+  display: grid;
+  gap: 1.2rem;
+  padding-top: 0.7rem;
+}
+
+.pass-skeleton {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  height: 4.4375rem;
+  padding: 1.1rem 0.875rem 0.75rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface-container-lowest);
+
+  .skeleton {
+    width: min(16rem, 75%);
+    height: 0.9rem;
+
+    & + .skeleton {
+      width: min(10rem, 45%);
+      height: 0.7rem;
+    }
+  }
+}
+
+// The field's outline, empty.
+.filter-skeleton {
+  box-sizing: border-box;
+  height: 3.5rem;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 0.25rem;
+}
+
+.row-skeletons {
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 0.75rem;
+  background: var(--mat-sys-surface-container-lowest);
+
+  .skeleton {
+    width: min(14rem, 60%);
+    height: 0.8rem;
+    margin: 0.8rem 0.75rem;
+
+    &:nth-child(even) {
+      width: min(10rem, 45%);
+    }
+  }
+}
+
 .prefix {
   margin: 0 0.25rem 0 0.75rem;
   color: var(--mat-sys-on-surface-variant);

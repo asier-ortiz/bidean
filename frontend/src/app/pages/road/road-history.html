@@ -116,6 +116,23 @@
     </article>
   </ng-template>
 
+  <!-- The figures still to come: their tiles and the first chart's card, as shapes. -->
+  <ng-template #loading>
+    <p class="visually-hidden" i18n="@@common.loading">Cargando…</p>
+    <div class="tiles" aria-hidden="true">
+      @for (tile of [0, 1, 2]; track tile) {
+        <div class="tile skeleton-frame">
+          <span class="skeleton value-skeleton"></span>
+          <span class="skeleton label-skeleton"></span>
+        </div>
+      }
+    </div>
+    <article class="skeleton-frame" aria-hidden="true">
+      <span class="skeleton heading-skeleton"></span>
+      <span class="skeleton chart-skeleton"></span>
+    </article>
+  </ng-template>
+
   @if (!inHistory()) {
     <p class="left-out">
       @if (pastIncidents() === 0) {
@@ -171,6 +188,8 @@
       }
     } @else if (seen.error()) {
       <p class="empty" i18n="@@history.error">No se ha podido cargar el histórico.</p>
+    } @else {
+      <ng-container *ngTemplateOutlet="loading" />
     }
   } @else if (data(); as data) {
     <div class="tiles" [class.refreshing]="history.isLoading()">
@@ -232,7 +251,7 @@
   } @else if (history.error()) {
     <p class="empty" i18n="@@history.error">No se ha podido cargar el histórico.</p>
   } @else {
-    <p class="empty" i18n="@@common.loading">Cargando…</p>
+    <ng-container *ngTemplateOutlet="loading" />
   }
 
   <article class="durations">

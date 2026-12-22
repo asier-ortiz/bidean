@@ -63,7 +63,16 @@
     } @else if (store.error()) {
       <bd-data-unavailable (retry)="retry()" />
     } @else {
-      <p class="loading" i18n="@@common.loading">Cargando…</p>
+      <!-- The counts still to come: their tiles, as shapes. -->
+      <p class="visually-hidden" i18n="@@common.loading">Cargando…</p>
+      <div class="tiles" aria-hidden="true">
+        @for (tile of [0, 1, 2]; track tile) {
+          <div class="tile-skeleton skeleton-frame">
+            <span class="skeleton"></span>
+            <span class="skeleton"></span>
+          </div>
+        }
+      </div>
     }
     <!-- Where it is: each province with what is in force in it, and the way to its page. -->
     @if (incidentCollection(); as collection) {

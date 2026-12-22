@@ -45,6 +45,32 @@ describe('PassesPage', () => {
     return { fixture, page: fixture.nativeElement as HTMLElement };
   }
 
+  it('keeps the room of what is coming while the bulletin loads, as shapes, and says that it is loading', async () => {
+    const fixture = TestBed.createComponent(PassesPage);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+
+    // The heading needs no data; under it, and where the passes and the map will be, shapes.
+    expect(page.querySelector('h1')?.textContent).toBe('Puertos de montaña');
+    expect(text(page.querySelector('.head .loading'))).toBe('Cargando…');
+    expect(page.querySelectorAll('.pass-skeleton')).toHaveLength(2);
+    expect(page.querySelector('.restricted')?.getAttribute('aria-hidden')).toBe('true');
+    expect(page.querySelector('.map-area .skeleton-map')).not.toBeNull();
+    expect(page.querySelector('bd-live-map')).toBeNull();
+
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/v1/passes').flush([pass('Urkiola', 'BI-623', 'BIZKAIA')]);
+    http
+      .expectOne('/api/v1/weather/warnings')
+      .flush({ readAt: '2026-12-18T07:30:00Z', warnings: [] });
+    await fixture.whenStable();
+
+    expect(page.querySelector('.skeleton')).toBeNull();
+    expect(page.querySelector('.skeleton-map')).toBeNull();
+    expect(page.textContent).not.toContain('Cargando…');
+    expect(page.querySelector('bd-live-map')).not.toBeNull();
+  });
+
   it('says that every pass is open, and lists them by province under their names', async () => {
     const { page } = await open([
       pass('Urkiola', 'BI-623', 'BIZKAIA'),

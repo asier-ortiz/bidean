@@ -43,6 +43,7 @@ import { Icon } from '../../shared/icon';
 import { IncidentCard } from '../../shared/incident-card';
 import { RoadBadge } from '../../shared/road-badge';
 import { ShareButton } from '../../shared/share-button';
+import { SkeletonCards } from '../../shared/skeleton-cards';
 import { TrafficLink } from '../../shared/traffic-link';
 
 /** Roads listed before "show all": a large town has dozens, most of them lanes between its villages. */
@@ -74,6 +75,7 @@ interface TownRoad {
     RoadBadge,
     RouterLink,
     ShareButton,
+    SkeletonCards,
     TrafficLink,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -127,6 +129,10 @@ export class TownPage {
 
   protected readonly incidentCollection = computed(() =>
     this.incidents.hasValue() ? this.incidents.value() : null,
+  );
+  /** Still to come for the first time: shapes keep the cards' room meanwhile. */
+  protected readonly incidentsPending = computed(
+    () => !this.incidents.hasValue() && !this.incidents.error(),
   );
   /** One incident published once per carriageway is one card, in both ways. */
   private readonly merged = computed(

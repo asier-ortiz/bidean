@@ -95,7 +95,13 @@
         No se han podido cargar los datos. Vuelve a intentarlo en un momento.
       </p>
     } @else if (!ready()) {
-      <p class="loading" i18n="@@common.loading">Cargando…</p>
+      <!-- What is near, still to come: its first list and its map, as shapes where they will be. -->
+      <p class="visually-hidden" i18n="@@common.loading">Cargando…</p>
+      <div class="incidents" aria-hidden="true">
+        <span class="skeleton heading-skeleton"></span>
+        <bd-skeleton-cards [count]="2" />
+      </div>
+      <div class="map skeleton-map skeleton-frame" aria-hidden="true"></div>
     } @else if (outOfArea()) {
       <p class="far">
         <span i18n="@@near.outOfArea"

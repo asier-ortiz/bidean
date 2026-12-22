@@ -92,6 +92,20 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
+// While the road and what is on it come (styles.scss, `.skeleton`): a line where its towns will be,
+// one where its state will be, each as tall as the line it stands for.
+.towns-skeleton {
+  width: min(18rem, 80%);
+  height: 0.9rem;
+  margin: 0.425rem 0 0.175rem;
+}
+
+.status-skeleton {
+  width: 11rem;
+  height: 1.1rem;
+  margin-block: 0.2rem;
+}
+
 .ways {
   margin-bottom: 0.75rem;
 }
@@ -191,6 +205,19 @@
   border-radius: 1rem;
   background: var(--mat-sys-surface-container-low);
   border: 1px solid var(--mat-sys-outline-variant);
+}
+
+// The strip still to come: as tall as the strip (road-strip.scss), the road's line where it will be,
+// under the room of the markers.
+.strip-skeleton {
+  box-sizing: border-box;
+  height: 7rem;
+  padding: 2.75rem 1.25rem 0;
+
+  .skeleton {
+    height: 1.1rem;
+    border-radius: 999px;
+  }
 }
 
 .columns {
