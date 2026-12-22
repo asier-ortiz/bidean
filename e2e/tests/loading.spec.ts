@@ -1,4 +1,17 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * Holds back the API's answers, the live stream apart, as a slow connection would: what a page
+ * shows while its data comes is on the screen for a moment at most otherwise.
+ */
+async function slowApi(page: Page, ms: number): Promise<void> {
+  await page.route('**/api/v1/**', async (route) => {
+    if (!route.request().url().includes('/api/v1/live')) {
+      await new Promise((resolve) => setTimeout(resolve, ms));
+    }
+    await route.continue().catch(() => undefined);
+  });
+}
 
 test('a page opened by its address starts from what the server drew it with, and asks for none of it again', async ({
   page,
@@ -34,4 +47,25 @@ test('a page opened by its address starts from what the server drew it with, and
       () => (window as unknown as { seenLoading: { loading: boolean } }).seenLoading.loading,
     ),
   ).toBe(false);
+});
+
+test('the data page keeps its figures, dimmed, while another filter of them loads', async ({
+  page,
+}) => {
+  await page.goto('/es/datos');
+  const figures = page.locator('bd-data-page .content');
+  const total = figures.locator('.tile .value').first();
+  await expect(total).toBeVisible();
+  const before = await total.textContent();
+  await slowApi(page, 2000);
+
+  await page.getByRole('group', { name: 'Tipo de incidencia' }).getByRole('button').nth(1).click();
+
+  // The page neither empties under its filters nor draws its shapes again: it stays where it was.
+  await expect(figures).toHaveClass(/refreshing/);
+  await expect(total).toHaveText(before!);
+  await expect(page.locator('bd-data-page .skeleton')).toHaveCount(0);
+  await expect(page.locator('bd-data-page').getByText('Cargando…')).toHaveCount(0);
+
+  await expect(figures).not.toHaveClass(/refreshing/);
 });

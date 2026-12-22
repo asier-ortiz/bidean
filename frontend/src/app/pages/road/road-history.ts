@@ -32,6 +32,7 @@ import {
   weekdayNames,
 } from '../../core/history-charts';
 import { INCIDENT_TYPES } from '../../core/incidents';
+import { keptWhileLoading } from '../../core/kept';
 import { currentLang } from '../../core/locale';
 import { narrowScreen } from '../../core/narrow';
 import { Theme } from '../../core/theme';
@@ -116,7 +117,11 @@ export class RoadHistory {
     stream: ({ params }) => this.api.invoke(durations, { road: params }),
   });
 
-  protected readonly data = computed(() => (this.history.hasValue() ? this.history.value() : null));
+  /**
+   * The road's history, kept while another period of it loads: its figures and charts stay, dimmed,
+   * where the section would otherwise empty and fill again, and the page move with it.
+   */
+  protected readonly data = keptWhileLoading(this.history, () => this.road());
   private readonly colors = computed(() => (this.theme.dark() ? DARK_CHARTS : LIGHT_CHARTS));
   /** On a phone the hours heatmap runs down the screen, a row an hour. */
   protected readonly narrow = narrowScreen();
