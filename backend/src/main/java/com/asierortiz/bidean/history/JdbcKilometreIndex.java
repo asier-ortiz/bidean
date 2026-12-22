@@ -142,8 +142,14 @@ class JdbcKilometreIndex implements KilometreIndex {
         log.info("Kilometre index rebuilt: {} kilometre points", rows);
     }
 
-    /** At startup, takes in the official posts the application ships, which may be a new edition. */
+    /**
+     * At startup, takes in the official posts the application ships, which may be a new edition. In a
+     * transaction of its own: {@link #rebuild()} called from here is not called through the proxy, so
+     * without one the index was deleted and inserted again in two commits, and the advisory lock that
+     * makes rebuilds take turns was let go at once.
+     */
     @EventListener(ApplicationReadyEvent.class)
+    @Transactional
     void start() {
         official.replace();
         rebuild();
