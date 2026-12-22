@@ -236,6 +236,7 @@ export class LiveMap {
   readonly label = input.required<string>();
 
   private readonly container = viewChild.required<ElementRef<HTMLElement>>('container');
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
   private readonly theme = inject(Theme);
@@ -502,6 +503,18 @@ export class LiveMap {
       pitchWithRotate: false,
     });
     map.addControl(new maplibre.NavigationControl({ showCompass: false }), 'top-right');
+    // On a phone the map is a strip of the page that wants two fingers: full screen, one moves it
+    // (MapLibre lets go of the two-finger rule there). The whole of this element goes, so the layer
+    // buttons, the legend and the credits under the map go with it. Where the browser has no full
+    // screen for a page's element, an iPhone's, MapLibre lays it over the page instead; told so
+    // here, as left to guess from what the browser lacks it opened that way but could not leave.
+    const native =
+      this.document.fullscreenEnabled ||
+      (this.document as { webkitFullscreenEnabled?: boolean }).webkitFullscreenEnabled === true;
+    map.addControl(
+      new maplibre.FullscreenControl({ container: this.host, pseudo: !native }),
+      'top-right',
+    );
     map.touchZoomRotate.disableRotation();
     this.map = map;
     this.popup = new maplibre.Popup({ closeButton: true, maxWidth: '18rem', offset: 10 });
