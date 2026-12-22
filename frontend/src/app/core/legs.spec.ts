@@ -36,7 +36,13 @@ describe('legs', () => {
     const elsewhere = incident('A-8', 10);
     const planned = incident('AP-68', 15);
 
-    const status = legStatus(legs, [works, elsewhere, accident], [planned]);
+    // An hour after they were published: the accident is still news, and comes first.
+    const status = legStatus(
+      legs,
+      [works, elsewhere, accident],
+      [planned],
+      Date.parse('2026-12-13T09:00:00Z'),
+    );
 
     expect(status.inForce).toEqual([accident, works]);
     expect(status.upcoming).toEqual([planned]);

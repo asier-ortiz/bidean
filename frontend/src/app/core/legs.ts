@@ -1,4 +1,4 @@
-import { Incident, byImportance } from './incidents';
+import { Incident, byImportanceAt } from './incidents';
 import { Way, concernsWay } from './ways';
 
 /** A stretch of one road; without kilometres it is the whole road. */
@@ -50,10 +50,11 @@ export function legStatus(
   legs: readonly Leg[],
   inForce: Incident[],
   upcoming: Incident[],
+  now = Date.now(),
 ): LegStatus {
   const on = (incident: Incident) => legs.some((leg) => onLeg(leg, incident));
   return {
-    inForce: inForce.filter(on).sort(byImportance),
+    inForce: inForce.filter(on).sort(byImportanceAt(now)),
     upcoming: upcoming.filter(on),
   };
 }

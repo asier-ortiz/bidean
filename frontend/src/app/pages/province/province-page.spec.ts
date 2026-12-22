@@ -271,7 +271,8 @@ function incident(
       municipality: null,
       province: 'BIZKAIA',
       trafficImpact: null,
-      validFrom: '2026-12-18T08:00:00Z',
+      // An hour ago, whenever the test runs: an accident published for hours may be over and goes last.
+      validFrom: new Date(Date.now() - 3600_000).toISOString(),
       validUntil: null,
       upcoming: false,
       status: 'ACTIVE',

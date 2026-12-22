@@ -16,9 +16,11 @@ import { NearCamera } from '../core/nearby';
 import {
   INCIDENT_TYPES,
   Incident,
+  LINGERS_AFTER_HOURS,
   directionLabel,
   impactLevel,
   incidentDetail,
+  lingers,
   placeName,
   trafficImpact,
 } from '../core/incidents';
@@ -44,6 +46,7 @@ import { ShareButton } from './share-button';
     '[id]': 'anchor()',
     '[attr.data-type]': 'p().type',
     '[class.focused]': 'focused()',
+    '[class.lingering]': 'lingering()',
     class: 'incident-card',
   },
   template: `
@@ -100,7 +103,12 @@ import { ShareButton } from './share-button';
         @if (p().validUntil; as until) {
           <span i18n="@@incident.until">hasta el {{ formats.date(until) }}</span>
         }
-        @if (outlook(); as outlook) {
+        @if (lingering()) {
+          <!-- Bidean's own reading, not the publisher's: the title says why. -->
+          <span class="maybe-over" [attr.title]="maybeOverWhy" i18n="@@incident.maybeOver"
+            >Puede que ya esté resuelta</span
+          >
+        } @else if (outlook(); as outlook) {
           <!-- Measured by Bidean, not said by the publisher: the title says over how many. -->
           <span class="outlook" [attr.title]="outlookBasis()" i18n="@@incident.usuallyLasts"
             >Suelen seguir publicadas {{ formats.duration(outlook.usualMinutes) }}</span
@@ -213,6 +221,9 @@ export class IncidentCard {
     this.formats.relativeTime(this.p().validFrom, this.now.value()),
   );
   protected readonly impact = computed(() => trafficImpact(this.incident()));
+  /** Unplanned and published for hours: it may already be over, and the card says so. */
+  protected readonly lingering = computed(() => lingers(this.incident(), this.now.value()));
+  protected readonly maybeOverWhy = $localize`:@@incident.maybeOverWhy:Lleva más de ${LINGERS_AFTER_HOURS}:hours: h publicada, y la fuente oficial a veces retira tarde las que ya se han resuelto.`;
   /** How long its kind usually stays published, while that can be said. */
   protected readonly outlook = computed(() =>
     durationOutlook(this.incident(), this.typical.byType().get(this.p().type)),

@@ -166,6 +166,21 @@ describe('IncidentCard', () => {
     now.set(Date.parse('2026-12-13T08:20:00Z'));
   });
 
+  it('says an accident published for hours may already be over, and why', async () => {
+    measured.set(new Map([['ACCIDENT', { type: 'ACCIDENT', incidents: 155, medianMinutes: 72 }]]));
+    now.set(Date.parse('2026-12-13T12:30:00Z'));
+    const { card } = await create(accident('AP-68'));
+
+    expect(card.classList).toContain('lingering');
+    expect(card.querySelector('.when')?.textContent).toContain('Puede que ya esté resuelta');
+    expect(card.querySelector('.maybe-over')?.getAttribute('title')).toBe(
+      'Lleva más de 4 h publicada, y la fuente oficial a veces retira tarde las que ya se han resuelto.',
+    );
+    // What its kind usually does says nothing more of this one.
+    expect(card.querySelector('.outlook')).toBeNull();
+    now.set(Date.parse('2026-12-13T08:20:00Z'));
+  });
+
   it('says nothing about how long it will last without enough to go by', async () => {
     const { card } = await create(accident('AP-68'));
     expect(card.querySelector('.outlook')).toBeNull();

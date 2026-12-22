@@ -184,7 +184,8 @@ function incident(id: string, road: string, type: string, km: number | null): In
       road,
       kmFrom: km,
       kmTo: null,
-      validFrom: '2026-12-14T08:00:00Z',
+      // An hour ago, whenever the test runs: an accident published for hours may be over and goes last.
+      validFrom: new Date(Date.now() - 3600_000).toISOString(),
       upcoming: false,
     },
   } as unknown as Incident;

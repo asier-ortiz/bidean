@@ -26,7 +26,7 @@ import { publishing, reloadCamerasEveryMinute } from '../../core/camera-snapshot
 import {
   INCIDENT_TYPES,
   Incident,
-  byImportance,
+  byImportanceAt,
   impactLevel,
   incidentDetail,
   isNews,
@@ -153,7 +153,7 @@ export class RoadPage {
   protected readonly inForce = computed(() =>
     this.inWay()
       .filter((incident) => !incident.properties.upcoming)
-      .sort(byImportance),
+      .sort(byImportanceAt(this.now.value())),
   );
   protected readonly upcoming = computed(() =>
     this.inWay()

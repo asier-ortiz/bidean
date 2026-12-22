@@ -293,17 +293,48 @@ export function isNews(incident: Incident): boolean {
   return incident.properties.type !== 'ROADWORKS' || closesRoad(incident);
 }
 
+/** The kinds nobody plans the end of. Works and events end when their publisher says. */
+export const UNPLANNED: readonly IncidentType[] = [
+  'ACCIDENT',
+  'BREAKDOWN',
+  'OBSTRUCTION',
+  'CONGESTION',
+];
+
 /**
- * Puts what matters first: a closed road, then by type, within a type what holds traffic up, then the
- * most recent. Lists fold past their first cards, so the order decides what is seen at a glance.
+ * Published this long, an accident, a breakdown, an obstacle or a queue may well be over: the
+ * publisher withdraws some hours late. Of the 106 that cleared in production on 20 and 21 Dec 2026,
+ * 71 went within two hours and 25 after four, 19 of those in the night's sweeps.
  */
-export function byImportance(a: Incident, b: Incident): number {
+export const LINGERS_AFTER_HOURS = 4;
+
+/**
+ * An unplanned incident published for hours, the road still open: it may already be over, so it is
+ * said so and comes after the recent ones. Nothing is hidden; a closed road keeps its place.
+ */
+export function lingers(incident: Incident, now: number): boolean {
+  const { type, upcoming, validFrom, validUntil } = incident.properties;
   return (
+    UNPLANNED.includes(type) &&
+    !upcoming &&
+    !validUntil &&
+    !closesRoad(incident) &&
+    now - Date.parse(validFrom) > LINGERS_AFTER_HOURS * 3600_000
+  );
+}
+
+/**
+ * Puts what matters first: a closed road, then what is likely still there before what may be over,
+ * then by type, within a type what holds traffic up, then the most recent. Lists fold past their first
+ * cards, so the order decides what is seen at a glance.
+ */
+export function byImportanceAt(now: number): (a: Incident, b: Incident) => number {
+  return (a, b) =>
     Number(closesRoad(b)) - Number(closesRoad(a)) ||
+    Number(lingers(a, now)) - Number(lingers(b, now)) ||
     INCIDENT_TYPES[a.properties.type].rank - INCIDENT_TYPES[b.properties.type].rank ||
     Number(slowsTraffic(b)) - Number(slowsTraffic(a)) ||
-    b.properties.validFrom.localeCompare(a.properties.validFrom)
-  );
+    b.properties.validFrom.localeCompare(a.properties.validFrom);
 }
 
 function slowsTraffic(incident: Incident): boolean {

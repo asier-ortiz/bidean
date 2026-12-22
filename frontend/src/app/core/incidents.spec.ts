@@ -1,6 +1,7 @@
 import {
   Incident,
-  byImportance,
+  byImportanceAt,
+  lingers,
   closesRoad,
   directionLabel,
   incidentDetail,
@@ -10,6 +11,10 @@ import {
   shownFolded,
   trafficImpact,
 } from './incidents';
+
+/** The order as it stands at 10:00 UTC on 13 Dec 2026, an hour after the tests' latest incident. */
+const NOW = Date.parse('2026-12-13T10:00:00Z');
+const byImportance = byImportanceAt(NOW);
 
 describe('incident presentation', () => {
   it('writes place names published in capitals in title case', () => {
@@ -239,6 +244,46 @@ describe('incident presentation', () => {
       '1',
       '2',
     ]);
+  });
+
+  it('puts what may be over after what is likely still there, a closed road first all the same', () => {
+    const fresh = incident('1', 'BREAKDOWN', '2026-12-13T09:30:00Z');
+    // Five hours published: the publisher withdraws some that late, some after the night.
+    const old = incident('2', 'ACCIDENT', '2026-12-13T05:00:00Z');
+    const works = incident('3', 'ROADWORKS', '2026-12-01T08:00:00Z');
+    const closedLong = {
+      ...old,
+      id: '4',
+      properties: { ...old.properties, trafficImpact: 'impossible' },
+    };
+
+    expect([old, works, fresh, closedLong].sort(byImportance).map((i) => i.id)).toEqual([
+      '4',
+      '1',
+      '3',
+      '2',
+    ]);
+  });
+
+  it('takes an unplanned incident open for over four hours as possibly over, nothing else', () => {
+    const at = (hoursAgo: number) => new Date(NOW - hoursAgo * 3600_000).toISOString();
+    const accident = (hoursAgo: number) => incident('1', 'ACCIDENT', at(hoursAgo));
+
+    expect(lingers(accident(3.9), NOW)).toBe(false);
+    expect(lingers(accident(4.1), NOW)).toBe(true);
+    expect(lingers(incident('2', 'CONGESTION', at(6)), NOW)).toBe(true);
+    // Planned, with its end published, not begun, or closing the road: none of those.
+    expect(lingers(incident('3', 'ROADWORKS', at(30)), NOW)).toBe(false);
+    expect(lingers(incident('4', 'EVENT', at(30)), NOW)).toBe(false);
+    const withEnd = accident(6);
+    withEnd.properties.validUntil = '2026-12-14T00:00:00Z';
+    expect(lingers(withEnd, NOW)).toBe(false);
+    const upcoming = accident(6);
+    upcoming.properties.upcoming = true;
+    expect(lingers(upcoming, NOW)).toBe(false);
+    const closing = accident(6);
+    closing.properties.trafficImpact = 'impossible';
+    expect(lingers(closing, NOW)).toBe(false);
   });
 
   it('puts a closed road before everything else, whatever closes it', () => {

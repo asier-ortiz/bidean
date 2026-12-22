@@ -3,16 +3,13 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Api } from '../api/api';
 import { durations } from '../api/fn/incidents/durations';
 import { TypicalDuration } from '../api/models';
-import { Incident, IncidentType } from './incidents';
+import { Incident, IncidentType, UNPLANNED } from './incidents';
 
 /**
  * A card says how long its kind of incident usually lasts only when that was measured over this many
  * of them. It stands on every card of that kind, so it asks for more than the road's own table does.
  */
 export const ENOUGH_FOR_A_CARD = 30;
-
-/** The kinds nobody plans the end of. Works and events end when their publisher says, not "usually". */
-const UNPLANNED: readonly IncidentType[] = ['ACCIDENT', 'BREAKDOWN', 'OBSTRUCTION', 'CONGESTION'];
 
 /**
  * How long its kind usually stays published, going by the ones that have cleared. That is when the
