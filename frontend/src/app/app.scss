@@ -89,6 +89,9 @@
     --bd-ok: var(--mat-sys-on-surface-variant);
     color: var(--mat-sys-on-surface-variant);
     background: var(--mat-sys-surface-container-high);
+    // Only "live" has words beside the dot; without them the wide padding drew a pill round a
+    // lone dot, so the badge is a circle, as it always is on narrow screens.
+    padding: 0.4rem;
   }
 }
 
