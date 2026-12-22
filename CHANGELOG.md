@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.20.0](https://github.com/asier-ortiz/bidean/compare/v0.19.2...v0.20.0) (2026-12-22)
+
+### Features
+
+* **frontend:** say an incident published for hours may already be over ([f4dc636](https://github.com/asier-ortiz/bidean/commit/f4dc6364914ee125c1e0d739dda809eb5b2d6b31))
+* **frontend:** show the weather warnings as one card ([5c87581](https://github.com/asier-ortiz/bidean/commit/5c87581a516f8976a439932e5a93192832b0c8e2))
+
+### Bug Fixes
+
+* **frontend:** grey the live badge while the official source is silent ([7b7b308](https://github.com/asier-ortiz/bidean/commit/7b7b308c014598f03a5460d1432eacff09b73340))
+* say how long incidents stay published, not how long they last ([c4dea1a](https://github.com/asier-ortiz/bidean/commit/c4dea1a8732e9a0382ae4de4346b2c4e5eef778d))
+
 ## [0.19.2](https://github.com/asier-ortiz/bidean/compare/v0.19.1...v0.19.2) (2026-12-22)
 
 ### Bug Fixes
