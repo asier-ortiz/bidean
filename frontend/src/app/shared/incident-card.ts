@@ -102,15 +102,9 @@ import { ShareButton } from './share-button';
         }
         @if (outlook(); as outlook) {
           <!-- Measured by Bidean, not said by the publisher: the title says over how many. -->
-          <span class="outlook" [attr.title]="outlookBasis()">
-            @if (outlook.long) {
-              <ng-container i18n="@@incident.lastsLong">Dura más de lo habitual</ng-container>
-            } @else {
-              <ng-container i18n="@@incident.usuallyLasts"
-                >Suelen durar {{ formats.duration(outlook.usualMinutes) }}</ng-container
-              >
-            }
-          </span>
+          <span class="outlook" [attr.title]="outlookBasis()" i18n="@@incident.usuallyLasts"
+            >Suelen seguir publicadas {{ formats.duration(outlook.usualMinutes) }}</span
+          >
         }
         @if (impact(); as impact) {
           <span class="impact" [attr.data-level]="impactLevel()">{{ impact }}</span>
@@ -219,9 +213,9 @@ export class IncidentCard {
     this.formats.relativeTime(this.p().validFrom, this.now.value()),
   );
   protected readonly impact = computed(() => trafficImpact(this.incident()));
-  /** How long its kind usually lasts, while that can be said. */
+  /** How long its kind usually stays published, while that can be said. */
   protected readonly outlook = computed(() =>
-    durationOutlook(this.incident(), this.typical.byType().get(this.p().type), this.now.value()),
+    durationOutlook(this.incident(), this.typical.byType().get(this.p().type)),
   );
   /** Where the figure comes from, for whoever hovers it. */
   protected readonly outlookBasis = computed(() => {
@@ -231,8 +225,7 @@ export class IncidentCard {
     }
     const count = this.formats.amount(measured.incidents);
     const half = this.formats.duration(measured.medianMinutes);
-    const most = this.formats.duration(measured.p75Minutes);
-    return $localize`:@@incident.outlookBasis:De ${count}:count: incidencias de este tipo que Bidean ha visto terminar, la mitad duraron menos de ${half}:half: y 3 de cada 4 menos de ${most}:most:.`;
+    return $localize`:@@incident.outlookBasis:De ${count}:count: incidencias de este tipo, la mitad dejaron de publicarse antes de ${half}:half:. Es cuándo las retira la fuente oficial, que no siempre es cuándo se despeja la vía.`;
   });
   /** Seen for the first time in the last quarter of an hour, and started recently too. */
   protected readonly fresh = computed(() => {

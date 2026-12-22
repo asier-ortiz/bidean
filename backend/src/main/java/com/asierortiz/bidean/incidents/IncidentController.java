@@ -137,11 +137,12 @@ class IncidentController {
 
     @GetMapping(path = "/durations", version = "v1")
     @Operation(
-            summary = "How long incidents usually last",
-            description =
-                    "Median and 75th percentile, in minutes, from the start the publisher gives to the publication "
-                            + "the incident first went missing from, over the incidents cleared since live ingestion began. "
-                            + "Each type carries its sample size: with few incidents the figures say little.")
+            summary = "How long incidents usually stay published",
+            description = "The median, in minutes, from the start the publisher gives to the publication the incident "
+                    + "first went missing from, over the incidents cleared since live ingestion began. It is when "
+                    + "the publisher withdrew them, not always when the road cleared: some go hours late, several "
+                    + "at once, which is why no longer percentile is given. Each type carries its sample size: "
+                    + "with few incidents the figure says little.")
     List<IncidentDurations.TypicalDuration> durations(
             @RequestParam(required = false)
                     @Parameter(

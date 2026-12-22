@@ -3,46 +3,34 @@ import { Incident } from './incidents';
 import { durationOutlook } from './typical-durations';
 
 describe('durationOutlook', () => {
-  const started = Date.parse('2026-12-13T08:00:00Z');
-  const after = (minutes: number) => started + minutes * 60_000;
   const breakdowns: TypicalDuration = {
     type: 'BREAKDOWN',
     incidents: 216,
     medianMinutes: 59,
-    p75Minutes: 93,
   };
 
   it('gives the median of its kind, rounded to five minutes', () => {
-    expect(durationOutlook(incident('BREAKDOWN'), breakdowns, after(20))).toEqual({
-      long: false,
+    expect(durationOutlook(incident('BREAKDOWN'), breakdowns)).toEqual({
       usualMinutes: 60,
       measured: breakdowns,
     });
-    // Past the median it is still what its kind usually lasts...
-    expect(durationOutlook(incident('BREAKDOWN'), breakdowns, after(80))?.long).toBe(false);
-    // ...until three in four of its kind were over.
-    expect(durationOutlook(incident('BREAKDOWN'), breakdowns, after(94))?.long).toBe(true);
   });
 
   it('says nothing when little has been measured', () => {
-    expect(durationOutlook(incident('BREAKDOWN'), undefined, after(20))).toBeNull();
-    expect(
-      durationOutlook(incident('BREAKDOWN'), { ...breakdowns, incidents: 29 }, after(20)),
-    ).toBeNull();
+    expect(durationOutlook(incident('BREAKDOWN'), undefined)).toBeNull();
+    expect(durationOutlook(incident('BREAKDOWN'), { ...breakdowns, incidents: 29 })).toBeNull();
   });
 
   it('says nothing of what is planned, has its end published or has not started', () => {
     const works = { ...breakdowns, type: 'ROADWORKS' as const };
     const events = { ...breakdowns, type: 'EVENT' as const };
 
-    expect(durationOutlook(incident('ROADWORKS'), works, after(20))).toBeNull();
-    expect(durationOutlook(incident('EVENT'), events, after(20))).toBeNull();
+    expect(durationOutlook(incident('ROADWORKS'), works)).toBeNull();
+    expect(durationOutlook(incident('EVENT'), events)).toBeNull();
     expect(
-      durationOutlook(incident('BREAKDOWN', { validUntil: '2026-12-13T12:00:00Z' }), breakdowns, 0),
+      durationOutlook(incident('BREAKDOWN', { validUntil: '2026-12-13T12:00:00Z' }), breakdowns),
     ).toBeNull();
-    expect(
-      durationOutlook(incident('BREAKDOWN', { upcoming: true }), breakdowns, after(-60)),
-    ).toBeNull();
+    expect(durationOutlook(incident('BREAKDOWN', { upcoming: true }), breakdowns)).toBeNull();
   });
 });
 
