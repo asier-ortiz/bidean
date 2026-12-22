@@ -170,6 +170,8 @@
     "map.zoomIn": "Hurbildu",
     "map.zoomOut": "Urrundu",
     "map.north": "Orientatu iparraldera",
+    "map.fullscreen": "Ikusi mapa pantaila osoan",
+    "map.fullscreenExit": "Irten pantaila osotik",
     "about.heading": "Bideani buruz",
     "about.lead": " Bideanek Euskadiko errepideetan orain gertatzen ari dena biltzen du: gorabeherak, obrak, kamerak eta mendateak, trafikoko datu ofizialekin. ",
     "about.sourcesTitle": "Nondik datoz datuak",

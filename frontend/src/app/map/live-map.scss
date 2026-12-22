@@ -5,6 +5,16 @@
   gap: 0.25rem;
 }
 
+// Full screen: the browser's own, or MapLibre's laid over the page where there is none (iPhone). The
+// map keeps its frame, clear of the screen's edges and of a notch, and its credits under it.
+:host(:fullscreen),
+:host(.maplibregl-pseudo-fullscreen) {
+  box-sizing: border-box;
+  padding: max(0.5rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-right))
+    max(0.5rem, env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
+  background: var(--mat-sys-surface);
+}
+
 .frame {
   position: relative;
   min-height: 18rem;

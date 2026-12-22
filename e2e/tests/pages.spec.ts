@@ -254,6 +254,43 @@ test('the map explains its marks on demand', async ({ page }) => {
   await expect(legend).toBeHidden();
 });
 
+test('the map opens full screen and back, its buttons and credits with it', async ({ page }) => {
+  await page.goto('/es/');
+  await page.waitForLoadState('networkidle');
+  const map = page.locator('bd-live-map');
+
+  await map.getByRole('button', { name: 'Ver el mapa a pantalla completa' }).click();
+  await expect
+    .poll(() => page.evaluate(() => document.fullscreenElement?.localName))
+    .toBe('bd-live-map');
+  await expect(map.getByRole('button', { name: 'Leyenda' })).toBeVisible();
+  await expect(map.getByRole('link', { name: 'OpenStreetMap' })).toBeVisible();
+
+  await map.getByRole('button', { name: 'Salir de la pantalla completa' }).click();
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement)).toBeNull();
+});
+
+test("where the browser has no full screen, an iPhone's, the map is laid over the page and leaves it", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    for (const key of ['fullscreenEnabled', 'webkitFullscreenEnabled']) {
+      Object.defineProperty(Document.prototype, key, { get: () => false, configurable: true });
+    }
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/es/');
+  await page.waitForLoadState('networkidle');
+  const map = page.locator('bd-live-map');
+
+  await map.getByRole('button', { name: 'Ver el mapa a pantalla completa' }).click();
+  await expect(map).toHaveClass(/maplibregl-pseudo-fullscreen/);
+  expect(await map.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 });
+
+  await map.getByRole('button', { name: 'Salir de la pantalla completa' }).click();
+  await expect(map).not.toHaveClass(/maplibregl-pseudo-fullscreen/);
+});
+
 test('the list of all roads leads to each road and back, as it was left', async ({ page }) => {
   await page.goto('/es/carreteras');
   const filter = page.getByRole('searchbox', { name: 'Filtrar por código o localidad' });

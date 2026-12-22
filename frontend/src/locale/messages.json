@@ -170,6 +170,8 @@
     "map.zoomIn": "Acercar",
     "map.zoomOut": "Alejar",
     "map.north": "Orientar al norte",
+    "map.fullscreen": "Ver el mapa a pantalla completa",
+    "map.fullscreenExit": "Salir de la pantalla completa",
     "about.heading": "Acerca de Bidean",
     "about.lead": " Bidean reúne lo que pasa ahora en las carreteras de Euskadi: incidencias, obras, cámaras y puertos de montaña, con los datos oficiales de tráfico. ",
     "about.sourcesTitle": "De dónde salen los datos",

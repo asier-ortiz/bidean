@@ -170,6 +170,8 @@
     "map.zoomIn": "Zoom in",
     "map.zoomOut": "Zoom out",
     "map.north": "Reset bearing to north",
+    "map.fullscreen": "Show the map full screen",
+    "map.fullscreenExit": "Exit full screen",
     "about.heading": "About Bidean",
     "about.lead": " Bidean gathers what is happening right now on the roads of the Basque Country: incidents, roadworks, cameras and mountain passes, from official traffic data. ",
     "about.sourcesTitle": "Where the data comes from",
