@@ -70,10 +70,14 @@ As root on a fresh server, from a machine whose SSH key is meant to manage it.
    systemctl enable --now bidean-update.timer bidean-backup.timer
    ```
 
-9. **An uptime monitor** (UptimeRobot or similar) on `https://bidean.eus/api/v1/meta/health`: it
-   answers `200` only while the proxy, the API, the database and every feed are well, the live
-   feed's publisher included: it fails too when the feed answers but has published nothing for an
-   hour.
+9. **An uptime monitor** (UptimeRobot or similar, every 5 minutes, mail on each change of state),
+   two checks:
+   - `https://bidean.eus/healthz`, the site: it answers `200` while the proxy and the page server
+     are up.
+   - `https://bidean.eus/api/v1/meta/health`, the data: it answers `200` only while the API, the
+     database and every feed are well, the live feed's publisher included: it fails too when the feed
+     answers but has published nothing for an hour. Then the site is up but what it shows may be
+     old, and there may be nothing to do but wait for the source.
 
 ## Day to day
 
@@ -93,10 +97,12 @@ page tells visitors so. Keep it that way when adding anything that writes logs.
 - **Releases** arrive on their own: `bidean-update` (every 15 minutes) checks out the newest tag and
   pulls its images, and if they are not published yet it stays where it is and tries again later.
   It then starts them and waits for them to be healthy, once more if the first go is not, since a
-  service that is late stops compose before it starts those that wait for it. If both fail, the
-  frontend may be left stopped: `journalctl -u bidean-update` says why, and `docker compose up
-  --detach --no-build --wait` starts what is left once the slow one is ready. To look now:
-  `systemctl start bidean-update`.
+  service that is late stops compose before it starts those that wait for it. If both fail,
+  `journalctl -u bidean-update` says why, and `docker compose up --detach --no-build --wait` starts
+  what is left once the slow one is ready. To look now: `systemctl start bidean-update`. While a
+  release starts, the pages are down only for the seconds their own server takes; the API, and with
+  it the data, for as long as the backend takes, from half a minute to three on a busy evening. The
+  pages say the data is not coming and try again on their own.
 - **Going back** to an earlier release: set `BIDEAN_VERSION` in `.env`, `git checkout` its tag and
   `docker compose up --detach --no-build`. Only if the newer one changed nothing in the database: a
   release's migrations do not undo themselves.
