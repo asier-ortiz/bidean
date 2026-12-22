@@ -554,6 +554,7 @@
     "count.roadworks": "{VAR_PLURAL, plural, =1 {1 work site} other {{INTERPOLATION} work sites}}",
     "count.other": "{VAR_PLURAL, plural, =1 {1 incident} other {{INTERPOLATION} incidents}}",
     "weather.words": "Read Euskalmet’s warning",
+    "weather.wordsMany": "Read Euskalmet’s warnings",
     "weather.source": " Warnings from Euskalmet, the Basque weather agency. ",
     "weather.allDay": "all day"
   }

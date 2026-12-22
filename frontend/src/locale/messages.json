@@ -554,6 +554,7 @@
     "count.roadworks": "{VAR_PLURAL, plural, =1 {1 obra} other {{INTERPOLATION} obras}}",
     "count.other": "{VAR_PLURAL, plural, =1 {1 incidencia} other {{INTERPOLATION} incidencias}}",
     "weather.words": "Ver el aviso de Euskalmet",
+    "weather.wordsMany": "Ver los avisos de Euskalmet",
     "weather.source": " Avisos de Euskalmet, la agencia vasca de meteorología. ",
     "weather.allDay": "todo el día"
   }

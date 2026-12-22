@@ -554,6 +554,7 @@
     "count.roadworks": "{VAR_PLURAL, plural, =1 {obra 1} other {{INTERPOLATION} obra}}",
     "count.other": "{VAR_PLURAL, plural, =1 {gorabehera 1} other {{INTERPOLATION} gorabehera}}",
     "weather.words": "Ikusi Euskalmeten abisua",
+    "weather.wordsMany": "Ikusi Euskalmeten abisuak",
     "weather.source": " Euskalmeten abisuak, Euskal Meteorologia Agentziarenak. ",
     "weather.allDay": "egun osoan"
   }
