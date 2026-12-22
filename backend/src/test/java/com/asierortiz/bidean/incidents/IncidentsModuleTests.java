@@ -727,6 +727,8 @@ class IncidentsModuleTests {
                     json.assertThat().extractingPath("$[0].type").isEqualTo("ACCIDENT");
                     json.assertThat().extractingPath("$[0].incidents").isEqualTo(1);
                     json.assertThat().extractingPath("$[0].medianMinutes").isEqualTo((int) minutes);
+                    // Not the long tail: that is mostly incidents the publisher withdrew late.
+                    json.assertThat().doesNotHavePath("$[0].p75Minutes");
                 });
 
         // Every card on every page asks for these: the answer is kept, not worked out each time.

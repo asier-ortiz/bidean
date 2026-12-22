@@ -4,6 +4,5 @@
 export interface TypicalDuration {
   incidents: number;
   medianMinutes: number;
-  p75Minutes: number;
   type: 'ACCIDENT' | 'BREAKDOWN' | 'OBSTRUCTION' | 'ROADWORKS' | 'EVENT' | 'WEATHER' | 'CONGESTION' | 'CLOSURE' | 'OTHER';
 }

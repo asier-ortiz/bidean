@@ -12,13 +12,13 @@
   @if (live.status() !== 'off') {
     <span
       class="live"
-      [attr.data-status]="live.status()"
+      [attr.data-status]="liveState()"
       role="status"
       [attr.aria-label]="liveLabel()"
       [title]="liveLabel()"
     >
       <span class="live-dot"></span>
-      @if (live.status() === 'live') {
+      @if (liveState() === 'live') {
         <span class="live-text" i18n="@@live.badge">En directo</span>
       }
     </span>

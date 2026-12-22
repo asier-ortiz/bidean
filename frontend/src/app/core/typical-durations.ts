@@ -3,7 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Api } from '../api/api';
 import { durations } from '../api/fn/incidents/durations';
 import { TypicalDuration } from '../api/models';
-import { Incident, IncidentType } from './incidents';
+import { Incident, IncidentType, UNPLANNED } from './incidents';
 
 /**
  * A card says how long its kind of incident usually lasts only when that was measured over this many
@@ -11,30 +11,28 @@ import { Incident, IncidentType } from './incidents';
  */
 export const ENOUGH_FOR_A_CARD = 30;
 
-/** The kinds nobody plans the end of. Works and events end when their publisher says, not "usually". */
-const UNPLANNED: readonly IncidentType[] = ['ACCIDENT', 'BREAKDOWN', 'OBSTRUCTION', 'CONGESTION'];
-
-/** How long an incident may still last, going by the ones of its kind that have cleared. */
+/**
+ * How long its kind usually stays published, going by the ones that have cleared. That is when the
+ * publisher withdrew them, not always when the road cleared: some go hours late, several at once, so
+ * only the median is said, which a late sweep hardly moves.
+ */
 export interface DurationOutlook {
-  /** It has already outlasted three in four of its kind. */
-  long: boolean;
-  /** The median, rounded to five minutes: half of its kind lasted less. */
+  /** The median, rounded to five minutes: half of its kind were withdrawn sooner. */
   usualMinutes: number;
   /** The figures as measured, for whoever asks where that comes from. */
   measured: TypicalDuration;
 }
 
 /**
- * What to say on an incident's card about how long it may last, or null when nothing honest can be
- * said: it has not started, its publisher gives its end, its kind is planned, or too few of its kind
- * have been measured.
+ * What to say on an incident's card about how long its kind stays published, or null when nothing
+ * honest can be said: it has not started, its publisher gives its end, its kind is planned, or too few
+ * of its kind have been measured.
  */
 export function durationOutlook(
   incident: Incident,
   measured: TypicalDuration | undefined,
-  now: number,
 ): DurationOutlook | null {
-  const { type, upcoming, validFrom, validUntil } = incident.properties;
+  const { type, upcoming, validUntil } = incident.properties;
   if (
     !measured ||
     measured.incidents < ENOUGH_FOR_A_CARD ||
@@ -44,17 +42,15 @@ export function durationOutlook(
   ) {
     return null;
   }
-  const elapsedMinutes = (now - Date.parse(validFrom)) / 60_000;
   return {
-    long: elapsedMinutes > measured.p75Minutes,
     usualMinutes: Math.max(5, Math.round(measured.medianMinutes / 5) * 5),
     measured,
   };
 }
 
 /**
- * How long each kind of incident usually lasts across the Basque Country, measured by Bidean from the
- * incidents it has seen clear. Read once and shared by every card.
+ * How long each kind of incident usually stays published across the Basque Country, measured by
+ * Bidean from the incidents it has seen withdrawn. Read once and shared by every card.
  */
 @Injectable({ providedIn: 'root' })
 export class TypicalDurations {

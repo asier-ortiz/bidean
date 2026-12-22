@@ -193,7 +193,12 @@ h3 {
   font-size: 1.4rem;
 }
 
-.duration-note {
+.duration-note,
+.duration-caveat {
   color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-body-small);
+}
+
+.duration-caveat {
+  margin: 0.75rem 0 0;
 }

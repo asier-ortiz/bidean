@@ -24,7 +24,7 @@ import { publishing, reloadCamerasEveryMinute } from '../../core/camera-snapshot
 import {
   INCIDENT_TYPES,
   Incident,
-  byImportance,
+  byImportanceAt,
   isNews,
   mergeBothWays,
   shownFolded,
@@ -135,7 +135,7 @@ export class TownPage {
   protected readonly inForce = computed(() =>
     this.merged()
       .filter((incident) => !incident.properties.upcoming)
-      .sort(byImportance),
+      .sort(byImportanceAt(this.now.value())),
   );
   protected readonly upcoming = computed(() =>
     this.merged()

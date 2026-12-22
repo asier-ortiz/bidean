@@ -37,9 +37,7 @@ describe('WeatherWarningList', () => {
       'YELLOW',
       'YELLOW',
     ]);
-    expect(text(cards[0])).toBe(
-      'Nieve Alerta naranja Interior de Bizkaia · Hoy, 06–18 h Ver el aviso de Euskalmet Alerta Naranja por nieve desde las 06 hasta las 18 hora local.',
-    );
+    expect(text(cards[0])).toBe('Nieve Alerta naranja Interior de Bizkaia · Hoy, 06–18 h');
     expect(text(cards[1].querySelector('.where'))).toBe(
       'Sur de Álava, eje del Ebro · Mañana, 06–18 h',
     );
@@ -53,28 +51,49 @@ describe('WeatherWarningList', () => {
     );
   });
 
-  it('carries each level on a plate of its colour, read after what the warning is about', async () => {
+  it('shows the highest level on the card’s plate, and a lower one in its own line', async () => {
     const list = await create([
+      warning({ id: 'y', severity: 'YELLOW', cause: 'FROST' }),
       warning({ severity: 'RED', cause: 'SNOW' }),
       warning({ id: 'o', severity: 'ORANGE', cause: 'WIND' }),
-      warning({ id: 'y', severity: 'YELLOW', cause: 'FROST' }),
     ]);
-    const cards = [...list.querySelectorAll('li')];
+    const card = list.querySelector('.card')!;
+    const lines = [...list.querySelectorAll('li')];
 
-    expect(cards.map((card) => text(card.querySelector('.plate')))).toEqual([
+    expect(list.querySelectorAll('.plate')).toHaveLength(1);
+    expect(text(card.querySelector('.plate'))).toBe('Alarma roja');
+    expect(card.className).toContain('level-severe');
+    // Every line says its level to a screen reader, after what it is about; the lower ones to the
+    // eye as well, in their colours.
+    expect(lines.map((line) => text(line.querySelector('strong + .level')))).toEqual([
+      'Aviso amarillo',
       'Alarma roja',
       'Alerta naranja',
-      'Aviso amarillo',
     ]);
-    expect(cards.map((card) => card.className)).toEqual([
+    expect(
+      lines.map((line) => line.querySelector('.level')!.classList.contains('visually-hidden')),
+    ).toEqual([false, true, false]);
+    expect(lines.map((line) => line.className)).toEqual([
+      'level-caution',
       'level-severe',
       'level-serious',
-      'level-caution',
     ]);
-    expect(cards[0].querySelector('strong + .plate')).not.toBeNull();
   });
 
-  it('makes one card of a warning issued alike for several zones, and names them in few words', async () => {
+  it('takes the space of one card however many warnings there are', async () => {
+    const list = await create([
+      warning({ severity: 'YELLOW', cause: 'PERSISTENT_RAIN' }),
+      warning({ id: 'w', severity: 'YELLOW', cause: 'WIND' }),
+    ]);
+
+    expect(list.querySelectorAll('.card')).toHaveLength(1);
+    expect(list.querySelectorAll('li')).toHaveLength(2);
+    expect(list.querySelectorAll('details')).toHaveLength(1);
+    expect(text(list.querySelector('summary'))).toBe('Ver los avisos de Euskalmet');
+    expect(text(list.querySelector('.plate'))).toBe('Aviso amarillo');
+  });
+
+  it('makes one line of a warning issued alike for several zones, and names them in few words', async () => {
     const everywhere = (
       [
         'BIZKAIA_COAST',
@@ -127,15 +146,16 @@ describe('WeatherWarningList', () => {
     ]);
   });
 
-  it('folds Euskalmet’s words under each card, and keeps what, where and when in sight', async () => {
+  it('folds Euskalmet’s words under the card, and keeps what, where and when in sight', async () => {
     const list = await create([warning({})]);
-    const card = list.querySelector('li')!;
 
-    const folded = card.querySelector('details')!;
+    const folded = list.querySelector('details')!;
     expect(folded.open).toBe(false);
     expect(text(folded.querySelector('summary'))).toBe('Ver el aviso de Euskalmet');
-    expect(text(folded.querySelector('.words'))).toContain('Alerta Naranja por nieve');
-    expect(text(card.querySelector('.where'))).toBe('Interior de Bizkaia · Hoy, 06–18 h');
+    expect(text(folded.querySelector('p'))).toBe(
+      'Nieve: Alerta Naranja por nieve desde las 06 hasta las 18 hora local.',
+    );
+    expect(text(list.querySelector('li .where'))).toBe('Interior de Bizkaia · Hoy, 06–18 h');
   });
 
   it('shows Euskalmet’s Spanish words marked as Spanish, whatever the page’s language', async () => {

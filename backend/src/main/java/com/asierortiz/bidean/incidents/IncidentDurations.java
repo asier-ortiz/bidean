@@ -14,6 +14,11 @@ import org.springframework.stereotype.Component;
  * Typical durations, measured: the live feed is the only source that says when an incident ended (the
  * history has no end dates), so these grow with every incident cleared since ingestion began.
  *
+ * <p>What it says is when the publisher withdrew an incident, which is not always when the road
+ * cleared: some are withdrawn hours late, several at once (thirteen accidents, breakdowns and
+ * obstacles on twelve roads, open six to fourteen hours, went in one publication at 03:58 on 21 Dec
+ * 2026). Those fall in the long tail, so only the median is given: a late sweep hardly moves it.
+ *
  * <p>Every incident card shows its kind's figure, so every page asks for them, and they move only
  * when an incident clears: answers are kept for a minute rather than sorting every cleared incident
  * again for each visitor.
@@ -38,8 +43,7 @@ class IncidentDurations {
     public List<TypicalDuration> byType(@Nullable RoadCode road) {
         return jdbc.sql("""
                         SELECT type, count(*) AS n,
-                               percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM cleared_at - valid_from)) / 60 AS median,
-                               percentile_cont(0.75) WITHIN GROUP (ORDER BY extract(epoch FROM cleared_at - valid_from)) / 60 AS p75
+                               percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM cleared_at - valid_from)) / 60 AS median
                         FROM incident
                         WHERE status = 'CLEARED' AND cleared_at > valid_from
                           AND extract(epoch FROM cleared_at - last_seen_at) <= :silence %s
@@ -51,17 +55,13 @@ class IncidentDurations {
                                 ? Map.of("silence", SILENCE_SECONDS)
                                 : Map.of("silence", SILENCE_SECONDS, "road", road.value()))
                 .query((rs, row) -> new TypicalDuration(
-                        IncidentType.valueOf(rs.getString("type")),
-                        rs.getInt("n"),
-                        Math.round(rs.getDouble("median")),
-                        Math.round(rs.getDouble("p75"))))
+                        IncidentType.valueOf(rs.getString("type")), rs.getInt("n"), Math.round(rs.getDouble("median"))))
                 .list();
     }
 
     /**
-     * @param incidents how many cleared incidents the figures come from
-     * @param medianMinutes half of them lasted less than this
-     * @param p75Minutes three in four lasted less than this
+     * @param incidents how many cleared incidents the figure comes from
+     * @param medianMinutes half of them were withdrawn sooner than this, counted from their start
      */
-    record TypicalDuration(IncidentType type, int incidents, long medianMinutes, long p75Minutes) {}
+    record TypicalDuration(IncidentType type, int incidents, long medianMinutes) {}
 }

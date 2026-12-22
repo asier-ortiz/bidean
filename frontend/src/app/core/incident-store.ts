@@ -3,8 +3,9 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Api } from '../api/api';
 import { activeIncidents } from '../api/fn/incidents/active-incidents';
 import { FeatureCollectionIncidentProperties } from '../api/models';
-import { Incident, byImportance, mergeBothWays } from './incidents';
+import { Incident, byImportanceAt, mergeBothWays } from './incidents';
 import { reloadOnLiveRevision } from './live';
+import { Now } from './now';
 
 /**
  * Every active incident in the Basque Country, in force and announced, shared by the pages that show
@@ -14,6 +15,7 @@ import { reloadOnLiveRevision } from './live';
 @Injectable({ providedIn: 'root' })
 export class IncidentStore {
   private readonly api = inject(Api);
+  private readonly now = inject(Now);
 
   private readonly resource = rxResource({
     stream: () => this.api.invoke(activeIncidents, { includeUpcoming: true }),
@@ -30,7 +32,7 @@ export class IncidentStore {
   readonly inForce = computed(() =>
     this.all()
       .filter((incident) => !incident.properties.upcoming)
-      .sort(byImportance),
+      .sort(byImportanceAt(this.now.value())),
   );
 
   /** Announced and not started yet, soonest first. */

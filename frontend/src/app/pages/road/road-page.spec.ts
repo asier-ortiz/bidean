@@ -331,7 +331,15 @@ describe('RoadPage', () => {
 
   it('folds the works past the first cards, and unfolds them for the one a link points at', async () => {
     const fixture = await open('ap-68');
-    const accident = incidents().features[0];
+    const published = incidents().features[0];
+    // Published an hour ago, whenever the test runs: still news, so before the works.
+    const accident = {
+      ...published,
+      properties: {
+        ...published.properties,
+        validFrom: new Date(Date.now() - 3600_000).toISOString(),
+      },
+    };
     const works = Array.from({ length: 9 }, (_, index) => ({
       ...accident,
       id: `WORKS_${index}`,

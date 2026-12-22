@@ -32,6 +32,15 @@
   box-shadow: 0 0 0 3px var(--bd-type-color);
 }
 
+// Published for hours and maybe over: its icon loses its colour, its words stay as they were.
+:host(.lingering) .type-icon {
+  filter: grayscale(1);
+}
+
+.maybe-over {
+  font-weight: 500;
+}
+
 .type-icon {
   display: grid;
   place-items: center;

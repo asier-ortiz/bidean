@@ -236,7 +236,7 @@
   }
 
   <article class="durations">
-    <h3 i18n="@@history.durations">Cuánto suelen durar</h3>
+    <h3 i18n="@@history.durations">Cuánto siguen publicadas</h3>
     @if (trusted().length > 0) {
       <ul>
         @for (duration of trusted(); track duration.type) {
@@ -244,18 +244,17 @@
             <span class="duration-type">{{ typeLabel(duration.type) }}</span>
             <span class="duration-value">{{ formats.duration(duration.medianMinutes) }}</span>
             <span class="duration-note" i18n="@@history.durationNote"
-              >la mitad duran menos; 3 de cada 4, menos de
-              {{ formats.duration(duration.p75Minutes) }} ({{
-                formats.amount(duration.incidents)
-              }}
-              casos)</span
+              >la mitad, antes ({{ formats.amount(duration.incidents) }} casos)</span
             >
           </li>
         }
       </ul>
+      <p class="duration-caveat" i18n="@@history.durationsCaveat">
+        Es cuándo las retira la fuente oficial, que no siempre es cuándo se despeja la vía.
+      </p>
     } @else {
       <p class="empty" i18n="@@history.durationsPending">
-        Aún no hay suficientes incidencias terminadas en esta carretera para calcularlo.
+        Aún no hay suficientes incidencias retiradas en esta carretera para calcularlo.
       </p>
     }
   </article>

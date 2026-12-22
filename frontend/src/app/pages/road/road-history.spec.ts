@@ -106,7 +106,7 @@ describe('RoadHistory', () => {
     expect(titles()).toEqual([
       'Dónde: incidencias por kilómetro',
       'Cuándo: día y hora',
-      'Cuánto suelen durar',
+      'Cuánto siguen publicadas',
     ]);
     expect(section.querySelectorAll('bd-chart')).toHaveLength(1);
     expect(text).toContain('Más accidentes en: km 70 (4), km 104 (2)');
@@ -123,7 +123,7 @@ describe('RoadHistory', () => {
     expect(titles()).toEqual([
       'Dónde: incidencias por kilómetro',
       'Cuándo: día y hora',
-      'Cuánto suelen durar',
+      'Cuánto siguen publicadas',
     ]);
     expect(section.querySelectorAll('bd-chart')).toHaveLength(2);
     expect(section.textContent).not.toContain('Disponible a partir del');

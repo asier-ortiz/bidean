@@ -21,7 +21,7 @@ import { publishing, reloadCamerasEveryMinute } from '../../core/camera-snapshot
 import { CurrentPosition } from '../../core/current-position';
 import { Formats } from '../../core/format';
 import { boundsAround } from '../../core/geo';
-import { INCIDENT_TYPES, Incident, byImportance } from '../../core/incidents';
+import { INCIDENT_TYPES, Incident, byImportanceAt } from '../../core/incidents';
 import { IncidentStore } from '../../core/incident-store';
 import { currentLang, pagePath } from '../../core/locale';
 import { NearIncident, nearbyCameras, nearbyIncidents, nearbyRoads } from '../../core/nearby';
@@ -160,7 +160,7 @@ export class NearPage {
         incidents: this.incidents()
           .map((entry) => entry.incident)
           .filter((incident) => incident.properties.road === near.road)
-          .sort(byImportance),
+          .sort(byImportanceAt(this.now.value())),
       };
     });
   });
