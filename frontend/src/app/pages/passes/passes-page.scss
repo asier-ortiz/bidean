@@ -71,6 +71,9 @@ h1 {
   font-family: var(--bd-font-condensed);
   font-weight: 700;
   font-size: 2.25rem;
+  // Its own, as on a town's page: with the page's, a line shorter than its letters, the heading ran
+  // into the line under it.
+  line-height: 1.1;
 }
 
 h2 {
