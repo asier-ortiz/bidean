@@ -186,7 +186,7 @@ management:
       exposure:
         # The reverse proxy never routes /actuator: these are for the container's health check and
         # Prometheus, on the internal network.
-        include: health, info, modulith, prometheus
+        include: health, info, prometheus
   endpoint:
     health:
       probes:
