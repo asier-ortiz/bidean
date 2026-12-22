@@ -20,7 +20,7 @@ A mobile-first web app that answers one question in two seconds: *how is my road
 - **A page per road** (`/es/carretera/ap-68`, `/eu/errepidea/ap-68`, `/en/road/ap-68`): the road drawn
   along its real course (from OpenStreetMap), live incidents laid along it and on a strip of its
   kilometres, the road's cameras, and its black spots, critical hours and how long each kind of
-  incident usually lasts. Any incident, tapped anywhere in the app, opens there in place: on the
+  incident usually stays published. Any incident, tapped anywhere in the app, opens there in place: on the
   strip, on the map and through the camera nearest to it.
 - **A page per town** (`/es/localidad/bilbao`, `/eu/herria/bilbao`, `/en/town/bilbao`): the incidents
   within its limits, the works announced, the roads that run through it and its cameras, on a map
@@ -47,7 +47,7 @@ A mobile-first web app that answers one question in two seconds: *how is my road
   The home page and each road's page say how theirs are.
 - **What matters first**: lists show their most serious incidents (a closed road, then by kind, what
   holds traffic up before what does not) and fold the rest. An accident, a breakdown or an obstacle
-  says how long its kind usually lasts, as Bidean has measured it, and when it has outlasted most.
+  says how long its kind usually stays published, as Bidean has measured it.
   The home page also lists the roads that are going to be closed, day by day, as races and works are
   announced.
 - **A live map** of the whole Basque Country, with a legend of what is on it, and a road search that
@@ -69,7 +69,7 @@ A mobile-first web app that answers one question in two seconds: *how is my road
 - **Installable** as an app (PWA), with an admin area behind Spring Security for imports and health.
 - **History** (`/es/datos`): where and when incidents happen since 2021, on a calendar, a weekday by
   hour heatmap and a hexagon map, and on each road's page by kilometre, with how long incidents
-  usually last. The 110,000 incidents are imported with Spring Batch, and also teach the app where
+  usually stay published. The 110,000 incidents are imported with Spring Batch, and also teach the app where
   each kilometre point is, to place what the live feed publishes without coordinates.
 - Spanish, Basque and English.
 

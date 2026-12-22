@@ -476,6 +476,13 @@ until it is followed, in another tab or, on a phone, in the app.
   times), so they accumulate from the day ingestion starts and are shown only with enough samples.
   An incident that cleared across a silence of the feed (its publisher stopped, or Bidean could not
   read it) ended at some unknown time in it, and is left out of them.
+- **What a duration measures** is when the publisher withdrew the incident, which is not always when
+  the road cleared. In the first two days watched in production (20–21 Dec 2026), 84 of the 131
+  incidents that cleared went in groups of three or more in one publication, and at 03:58 on 21 Dec
+  thirteen accidents, breakdowns and obstacles on twelve roads went at once, after six to fourteen
+  hours: a night's sweep, not thirteen roads clearing together. Those late withdrawals make the long tail, so
+  Bidean gives only the median, which they hardly move, and words it as how long incidents "stay
+  published". It does not try to say whether an incident will still be there by a given time.
 - **A silent feed is said so.** While the feed is unread for half an hour, or read fine but with a
   `publicationTime` over an hour old, every page warns above its content that recent incidents may
   be missing and others that have cleared may still show, the footer says so too, and
