@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.19.2](https://github.com/asier-ortiz/bidean/compare/v0.19.1...v0.19.2) (2026-12-22)
+
+### Bug Fixes
+
+* **backend:** rebuild the kilometre index at startup in one transaction ([d11846a](https://github.com/asier-ortiz/bidean/commit/d11846aaa12fa9b609c6678bbe1afcf8a10a06c2))
+* **infra:** keep the pages up while a new backend starts ([5182e22](https://github.com/asier-ortiz/bidean/commit/5182e2283e6dec57a7b0bdef9c5deb68be12474a))
+
+### Performance Improvements
+
+* **backend:** send the official kilometre posts in batches ([d6df4c3](https://github.com/asier-ortiz/bidean/commit/d6df4c33fc9ba5946acff63e0ffa1bf082c7df51))
+* **backend:** stop reading the whole classpath at every start ([114a967](https://github.com/asier-ortiz/bidean/commit/114a9675fdf608d822cd48de6e44afae67106555))
+
 ## [0.19.1](https://github.com/asier-ortiz/bidean/compare/v0.19.0...v0.19.1) (2026-12-21)
 
 ### Bug Fixes
