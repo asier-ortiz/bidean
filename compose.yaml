@@ -79,9 +79,12 @@ services:
       PAGES_PER_MINUTE: ${BIDEAN_PAGES_PER_MINUTE:-120}
       # Node collects its garbage before it reaches the container's ceiling, not after.
       NODE_OPTIONS: --max-old-space-size=448
+    # Started with the backend, not once it is ready: the pages render without the API, say the data
+    # is not coming and try again every few seconds. Waiting kept the whole site down while a new
+    # backend started, minutes on a busy server; now an update leaves the pages down for seconds.
     depends_on:
       backend:
-        condition: service_healthy
+        condition: service_started
     mem_limit: 640m
     restart: unless-stopped
 
