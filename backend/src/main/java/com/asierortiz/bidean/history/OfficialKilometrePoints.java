@@ -11,7 +11,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,28 +30,31 @@ class OfficialKilometrePoints {
 
     record Post(RoadCode road, int km, double longitude, double latitude) {}
 
-    private final JdbcClient jdbc;
+    private static final String INSERT = """
+            INSERT INTO official_kilometre_point (road, km, location)
+            VALUES (?, ?, ST_SetSRID(ST_MakePoint(?, ?), 4326))
+            """;
 
-    OfficialKilometrePoints(JdbcClient jdbc) {
+    private final JdbcTemplate jdbc;
+
+    OfficialKilometrePoints(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
     }
 
-    /** Replaces the posts in the database with the ones the application ships. */
+    /**
+     * Replaces the posts in the database with the ones the application ships, sent in batches: one
+     * round trip per post kept the server's startup waiting up to twelve seconds.
+     */
     @Transactional
     int replace() {
         List<Post> posts = read();
-        jdbc.sql("DELETE FROM official_kilometre_point").update();
-        for (Post post : posts) {
-            jdbc.sql("""
-                            INSERT INTO official_kilometre_point (road, km, location)
-                            VALUES (:road, :km, ST_SetSRID(ST_MakePoint(:x, :y), 4326))
-                            """)
-                    .param("road", post.road().value())
-                    .param("km", post.km())
-                    .param("x", post.longitude())
-                    .param("y", post.latitude())
-                    .update();
-        }
+        jdbc.update("DELETE FROM official_kilometre_point");
+        jdbc.batchUpdate(INSERT, posts, 1_000, (statement, post) -> {
+            statement.setString(1, post.road().value());
+            statement.setInt(2, post.km());
+            statement.setDouble(3, post.longitude());
+            statement.setDouble(4, post.latitude());
+        });
         log.info("Official kilometre posts loaded: {}", posts.size());
         return posts.size();
     }
