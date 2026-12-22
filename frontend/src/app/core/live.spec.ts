@@ -55,6 +55,7 @@ describe('LiveUpdates', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
     // Back to the document's own answer, for the tests that follow.
     Reflect.deleteProperty(document, 'visibilityState');
@@ -82,6 +83,20 @@ describe('LiveUpdates', () => {
     expect(FakeEventSource.last?.url).toMatch(/^\/api\/v1\/live\?stream=[0-9a-f]{32}$/);
     FakeEventSource.last!.onopen!();
     expect(live.status()).toBe('live');
+    // The data that came with the page is current: nothing is asked for again.
+    expect(live.revision()).toBe(0);
+  });
+
+  it('has every page ask for its data again when the browser brought the page back', async () => {
+    // Back or Forward: the browser may show its own copy of the page, with the data of that moment.
+    vi.spyOn(performance, 'getEntriesByType').mockReturnValue([
+      { type: 'back_forward' } as PerformanceNavigationTiming,
+    ]);
+
+    const live = await connect();
+
+    expect(live.revision()).toBe(1);
+    expect(FakeEventSource.opened).toHaveLength(1);
   });
 
   it('tells the server at once when a hidden tab closes its stream', async () => {
