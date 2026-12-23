@@ -7,8 +7,9 @@
   border-radius: 0.875rem;
   background: var(--mat-sys-surface-container-low);
   border: 1px solid var(--mat-sys-outline-variant);
-  // Clear of what stays at the top of the page: the header, and on a road's page its strip too.
-  scroll-margin-top: var(--bd-scroll-clear, 5rem);
+  // A little clear of the header, which the page itself keeps clear (styles.scss, scroll-padding);
+  // on a road's page, clear of its strip too.
+  scroll-margin-top: var(--bd-scroll-clear, 0.5rem);
   transition:
     box-shadow 200ms ease,
     background-color 150ms ease;

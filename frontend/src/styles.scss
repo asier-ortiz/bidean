@@ -123,6 +123,11 @@ html {
   // just under it.
   --bd-header: 3.75rem;
 
+  // Whatever the page scrolls to stops clear of that header: what the keyboard goes to, a link to a
+  // place within the page, a page down. Without it, going back with Shift+Tab put what took the
+  // focus under the header, out of sight.
+  scroll-padding-top: calc(var(--bd-header) + 0.75rem);
+
   // What a finger presses is 44 px at least along its shorter side; a mouse needs less, and chips and
   // buttons are drawn for it. Each takes this as its least height, which is nothing but on a touch
   // screen. A link counts its padding apart unless told otherwise (box-sizing), which a button does not.
@@ -651,6 +656,13 @@ bd-road-search .mat-mdc-form-field-subscript-wrapper {
   50% {
     opacity: 0.5;
   }
+}
+
+// Where more than the header stays at the top (a road's strip, over what is on the road now), the
+// page says how much more in --bd-scroll-clear, and what the keyboard goes to there stops clear of
+// that too.
+:is(a, button, input, select, textarea, summary, [tabindex]) {
+  scroll-margin-top: var(--bd-scroll-clear, 0px);
 }
 
 .visually-hidden {

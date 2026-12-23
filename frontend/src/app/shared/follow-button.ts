@@ -309,12 +309,13 @@ export class FollowButton {
     const road = this.road();
     const at = this.followed.list().findIndex((followed) => followed.road === road);
     const was = this.followed.list()[at];
-    if (this.open()) {
-      this.open.set(false);
-      // The button the list hung from goes with it: the keyboard moves to the one in its place.
-      afterNextRender(() => this.host.nativeElement.querySelector('button')?.focus(), {
-        injector: this.injector,
-      });
+    const host = this.host.nativeElement;
+    const held = this.open() || host.contains(host.ownerDocument.activeElement);
+    this.open.set(false);
+    if (held && !this.compact()) {
+      // The button pressed gives way to another, "Seguir" to "Siguiendo" or back, and the list that
+      // hung from it goes with it: the keyboard moves to the button in its place, not to nowhere.
+      afterNextRender(() => host.querySelector('button')?.focus(), { injector: this.injector });
     }
     if (!(await this.alerts.toggleFollow(road, this.way() ?? undefined))) {
       this.confirmations.say({

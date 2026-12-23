@@ -68,6 +68,34 @@ describe('FollowButton', () => {
     ]);
   });
 
+  it('keeps the keyboard on the button that takes the place of the one pressed', async () => {
+    TestBed.inject(FollowedRoads).loaded.set(true);
+    const { fixture, button } = await create();
+    button.focus();
+    expect(document.activeElement).toBe(button);
+
+    button.click();
+    await fixture.whenStable();
+
+    // "Seguir" has gone and "Siguiendo" stands in its place: the focus is on it, not on nothing.
+    const [opener] = buttons(fixture);
+    expect(opener).not.toBe(button);
+    expect(opener.textContent).toContain('Siguiendo');
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it('does not take the focus from elsewhere when it is pressed without holding it', async () => {
+    TestBed.inject(FollowedRoads).loaded.set(true);
+    const { fixture, button } = await create();
+
+    // A click that leaves the focus where it was, as Safari's does.
+    button.click();
+    await fixture.whenStable();
+
+    expect(buttons(fixture)[0].textContent).toContain('Siguiendo');
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it('stops following from the list under the button, which can be undone', async () => {
     const followed = TestBed.inject(FollowedRoads);
     followed.loaded.set(true);

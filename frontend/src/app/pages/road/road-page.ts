@@ -443,8 +443,12 @@ export class RoadPage {
     }
     const { top, bottom } = card.getBoundingClientRect();
     const view = this.document.defaultView;
-    // The sticky header covers the top of the page; cards keep that much clear (scroll-margin-top).
-    const clear = parseFloat(view?.getComputedStyle(card).scrollMarginTop ?? '0') || 0;
+    // The header covers the top of the page, and the strip the cards under it: the page keeps the
+    // first clear (scroll-padding-top) and each card the second (scroll-margin-top).
+    const px = (length: string | undefined) => parseFloat(length ?? '') || 0;
+    const clear =
+      px(view?.getComputedStyle(this.document.documentElement).scrollPaddingTop) +
+      px(view?.getComputedStyle(card).scrollMarginTop);
     if (view && (top < clear || bottom > view.innerHeight)) {
       card.scrollIntoView({ behavior: 'smooth', block: 'center' });
       this.flash(card);
