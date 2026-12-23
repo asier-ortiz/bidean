@@ -290,6 +290,82 @@ describe('LiveMap legend', () => {
   });
 });
 
+describe('LiveMap aerial view', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideApiConfiguration(''),
+      ],
+    });
+  });
+
+  const map = async () => {
+    const fixture = TestBed.createComponent(LiveMap);
+    fixture.componentRef.setInput('label', 'Mapa');
+    await fixture.whenStable();
+    const host = fixture.nativeElement as HTMLElement;
+    return {
+      fixture,
+      button: host.querySelector<HTMLButtonElement>('.aerial-toggle')!,
+      credits: () =>
+        [...host.querySelectorAll('bd-map-credits p')].map((line) =>
+          line.textContent!.replace(/\s+/g, ' ').trim(),
+        ),
+    };
+  };
+  const BASE_MAP = 'Mapa de OpenFreeMap © OpenMapTiles, con datos de OpenStreetMap';
+
+  it('is switched on and off with a button, and names whose picture is on the map', async () => {
+    const { fixture, button, credits } = await map();
+
+    // As the map opens: no photo, and the base map's credit alone.
+    expect(button.textContent?.trim()).toBe('Vista aérea');
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+    expect(credits()).toEqual([BASE_MAP]);
+
+    button.click();
+    await fixture.whenStable();
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    expect(credits()).toEqual([
+      'Ortofoto de geoEuskadi, Eusko Jaurlaritza / Gobierno Vasco.',
+      BASE_MAP,
+    ]);
+
+    // Farther out than the photo shows from, the picture is the satellite's, and so is the credit.
+    fixture.componentInstance['satellite'].set(true);
+    await fixture.whenStable();
+    expect(credits()).toEqual([
+      'Imagen de satélite Sentinel-2 del Instituto Geográfico Nacional, CC BY 4.0 scne.es.',
+      BASE_MAP,
+    ]);
+
+    button.click();
+    await fixture.whenStable();
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+    expect(credits()).toEqual([BASE_MAP]);
+  });
+
+  it('is one choice for every map of the visit, with or without the buttons of the marks', async () => {
+    const first = await map();
+    first.button.click();
+    await first.fixture.whenStable();
+
+    // The next page's map, one with no incidents to show or hide: it opens on the photo.
+    const next = TestBed.createComponent(LiveMap);
+    next.componentRef.setInput('label', 'Mapa');
+    next.componentRef.setInput('layerToggles', false);
+    await next.whenStable();
+    const host = next.nativeElement as HTMLElement;
+
+    expect(host.querySelector('.layers')).toBeNull();
+    expect(host.querySelector('.aerial-toggle')!.getAttribute('aria-pressed')).toBe('true');
+    expect(host.querySelector('bd-map-credits')!.textContent).toContain('geoEuskadi');
+  });
+});
+
 function cameras(): FeatureCollectionCameraProperties {
   return {
     type: 'FeatureCollection',

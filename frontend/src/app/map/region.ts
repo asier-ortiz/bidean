@@ -70,8 +70,15 @@ export function labelsOver(map: MapLibreMap): string | undefined {
 /**
  * Dims what lies outside the region, which no feed of Bidean's covers (no incident there is no news
  * of none), and outlines it: under the base map's labels, for its neighbours' names to stay a guide.
+ * `before` is the first of those labels, found before anything of Bidean's went into the style: once
+ * a layer of its own lies there, the base map's roads are followed by that layer.
  */
-export function addRegion(map: MapLibreMap, region: Region, dark: boolean): void {
+export function addRegion(
+  map: MapLibreMap,
+  region: Region,
+  dark: boolean,
+  before = labelsOver(map),
+): void {
   map.addSource('region', {
     type: 'geojson',
     data: {
@@ -82,16 +89,12 @@ export function addRegion(map: MapLibreMap, region: Region, dark: boolean): void
       ],
     },
   });
-  const before = labelsOver(map);
   map.addLayer(
     {
       id: 'region-outside',
       type: 'fill',
       source: 'region',
       filter: ['==', ['get', 'part'], 'outside'],
-      paint: dark
-        ? { 'fill-color': '#000000', 'fill-opacity': 0.45 }
-        : { 'fill-color': '#5f6368', 'fill-opacity': 0.16 },
     },
     before,
   );
@@ -103,11 +106,24 @@ export function addRegion(map: MapLibreMap, region: Region, dark: boolean): void
       filter: ['==', ['get', 'part'], 'region'],
       layout: { 'line-join': 'round' },
       paint: {
-        'line-color': dark ? '#abc7ff' : '#005cbb',
         'line-opacity': 0.55,
         'line-width': ['interpolate', ['linear'], ['zoom'], 7, 1, 12, 2],
       },
     },
     before,
   );
+  shadeRegion(map, dark);
+}
+
+/**
+ * Paints the region's shade and outline for the ground they lie on: pale, or dark. An aerial photo is
+ * dark ground whatever the theme: the pale map's light veil is lost on woods and fields.
+ */
+export function shadeRegion(map: MapLibreMap, dark: boolean): void {
+  if (!map.getLayer('region-outside')) {
+    return;
+  }
+  map.setPaintProperty('region-outside', 'fill-color', dark ? '#000000' : '#5f6368');
+  map.setPaintProperty('region-outside', 'fill-opacity', dark ? 0.45 : 0.16);
+  map.setPaintProperty('region-border', 'line-color', dark ? '#abc7ff' : '#005cbb');
 }

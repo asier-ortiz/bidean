@@ -81,11 +81,14 @@
 }
 
 .layers,
+.aerial-toggle,
 .legend-toggle,
 .legend ul {
   pointer-events: auto;
 }
 
+// What the visitor has opened or switched on, where the map opens without it: the legend, the photo.
+.aerial-toggle[aria-pressed='true'],
 .legend-toggle[aria-expanded='true'] {
   border-color: var(--mat-sys-primary);
   color: var(--mat-sys-primary);
@@ -153,7 +156,8 @@
     color: var(--bd-type-line, var(--mat-sys-on-surface-variant));
   }
 
-  &[aria-pressed='false'] {
+  // A layer of the map's marks switched off. Not the photo: without it is how the map opens.
+  &[aria-pressed='false']:not(.aerial-toggle) {
     opacity: 0.55;
     text-decoration: line-through;
   }
@@ -164,7 +168,7 @@
   }
 }
 
-// On a narrow map, a phone's, the four buttons with their names took three rows of it. There each is
+// On a narrow map, a phone's, the buttons with their names took three rows of it. There each is
 // its icon alone, and they fit in one row. The name stays for a screen reader; a layer that is off,
 // with no name left to strike through, is struck through itself.
 @container (max-width: 30rem) {
@@ -183,7 +187,7 @@
       white-space: nowrap;
     }
 
-    &[aria-pressed='false'] {
+    &[aria-pressed='false']:not(.aerial-toggle) {
       background-image: linear-gradient(
         to top right,
         transparent calc(50% - 1px),

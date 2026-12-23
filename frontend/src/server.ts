@@ -28,16 +28,18 @@ const angularApp = new AngularNodeAppEngine({
 /**
  * Scripts only from this origin, plus the inline scripts Angular writes while rendering, which carry
  * a nonce new for every page. Styles may be inline (Angular's component styles and the style
- * attributes it renders); the map's tiles, fonts and styles come from OpenFreeMap, and MapLibre's
- * worker starts from a blob URL.
+ * attributes it renders); the map's tiles, fonts and styles come from OpenFreeMap, its aerial photo
+ * from geoEuskadi and the satellite picture under it from the Instituto Geográfico Nacional, and
+ * MapLibre's worker starts from a blob URL.
  */
 function contentSecurityPolicy(nonce: string): string {
+  const maps = 'https://tiles.openfreemap.org https://www.geo.euskadi.eus https://www.ign.es';
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}'`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://tiles.openfreemap.org",
-    "connect-src 'self' https://tiles.openfreemap.org",
+    `img-src 'self' data: blob: ${maps}`,
+    `connect-src 'self' ${maps}`,
     "worker-src 'self' blob:",
     "font-src 'self'",
     "manifest-src 'self'",
