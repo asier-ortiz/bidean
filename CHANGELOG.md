@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.24.0](https://github.com/asier-ortiz/bidean/compare/v0.23.0...v0.24.0) (2026-12-23)
+
+### Features
+
+* **frontend:** add an accessibility page ([456ad9e](https://github.com/asier-ortiz/bidean/commit/456ad9e633b819cf2784ca4c11da5572acadbb73))
+
+### Bug Fixes
+
+* **frontend:** honour reduced motion and forced colours, and name the map in the page's language ([beff52c](https://github.com/asier-ortiz/bidean/commit/beff52c748daa73ada98f881d37fd8542060cc55))
+* **frontend:** keep the keyboard's focus in sight and where it belongs ([992a324](https://github.com/asier-ortiz/bidean/commit/992a324d588c27be9edaf747baa0925c7e23aa8d))
+* **frontend:** show both ends of a road on a narrow screen ([8e34563](https://github.com/asier-ortiz/bidean/commit/8e345631440e65ee3aa1214be1e73317a63029a2))
+
 ## [0.23.0](https://github.com/asier-ortiz/bidean/compare/v0.22.0...v0.23.0) (2026-12-23)
 
 ### Features
