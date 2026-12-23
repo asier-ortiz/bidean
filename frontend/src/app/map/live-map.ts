@@ -10,6 +10,7 @@ import {
   inject,
   input,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
@@ -59,9 +60,10 @@ import {
 import { roadCodeSpellings, roadNetwork, roadSlug } from '../core/road-code';
 import { Theme } from '../core/theme';
 import { Icon } from '../shared/icon';
+import { AERIAL_FROM_ZOOM, AerialPhoto, addAerial, showAerial } from './aerial';
 import { MapCredits } from './map-credits';
 import { mapStrings } from './map-strings';
-import { Region, addRegion, labelsOver, loadEuskadi } from './region';
+import { Region, addRegion, labelsOver, loadEuskadi, shadeRegion } from './region';
 import { basqueList } from '../core/basque';
 import { TYPE_COLORS } from './type-colors';
 
@@ -172,9 +174,9 @@ export interface FollowedLine {
 const LINE_REACH_PX = 7;
 
 /**
- * Live incidents and cameras on a MapLibre map with OpenFreeMap tiles (no API key, no tracking).
- * MapLibre needs a browser, so the map is created after the first render and only there; the server
- * renders an empty frame of the same size.
+ * Live incidents and cameras on a MapLibre map with OpenFreeMap tiles (no API key, no tracking), or
+ * over geoEuskadi's aerial photo when the visitor asks for it. MapLibre needs a browser, so the map is
+ * created after the first render and only there; the server renders an empty frame of the same size.
  */
 @Component({
   selector: 'bd-live-map',
@@ -240,6 +242,14 @@ export class LiveMap {
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
   private readonly theme = inject(Theme);
+  /** The ground under the marks: the base map's, or the aerial photo. */
+  protected readonly aerial = inject(AerialPhoto);
+  /** Whether the map is farther out than the photo shows from: a satellite picture is under it. */
+  private readonly satellite = signal(false);
+  /** Whose picture is on the map, for its credit: geoEuskadi's photo, the satellite's, or none. */
+  protected readonly picture = computed(() =>
+    !this.aerial.shown() ? null : this.satellite() ? 'satellite' : 'aerial',
+  );
   private readonly lang = currentLang();
   private readonly formats = new Formats(this.lang);
 
@@ -473,6 +483,16 @@ export class LiveMap {
         this.applyVisibility(visible);
       }
     });
+
+    effect(() => {
+      const shown = this.aerial.shown();
+      const map = this.map;
+      if (this.ready() && map) {
+        showAerial(map, shown);
+        // Not for every line pointed at: only when the ground under the lines changes.
+        untracked(() => this.applyGround(map, shown));
+      }
+    });
   }
 
   protected toggle(layer: Layer): void {
@@ -519,7 +539,10 @@ export class LiveMap {
     this.map = map;
     this.popup = new maplibre.Popup({ closeButton: true, maxWidth: '18rem', offset: 10 });
     // Told only when it crosses the line: the signal keeps still while the map zooms on one side.
-    const far = () => this.farOut.set(map.getZoom() < CAMERAS_FROM_ZOOM);
+    const far = () => {
+      this.farOut.set(map.getZoom() < CAMERAS_FROM_ZOOM);
+      this.satellite.set(map.getZoom() < AERIAL_FROM_ZOOM);
+    };
     map.on('zoom', far);
     map.on('load', far);
     far();
@@ -633,14 +656,19 @@ export class LiveMap {
     ] as unknown as string;
     const halo = this.theme.dark() ? '#1d1d1f' : '#ffffff';
 
-    // Outside the Basque Country dimmed, under the road and everything else of Bidean's.
-    if (this.region) {
-      addRegion(map, this.region, this.theme.dark());
-    }
-
     // Right above the base map's roads, bridges included, and under its labels, so that town and
     // road names stay readable on top of the road.
     const labels = labelsOver(map);
+
+    // The aerial photo first, to lie under everything of Bidean's: it takes the place of the base
+    // map's ground and roads, and keeps its names.
+    addAerial(map, labels, this.aerial.shown());
+
+    // Outside the Basque Country dimmed, under the road and everything else of Bidean's.
+    if (this.region) {
+      addRegion(map, this.region, this.theme.dark() || this.aerial.shown(), labels);
+    }
+
     const road: Pick<LineLayerSpecification, 'layout' | 'paint'> = {
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: {
@@ -693,6 +721,7 @@ export class LiveMap {
       labels,
     );
     this.applyRoad(this.road(), this.trace(), this.traceExact());
+    this.applyGround(map, this.aerial.shown());
 
     const here = this.theme.dark() ? ROAD_COLORS.dark : ROAD_COLORS.light;
     map.addSource('here', { type: 'geojson', data: empty });
@@ -1064,7 +1093,30 @@ export class LiveMap {
     // A road with no line on the map is not pointed at: the others would fade for nothing.
     const drawn = road !== null && followed.some((line) => line.road === road) ? road : null;
     map.setFilter('followed-pointed', ['==', ['get', 'road'], drawn ?? '']);
-    map.setPaintProperty('followed', 'line-opacity', drawn ? 0.35 : 1);
+    map.setPaintProperty('followed', 'line-opacity', drawn ? 0.35 : this.lineOpacity());
+  }
+
+  /**
+   * How solid a road's line is drawn. Over the aerial photo it lets the road show through from the
+   * zoom at which the photo has it as wide as the line: looked at that close, the road is what the
+   * photo was asked for.
+   */
+  private lineOpacity(): ExpressionSpecification | number {
+    return this.aerial.shown() ? ['interpolate', ['linear'], ['zoom'], 13, 1, 16, 0.3] : 1;
+  }
+
+  /**
+   * What depends on the ground under the marks, the base map's or the photo: the shade outside the
+   * region, and how solid the roads' lines are.
+   */
+  private applyGround(map: MapLibreMap, photo: boolean): void {
+    shadeRegion(map, this.theme.dark() || photo);
+    for (const layer of ['followed-pointed', 'road-trace', 'road']) {
+      if (map.getLayer(layer)) {
+        map.setPaintProperty(layer, 'line-opacity', this.lineOpacity());
+      }
+    }
+    this.applyPointed(this.standsOut(), this.followed());
   }
 
   /** Draws the page's road, with its trace when it has one. */

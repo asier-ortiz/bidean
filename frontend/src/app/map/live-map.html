@@ -57,6 +57,15 @@
     }
     <button
       type="button"
+      class="layer aerial-toggle"
+      [attr.aria-pressed]="aerial.shown()"
+      (click)="aerial.toggle()"
+    >
+      <bd-icon name="satellite-alt" />
+      <span i18n="@@map.aerial">Vista aérea</span>
+    </button>
+    <button
+      type="button"
       class="layer legend-toggle"
       [attr.aria-expanded]="legendOpen()"
       [attr.aria-controls]="legendId"
@@ -216,4 +225,4 @@
     </div>
   </div>
 </div>
-<bd-map-credits />
+<bd-map-credits [picture]="picture()" />

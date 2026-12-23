@@ -291,6 +291,60 @@ test("where the browser has no full screen, an iPhone's, the map is laid over th
   await expect(map).not.toHaveClass(/maplibregl-pseudo-fullscreen/);
 });
 
+test('the map shows an aerial view on demand, and says whose picture it is', async ({ page }) => {
+  // Stand-ins for the two picture services, a blank tile each: what is tested is that Bidean asks
+  // them and is let to (the Content-Security-Policy stops a request before it leaves the page), not
+  // their servers.
+  const asked = new Set<string>();
+  const blank = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+    'base64',
+  );
+  for (const host of ['www.ign.es', 'www.geo.euskadi.eus']) {
+    await page.route(`https://${host}/**`, (route) => {
+      asked.add(host);
+      return route.fulfill({
+        contentType: 'image/png',
+        headers: { 'access-control-allow-origin': '*' },
+        body: blank,
+      });
+    });
+  }
+  await page.goto('/es/');
+  await page.waitForLoadState('networkidle');
+  const map = page.locator('bd-live-map');
+  const photo = map.getByRole('button', { name: 'Vista aérea' });
+  const satellite = map.getByRole('link', { name: 'Instituto Geográfico Nacional' });
+  const aerial = map.getByRole('link', { name: 'geoEuskadi' });
+
+  // Off as the map opens: no picture is asked for, and none is named.
+  await expect(photo).toHaveAttribute('aria-pressed', 'false');
+  await expect(satellite).toBeHidden();
+  expect([...asked]).toEqual([]);
+
+  // The whole region is seen from afar: the satellite's picture, under the same marks and buttons.
+  await photo.click();
+  await expect(photo).toHaveAttribute('aria-pressed', 'true');
+  await expect(satellite).toBeVisible();
+  await expect(aerial).toBeHidden();
+  await expect.poll(() => [...asked]).toEqual(['www.ign.es']);
+  await expect(map.getByRole('link', { name: 'OpenStreetMap' })).toBeVisible();
+  await expectAccessible(page);
+
+  // Closer in, the Basque Government's photo takes its place, and its credit with it. As many steps
+  // as the map needs: a phone's opens farther out, and a step taken during another goes less far.
+  await expect(async () => {
+    await map.getByRole('button', { name: 'Acercar' }).click();
+    await expect(aerial).toBeVisible({ timeout: 1_000 });
+  }).toPass();
+  await expect(satellite).toBeHidden();
+  await expect.poll(() => [...asked]).toContain('www.geo.euskadi.eus');
+
+  await photo.click();
+  await expect(photo).toHaveAttribute('aria-pressed', 'false');
+  await expect(aerial).toBeHidden();
+});
+
 test('the list of all roads leads to each road and back, as it was left', async ({ page }) => {
   await page.goto('/es/carreteras');
   const filter = page.getByRole('searchbox', { name: 'Filtrar por código o localidad' });
