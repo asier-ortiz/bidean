@@ -180,10 +180,9 @@
     min-width: 0;
   }
 
+  // The road's two ends, on a second line where one is too short for them: never cut.
   .ends {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
     font: var(--mat-sys-title-small);
   }
 

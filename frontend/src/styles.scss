@@ -543,6 +543,8 @@ bd-road-search .mat-mdc-form-field-subscript-wrapper {
   font: var(--mat-sys-body-medium);
 
   summary {
+    // On a touch screen, as tall as a finger needs: its one line is under half of that.
+    padding-block: max(0px, (var(--bd-target) - 1.25rem) / 2);
     cursor: pointer;
     color: var(--mat-sys-primary);
     font: var(--mat-sys-label-large);
