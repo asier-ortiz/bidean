@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.22.0](https://github.com/asier-ortiz/bidean/compare/v0.21.0...v0.22.0) (2026-12-23)
+
+### Features
+
+* **frontend:** keep each page's room with shapes while its data comes ([c7f0bbc](https://github.com/asier-ortiz/bidean/commit/c7f0bbca55cbc11ec0faef381ad143b4d472d169))
+
+### Bug Fixes
+
+* **frontend:** give the passes page's heading its own line height ([a284490](https://github.com/asier-ortiz/bidean/commit/a2844909844a60db93bcc56bad0f88983f1e4781))
+* **frontend:** keep the figures while another period or filter loads ([1ceb1c7](https://github.com/asier-ortiz/bidean/commit/1ceb1c7e21fb9c820b609d9859f459b627c0d6ba))
+* **frontend:** start each page from the data the server drew it with ([8d4ed6c](https://github.com/asier-ortiz/bidean/commit/8d4ed6c6c0fe42cee4cc93607b95fd10139c7b15))
+
 ## [0.21.0](https://github.com/asier-ortiz/bidean/compare/v0.20.0...v0.21.0) (2026-12-22)
 
 ### Features
