@@ -21,6 +21,9 @@ test('a page opened by its address starts from what the server drew it with, and
   // for everything a second time, and the page went back to "loading" meanwhile.
   const asked: string[] = [];
   page.on('request', (request) => asked.push(new URL(request.url()).pathname));
+  // Not the live stream's doing: it has every page ask again at each publication, which on this
+  // stack is every three seconds. Without it, what the page asks for is what it needs to start.
+  await page.route(/\/api\/v1\/live\?/, (route) => route.abort());
   await page.addInitScript(() => {
     // The road's own state, strip and cards: its history, lower down, loads when scrolled to.
     const seen = { loading: false };
