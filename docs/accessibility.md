@@ -1,0 +1,75 @@
+# Accessibility
+
+What Bidean does to be usable with a keyboard, a screen reader or a magnified page, how that is
+checked, and what is known not to work. Visitors read the short version at `/es/accesibilidad`
+(`frontend/src/app/pages/accessibility`). That page only says what was seen to hold: a change that
+makes a line of it untrue has to change the page too.
+
+## The bar
+
+WCAG 2.1 level AA, which EN 301 549 asks of public-sector websites in the European Union. Bidean is
+under no such duty; it is the bar it takes. Nobody outside the project has audited it: what follows
+is the project's own review.
+
+## What is checked at each change
+
+The end-to-end suite runs against the whole stack, in a desktop and a phone size:
+
+- **axe-core** (`expectAccessible` in `e2e/tests/support.ts`): the rules tagged `wcag2a`, `wcag2aa`,
+  `wcag21a` and `wcag21aa`, on every kind of page and in the three languages
+  (`e2e/tests/pages.spec.ts`), and again with the map's legend open, the aerial view on and an
+  incident shown in place. A tool like this finds only part of the problems.
+- **Narrow screens** (`pages.spec.ts`): no page scrolls sideways at 320, 360 or 390 px.
+- **The keyboard** (`e2e/tests/keyboard.spec.ts`): the skip link leads to the content of the page it
+  is on; a page reached from another takes the focus to its heading; nothing the keyboard goes back
+  to is left under the header or a road's strip.
+
+Unit tests hold the smaller promises: the names buttons are read out with, the focus kept on the
+button that replaces the one pressed, the focus left alone while only a filter changes.
+
+## The review of December 2026
+
+Every kind of page was gone over in Chrome, driven by Playwright, in light and dark and in both
+sizes:
+
+- axe-core with the WCAG 2.0, 2.1 and 2.2 AA rules and its best practices: no violation. Where it
+  could not tell the contrast (text over a camera's picture or over the map), it was worked out
+  against the worst picture that could lie underneath: 7.8:1 at the lowest.
+- Tab and Shift+Tab through every page: each stop has a name, shows that it has the focus, and is
+  not covered by anything.
+- The menus, the search, the camera viewer, the legend and the map, with the keyboard alone.
+- Zoomed to 200 %, at 320 px wide, and with the text spacing of WCAG 1.4.12.
+- With the system's forced colours, and with reduced motion.
+- The accessibility tree of each page: its title, its headings, its named regions, what is
+  announced by itself.
+
+What it found, all fixed in the same change:
+
+| Found | Fixed by |
+|---|---|
+| The skip link led to the home page from every other page: `href="#main"` is read against `<base href="/es/">` | The link carries the page's own address, and takes the focus to `<main>` without changing it |
+| Going back with Shift+Tab, what took the focus scrolled under the sticky header, and on a road's page under its strip | `scroll-padding-top` on the page, and `--bd-scroll-clear` where more than the header stays on top |
+| After a change of page within the app, the focus stayed on the link pressed, or fell to `<body>` if the link had gone | The focus goes to the new page's `<h1>`, as it comes if it waits for data |
+| "Seguir" lost the focus when it became "Siguiendo" | The button that takes its place takes the focus |
+| The map and its popup's close button were named in English ("Map", "Close popup") on every page | Named in the page's language through MapLibre's `locale` |
+| With forced colours, the chosen chip and a pressed button looked like the others | The system's own colours for what is selected |
+| With reduced motion, the live dot still pulsed, a notice still slid in and the page still glided to a card | All three stopped |
+| On a phone, or zoomed to 400 %, a road's two ends were cut short in the lists ("Galdakao – M…") | The ends wrap, and the count of incidents goes under them |
+| The links at the foot of the page and the charts' "show the data" were under 24 px tall on a touch screen | As tall as the other touch targets |
+
+## Known limits
+
+- **The map.** Its marks are drawn on a canvas: the keyboard does not reach them and a screen reader
+  does not read them, and incidents are told from roadworks by colour alone (the legend says which is
+  which, and each layer can be switched off). Everything it marks is in text on each road's page and
+  on the mountain passes page.
+- **Camera pictures** come from the traffic cameras and change every few minutes: they are named
+  after their camera, with its kilometre and the picture's age, and not described.
+- **Charts.** Each has a table of its figures under it; the two heatmaps (day by day, weekday by
+  hour) only of their highest. The hexagon map of the data page has no equivalent in text.
+- **Floating notices** leave by themselves after 20 seconds (6 to 9 for what the visitor has just
+  done). What they announce stays on the road's page.
+- **The data page's filters** are one row that scrolls sideways on a narrow screen.
+- **Not tried with a screen reader in daily hands.** The review read the accessibility tree; nobody
+  who uses VoiceOver, NVDA or JAWS every day has tried the site, and no person with a disability
+  has been asked to.
