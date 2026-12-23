@@ -95,7 +95,10 @@ const SHOWN = 5;
                 <!-- Not "loading" for ever: the incidents did not come. -->
                 <span class="state" i18n="@@home.roadNoData">Sin datos ahora mismo</span>
               } @else if (!store.loaded()) {
-                <span class="state" i18n="@@common.loading">Cargando…</span>
+                <span class="state">
+                  <span class="visually-hidden" i18n="@@common.loading">Cargando…</span>
+                  <span class="skeleton state-skeleton" aria-hidden="true"></span>
+                </span>
               } @else if (entry.inForce[0]; as worst) {
                 <span class="state busy">
                   <bd-icon [name]="icon(worst)" />
@@ -230,6 +233,12 @@ const SHOWN = 5;
       bd-icon {
         font-size: 1.05rem;
       }
+    }
+    // While the incidents come (styles.scss): a shape as tall as the line that says how the road is.
+    .state-skeleton {
+      width: 8rem;
+      height: 0.8rem;
+      margin-block: 0.225rem;
     }
     .busy bd-icon {
       color: var(--bd-type-line);

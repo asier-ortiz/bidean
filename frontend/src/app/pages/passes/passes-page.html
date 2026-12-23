@@ -40,9 +40,42 @@
         No se han podido cargar los puertos. Vuelve a intentarlo en un momento.
       </p>
     } @else {
-      <p class="loading" i18n="@@common.loading">Cargando…</p>
+      <!-- Said in words to whoever has the page read out; shapes the size of the lines for the eye. -->
+      <p class="loading">
+        <span class="visually-hidden" i18n="@@common.loading">Cargando…</span>
+        <span class="skeleton status-skeleton" aria-hidden="true"></span>
+      </p>
+      <span class="skeleton bulletin-skeleton" aria-hidden="true"></span>
     }
   </header>
+
+  <!-- The page's parts while the bulletin comes, where they will be: the passes that ask something,
+       the map and the list of them all. -->
+  @if (pending()) {
+    <div class="restricted" aria-hidden="true">
+      <span class="skeleton heading-skeleton"></span>
+      <div class="pass-skeletons">
+        @for (pass of [0, 1]; track pass) {
+          <div class="pass-skeleton skeleton-frame">
+            <span class="skeleton"></span>
+            <span class="skeleton"></span>
+          </div>
+        }
+      </div>
+    </div>
+    <div class="map-area" aria-hidden="true">
+      <div class="map skeleton-map skeleton-frame"></div>
+    </div>
+    <div class="all" aria-hidden="true">
+      <span class="skeleton heading-skeleton"></span>
+      <div class="filter-skeleton skeleton-frame"></div>
+      <div class="row-skeletons skeleton-frame">
+        @for (row of [0, 1, 2, 3, 4, 5]; track row) {
+          <span class="skeleton"></span>
+        }
+      </div>
+    </div>
+  }
 
   <!-- What Euskalmet warns of, which is what closes a pass: none most days. -->
   @if (weather.all().length > 0) {

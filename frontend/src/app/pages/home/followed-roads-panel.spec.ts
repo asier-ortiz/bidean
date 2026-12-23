@@ -68,6 +68,21 @@ describe('FollowedRoadsPanel', () => {
     expect(pointed).toEqual(['AP-68', null, 'BI-631', null]);
   });
 
+  it('says that it is loading while the incidents come, with a shape where each state will be', async () => {
+    TestBed.overrideProvider(IncidentStore, {
+      useValue: { loaded: () => false, error: () => undefined, inForce: () => [] },
+    });
+    const fixture = TestBed.createComponent(FollowedRoadsPanel);
+    fixture.componentRef.setInput('roads', roads);
+    await fixture.whenStable();
+    const states = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.state')];
+
+    expect(states.map((state) => state.textContent?.trim())).toEqual(['Cargando…', 'Cargando…']);
+    expect(
+      states.map((state) => state.querySelector('.skeleton')?.getAttribute('aria-hidden')),
+    ).toEqual(['true', 'true']);
+  });
+
   it('says there is no data, rather than loading for ever, when the incidents did not come', async () => {
     TestBed.overrideProvider(IncidentStore, {
       useValue: { loaded: () => false, error: () => new Error('502'), inForce: () => [] },

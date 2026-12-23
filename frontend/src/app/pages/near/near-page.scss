@@ -123,9 +123,15 @@ p {
   color: var(--mat-sys-error);
 }
 
-.loading,
 .empty {
   color: var(--mat-sys-on-surface-variant);
+}
+
+// While what is near comes (styles.scss, `.skeleton`): the heading of its first list.
+.heading-skeleton {
+  width: min(16rem, 75%);
+  height: 1rem;
+  margin: 0.125rem 0 0.875rem;
 }
 
 .far {

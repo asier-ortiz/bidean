@@ -228,7 +228,24 @@
 } @else if (overview.error()) {
   <p class="empty" i18n="@@history.error">No se ha podido cargar el histórico.</p>
 } @else {
-  <p class="empty" i18n="@@common.loading">Cargando…</p>
+  <!-- The figures still to come: their tiles and the first charts' panels, as shapes. -->
+  <p class="visually-hidden" i18n="@@common.loading">Cargando…</p>
+  <div class="content" aria-hidden="true">
+    <div class="tiles">
+      @for (tile of [0, 1, 2, 3]; track tile) {
+        <div class="tile skeleton-frame">
+          <span class="skeleton label-skeleton"></span>
+          <span class="skeleton value-skeleton"></span>
+        </div>
+      }
+    </div>
+    @for (panel of [0, 1]; track panel) {
+      <div class="panel skeleton-frame">
+        <span class="skeleton heading-skeleton"></span>
+        <span class="skeleton chart-skeleton"></span>
+      </div>
+    }
+  </div>
 }
 
 <bd-coverage-note [coverage]="coverage.hasValue() ? coverage.value() : null" />

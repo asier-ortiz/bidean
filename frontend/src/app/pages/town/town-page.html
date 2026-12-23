@@ -37,7 +37,11 @@
             No se han podido cargar las incidencias.
           </p>
         } @else {
-          <p class="status loading" i18n="@@common.loading">Cargando…</p>
+          <!-- Said in words to whoever has the page read out; a shape the size of the line for the eye. -->
+          <p class="status loading">
+            <span class="visually-hidden" i18n="@@common.loading">Cargando…</span>
+            <span class="skeleton status-skeleton" aria-hidden="true"></span>
+          </p>
         }
         <div class="actions">
           <bd-share-button [title]="shareTitle()" [text]="shareText()" />
@@ -45,7 +49,12 @@
       } @else if (town.error()) {
         <p class="status error" i18n="@@town.townError">No se ha podido cargar la localidad.</p>
       } @else {
-        <p class="status loading" i18n="@@common.loading">Cargando…</p>
+        <!-- Nothing is known of the place yet, not even its name: its heading and what goes under it, as shapes. -->
+        <p class="visually-hidden" i18n="@@common.loading">Cargando…</p>
+        <span class="skeleton province-skeleton" aria-hidden="true"></span>
+        <span class="skeleton title-skeleton" aria-hidden="true"></span>
+        <span class="skeleton status-skeleton" aria-hidden="true"></span>
+        <span class="skeleton action-skeleton" aria-hidden="true"></span>
       }
     </header>
 
@@ -56,6 +65,9 @@
           <p class="empty" i18n="@@town.nowEmpty">
             Nada que destacar: no hay incidencias publicadas en {{ name }}.
           </p>
+        }
+        @if (incidentsPending()) {
+          <bd-skeleton-cards [count]="1" />
         }
         <ul class="cards" id="town-now-list">
           @for (incident of inForceShown(); track incident.id) {
@@ -162,6 +174,14 @@
           }
         </section>
       }
+    } @else if (!town.error()) {
+      <div class="incidents" aria-hidden="true">
+        <span class="skeleton heading-skeleton"></span>
+        <bd-skeleton-cards [count]="1" />
+      </div>
+      <div class="map-area" aria-hidden="true">
+        <div class="map skeleton-map skeleton-frame"></div>
+      </div>
     }
   </div>
 }

@@ -30,6 +30,7 @@ import {
   weekdayOf,
 } from '../../core/history-charts';
 import { INCIDENT_TYPES, IncidentType } from '../../core/incidents';
+import { keptWhileLoading } from '../../core/kept';
 import { currentLang, pagePath } from '../../core/locale';
 import { RoadCatalogue } from '../../core/road-catalogue';
 import { narrowScreen } from '../../core/narrow';
@@ -144,9 +145,11 @@ export class DataPage {
     stream: ({ params }) => this.api.invoke(historyHexagons, params),
   });
 
-  protected readonly data = computed(() =>
-    this.overview.hasValue() ? this.overview.value() : null,
-  );
+  /**
+   * The figures, kept while another period or type of them loads: they stay, dimmed, where the page
+   * would otherwise empty under its filters and fill again, and move with it.
+   */
+  protected readonly data = keptWhileLoading(this.overview);
   private readonly colors = computed(() => (this.theme.dark() ? DARK_CHARTS : LIGHT_CHARTS));
   /** On a phone the heatmaps run down the screen, where their marks have room. */
   protected readonly narrow = narrowScreen();

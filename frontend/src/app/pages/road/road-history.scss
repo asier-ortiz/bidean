@@ -98,6 +98,31 @@ h3 {
   font-size: 1.2rem;
 }
 
+// While the figures come (styles.scss, `.skeleton`): each tile's figure and its name, and a card
+// with its heading and its chart, each shape in the room of what it stands for.
+.value-skeleton {
+  width: 3rem;
+  height: 1.4rem;
+  margin-block: 0.2625rem;
+}
+
+.label-skeleton {
+  width: min(5rem, 100%);
+  height: 0.7rem;
+  margin-block: 0.15rem;
+}
+
+.heading-skeleton {
+  width: min(13rem, 70%);
+  height: 1rem;
+  margin-block: 0.125rem;
+}
+
+.chart-skeleton {
+  height: 16rem;
+  margin-bottom: 0.25rem;
+}
+
 .lead,
 .note,
 .empty {

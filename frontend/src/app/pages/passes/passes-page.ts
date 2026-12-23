@@ -7,6 +7,7 @@ import { passes } from '../../api/fn/mountain-passes/passes';
 import { MountainPass } from '../../api/models';
 import { basqueList } from '../../core/basque';
 import { Formats } from '../../core/format';
+import { reloadOnLiveRevision } from '../../core/live';
 import { currentLang } from '../../core/locale';
 import { matchesPass, passName, restricted } from '../../core/passes';
 import { Seo } from '../../core/seo';
@@ -50,6 +51,8 @@ export class PassesPage {
 
   protected readonly loaded = computed(() => this.bulletin.hasValue());
   protected readonly failed = computed(() => !!this.bulletin.error());
+  /** Still to come: shapes keep the room of the page's parts meanwhile. */
+  protected readonly pending = computed(() => !this.loaded() && !this.failed());
   protected readonly all = computed<MountainPass[]>(() =>
     this.bulletin.hasValue() ? this.bulletin.value() : [],
   );
@@ -95,6 +98,9 @@ export class PassesPage {
   });
 
   constructor() {
+    // As on the other pages that show passes: read again when the live stream says things changed,
+    // or that the page may have missed something.
+    reloadOnLiveRevision(() => this.bulletin.reload());
     inject(Seo).update({
       title: $localize`:@@passes.title:Puertos de montaña de Euskadi hoy: abiertos, con cadenas o cerrados`,
       description: $localize`:@@passes.description:Cómo están ahora los puertos de montaña de Álava, Bizkaia y Gipuzkoa según el último boletín de la Dirección de Tráfico: Urkiola, Altube, Barazar, Etzegarate, Orduña y los demás, uno por uno y en el mapa.`,

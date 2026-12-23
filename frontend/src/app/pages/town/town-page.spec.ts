@@ -98,6 +98,46 @@ describe('TownPage', () => {
       .flush({ type: 'FeatureCollection', features: cameras });
   }
 
+  it('keeps the room of what is coming while the town loads, as shapes, and says that it is loading', async () => {
+    const fixture = await open('bilbao');
+    const page = fixture.nativeElement as HTMLElement;
+    const http = TestBed.inject(HttpTestingController);
+
+    // Nothing is known yet, not even the town's name: its heading itself is a shape.
+    expect(page.querySelector('h1')).toBeNull();
+    expect(page.querySelector('.head .title-skeleton')).not.toBeNull();
+    expect(page.querySelector('.head .visually-hidden')?.textContent).toBe('Cargando…');
+    expect(page.querySelectorAll('bd-skeleton-cards .card')).toHaveLength(1);
+    expect(page.querySelector('.map-area .skeleton-map')).not.toBeNull();
+
+    // The town comes before what is in it: its heading and its map are drawn, the rest waits.
+    http.expectOne('/api/v1/towns/bilbao').flush(BILBAO);
+    // Not "until stable": the other requests are still out.
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+    expect(page.querySelector('h1')?.textContent).toBe('Tráfico en Bilbao');
+    expect(text(page.querySelector('.status'))).toBe('Cargando…');
+    expect(page.querySelector('.status .skeleton')?.getAttribute('aria-hidden')).toBe('true');
+    expect(page.querySelectorAll('bd-skeleton-cards .card')).toHaveLength(1);
+    expect(page.querySelector('.skeleton-map')).toBeNull();
+    expect(page.querySelector('bd-live-map')).not.toBeNull();
+
+    http.expectOne('/api/v1/incidents/active?town=bilbao&includeUpcoming=true').flush({
+      type: 'FeatureCollection',
+      features: [incident('GUID_1', { type: 'ACCIDENT', road: 'A-8', kmFrom: 117 })],
+    });
+    http.expectOne('/api/v1/roads?town=bilbao').flush([road('A-8')]);
+    http
+      .expectOne('/api/v1/cameras?town=bilbao')
+      .flush({ type: 'FeatureCollection', features: [] });
+    await fixture.whenStable();
+
+    expect(page.querySelector('.skeleton')).toBeNull();
+    expect(page.querySelector('bd-skeleton-cards')).toBeNull();
+    expect(page.textContent).not.toContain('Cargando…');
+    expect(text(page.querySelector('.status'))).toBe('1 incidencia en vigor');
+  });
+
   it('shows what is in force in the town, what is announced, its roads and its cameras', async () => {
     const fixture = await open('bilbao');
     flush(

@@ -35,6 +35,7 @@ import { FollowButton } from '../../shared/follow-button';
 import { Icon } from '../../shared/icon';
 import { IncidentCard } from '../../shared/incident-card';
 import { RoadBadge } from '../../shared/road-badge';
+import { SkeletonCards } from '../../shared/skeleton-cards';
 import { SearchInstead } from './search-instead';
 
 /** How far around the visitor the page looks, in kilometres. */
@@ -75,6 +76,7 @@ interface NearRoadEntry {
     RoadBadge,
     RouterLink,
     SearchInstead,
+    SkeletonCards,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './near-page.html',

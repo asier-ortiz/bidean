@@ -52,6 +52,7 @@ import { LiveMap } from '../../map/live-map';
 import { CameraGrid } from '../../shared/camera-grid';
 import { PassList } from '../../shared/pass-list';
 import { ShareButton } from '../../shared/share-button';
+import { SkeletonCards } from '../../shared/skeleton-cards';
 import { TrafficLink } from '../../shared/traffic-link';
 import { TypeCount } from '../../shared/type-count';
 import { RoadHistory } from './road-history';
@@ -75,6 +76,7 @@ import { slimWhileStuck } from './stuck-strip';
     RoadTowns,
     RouterLink,
     ShareButton,
+    SkeletonCards,
     TrafficLink,
     TypeCount,
   ],
@@ -124,6 +126,14 @@ export class RoadPage {
 
   protected readonly incidentCollection = computed(() =>
     this.incidents.hasValue() ? this.incidents.value() : null,
+  );
+  /**
+   * Still to come for the first time, the road or what is on it: shapes keep their room meanwhile.
+   * Read again after a live update, each stays on the page as it was until the new copy is in.
+   */
+  protected readonly roadPending = computed(() => !this.road.hasValue() && !this.road.error());
+  protected readonly incidentsPending = computed(
+    () => !this.incidents.hasValue() && !this.incidents.error(),
   );
 
   protected readonly ways = WAYS;

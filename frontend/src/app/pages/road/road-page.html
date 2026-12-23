@@ -20,6 +20,8 @@
       <h1 i18n="@@road.heading">Estado de la {{ roadCode() }} ahora</h1>
       @if (towns().length > 0) {
         <bd-road-towns [towns]="towns()" [slugs]="townSlugs()" />
+      } @else if (roadPending()) {
+        <span class="skeleton towns-skeleton" aria-hidden="true"></span>
       }
       @for (other of otherNames(); track other.name) {
         <p class="other-name">
@@ -52,7 +54,11 @@
       } @else if (incidents.error()) {
         <p class="status error" i18n="@@road.loadError">No se han podido cargar las incidencias.</p>
       } @else {
-        <p class="status loading" i18n="@@common.loading">Cargando…</p>
+        <!-- Said in words to whoever has the page read out; a shape the size of the line for the eye. -->
+        <p class="status loading">
+          <span class="visually-hidden" i18n="@@common.loading">Cargando…</span>
+          <span class="skeleton status-skeleton" aria-hidden="true"></span>
+        </p>
       }
     </div>
     <div class="road-actions">
@@ -129,6 +135,13 @@
           />
         </section>
       </div>
+    } @else if (roadPending()) {
+      <!-- The strip's room, kept while the road comes: the list and the map stay where they will be. -->
+      <div class="strip-slot" aria-hidden="true">
+        <div class="strip-panel skeleton-frame">
+          <div class="strip-skeleton"><span class="skeleton"></span></div>
+        </div>
+      </div>
     }
 
     <div class="columns">
@@ -147,6 +160,9 @@
             <p class="empty" i18n="@@road.nowEmpty">
               Nada que destacar: no hay incidencias publicadas en esta carretera.
             </p>
+          }
+          @if (incidentsPending()) {
+            <bd-skeleton-cards [count]="2" />
           }
           <ul class="cards" id="now-list">
             @for (incident of inForceShown(); track incident.id) {

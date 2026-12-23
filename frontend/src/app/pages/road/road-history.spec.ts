@@ -59,6 +59,80 @@ describe('RoadHistory', () => {
     return { fixture, http, section, text: section.textContent?.replace(/\s+/g, ' ') ?? '' };
   }
 
+  const tiles = (section: HTMLElement) =>
+    [...section.querySelectorAll('.tile')].map((tile) =>
+      [...tile.children].map((part) => part.textContent?.trim()).join(' '),
+    );
+
+  /** A year of a road the history records, or all of it since 2021. */
+  const figures = (incidents: number, accidents: number, roadworks: number) => ({
+    road: 'N-1',
+    from: '2025-12-18',
+    to: '2026-12-18',
+    byType: {
+      ACCIDENT: accidents,
+      ROADWORKS: roadworks,
+      BREAKDOWN: incidents - accidents - roadworks,
+    },
+    kilometres: [{ km: 400, accidents, breakdowns: 5, obstructions: 0, roadworks, other: 0 }],
+    hours: [{ weekday: 1, hour: 8, count: 12 }],
+    months: [{ month: '2026-11', incidents, accidents }],
+  });
+
+  it('keeps the room of its figures while they come, as shapes, and says that it is loading', async () => {
+    const fixture = TestBed.createComponent(RoadHistory);
+    fixture.componentRef.setInput('road', 'N-1');
+    fixture.detectChanges();
+    const section = fixture.nativeElement as HTMLElement;
+    const http = TestBed.inject(HttpTestingController);
+
+    expect(section.querySelectorAll('.tile.skeleton-frame')).toHaveLength(3);
+    expect(section.querySelector('.tiles')?.getAttribute('aria-hidden')).toBe('true');
+    expect(section.querySelector('.visually-hidden')?.textContent).toBe('Cargando…');
+    expect(section.querySelector('bd-chart')).toBeNull();
+
+    http.expectOne('/api/v1/history/roads/N-1').flush(figures(200, 40, 60));
+    http.expectOne((request) => request.url === '/api/v1/incidents/durations').flush([]);
+    http.expectOne('/api/v1/history/coverage').flush({ firstDay: '2021-05-01', gaps: [] });
+    await fixture.whenStable();
+
+    expect(tiles(section)).toEqual(['200 incidencias', '40 accidentes', '60 obras']);
+    expect(section.querySelector('.skeleton')).toBeNull();
+    expect(section.textContent).not.toContain('Cargando…');
+  });
+
+  it('keeps its figures, dimmed, while another period of them loads', async () => {
+    const fixture = TestBed.createComponent(RoadHistory);
+    fixture.componentRef.setInput('road', 'N-1');
+    fixture.detectChanges();
+    const section = fixture.nativeElement as HTMLElement;
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/v1/history/roads/N-1').flush(figures(200, 40, 60));
+    http.expectOne((request) => request.url === '/api/v1/incidents/durations').flush([]);
+    http.expectOne('/api/v1/history/coverage').flush({ firstDay: '2021-05-01', gaps: [] });
+    await fixture.whenStable();
+    const charts = section.querySelectorAll('bd-chart').length;
+
+    const sinceTheStart = [...section.querySelectorAll<HTMLButtonElement>('.period button')].at(
+      -1,
+    )!;
+    sinceTheStart.click();
+    fixture.detectChanges();
+
+    // The section neither empties nor draws its shapes again: the page stays where it was.
+    const asked = http.expectOne('/api/v1/history/roads/N-1?from=2021-05-01');
+    expect(tiles(section)).toEqual(['200 incidencias', '40 accidentes', '60 obras']);
+    expect(section.querySelector('.tiles')?.classList).toContain('refreshing');
+    expect(section.querySelectorAll('bd-chart')).toHaveLength(charts);
+    expect(section.querySelector('.skeleton')).toBeNull();
+    expect(section.textContent).not.toContain('Cargando…');
+
+    asked.flush(figures(1100, 210, 380));
+    await fixture.whenStable();
+    expect(tiles(section)).toEqual(['1.100 incidencias', '210 accidentes', '380 obras']);
+    expect(section.querySelector('.tiles')?.classList).not.toContain('refreshing');
+  });
+
   // The AP-8: eight incidents in the history's last year, and twenty-three in force today.
   it('says so when the history leaves the road out, and shows what Bidean has seen on it', async () => {
     // Few of them have begun so far, roadworks apart: too few to draw.
@@ -70,10 +144,7 @@ describe('RoadHistory', () => {
     expect(text).toContain(
       'El histórico oficial de la Dirección de Tráfico apenas incluye esta carretera. Estos datos son los que Bidean ha registrado desde el 13 dic 2026.',
     );
-    const tiles = [...section.querySelectorAll('.tile')].map((tile) =>
-      [...tile.children].map((part) => part.textContent?.trim()).join(' '),
-    );
-    expect(tiles).toEqual(['94 incidencias', '6 accidentes', '48 obras']);
+    expect(tiles(section)).toEqual(['94 incidencias', '6 accidentes', '48 obras']);
     expect(text).toContain(
       'Aún hay pocas incidencias registradas para mostrar dónde y cuándo ocurren: 4 de las 30 necesarias.',
     );

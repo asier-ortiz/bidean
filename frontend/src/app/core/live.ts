@@ -37,6 +37,15 @@ function streamName(): string {
 }
 
 /**
+ * Whether the browser brought this page back with Back or Forward. It may then be showing its own
+ * copy of the page, as the server drew it at the time, with the data of that moment inside it.
+ */
+function broughtBack(document: Document): boolean {
+  const [navigation] = document.defaultView?.performance?.getEntriesByType?.('navigation') ?? [];
+  return (navigation as PerformanceNavigationTiming | undefined)?.type === 'back_forward';
+}
+
+/**
  * The live stream of incident changes (GET /api/v1/live, server-sent events). It opens once the app
  * is stable in the browser, closes while the tab is hidden and, when it comes back or reconnects,
  * bumps the revision so pages catch up on anything they missed.
@@ -69,7 +78,14 @@ export class LiveUpdates {
     }
     void inject(ApplicationRef)
       .whenStable()
-      .then(() => this.connect());
+      .then(() => {
+        // A page starts from the data the server drew it with, which came inside it (app.config.ts):
+        // current, unless the page is a copy the browser kept. Then everything is asked for again.
+        if (broughtBack(this.document)) {
+          this.catchUp();
+        }
+        this.connect();
+      });
     const onVisibility = () => {
       if (this.document.visibilityState === 'hidden') {
         this.disconnect();

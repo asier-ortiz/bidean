@@ -102,6 +102,28 @@ describe('RoadPage', () => {
     http.expectOne('/api/v1/passes?road=AP-68').flush(passes);
   }
 
+  it('keeps the room of what is coming while the road loads, as shapes, and says that it is loading', async () => {
+    const fixture = await open('ap-68');
+    const page = fixture.nativeElement as HTMLElement;
+
+    // The heading is known from the address; its towns, its state, its strip and its cards are shapes.
+    expect(page.querySelector('h1')?.textContent).toContain('Estado de la AP-68 ahora');
+    expect(page.querySelector('.towns-skeleton')).not.toBeNull();
+    expect(page.querySelector('.status')?.textContent?.trim()).toBe('Cargando…');
+    expect(page.querySelector('.status .skeleton')?.getAttribute('aria-hidden')).toBe('true');
+    expect(page.querySelector('.strip-skeleton')).not.toBeNull();
+    expect(page.querySelector('bd-road-strip')).toBeNull();
+    expect(page.querySelectorAll('bd-skeleton-cards .card')).toHaveLength(2);
+
+    flushAp68();
+    await fixture.whenStable();
+
+    expect(page.querySelector('.skeleton')).toBeNull();
+    expect(page.querySelector('bd-skeleton-cards')).toBeNull();
+    expect(page.textContent).not.toContain('Cargando…');
+    expect(page.querySelector('bd-road-strip')).not.toBeNull();
+  });
+
   it('shows what is in force now and what is planned', async () => {
     const fixture = await open('ap-68');
     flushAp68();
