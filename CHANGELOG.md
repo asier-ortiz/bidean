@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.23.0](https://github.com/asier-ortiz/bidean/compare/v0.22.0...v0.23.0) (2026-12-23)
+
+### Features
+
+* **frontend:** put an aerial view under the map on demand ([f4e9781](https://github.com/asier-ortiz/bidean/commit/f4e9781e06aaf8042757622eb8cf04e220e49a1c))
+
 ## [0.22.0](https://github.com/asier-ortiz/bidean/compare/v0.21.0...v0.22.0) (2026-12-23)
 
 ### Features
