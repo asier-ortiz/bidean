@@ -54,7 +54,10 @@ A mobile-first web app that answers one question in two seconds: *how is my road
   understands `ap68`, `n 1` or `N-I`. A closed road has the no-entry sign, whatever closes it, and its
   stretch is drawn dashed; hiding the roadworks leaves it on the map. Incidents published without
   coordinates are placed at their kilometre, through an index of kilometre points learnt from the
-  history and from the live feed itself, as precisely as the feed's own coordinates.
+  history and from the live feed itself, as precisely as the feed's own coordinates. A button puts an
+  **aerial view** under it all, from two public tile services (OGC WMTS): the Basque Government's
+  orthophoto, from geoEuskadi, when close enough to see a road, and the satellite picture the
+  Instituto Geográfico Nacional serves when the whole region is on the map.
 - **Live**: pages update by themselves when the traffic feed changes (server-sent events), and a notice
   appears when something happens on a road you follow.
 - **Your roads**: follow a road with one tap, both ways or towards one of its ends ("Hacia Bilbao"),
@@ -86,8 +89,8 @@ Data JPA with Hibernate 7 and Hibernate Spatial, PostgreSQL with PostGIS, Flyway
 Spring Batch, Testcontainers.
 
 **Frontend:** Angular 22 (zoneless, signals, server-side rendering with hydration, `@defer`), Angular
-Material 3, MapLibre GL with OpenFreeMap tiles, ECharts, `@angular/localize`, an API client generated
-from the OpenAPI contract (ng-openapi-gen), Vitest.
+Material 3, MapLibre GL with OpenFreeMap tiles and WMTS orthophotos (geoEuskadi, IGN), ECharts,
+`@angular/localize`, an API client generated from the OpenAPI contract (ng-openapi-gen), Vitest.
 
 **Operations:** Docker images (a layered Spring Boot jar on a JRE with Java's AOT cache, and the
 Node.js server-side renderer), Docker Compose with a memory ceiling for each service, Caddy (HTTPS,
@@ -204,5 +207,6 @@ docs/       Data sources, design notes and how the server is run (deploy.md)
 ## License
 
 The source code is licensed under the [MIT License](LICENSE). Traffic data belongs to its publishers
-(Open Data Euskadi and the Basque Government Traffic Directorate) and is used under their terms; see
-[docs/data-sources.md](docs/data-sources.md).
+(Open Data Euskadi and the Basque Government Traffic Directorate), and the orthophoto and the
+satellite picture to theirs (the Basque Government and the Instituto Geográfico Nacional); all are
+used under their terms. See [docs/data-sources.md](docs/data-sources.md).

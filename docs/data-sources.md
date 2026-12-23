@@ -395,6 +395,41 @@ live incidents on 16 Dec 2026, four went, all of which had been drawn 350 m to 1
 road. Of the 69 others placed by kilometre or traced, 62 now lie wholly on the course and 5 along it
 but for a gap.
 
+## 5. The picture under the map: geoEuskadi's orthophoto and the IGN's satellite mosaic
+
+The map can show an aerial view under its marks, in place of the base map's ground and roads. Two
+public tile services (OGC WMTS) give it, both in the tiling scheme web maps share
+(`GoogleMapsCompatible`: EPSG:3857, tiles of 256 px), so MapLibre reads them as plain raster tiles.
+Neither asks for a key, and both answer any website (`Access-Control-Allow-Origin: *`). Probed on
+23 Dec 2026.
+
+| | geoEuskadi (Basque Government) | Instituto Geográfico Nacional |
+|---|---|---|
+| Capabilities | `https://www.geo.euskadi.eus/WMTS_ORTO` | `https://www.ign.es/wmts/pnoa-ma?request=GetCapabilities&service=WMTS` |
+| Layer | `U11_WMTS_ORTO`, style `default` | `OI.OrthoimageCoverage`, style `default` |
+| A tile | RESTful: `…/MapServer/WMTS/tile/1.0.0/U11_WMTS_ORTO/default/GoogleMapsCompatible/{TileMatrix}/{TileRow}/{TileCol}` | Key and value: `…/wmts/pnoa-ma?service=WMTS&request=GetTile&…&TileMatrix=&TileRow=&TileCol=` |
+| Matrices | 0 to 18 | 0 to 19 |
+| What it holds | The Basque Government's orthophoto, on a wider backdrop | Sentinel-2 below a scale of some 1:70,000, the national orthophoto (PNOA) above |
+| Kept by browsers | A day (`max-age=86400`) | A year (`max-age=31536000`) |
+| Terms | CC BY 4.0 on geoEuskadi's site ("unless stated otherwise"), the source named where it can be seen as "Eusko Jaurlaritza / Gobierno Vasco. geoEuskadi" | The service's own `AccessConstraints`: "CC BY 4.0 scne.es"; no fees |
+
+- **geoEuskadi's coverage.** Every matrix over the Basque Country and the rectangle around it
+  (Miranda de Ebro, Treviño, Hendaye and Logroño are in it); the rest of Spain down to matrix 14, from
+  a backdrop of its own; farther away, or closer in outside the rectangle, a blank PNG of 160 bytes
+  with status 200, never a 404. Where its tiles are blank the base map shows through.
+- **Why two.** geoEuskadi's small scales are a dark mass of woods inside the bright frame of that
+  backdrop: with the whole region on the map, the Basque Country was the darkest thing on it. The
+  IGN's Sentinel-2 mosaic is even all over. So the satellite picture is drawn until zoom 11, where a
+  valley fills the map, and the photo from there on; the satellite stays half a zoom further in only
+  as a ground for the photo's tiles to load over.
+- **The licence's version.** The Basque Government's page on its cartography and orthophotos, last
+  changed in 2020, still says CC BY 3.0; geoEuskadi's own site and Open Data Euskadi's legal notice
+  say 4.0. Both ask for the same thing: the source named.
+- **Who asks for the tiles.** The visitor's browser, straight from the two services and only while
+  the aerial view is switched on, which it is not as a map opens. The page's Content-Security-Policy names
+  both hosts, and the privacy note says they then receive the visitor's address as the base map's
+  server does.
+
 ## TLS: the Basque public-sector certificate authority
 
 `api.euskadi.eus`, `www.trafikoa.eus` and `www.vitoria-gasteiz.org` serve certificates that chain up to
@@ -488,6 +523,9 @@ until it is followed, in another tab or, on a phone, in the app.
   be missing and others that have cleared may still show, the footer says so too, and
   `/api/v1/meta/health` answers `503`.
 - **History, mountain passes and cameras** come from the REST API.
+- **The aerial view** is off as a map opens and one choice for all the maps of a visit. Over it the
+  base map's names are painted white with a dark edge, what lies outside the Basque Country is
+  shaded as on the dark map, and a road's own line lets the road show through from zoom 13 in.
 - **Long stretches** are published as a straight line between their first and last kilometre
   points (GI-2634 km 0–38 crosses the hills). The API traces them through the kilometre-point index
   when it can; the map draws the rest, if longer than 3 km, as their two ends.
