@@ -167,6 +167,8 @@
     "map.aerialBy": " Orthophoto by {$START_LINK}geoEuskadi{$CLOSE_LINK}, Eusko Jaurlaritza / Gobierno Vasco. ",
     "map.satelliteBy": " Sentinel-2 satellite picture from the {$START_LINK}Instituto Geográfico Nacional{$CLOSE_LINK}, CC BY 4.0 scne.es. ",
     "map.by": " Map by {$START_LINK}OpenFreeMap{$CLOSE_LINK} © {$START_LINK_1}OpenMapTiles{$CLOSE_LINK}, data from {$START_LINK_2}OpenStreetMap{$CLOSE_LINK}",
+    "map.title": "Map",
+    "map.close": "Close",
     "map.twoFingers": "Use two fingers to move the map",
     "map.ctrlScroll": "Use Ctrl and the mouse wheel to zoom the map",
     "map.cmdScroll": "Use ⌘ and the mouse wheel to zoom the map",

@@ -167,6 +167,8 @@
     "map.aerialBy": " {$START_LINK}geoEuskadi{$CLOSE_LINK}ren ortoargazkia, Eusko Jaurlaritza / Gobierno Vasco. ",
     "map.satelliteBy": " {$START_LINK}Instituto Geográfico Nacional{$CLOSE_LINK}aren Sentinel-2 satelite-irudia, CC BY 4.0 scne.es. ",
     "map.by": " {$START_LINK}OpenFreeMap{$CLOSE_LINK} © {$START_LINK_1}OpenMapTiles{$CLOSE_LINK} mapa, {$START_LINK_2}OpenStreetMap{$CLOSE_LINK}en datuekin",
+    "map.title": "Mapa",
+    "map.close": "Itxi",
     "map.twoFingers": "Erabili bi hatz mapa mugitzeko",
     "map.ctrlScroll": "Erabili Ctrl eta saguaren gurpila mapa hurbiltzeko",
     "map.cmdScroll": "Erabili ⌘ eta saguaren gurpila mapa hurbiltzeko",

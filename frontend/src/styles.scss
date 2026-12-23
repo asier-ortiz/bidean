@@ -677,6 +677,24 @@ bd-road-search .mat-mdc-form-field-subscript-wrapper {
   border: 0;
 }
 
+// A system set to its own high-contrast colours takes every fill away, and with it what marked an
+// option as the one chosen or a button as pressed. There the system's own pair for "selected" says
+// it, kept as written: left to adjust them, the browser lays a plate of the page's colour under the
+// words, which hides them.
+@media (forced-colors: active) {
+  .segmented label:has(input:checked),
+  .choice-chips label:has(input:checked),
+  button[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background-color: Highlight !important;
+    color: HighlightText !important;
+
+    bd-icon {
+      color: inherit !important;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
