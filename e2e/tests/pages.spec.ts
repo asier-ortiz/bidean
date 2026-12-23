@@ -21,6 +21,9 @@ const pages = [
   { path: '/en/mountain-passes', lang: 'en', heading: 'Mountain passes' },
   { path: '/es/datos', lang: 'es', heading: 'Datos' },
   { path: '/es/acerca', lang: 'es', heading: 'Acerca de Bidean' },
+  { path: '/es/accesibilidad', lang: 'es', heading: 'Accesibilidad' },
+  { path: '/eu/irisgarritasuna', lang: 'eu', heading: 'Irisgarritasuna' },
+  { path: '/en/accessibility', lang: 'en', heading: 'Accessibility' },
 ];
 
 for (const { path, lang, heading } of pages) {
@@ -374,6 +377,9 @@ test('pages fit phones as narrow as 320 px, without scrolling sideways', async (
       '/es/localidad/donostia-san-sebastian',
       '/es/provincia/bizkaia',
       '/es/puertos',
+      '/es/datos',
+      '/es/acerca',
+      '/es/accesibilidad',
     ]) {
       await page.goto(path);
       await page.waitForLoadState('networkidle');

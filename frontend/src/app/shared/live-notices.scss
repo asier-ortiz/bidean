@@ -23,6 +23,11 @@
   box-shadow: var(--mat-sys-level3);
   animation: arrive 200ms ease-out;
 
+  // In its place at once for whoever has asked their system for less motion.
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+
   // Its kind on a disc of its colour, as an incident's card has it; green when it has cleared.
   > bd-icon {
     display: grid;

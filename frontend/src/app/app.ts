@@ -1,5 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Location } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { LANGS, LANG_NAMES, Lang, Page, currentLang, localizedPath, pagePath } from './core/locale';
@@ -22,6 +32,9 @@ import { LiveNotices } from './shared/live-notices';
 export class App {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly location = inject(Location);
+  private readonly injector = inject(Injector);
+  private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
   protected readonly theme = inject(Theme);
   protected readonly live = inject(LiveUpdates);
   private readonly freshness = inject(TrafficFreshness);
@@ -30,6 +43,7 @@ export class App {
   protected readonly langs = LANGS;
   protected readonly langNames = LANG_NAMES;
   protected readonly aboutPath = '/' + pagePath('about', this.lang);
+  protected readonly accessibilityPath = '/' + pagePath('accessibility', this.lang);
   protected readonly dataPath = '/' + pagePath('data', this.lang);
 
   /** The page being shown and its parameter, to link to the same page in another language. */
@@ -50,6 +64,37 @@ export class App {
     ),
     { initialValue: { page: 'home' as Page, param: undefined } },
   );
+
+  /**
+   * Where the skip link leads: this page's content. Written in full, since a bare "#main" is read
+   * against the language's base address and led to the home page from every other one.
+   */
+  protected readonly skipHref = computed(() => {
+    // The address is the router's, which no signal tells of: it changes when the page shown does.
+    this.current();
+    return this.location.prepareExternalUrl(this.router.url.split('#')[0]) + '#main';
+  });
+
+  constructor() {
+    // A page reached from another without the browser loading anything leaves the keyboard, and a
+    // screen reader with it, where the link was, or nowhere if the link has gone: it is sent to the
+    // new page's heading, which a screen reader then reads. Not on arrival, when the browser starts
+    // at the top by itself, nor when only the query or the place within the page changes (a filter,
+    // an incident shown in place).
+    let shown: string | null = null;
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe((event) => {
+        const path = event.urlAfterRedirects.split(/[?#]/)[0];
+        if (shown !== null && path !== shown) {
+          afterNextRender(() => this.focusPage(), { injector: this.injector });
+        }
+        shown = path;
+      });
+  }
 
   /** The button says what it does: the theme it switches to, with that theme's icon. */
   protected readonly themeLabel = computed(() =>
@@ -81,6 +126,42 @@ export class App {
         return $localize`:@@live.off:Sin conexión`;
     }
   });
+
+  /** The skip link takes the keyboard to the content, and leaves the address as it was. */
+  protected skipToContent(event: Event): void {
+    event.preventDefault();
+    this.main().nativeElement.focus();
+  }
+
+  /**
+   * Sends the keyboard to the heading of the page just shown. A heading that waits for the page's
+   * data (a town's name) is not there yet: the content takes the focus meanwhile, and hands it on as
+   * the heading comes, unless the visitor has moved on by then. The page itself stays where the
+   * router has put it: at its top, or where it was left.
+   */
+  private focusPage(): void {
+    this.awaitedHeading?.disconnect();
+    const main = this.main().nativeElement;
+    const toHeading = (): boolean => {
+      const heading = main.querySelector<HTMLElement>('h1');
+      heading?.setAttribute('tabindex', '-1');
+      heading?.focus({ preventScroll: true });
+      return heading !== null;
+    };
+    if (toHeading()) {
+      return;
+    }
+    main.focus({ preventScroll: true });
+    const waiting = new MutationObserver(() => {
+      if (main.ownerDocument.activeElement !== main || toHeading()) {
+        waiting.disconnect();
+      }
+    });
+    waiting.observe(main, { childList: true, subtree: true });
+    this.awaitedHeading = waiting;
+  }
+
+  private awaitedHeading?: MutationObserver;
 
   /** The same page in another language, keeping its query (the data page's filters, for one). */
   protected alternate(lang: Lang): string {

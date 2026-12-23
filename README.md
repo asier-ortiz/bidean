@@ -74,6 +74,11 @@ A mobile-first web app that answers one question in two seconds: *how is my road
   hour heatmap and a hexagon map, and on each road's page by kilometre, with how long incidents
   usually stay published. The 110,000 incidents are imported with Spring Batch, and also teach the app where
   each kilometre point is, to place what the live feed publishes without coordinates.
+- **Without a mouse**: at each change axe-core checks every kind of page against WCAG 2.1 AA, and
+  tests drive the keyboard through the skip link, a change of page and the way back up a page. The
+  site's [accessibility page](https://bidean.eus/es/accesibilidad) says what works with a keyboard, a
+  screen reader or a magnified page, and what does not yet. See
+  [docs/accessibility.md](docs/accessibility.md).
 - Spanish, Basque and English.
 
 It combines two public feeds: the Basque Traffic Directorate's **live DATEX II feed** (what is active
@@ -97,8 +102,8 @@ Node.js server-side renderer), Docker Compose with a memory ceiling for each ser
 security headers), limits on what one address may ask, Micrometer with Prometheus and Grafana,
 structured JSON logs.
 
-**Quality and delivery:** Playwright and axe-core end-to-end tests against the whole stack with
-WireMock feeds, GitHub Actions, CodeQL, Dependabot, semantic-release from Conventional Commits, images
+**Quality and delivery:** Playwright end-to-end tests against the whole stack with WireMock feeds,
+axe-core and the keyboard among them, GitHub Actions, CodeQL, Dependabot, semantic-release from Conventional Commits, images
 on GHCR with SBOM and provenance, scanned by Trivy.
 
 ---

@@ -1,4 +1,6 @@
-<a class="skip-link" href="#main" i18n="@@shell.skip">Saltar al contenido</a>
+<a class="skip-link" [href]="skipHref()" (click)="skipToContent($event)" i18n="@@shell.skip"
+  >Saltar al contenido</a
+>
 
 <header class="shell-header">
   <a class="brand" routerLink="/" i18n-aria-label="@@shell.home" aria-label="Bidean, inicio">
@@ -63,7 +65,7 @@
 
 <bd-source-warning />
 
-<main id="main" class="shell-main">
+<main #main id="main" class="shell-main" tabindex="-1">
   <router-outlet />
 </main>
 
@@ -75,7 +77,8 @@
     Datos: Dirección de Tráfico del Gobierno Vasco (vía DGT NAP) y Open Data Euskadi. Servicio no
     oficial.
   </p>
-  <p>
+  <p class="links">
     <a [routerLink]="aboutPath" i18n="@@shell.aboutLink">Acerca de Bidean: fuentes y privacidad</a>
+    <a [routerLink]="accessibilityPath" i18n="@@shell.accessibilityLink">Accesibilidad</a>
   </p>
 </footer>

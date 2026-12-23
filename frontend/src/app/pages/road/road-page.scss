@@ -224,6 +224,12 @@
   display: grid;
   gap: 1.5rem;
 
+  // A card scrolled to, or whatever the keyboard goes to here, stops clear of the strip where it
+  // sticks, as well as of the header (styles.scss).
+  @media (min-height: 600px) {
+    --bd-scroll-clear: var(--strip-stuck);
+  }
+
   @media (min-width: 960px) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
@@ -231,11 +237,6 @@
 }
 
 .lists {
-  // A card scrolled to stops clear of the header, and of the strip where it sticks.
-  @media (min-height: 600px) {
-    --bd-scroll-clear: calc(var(--bd-header) + var(--strip-stuck) + 0.75rem);
-  }
-
   // Beside the list the map is always in sight: nothing to offer the way to.
   @media (min-width: 960px) {
     --bd-map-jump: none;
@@ -248,7 +249,8 @@
   --clear: 5rem;
   display: grid;
   gap: 0.25rem;
-  scroll-margin-top: var(--clear);
+  // The page keeps the header clear by itself: this is what is left of the room over the map.
+  scroll-margin-top: calc(var(--clear) - var(--bd-header) - 0.75rem);
 
   @media (min-height: 600px) {
     --clear: calc(var(--bd-header) + var(--strip-stuck) + 0.75rem);

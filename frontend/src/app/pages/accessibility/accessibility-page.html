@@ -1,0 +1,101 @@
+<article>
+  <h1 i18n="@@accessibility.heading">Accesibilidad</h1>
+  <p class="lead" i18n="@@accessibility.lead">
+    Bidean está pensado para que puedas usarlo sin ratón, con un lector de pantalla, con la página
+    ampliada o en una pantalla pequeña. Aquí se cuenta qué se ha comprobado, qué no llega todavía y
+    cómo avisar de un problema.
+  </p>
+  <p i18n="@@accessibility.goal">
+    El objetivo es el nivel AA de las pautas WCAG 2.1, el que se exige a las webs de las
+    administraciones en Europa. Bidean no es una de ellas, pero toma el mismo listón. No hay
+    auditoría externa: esto es una revisión propia, de diciembre de 2026.
+  </p>
+
+  <section aria-labelledby="expect-title">
+    <h2 id="expect-title" i18n="@@accessibility.expectTitle">Lo que puedes esperar</h2>
+    <ul class="points">
+      <li i18n="@@accessibility.expect.keyboard">
+        <strong>Con el teclado:</strong> enlaces, botones y campos se alcanzan con el tabulador, y
+        siempre se ve cuál tiene el foco. Cada página empieza con un enlace para saltar al
+        contenido. La tecla Escape cierra los menús, la leyenda del mapa y el visor de cámaras. Con
+        el foco en el mapa, las flechas lo mueven y las teclas + y − lo acercan y lo alejan.
+      </li>
+      <li i18n="@@accessibility.expect.screenReader">
+        <strong>Con un lector de pantalla:</strong> cada página tiene su título, sus encabezados en
+        orden y sus zonas con nombre, y cada botón dice lo que hace. Al pasar a otra página, el foco
+        va a su título. Lo que pasa en las carreteras que sigues se anuncia sin que tengas que
+        buscarlo.
+      </li>
+      <li i18n="@@accessibility.expect.sight">
+        <strong>Para ver mejor:</strong> el texto tiene contraste suficiente en el tema claro y en
+        el oscuro, que se cambian arriba a la derecha. La página se puede ampliar al 200 % y se lee
+        en pantallas de 320 píxeles de ancho sin moverla de lado.
+      </li>
+      <li i18n="@@accessibility.expect.colour">
+        <strong>Sin depender del color:</strong> en las listas, cada tipo de incidencia lleva su
+        icono y su nombre además de su color.
+      </li>
+      <li i18n="@@accessibility.expect.motion">
+        <strong>Con menos movimiento:</strong> si tu sistema lo pide, las animaciones de la página
+        se quitan.
+      </li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="limits-title">
+    <h2 id="limits-title" i18n="@@accessibility.limitsTitle">Lo que todavía no llega</h2>
+    <ul class="points">
+      <li i18n="@@accessibility.limit.map">
+        <strong>El mapa:</strong> sus marcas no se alcanzan con el teclado y un lector de pantalla
+        no las lee. En él, las incidencias y las obras se distinguen por el color de la marca: la
+        leyenda lo explica y cada capa se puede quitar por separado. Todo lo que marca está también
+        en texto, en la página de cada carretera (incidencias, obras y cámaras) y en la de puertos.
+      </li>
+      <li i18n="@@accessibility.limit.cameras">
+        <strong>Las cámaras:</strong> las imágenes vienen de las cámaras de tráfico y cambian cada
+        pocos minutos. No llevan una descripción de lo que se ve: solo el nombre de la cámara, su
+        kilómetro y de cuándo es la imagen.
+      </li>
+      <li i18n="@@accessibility.limit.charts">
+        <strong>Los gráficos:</strong> cada uno tiene debajo una tabla con sus cifras; en los de día
+        a día y de horas, solo con las más altas. El mapa por zonas de la página de datos no tiene
+        equivalente en texto.
+      </li>
+      <li i18n="@@accessibility.limit.notices">
+        <strong>Los avisos que aparecen abajo:</strong> se retiran solos a los pocos segundos. Lo
+        que anuncian sigue en la página de la carretera.
+      </li>
+      <li i18n="@@accessibility.limit.filters">
+        <strong>Los filtros de la página de datos:</strong> en una pantalla estrecha no caben en una
+        fila y hay que moverla de lado.
+      </li>
+      <li i18n="@@accessibility.limit.tested">
+        <strong>Quién lo ha probado:</strong> nadie que use a diario un lector de pantalla ha
+        probado Bidean todavía.
+      </li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="checks-title">
+    <h2 id="checks-title" i18n="@@accessibility.checksTitle">Cómo se comprueba</h2>
+    <p i18n="@@accessibility.checksAutomatic">
+      Cada cambio pasa, antes de publicarse, una comprobación automática de las reglas WCAG 2.1 A y
+      AA (con axe-core) en cada tipo de página, en tamaño de escritorio y de móvil. Una herramienta
+      así solo encuentra una parte de los problemas.
+    </p>
+    <p i18n="@@accessibility.checksByHand">
+      Por eso, en diciembre de 2026 se revisó además cada tipo de página en un navegador: solo con
+      el teclado, hacia delante y hacia atrás; ampliada al 200 %; a 320 píxeles de ancho; en claro y
+      en oscuro; con el alto contraste del sistema, y con el movimiento reducido.
+    </p>
+  </section>
+
+  <section aria-labelledby="report-title">
+    <h2 id="report-title" i18n="@@accessibility.reportTitle">Avisa de un problema</h2>
+    <p i18n="@@accessibility.reportBody">
+      Si algo no te funciona, escribe a <a [href]="'mailto:' + contact">{{ contact }}</a>. Ayuda
+      saber en qué página ha sido, con qué navegador y, si usas un lector de pantalla u otra ayuda,
+      cuál.
+    </p>
+  </section>
+</article>

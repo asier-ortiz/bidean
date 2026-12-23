@@ -1,0 +1,39 @@
+// What the pages made of text share, About and Accessibility: one column narrow enough to read, the
+// site's headings, and lines with room between them.
+@mixin styles {
+  article {
+    max-width: 42rem;
+    margin: 0 auto;
+  }
+
+  h1 {
+    margin: 0.5rem 0 1rem;
+    font-family: var(--bd-font-condensed);
+    font-weight: 700;
+    font-size: 2.25rem;
+  }
+
+  h2 {
+    margin: 2rem 0 0.5rem;
+    font-family: var(--bd-font-condensed);
+    font-weight: 600;
+    font-size: 1.35rem;
+  }
+
+  .lead {
+    font: var(--mat-sys-body-large);
+  }
+
+  p,
+  li {
+    line-height: 1.6;
+  }
+
+  // A list of points, each opening with what it is about in bold.
+  .points {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding-left: 1.1rem;
+  }
+}

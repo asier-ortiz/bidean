@@ -443,10 +443,14 @@ export class RoadPage {
     }
     const { top, bottom } = card.getBoundingClientRect();
     const view = this.document.defaultView;
-    // The sticky header covers the top of the page; cards keep that much clear (scroll-margin-top).
-    const clear = parseFloat(view?.getComputedStyle(card).scrollMarginTop ?? '0') || 0;
+    // The header covers the top of the page, and the strip the cards under it: the page keeps the
+    // first clear (scroll-padding-top) and each card the second (scroll-margin-top).
+    const px = (length: string | undefined) => parseFloat(length ?? '') || 0;
+    const clear =
+      px(view?.getComputedStyle(this.document.documentElement).scrollPaddingTop) +
+      px(view?.getComputedStyle(card).scrollMarginTop);
     if (view && (top < clear || bottom > view.innerHeight)) {
-      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.scrollIntoView({ behavior: this.scrolling(), block: 'center' });
       this.flash(card);
     }
   }
@@ -469,7 +473,16 @@ export class RoadPage {
 
   /** Brings the map into view, where it lies under the list: it already shows the incident in focus. */
   protected showMap(): void {
-    this.mapArea()?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    this.mapArea()?.nativeElement.scrollIntoView({ behavior: this.scrolling(), block: 'start' });
+  }
+
+  /**
+   * How the page goes to what it shows: gliding there, or at once for whoever has asked their system
+   * for less motion. The styles' own rule for it (styles.scss) does not reach a scroll asked for here.
+   */
+  private scrolling(): ScrollBehavior {
+    const less = this.document.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)');
+    return less?.matches ? 'auto' : 'smooth';
   }
 
   protected openCamera(id: string): void {

@@ -103,6 +103,11 @@
 
   [data-status='live'] & {
     animation: pulse 2s ease-in-out infinite;
+
+    // Still for whoever has asked their system for less motion: the words beside it say it is live.
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
   }
 }
 
@@ -225,6 +230,12 @@
   margin: 0 auto;
   padding: 1rem max(1rem, env(safe-area-inset-left)) 2rem;
   box-sizing: border-box;
+
+  // It takes the focus from the skip link, to hand it on to what comes first in it: nothing to
+  // press, so no ring around the whole page.
+  &:focus {
+    outline: none;
+  }
 }
 
 .shell-footer {
@@ -241,5 +252,19 @@
 
   a {
     color: inherit;
+  }
+
+  // The ways to the pages about the site, side by side, each as tall as a finger needs on a touch
+  // screen: a line of this small print is a third of that.
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.25rem;
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--bd-target);
+    }
   }
 }

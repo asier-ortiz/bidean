@@ -65,6 +65,12 @@ export const routes: Routes = [
     data: { page: 'about' },
   },
   {
+    path: PAGE_SLUGS.accessibility[lang],
+    loadComponent: () =>
+      import('./pages/accessibility/accessibility-page').then((m) => m.AccessibilityPage),
+    data: { page: 'accessibility' },
+  },
+  {
     // The same in every language: it is not a page for the public.
     path: 'admin',
     loadComponent: () => import('./pages/admin/admin-page').then((m) => m.AdminPage),

@@ -90,10 +90,38 @@ summary {
   min-width: 0;
 }
 
+// A name too long for its line breaks where it must, "Ribera Baja/Erriberabeitia" on a small phone.
 .ends {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+
+// On a phone, or a screen zoomed in as far, a row had no room for the road's two ends beside its
+// count of incidents, and cut the second one short ("Galdakao – M…"). There the count goes under
+// the ends, which take a second line if they need it: nothing is cut.
+@media (max-width: 30rem) {
+  .row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0 0.75rem;
+    padding-block: 0.4rem;
+  }
+
+  // The plate and the arrow beside both lines; a road without incidents has one line only.
+  bd-road-badge {
+    grid-area: 1 / 1 / span 2;
+  }
+
+  .text {
+    grid-area: 1 / 2;
+  }
+
+  .active {
+    grid-area: 2 / 2;
+  }
+
+  .chevron {
+    grid-area: 1 / 3 / span 2;
+  }
 }
 
 .town {
