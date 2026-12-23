@@ -9,6 +9,7 @@ const PAGES: readonly Exclude<Page, 'road' | 'town' | 'province'>[] = [
   'passes',
   'data',
   'about',
+  'accessibility',
 ];
 
 function escapeXml(text: string): string {

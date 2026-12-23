@@ -37,6 +37,7 @@ export const PAGE_SLUGS = {
   town: { es: 'localidad', eu: 'herria', en: 'town' },
   province: { es: 'provincia', eu: 'lurraldea', en: 'province' },
   about: { es: 'acerca', eu: 'honi-buruz', en: 'about' },
+  accessibility: { es: 'accesibilidad', eu: 'irisgarritasuna', en: 'accessibility' },
   data: { es: 'datos', eu: 'datuak', en: 'data' },
   near: { es: 'cerca', eu: 'inguruan', en: 'near-me' },
   passes: { es: 'puertos', eu: 'mendateak', en: 'mountain-passes' },

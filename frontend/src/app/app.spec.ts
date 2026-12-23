@@ -212,4 +212,17 @@ describe('App, for a keyboard and a screen reader', () => {
     await new Promise((resolve) => setTimeout(resolve));
     expect(document.activeElement).toBe(theme);
   });
+
+  it('leads from the foot of every page to the pages about the site', async () => {
+    const { page } = await open('/');
+    const links = [...page.querySelectorAll('footer a')].map((link) => [
+      link.textContent?.trim(),
+      link.getAttribute('href'),
+    ]);
+
+    expect(links).toEqual([
+      ['Acerca de Bidean: fuentes y privacidad', '/acerca'],
+      ['Accesibilidad', '/accesibilidad'],
+    ]);
+  });
 });

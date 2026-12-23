@@ -253,4 +253,18 @@
   a {
     color: inherit;
   }
+
+  // The ways to the pages about the site, side by side, each as tall as a finger needs on a touch
+  // screen: a line of this small print is a third of that.
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.25rem;
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--bd-target);
+    }
+  }
 }

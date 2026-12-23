@@ -43,6 +43,7 @@ export class App {
   protected readonly langs = LANGS;
   protected readonly langNames = LANG_NAMES;
   protected readonly aboutPath = '/' + pagePath('about', this.lang);
+  protected readonly accessibilityPath = '/' + pagePath('accessibility', this.lang);
   protected readonly dataPath = '/' + pagePath('data', this.lang);
 
   /** The page being shown and its parameter, to link to the same page in another language. */
