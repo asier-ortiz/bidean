@@ -7,9 +7,16 @@
 [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-yellow.svg)](https://conventionalcommits.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Basque roads right now, from official data. *Bidean* means "on the way" in Basque.
+**Basque roads right now, from official data.** *Bidean* means "on the way" in Basque.
 
-> **Status:** work in progress. The project is being built in phases; this README grows with it.
+Live at **[bidean.eus](https://bidean.eus)**, in [Spanish](https://bidean.eus/es),
+[Basque](https://bidean.eus/eu) and [English](https://bidean.eus/en).
+
+<p align="center">
+  <a href="https://bidean.eus">
+    <img src="frontend/public/og-image.png" alt="Bidean. Basque roads, right now." width="600">
+  </a>
+</p>
 
 ---
 
@@ -17,73 +24,176 @@ Basque roads right now, from official data. *Bidean* means "on the way" in Basqu
 
 A mobile-first web app that answers one question in two seconds: *how is my road right now?*
 
-- **A page per road** (`/es/carretera/ap-68`, `/eu/errepidea/ap-68`, `/en/road/ap-68`): the road drawn
-  along its real course (from OpenStreetMap), live incidents laid along it and on a strip of its
-  kilometres, the road's cameras, and its black spots, critical hours and how long each kind of
-  incident usually stays published. Any incident, tapped anywhere in the app, opens there in place: on the
-  strip, on the map and through the camera nearest to it.
-- **A page per town** (`/es/localidad/bilbao`, `/eu/herria/bilbao`, `/en/town/bilbao`): the incidents
-  within its limits, the works announced, the roads that run through it and its cameras, on a map
-  with the town's limit drawn. The feeds name a municipality for a third of the incidents and for no
-  camera, so what lies in each of the 252 towns is worked out from where things are, with the
-  municipal limits from OpenStreetMap. The search finds a town as it finds a road, and each road's
-  page leads to the towns along it.
-- **Weather warnings**: Euskalmet's official warnings for snow, frost, rain and wind, by the zones it
-  warns by, for today and the two days after, on the home page, on each province's and on the page of
-  the passes, in Euskalmet's own words. Bidean forecasts nothing itself. Its API asks who is calling:
-  the warnings are read once a key has been given (`BIDEAN_EUSKALMET_PRIVATE_KEY_FILE` and
-  `BIDEAN_EUSKALMET_LOGIN_ID`), and until then the pages say nothing of the weather.
-- **Where the traffic is slow**: no public feed says how fast the cars are going, so Bidean does not
-  pretend to. Under the map of a road, a town and a province, a link opens Google Maps over the same
-  ground with its traffic layer on: a plain link, with nothing loaded from Google until it is followed.
-- **A page per province** (`/es/provincia/bizkaia`, `/eu/lurraldea/bizkaia`, `/en/province/bizkaia`):
-  what is in force in Álava, Bizkaia or Gipuzkoa, the works announced, how its mountain passes are,
-  its roads with what is on each and its towns, the largest first, on a map with the province's
-  limit. The home page says how many incidents each province has, and each town leads to its own.
-- **Mountain passes** (`/es/puertos`, `/eu/mendateak`, `/en/mountain-passes`): in winter, what each of
-  the 84 passes allows cars, lorries and articulated lorries, as the Traffic Directorate's bulletin
-  says: those that call for caution or chains, or are closed, first, then all of them by province and
-  on a map. The bulletin names no pass; each goes by the name the Directorate's own page gives it.
-  The home page and each road's page say how theirs are.
-- **What matters first**: lists show their most serious incidents (a closed road, then by kind, what
-  holds traffic up before what does not) and fold the rest. An accident, a breakdown or an obstacle
-  says how long its kind usually stays published, as Bidean has measured it.
-  The home page also lists the roads that are going to be closed, day by day, as races and works are
-  announced.
-- **A live map** of the whole Basque Country, with a legend of what is on it, and a road search that
-  understands `ap68`, `n 1` or `N-I`. A closed road has the no-entry sign, whatever closes it, and its
-  stretch is drawn dashed; hiding the roadworks leaves it on the map. Incidents published without
-  coordinates are placed at their kilometre, through an index of kilometre points learnt from the
-  history and from the live feed itself, as precisely as the feed's own coordinates. A button puts an
-  **aerial view** under it all, from two public tile services (OGC WMTS): the Basque Government's
-  orthophoto, from geoEuskadi, when close enough to see a road, and the satellite picture the
-  Instituto Geográfico Nacional serves when the whole region is on the map.
-- **Live**: pages update by themselves when the traffic feed changes (server-sent events), and a notice
-  appears when something happens on a road you follow.
-- **Your roads**: follow a road with one tap, both ways or towards one of its ends ("Hacia Bilbao"),
-  and the home page shows at a glance what is on it. They stay in your browser, no accounts. The feed
-  names a destination for each incident (`BILBAO`, `Irun`, `AMBOS`); Bidean places it to tell which way
-  along the road that is, so works on the other carriageway stay out of your way.
-- **Alerts** (optional): turn them on for the roads you follow and Bidean sends a Web Push
-  notification when an accident, breakdown or closed road appears on one, in the way you follow it,
-  only on the days and hours you choose, and again when it clears. Roadworks stay quiet unless they
-  close the road, and works or races announced days ahead speak when they begin. No account: the subscription is anonymous and managed with a token only your browser
-  holds. The encryption and VAPID signing of the protocol are implemented with the JDK alone.
-- **Installable** as an app (PWA), with an admin area behind Spring Security for imports and health.
-- **History** (`/es/datos`): where and when incidents happen since 2021, on a calendar, a weekday by
-  hour heatmap and a hexagon map, and on each road's page by kilometre, with how long incidents
-  usually stay published. The 110,000 incidents are imported with Spring Batch, and also teach the app where
-  each kilometre point is, to place what the live feed publishes without coordinates.
-- **Without a mouse**: at each change axe-core checks every kind of page against WCAG 2.1 AA, and
-  tests drive the keyboard through the skip link, a change of page and the way back up a page. The
-  site's [accessibility page](https://bidean.eus/es/accesibilidad) says what works with a keyboard, a
-  screen reader or a magnified page, and what does not yet. See
-  [docs/accessibility.md](docs/accessibility.md).
-- Spanish, Basque and English.
+It takes the open data published about the Basque Country's roads and turns it into a page for every
+road, town and province, a live map and optional alerts. No accounts, no cookies, no analytics and no
+ads.
 
-It combines two public feeds: the Basque Traffic Directorate's **live DATEX II feed** (what is active
-now, and when it ends) and **Open Data Euskadi's traffic API** (history since 2020, cameras, mountain
-passes). See [docs/data-sources.md](docs/data-sources.md).
+- **A page per road**, more than 600 of them: the road drawn along its real course, what is on it now
+  laid along a strip of its kilometres, its cameras, and where and when things usually happen on it.
+- **A page per town and per province**: the incidents within its limits, the works announced, its
+  roads and its cameras, on a map with the limit drawn. There are 252 towns and the three provinces.
+- **A live map** of the whole Basque Country, with a road search that understands `ap68`, `n 1` or
+  `N-I`, and an aerial view to put under it.
+- **Live**: pages update by themselves when the traffic feed changes, and a notice appears when
+  something happens on a road you follow.
+- **Your roads**: follow a road with one tap, both ways or towards one of its ends ("Hacia Bilbao"),
+  and the home page shows at a glance what is on it. They stay in your browser.
+- **Alerts** (optional): a Web Push notification when an accident, a breakdown or a closed road
+  appears on a road you follow, in the way you follow it and only on the days and hours you choose,
+  and again when it clears.
+- **Mountain passes**: in winter, what each of the 84 passes allows cars, lorries and articulated
+  lorries.
+- **Weather warnings**: Euskalmet's official warnings for snow, frost, rain and wind, for today and
+  the two days after.
+- **History**: where and when incidents happen since 2021, on a calendar, a weekday by hour heatmap
+  and a hexagon map, and on each road's page by kilometre.
+- **Installable** as an app (PWA), in Spanish, Basque and English.
+- **Without a mouse**: the site's [accessibility page](https://bidean.eus/es/accesibilidad) says what
+  works with a keyboard, a screen reader or a magnified page, and what does not yet.
+
+---
+
+## How It Works
+
+```mermaid
+flowchart LR
+    subgraph sources["Public sources"]
+        direction TB
+        datex["DATEX II live feed<br/>Basque Traffic Directorate"]
+        ode["Open Data Euskadi<br/>history, cameras, passes"]
+        euskalmet["Euskalmet<br/>weather warnings"]
+        osm["OpenStreetMap<br/>road courses, town limits"]
+    end
+
+    subgraph server["One server, Docker Compose"]
+        direction TB
+        api["Spring Boot API<br/>Spring Modulith"]
+        db[("PostgreSQL<br/>PostGIS")]
+        web["Angular<br/>rendered on the server"]
+        caddy["Caddy<br/>HTTPS"]
+        obs["Prometheus<br/>Grafana"]
+    end
+
+    browser["Browser or<br/>installed app"]
+    push["The browser's<br/>push service"]
+
+    datex -- "every 5 min" --> api
+    ode --> api
+    euskalmet --> api
+    osm -- "monthly" --> api
+    api <--> db
+    api -- "data" --> web
+    web -- "pages" --> caddy
+    api -- "API, live events" --> caddy
+    caddy --> browser
+    api -- "Web Push" --> push
+    push --> browser
+    api -. "metrics" .-> obs
+```
+
+One Spring Boot application reads the public sources and keeps what it learns in PostGIS, Angular
+renders the pages on the server, and Caddy is the only door to the outside. It all runs on one small
+server, from one `compose.yaml`.
+
+### Two feeds, one picture
+
+Neither public feed is enough on its own. The Basque Traffic Directorate's **DATEX II feed** lists
+what is active now and nothing else: what has ended simply stops being listed. **Open Data Euskadi's
+traffic API** holds the history since 2021 (some 110,000 road incidents), the cameras and the
+mountain passes, but no end times.
+
+Bidean reads the live feed every five minutes and reconciles it with the incidents it already knows:
+a new situation opens an incident, an edited one updates it, and one missing from two publications in
+a row is cleared. That is how it knows when each one ended, which neither feed says.
+
+The feeds spell the same thing in several ways (`N-I` and `N-1`, `A8` and `A-8`, `Obras`, `Obra` and
+`OBRA`), repeat ids across publishers and place one camera near Paris. One module, `feeds`, is the
+only one that talks to them, and what leaves it is already normalised.
+[docs/data-sources.md](docs/data-sources.md) has what each source holds and every quirk found.
+
+### Putting everything in its place
+
+- **Where a kilometre is.** About two in five live records come with a road and a kilometre but no
+  coordinates. An index of kilometre points places them on the map: the official posts of the IGN's
+  transport networks first, then where the live feed itself puts a kilometre, then the median
+  position of the history's incidents there.
+- **Which way.** The feed names where the affected traffic is heading (`BILBAO`, `Irun`, `AMBOS`),
+  not a direction along the road. Bidean finds that destination along the road, so that whoever
+  follows a road towards Bilbao is not told of works on the other carriageway.
+- **Which town.** The feeds name a municipality for a third of the incidents and for no camera, so it
+  is worked out from where each thing is, with the municipal limits from OpenStreetMap.
+- **Along the road.** OpenStreetMap's ways are merged into one course per road, which draws the road
+  as it really runs and lays an incident's stretch along it instead of straight between its ends.
+
+The geometry is shared out between the database and the application. PostGIS stores and indexes it,
+reprojects the cameras that are published in UTM (ETRS89, zone 30N), bins the history into hexagons
+and answers what lies within a map's bounds. JTS, in Java, merges and simplifies the ways into
+courses, measures along them, and tells which town a point is in with prepared geometries behind an
+R-tree. Under the map, the aerial view comes from two public tile services (OGC WMTS): the Basque
+Government's orthophoto, from geoEuskadi, and the Instituto Geográfico Nacional's satellite picture.
+
+### Live pages and alerts, with no accounts
+
+Every change to an incident (opened, updated, cleared) is published as an event inside the
+application, and two modules listen. `live` relays it to the pages people have open, as server-sent
+events, so an accident shows within seconds of the reading that found it. `alerts` works out who
+follows that road, in that way and at that hour, and sends each a Web Push notification, and another
+when it clears.
+
+Events are kept in the database until their listener has finished (Spring Modulith's event
+publication registry). One that failed is delivered again every five minutes, and dropped after an
+hour, when it is no longer news.
+
+Nobody signs up. The roads someone follows stay in their browser, and a subscription to alerts is a
+push endpoint, its keys, the roads and the hours, managed with a token only that browser holds. The
+encryption and the VAPID signature of the Web Push protocol are written with the JDK's own
+cryptography, without a library.
+
+### A modular monolith
+
+One application to deploy, thirteen modules inside. Spring Modulith checks their boundaries: a test
+fails the build when a module reaches into another's internals, or when two depend on each other in a
+cycle.
+
+| Module | What it does |
+|---|---|
+| `feeds` | The only module that talks to the outside sources, and an anti-corruption layer: what leaves it has canonical road codes, kilometres and incident types. It also records when each feed last answered |
+| `incidents` | What is happening now: reconciles each live publication with the incidents already known, tells which way along the road each one affects, and publishes every change as an event |
+| `history` | Every road incident published since 2021, imported by a restartable Spring Batch job: where and when things happen, and where each kilometre point is |
+| `roads` | The catalogue of roads that have a page, built from the incidents and cameras seen on each |
+| `courses` | The course of each road, from OpenStreetMap, imported once a month |
+| `towns` | The municipalities and the ground each covers, from OpenStreetMap: which town something lies in, and which roads run through it |
+| `cameras` | The traffic cameras of every Basque publisher, with their latest snapshot served through the API, as several publishers still use plain http, which an https page cannot embed |
+| `passes` | The state of the mountain passes, from the Traffic Directorate's winter bulletin |
+| `weather` | Euskalmet's official warnings that matter on the road |
+| `live` | Relays incident changes to the open pages as server-sent events |
+| `alerts` | Anonymous Web Push subscriptions, and who is told of what |
+| `admin` | Behind a login: the state of each feed, the imports, the live streams and alerts, and the events still waiting for a listener |
+| `shared` | A small shared kernel of value objects: road codes, kilometre points, directions |
+
+### Pages drawn on the server
+
+Angular renders every page on the server, so a road's page arrives with its data in it, can be found
+by a search engine and shows a picture when its link is shared. In the browser it starts from that
+same data and asks for none of it again. Each language has its own addresses
+(`/es/carretera/ap-68`, `/eu/errepidea/ap-68`, `/en/road/ap-68`), and a sitemap lists the more than
+2,600 pages. If the API is down the pages still come: they say the data is not arriving and try
+again.
+
+### Saying what it does not know
+
+Official data has gaps, and the site says where they are instead of filling them in.
+
+- **No speeds.** No public feed says how fast the traffic moves, so Bidean does not pretend to. Under
+  a map, a plain link opens Google Maps over the same ground with its traffic layer on, and nothing
+  is loaded from Google until it is followed.
+- **Durations.** What can be measured is when the publisher withdrew an incident, which is not always
+  when the road cleared. So the site gives a median, only with enough cases, and words it as how long
+  incidents "stay published".
+- **A silent feed.** When the live feed stops publishing, every page warns above its content that
+  recent incidents may be missing, and the health endpoint answers `503`.
+- **Holes in the history.** The weeks in which nothing was published are shown as gaps, not as quiet
+  weeks.
 
 ---
 
@@ -102,9 +212,29 @@ Node.js server-side renderer), Docker Compose with a memory ceiling for each ser
 security headers), limits on what one address may ask, Micrometer with Prometheus and Grafana,
 structured JSON logs.
 
-**Quality and delivery:** Playwright end-to-end tests against the whole stack with WireMock feeds,
-axe-core and the keyboard among them, GitHub Actions, CodeQL, Dependabot, semantic-release from Conventional Commits, images
-on GHCR with SBOM and provenance, scanned by Trivy.
+---
+
+## Quality and Delivery
+
+- **Backend**: more than 350 tests behind `./mvnw verify`. The integration tests run against a real
+  PostGIS, in Testcontainers, and against samples recorded from the real feeds. One test checks the
+  modules' boundaries, and another that `api/openapi.json`, the contract the web client is generated
+  from, is up to date.
+- **Frontend**: lint, formatting, more than 350 unit tests (Vitest) and a build of the three
+  languages with server-side rendering. It fails if the API client is not the one generated from the
+  contract, or if a text is missing in a language.
+- **End to end**: both images are built and the whole stack is started with WireMock in place of the
+  feeds. Playwright then drives it as a desktop browser and as a phone, with more than 130 checks:
+  among them an accident that appears on an open page and goes when it clears, axe-core against
+  WCAG 2.1 AA on every kind of page, and the keyboard's way through them. See
+  [docs/accessibility.md](docs/accessibility.md).
+- **Security**: CodeQL, Dependabot's weekly updates, and Trivy on both images. An image is not
+  published while it has a HIGH or CRITICAL vulnerability that has a fix.
+- **Releases**: merging into `main` runs semantic-release, which picks the version from the commit
+  types ([Conventional Commits](https://conventionalcommits.org)), tags it, writes
+  [CHANGELOG.md](CHANGELOG.md) and publishes a GitHub release. Versions start at 0.x, from a
+  `v0.0.0` tag on the first commit. The images go to GHCR with an SBOM and provenance, and the server
+  looks for a new release every 15 minutes and moves to it on its own.
 
 ---
 
@@ -143,68 +273,44 @@ Caddy is the only service with published ports: it serves the pages and `/api`, 
 | `BIDEAN_PUSH_PUBLIC_KEY`, `BIDEAN_PUSH_PRIVATE_KEY` | backend | VAPID keys; unset, a pair is generated and kept in the database |
 | `BIDEAN_REQUESTS_PER_MINUTE`, `BIDEAN_PAGES_PER_MINUTE` | backend, frontend | What one address may ask in a minute, of the API (1,200) and of pages (120), before it is answered `429` |
 | `BIDEAN_PUSH_SUBJECT` | backend | Who push services may contact about the server: the repository by default, the site on a server |
+| `BIDEAN_EUSKALMET_LOGIN_ID`, `BIDEAN_EUSKALMET_PRIVATE_KEY_FILE` | backend | The key Euskalmet's API asks for; unset, the pages say nothing of the weather |
 | `GRAFANA_ADMIN_PASSWORD`, `GRAFANA_HOST` | grafana, caddy | Grafana's admin, and its host behind Caddy (`grafana.localhost`); locally anonymous visitors can view, on a server nobody without the password |
 | `BIDEAN_IMAGES`, `BIDEAN_VERSION` | compose | Which images to run: the local build (`bidean`, `local`) or a release (`ghcr.io/asier-ortiz`, `0.1.0`) |
 
-**Deploying** to a server is the same `compose.yaml`, with `compose.prod.yaml` on top (Grafana behind
-the password only), `BIDEAN_HOST` set to the domain and `BIDEAN_IMAGES`/`BIDEAN_VERSION` pointing at a
-release. [docs/deploy.md](docs/deploy.md) has the whole of it: preparing the server
+### On a server
+
+Deploying is the same `compose.yaml`, with `compose.prod.yaml` on top (Grafana behind the password
+only), `BIDEAN_HOST` set to the domain and `BIDEAN_IMAGES`/`BIDEAN_VERSION` pointing at a release.
+[docs/deploy.md](docs/deploy.md) has the whole of it: preparing the server
 (`infra/server/provision.sh`), the move to each new release on its own and the nightly copy of the
-database (`infra/server`, as systemd timers), and what to do when something goes wrong. The services'
-memory ceilings are sized for a host with 4 GB.
+database (`infra/server`, as systemd timers), and what to do when something goes wrong.
 
-**Limits.** So that one client cannot take the server from the rest, an address may ask the API for
-1,200 requests a minute and the page server for 120 pages (each is rendered anew, the dearest thing
-there is to ask for), hold 100 live streams at once, and get the admin password wrong ten times in a
-quarter of an hour; past that it is answered `429`. The numbers are far above a visitor's needs (the
-page with most cameras asks for some 120 things as it opens, and little after), because many share
-an address behind a mobile network or an office; an IPv6 address counts by its
-/64, and the server's own network is never counted. A camera's snapshot is downloaded from its
-publisher once, however many ask for it, and kept in memory until the camera publishes the next one,
-ten minutes at most. None of this stops requests spread over thousands of addresses: that is for a
-service in front of the server, which Bidean does not bring.
-The limits go by the address Caddy sees. On a network without IPv6, Docker hands every visitor who
-comes over IPv6 to Caddy with one internal address, which would go uncounted; compose.prod.yaml
-gives the server's network IPv6, so that they keep their own.
+What keeps it standing there, in short:
 
-**Health and version.** From outside, `/healthz` says the page server is up,
-`/api/v1/meta/freshness` says how fresh each feed is, and `/api/v1/meta/health` is the one to point
-an uptime monitor at: it answers only if the proxy, the API and the database all work, with `200`
-while every feed has been read within its own limit, the live feed's publisher has published
-within the hour and no module event is stuck, and with `503` otherwise, saying what is wrong. The
-pages warn their visitors of the same stale live feed above their content. The monthly imports from OpenStreetMap count among the feeds, and a
-feed never set up (Euskalmet's, without a key) does not make it fail. A module event whose listener
-did not finish is delivered again every five minutes, and dropped after an hour, when it is no
-longer news. `/actuator/health` stays on the internal network, for the containers' own health
-checks. The release that is running is shown in the admin area and by `/actuator/info`, internal
-too: each image is told its number as the release builds it, and a local build says `local`. Swagger
-UI and the API's description are served in development only; the description is in
-`api/openapi.json`.
+- **Limits**: one address may ask the API for 1,200 requests a minute and the page server for 120
+  pages, and hold 100 live streams at once; past that it is answered `429`. Each service has a
+  ceiling on its memory, sized for a host with 4 GB.
+- **Health**: `/api/v1/meta/health` is the one to point an uptime monitor at. It answers `200` while
+  every feed is fresh and no event is stuck, and `503` otherwise, saying what is wrong.
+- **Metrics**: Prometheus and a Grafana dashboard that comes provisioned: how old each feed is, the
+  incidents active, the pages open, the notifications sent and the requests refused.
 
-**Metrics** (`/actuator/prometheus`, internal): besides the JVM, HTTP and Spring Batch ones,
-`bidean_feed_age_seconds`, `bidean_feed_stale_after_seconds` (each feed's own limit) and
-`bidean_feed_failures` per feed, `bidean_incidents_active`,
-`bidean_incidents_changes_total` (opened, updated, cleared), `bidean_live_streams`,
-`bidean_push_notifications_total` (sent, gone, failed) and `bidean_requests_refused_total` (by the
-limit that turned them away: requests, streams, logins). Grafana's dashboard is provisioned from
-`infra/grafana`.
-
-**Releases:** merging into `main` runs semantic-release, which picks the version from the commit
-types, tags it, writes `CHANGELOG.md` and publishes a GitHub release; the images are then scanned by
-Trivy and pushed to GHCR. Versions start at 0.x from a `v0.0.0` tag on the first commit.
+[docs/operations.md](docs/operations.md) says how each of them works, and why.
 
 ---
 
 ## Project Structure
 
 ```
-api/        The OpenAPI contract: written by a backend test, read by the frontend's client generator
+api/        The OpenAPI contract: written and checked by a backend test, read by the frontend's
+            client generator
 backend/    Spring Boot API (Maven), one package per application module
 frontend/   Angular app with server-side rendering, localized into es, eu and en
 e2e/        Playwright and axe-core tests of the whole stack
 infra/      Caddy, Prometheus, Grafana, the WireMock feeds of the end-to-end stack, and the server's
             scripts and timers (infra/server)
-docs/       Data sources, design notes and how the server is run (deploy.md)
+docs/       The data sources and their quirks (data-sources.md), accessibility (accessibility.md),
+            running it on a server (deploy.md) and its limits, health and metrics (operations.md)
 ```
 
 ---
