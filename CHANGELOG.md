@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.25.0](https://github.com/asier-ortiz/bidean/compare/v0.24.0...v0.25.0) (2026-12-24)
+
+### Features
+
+* **frontend:** give the data page's filters the row of the main roads ([7a3b585](https://github.com/asier-ortiz/bidean/commit/7a3b585da5d1e3fde1642e2629e42e7a2fcfb2be))
+* **frontend:** name "both ways" briefly on a phone ([4ed6c38](https://github.com/asier-ortiz/bidean/commit/4ed6c389db186afd9f29eb553f139111c27118c5))
+* **frontend:** show the main roads as one row that scrolls on a phone ([6112006](https://github.com/asier-ortiz/bidean/commit/611200648748f39d9bd89cb10e4dbad11c2428eb))
+
 ## [0.24.0](https://github.com/asier-ortiz/bidean/compare/v0.23.0...v0.24.0) (2026-12-23)
 
 ### Features
