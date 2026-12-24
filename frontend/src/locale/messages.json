@@ -441,6 +441,7 @@
     "road.loadError": "No se han podido cargar las incidencias.",
     "road.ways": "Sentido",
     "road.bothWays": "Los dos sentidos",
+    "road.bothWaysShort": "Ambos",
     "road.wayClear": "sin incidencias",
     "road.stripTitle": "Recorrido",
     "road.nowTitle": "Ahora",

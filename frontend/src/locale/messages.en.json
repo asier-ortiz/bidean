@@ -441,6 +441,7 @@
     "road.loadError": "The incidents could not be loaded.",
     "road.ways": "Direction",
     "road.bothWays": "Both directions",
+    "road.bothWaysShort": "Both",
     "road.wayClear": "no incidents",
     "road.stripTitle": "Route",
     "road.nowTitle": "Now",

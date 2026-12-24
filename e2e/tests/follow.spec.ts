@@ -46,7 +46,8 @@ test('a road followed one way, from its page showing that way, shows so on the h
   const [firstTown] = (await (await request.get('/api/v1/roads/ap-68')).json()).towns;
   await page.goto('/es/carretera/ap-68');
   const ways = page.getByRole('group', { name: 'Sentido' });
-  await expect(ways.getByRole('radio', { name: 'Los dos sentidos' })).toBeChecked();
+  // "Both", by its whole name or by the short one of a narrow screen.
+  await expect(ways.getByRole('radio', { name: /^(Los dos sentidos|Ambos)$/ })).toBeChecked();
   // Works towards Zaragoza, which the AP-68 heads for as its kilometres grow.
   const towardsZaragoza = page.locator('bd-incident-card').filter({ hasText: 'Sentido Zaragoza' });
   await expect(towardsZaragoza.first()).toBeVisible();

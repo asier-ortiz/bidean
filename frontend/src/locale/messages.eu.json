@@ -441,6 +441,7 @@
     "road.loadError": "Ezin izan dira gorabeherak kargatu.",
     "road.ways": "Noranzkoa",
     "road.bothWays": "Bi noranzkoak",
+    "road.bothWaysShort": "Biak",
     "road.wayClear": "gorabeherarik gabe",
     "road.stripTitle": "Ibilbidea",
     "road.nowTitle": "Orain",

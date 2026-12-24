@@ -108,6 +108,20 @@
 
 .ways {
   margin-bottom: 0.75rem;
+
+  // "Los dos sentidos" where there is room for it beside the two towns; "Ambos" on a phone.
+  .short {
+    display: none;
+  }
+
+  @media (max-width: 599px) {
+    .long {
+      display: none;
+    }
+    .short {
+      display: inline;
+    }
+  }
 }
 
 /* What each way has ahead, under the choice of way. */

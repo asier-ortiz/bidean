@@ -66,3 +66,23 @@ test('a desktop window made as narrow as a phone keeps the main roads wrapped', 
   expect(new Set(boxes.map((box) => box.top)).size).toBeGreaterThan(1);
   expect(Math.max(...boxes.map((box) => box.right))).toBeLessThanOrEqual(390);
 });
+
+test('"both ways" takes its short name on a narrow screen, and is read out by it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/es/carretera/ap-68');
+  const ways = page.getByRole('group', { name: 'Sentido' });
+
+  // One option answers to "both", by the name in sight: the other name is not there to be read.
+  await expect(ways.getByRole('radio', { name: 'Ambos', exact: true })).toBeChecked();
+  await expect(ways.getByRole('radio', { name: 'Los dos sentidos' })).toHaveCount(0);
+  await expect(ways.getByText('Ambos', { exact: true })).toBeVisible();
+  await expect(ways.getByText('Los dos sentidos')).toBeHidden();
+
+  // Where there is room for it beside the two towns, its whole name.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(ways.getByRole('radio', { name: 'Los dos sentidos', exact: true })).toBeChecked();
+  await expect(ways.getByRole('radio', { name: 'Ambos', exact: true })).toHaveCount(0);
+  await expect(ways.getByText('Ambos', { exact: true })).toBeHidden();
+});
