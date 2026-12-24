@@ -78,7 +78,11 @@
           [checked]="way() === null"
           (change)="way.set(null)"
         />
-        <span i18n="@@road.bothWays">Los dos sentidos</span>
+        <!-- Its short name on a phone, where the long one seldom left room for both towns beside
+             it and one way went alone to a second row. Only one of the two is shown, and that one
+             is what a screen reader says. -->
+        <span class="long" i18n="@@road.bothWays">Los dos sentidos</span>
+        <span class="short" i18n="@@road.bothWaysShort">Ambos</span>
       </label>
       @for (option of ways; track option) {
         <label [title]="wayName(option)">

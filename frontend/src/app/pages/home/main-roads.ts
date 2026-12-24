@@ -4,6 +4,7 @@ import { currentLang, pagePath } from '../../core/locale';
 import { roadSlug } from '../../core/road-code';
 import { Icon } from '../../shared/icon';
 import { RoadBadge } from '../../shared/road-badge';
+import { SwipeRow } from '../../shared/swipe-row';
 
 /** A main road with what is in force on it: what is news apart from the other roadworks. */
 export interface MainRoad {
@@ -15,16 +16,18 @@ export interface MainRoad {
 /**
  * The main corridors as shortcuts, always the same and in the same order, each with what is in force
  * on it now. Named in so many words: without a caption the choice of roads looked arbitrary, as if
- * they were the ones with most incidents, or the visitor's own.
+ * they were the ones with most incidents, or the visitor's own. On a phone they are one row that
+ * scrolls sideways (SwipeRow): they are shortcuts, and wrapped they stood between the search and
+ * the roads the visitor follows.
  */
 @Component({
   selector: 'bd-main-roads',
-  imports: [Icon, RoadBadge, RouterLink],
+  imports: [Icon, RoadBadge, RouterLink, SwipeRow],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { role: 'navigation', 'aria-labelledby': 'main-roads-title' },
   template: `
     <p id="main-roads-title" class="title" i18n="@@home.mainRoads">Carreteras principales</p>
-    <div class="roads">
+    <div class="roads" bdSwipeRow>
       @for (road of roads(); track road.code) {
         <a [routerLink]="path(road.code)" class="road">
           <!-- The space is kept (&ngsp;) so that the link is read out "AP-8, 3 incidencias", not "AP-83". -->
@@ -58,8 +61,6 @@ export interface MainRoad {
       font: var(--mat-sys-label-large);
     }
     .roads {
-      display: flex;
-      flex-wrap: wrap;
       gap: 0.5rem;
     }
     .road {

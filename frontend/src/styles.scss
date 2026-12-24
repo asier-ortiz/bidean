@@ -537,6 +537,94 @@ bd-road-search .mat-mdc-form-field-subscript-wrapper {
   }
 }
 
+// A row of chips that wraps where there is room to see them all. On a phone it is one row that a
+// finger scrolls sideways instead: wrapped, the home page's main roads took four rows before the
+// visitor's own, and the data page's two filters five before the first figure. Only where a finger
+// scrolls it: in a desktop window made narrow a mouse has no way to, and the chips wrap as they do
+// when it is wide. Its class comes with the SwipeRow directive, which sees to the keyboard; each
+// page sets its own gap and chips.
+.swipe-row {
+  display: flex;
+  flex-wrap: wrap;
+
+  @media (max-width: 599px) and (pointer: coarse) {
+    // Text kept for screen readers alone (.visually-hidden) is placed out of the flow: held by the
+    // row, or the chips out of sight would make the whole page as wide as the row.
+    position: relative;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    // As wide as the room it is given, whatever it holds: left to its chips, a row in a column
+    // that fits its content made that column, and the page with it, as wide as all of them.
+    contain: inline-size;
+    // Out to the screen's edges, through the page's own margin.
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    // A box that scrolls cuts what sticks out of it, above and below as well: room for the ring
+    // around the chip the keyboard is on, taken back so that nothing moves.
+    margin-block: -0.25rem;
+    padding-block: 0.25rem;
+    // The chip the keyboard goes to stops clear of the edges, where the row fades.
+    scroll-padding-inline: 2.5rem;
+    // A swipe that reaches the row's end stays in the row: it is not the browser's "back".
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    > * {
+      flex: none;
+    }
+
+    // A chip cut at the screen's edge says there are more, but chips end where their texts do, and
+    // now and then one ends just at the edge. So the row fades out at whichever end has more to
+    // show: at its right to begin with, at both once it has moved, at neither end when there is
+    // nothing beyond. Tied to how far the row has scrolled, which not every browser can do yet:
+    // elsewhere the cut chip alone says it.
+    @supports (animation-timeline: scroll()) {
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--bd-fade-start),
+        #000 calc(100% - var(--bd-fade-end)),
+        transparent
+      );
+      animation:
+        swipe-row-start linear both,
+        swipe-row-end linear both;
+      animation-timeline: scroll(self inline), scroll(self inline);
+      animation-range:
+        0 2rem,
+        calc(100% - 2rem) 100%;
+    }
+  }
+}
+
+// Lengths, so that the browser can move them step by step with the row.
+@property --bd-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --bd-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes swipe-row-start {
+  to {
+    --bd-fade-start: 2rem;
+  }
+}
+
+@keyframes swipe-row-end {
+  from {
+    --bd-fade-end: 2rem;
+  }
+}
+
 // The figures behind a chart, folded under it: its busiest hours, or every row it draws. Global, for
 // the pages that have charts (a road's history, the data page) to show them alike.
 .chart-data {

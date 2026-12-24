@@ -164,8 +164,12 @@ describe('RoadPage', () => {
     const page = fixture.nativeElement as HTMLElement;
     const ways = [...page.querySelectorAll<HTMLInputElement>('.ways input')];
 
-    expect(ways.map((input) => input.parentElement?.textContent?.trim())).toEqual([
-      'Los dos sentidos',
+    // "Both" carries its two names: the style sheet shows the long one, or the short one on a phone.
+    const both = ways[0].parentElement;
+    expect(both?.querySelector('.long')?.textContent?.trim()).toBe('Los dos sentidos');
+    expect(both?.querySelector('.short')?.textContent?.trim()).toBe('Ambos');
+    expect(both?.querySelectorAll('span')).toHaveLength(2);
+    expect(ways.slice(1).map((input) => input.parentElement?.textContent?.trim())).toEqual([
       'Hacia Zambrana',
       'Hacia Bilbao',
     ]);
