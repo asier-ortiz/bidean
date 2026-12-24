@@ -20,6 +20,9 @@ The end-to-end suite runs against the whole stack, in a desktop and a phone size
   (`e2e/tests/pages.spec.ts`), and again with the map's legend open, the aerial view on and an
   incident shown in place. A tool like this finds only part of the problems.
 - **Narrow screens** (`pages.spec.ts`): no page scrolls sideways at 320, 360 or 390 px.
+- **Rows that scroll sideways on a phone** (`e2e/tests/phone.spec.ts`): the home page's main roads
+  are one row within a page as wide as the screen, and each road the keyboard goes to is brought
+  wholly into it. A desktop window made as narrow keeps them wrapped.
 - **The keyboard** (`e2e/tests/keyboard.spec.ts`): the skip link leads to the content of the page it
   is on; a page reached from another takes the focus to its heading; nothing the keyboard goes back
   to is left under the header or a road's strip.
@@ -69,7 +72,11 @@ What it found, all fixed in the same change:
   hour) only of their highest. The hexagon map of the data page has no equivalent in text.
 - **Floating notices** leave by themselves after 20 seconds (6 to 9 for what the visitor has just
   done). What they announce stays on the road's page.
-- **The data page's filters** are one row that scrolls sideways on a narrow screen.
+- **Rows that scroll sideways.** On a phone the home page's main roads and each of the data page's
+  filters are one row that a finger scrolls (`SwipeRow`), so part of each is out of sight until it
+  is moved. The row fades at whichever end has more, in the browsers that can tie that to how far
+  it has scrolled; the keyboard and a screen reader reach every chip. Where a mouse is the pointer
+  they wrap, at any width.
 - **Not tried with a screen reader in daily hands.** The review read the accessibility tree; nobody
   who uses VoiceOver, NVDA or JAWS every day has tried the site, and no person with a disability
   has been asked to.
