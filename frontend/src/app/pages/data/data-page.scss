@@ -24,31 +24,9 @@
   gap: 0.5rem;
 }
 
+// Each filter wraps, or on a phone is one row that scrolls sideways (SwipeRow).
 .chips {
-  display: flex;
-  flex-wrap: wrap;
   gap: 0.35rem;
-
-  // On a phone each filter is one row that scrolls sideways, out to the screen's edges so that a
-  // chip cut there says there are more: wrapped, the two took five rows before the first figure.
-  // Only where a finger scrolls it: in a desktop window made narrow a mouse has no way to, and the
-  // chips wrap as they do when it is wide.
-  @media (max-width: 599px) and (pointer: coarse) {
-    position: relative;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    margin-inline: -1rem;
-    padding-inline: 1rem;
-    scrollbar-width: none;
-
-    &::-webkit-scrollbar {
-      display: none;
-    }
-
-    button {
-      flex: none;
-    }
-  }
 
   button {
     display: inline-flex;

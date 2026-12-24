@@ -42,6 +42,7 @@ import { Chart } from '../../shared/chart';
 import { CoverageNote } from '../../shared/coverage-note';
 import { HeatScale } from '../../shared/heat-scale';
 import { RoadBadge } from '../../shared/road-badge';
+import { SwipeRow } from '../../shared/swipe-row';
 
 /** The types a reader filters by; the rest are rare in the history. */
 const TYPES: IncidentType[] = [
@@ -62,7 +63,7 @@ const LEFT_OUT_NAMED = 4;
 
 @Component({
   selector: 'bd-data-page',
-  imports: [Chart, CoverageNote, HeatScale, HexagonMap, RoadBadge, RouterLink],
+  imports: [Chart, CoverageNote, HeatScale, HexagonMap, RoadBadge, RouterLink, SwipeRow],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './data-page.html',
   styleUrl: './data-page.scss',

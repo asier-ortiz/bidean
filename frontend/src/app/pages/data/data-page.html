@@ -7,7 +7,13 @@
 </header>
 
 <div class="filters">
-  <div class="chips" role="group" i18n-aria-label="@@data.periodFilter" aria-label="Periodo">
+  <div
+    class="chips"
+    bdSwipeRow
+    role="group"
+    i18n-aria-label="@@data.periodFilter"
+    aria-label="Periodo"
+  >
     <button
       type="button"
       [attr.aria-pressed]="period() === 'year'"
@@ -36,6 +42,7 @@
   </div>
   <div
     class="chips"
+    bdSwipeRow
     role="group"
     i18n-aria-label="@@data.typeFilter"
     aria-label="Tipo de incidencia"
