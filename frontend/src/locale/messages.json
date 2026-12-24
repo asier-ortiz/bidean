@@ -214,7 +214,7 @@
     "accessibility.limit.cameras": "{$START_TAG_STRONG}Las cámaras:{$CLOSE_TAG_STRONG} las imágenes vienen de las cámaras de tráfico y cambian cada pocos minutos. No llevan una descripción de lo que se ve: solo el nombre de la cámara, su kilómetro y de cuándo es la imagen. ",
     "accessibility.limit.charts": "{$START_TAG_STRONG}Los gráficos:{$CLOSE_TAG_STRONG} cada uno tiene debajo una tabla con sus cifras; en los de día a día y de horas, solo con las más altas. El mapa por zonas de la página de datos no tiene equivalente en texto. ",
     "accessibility.limit.notices": "{$START_TAG_STRONG}Los avisos que aparecen abajo:{$CLOSE_TAG_STRONG} se retiran solos a los pocos segundos. Lo que anuncian sigue en la página de la carretera. ",
-    "accessibility.limit.filters": "{$START_TAG_STRONG}Los filtros de la página de datos:{$CLOSE_TAG_STRONG} en una pantalla estrecha no caben en una fila y hay que moverla de lado. ",
+    "accessibility.limit.rows": "{$START_TAG_STRONG}Las filas que se mueven de lado:{$CLOSE_TAG_STRONG} en un móvil, las carreteras principales de la portada y cada filtro de la página de datos van en una sola fila, que hay que deslizar para verla entera. ",
     "accessibility.limit.tested": "{$START_TAG_STRONG}Quién lo ha probado:{$CLOSE_TAG_STRONG} nadie que use a diario un lector de pantalla ha probado Bidean todavía. ",
     "accessibility.checksTitle": "Cómo se comprueba",
     "accessibility.checksAutomatic": " Cada cambio pasa, antes de publicarse, una comprobación automática de las reglas WCAG 2.1 A y AA (con axe-core) en cada tipo de página, en tamaño de escritorio y de móvil. Una herramienta así solo encuentra una parte de los problemas. ",

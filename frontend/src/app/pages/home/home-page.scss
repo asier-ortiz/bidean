@@ -3,6 +3,10 @@
 .layout {
   display: grid;
   gap: 1.5rem;
+  // As wide as the page, whatever it holds. A column left to fit its content grows with a row that
+  // scrolls sideways (the main roads, on a phone) in a browser too old to keep such a row to the
+  // room it is given, and the whole page with it.
+  grid-template-columns: minmax(0, 1fr);
   grid-template-areas: 'intro' 'mine' 'summary' 'map' 'notable' 'closures' 'works';
 
   @media (min-width: 960px) {
