@@ -23,7 +23,7 @@ import { Icon } from './icon';
         <section
           class="source-warning"
           i18n-aria-label="@@sourceWarning.label"
-          aria-label="Aviso sobre los datos de tráfico"
+          aria-label="Advertencia sobre los datos de tráfico"
         >
           <bd-icon name="warning" />
           @if (warning.silent) {

@@ -9,10 +9,9 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Road } from '../../api/models';
-import { alertSummary } from '../../core/alerts';
+import { AlertSettings } from '../../core/alert-settings';
 import { FollowedRoads, followedLegs } from '../../core/followed-roads';
 import { Formats } from '../../core/format';
-import { weekdayNames } from '../../core/history-charts';
 import {
   INCIDENT_TYPES,
   Incident,
@@ -26,7 +25,7 @@ import { roadEnds } from '../../core/road-finder';
 import { roadSlug } from '../../core/road-code';
 import { legStatus } from '../../core/legs';
 import { wayLabel } from '../../core/ways';
-import { AlertEditor } from '../../shared/alert-editor';
+import { AlertButton } from '../../shared/alert-button';
 import { Icon } from '../../shared/icon';
 import { RoadBadge } from '../../shared/road-badge';
 
@@ -43,36 +42,34 @@ const SHOWN = 5;
 
 /**
  * The roads the visitor follows, each with what is in force on it now in the way it is followed, and
- * their alerts. Roads with something in force come first and are always shown; past five rows, the
- * clear ones fold into one line that already says they are clear.
+ * their notifications: when they come, once they are on, and before that the offer to turn them on.
+ * Roads with something in force come first and are always shown; past five rows, the clear ones fold
+ * into one line that already says they are clear.
  */
 @Component({
   selector: 'bd-followed-roads-panel',
-  imports: [AlertEditor, Icon, RoadBadge, RouterLink],
+  imports: [AlertButton, Icon, RoadBadge, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="head">
       <h2 id="followed-title" i18n="@@home.roadsTitle">Tus carreteras</h2>
-      <button
-        type="button"
-        class="alerts-button"
-        [attr.aria-expanded]="editing()"
-        aria-controls="followed-alerts"
-        (click)="editing.set(!editing())"
-      >
-        <bd-icon [name]="summary() ? 'notifications-active' : 'notifications'" />
-        @if (summary(); as summary) {
-          <span class="visually-hidden" i18n="@@home.roadsAlertsOn">Avisos:</span>
-          <span>{{ summary }}</span>
-        } @else {
-          <span i18n="@@home.roadsAlerts">Avisos</span>
-        }
-      </button>
+      <!-- On, the notifications say when they come, beside the heading. -->
+      @if (followed.alert()) {
+        <bd-alert-button />
+      }
     </div>
-    @if (editing()) {
-      <div id="followed-alerts">
-        <bd-alert-editor (closed)="editing.set(false)" />
-      </div>
+    <!-- Off, they are offered in a line of their own, which says what they are for: a word beside
+         the heading did not. -->
+    @if (!followed.alert()) {
+      <button type="button" class="notify" aria-haspopup="dialog" (click)="alertSettings.show()">
+        <bd-icon name="notifications" />
+        <span class="words">
+          <!-- One under the other; the space is for whoever hears them read out as one name. -->
+          <strong i18n="@@alerts.enable">Activar notificaciones</strong>&ngsp;
+          <span i18n="@@home.alertsInvite">Te avisamos cuando pase algo en ellas.</span>
+        </span>
+        <bd-icon name="chevron-right" class="chevron" />
+      </button>
     }
     <ul class="list" id="followed-list">
       @for (entry of shown(); track entry.road) {
@@ -168,22 +165,47 @@ const SHOWN = 5;
       font-weight: 600;
       font-size: 1.35rem;
     }
-    .alerts-button {
-      display: inline-flex;
+    // Its room is kept before the first paint with the roads' (theme.js), which must know its height.
+    .notify {
+      display: flex;
       align-items: center;
-      gap: 0.35rem;
-      min-height: 2.5rem;
-      padding: 0 0.75rem;
-      border: 0;
-      border-radius: 999px;
+      gap: 0.75rem;
+      box-sizing: border-box;
+      min-height: 3.75rem;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid
+        color-mix(in srgb, var(--mat-sys-primary) 55%, var(--mat-sys-outline-variant));
+      border-radius: 0.875rem;
       background: none;
-      color: var(--mat-sys-primary);
-      font: var(--mat-sys-label-large);
+      color: inherit;
+      font: inherit;
+      text-align: start;
       cursor: pointer;
+
+      > bd-icon:first-child {
+        flex: none;
+        font-size: 1.4rem;
+        color: var(--mat-sys-primary);
+      }
 
       &:hover,
       &:focus-visible {
-        background: var(--mat-sys-surface-container-high);
+        background: var(--mat-sys-surface-container-low);
+      }
+    }
+    .words {
+      display: grid;
+      flex: 1;
+      min-width: 0;
+
+      strong {
+        color: var(--mat-sys-primary);
+        font: var(--mat-sys-label-large);
+      }
+
+      span {
+        color: var(--mat-sys-on-surface-variant);
+        font: var(--mat-sys-body-medium);
       }
     }
     .list {
@@ -271,19 +293,13 @@ export class FollowedRoadsPanel {
    */
   readonly pointed = output<string | null>();
 
-  private readonly followed = inject(FollowedRoads);
+  protected readonly followed = inject(FollowedRoads);
+  protected readonly alertSettings = inject(AlertSettings);
   protected readonly store = inject(IncidentStore);
   private readonly lang = currentLang();
   private readonly formats = new Formats(this.lang);
-  private readonly weekdays = weekdayNames(this.lang);
 
-  protected readonly editing = signal(false);
   protected readonly expanded = signal(false);
-
-  protected readonly summary = computed(() => {
-    const alert = this.followed.alert();
-    return alert ? alertSummary(alert, this.weekdays) : null;
-  });
 
   protected readonly entries = computed<FollowedRoad[]>(() => {
     const byCode = new Map(this.roads().map((road) => [road.code, road]));

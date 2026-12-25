@@ -34,6 +34,7 @@ import {
   shownFolded,
   trafficImpact,
 } from '../../core/incidents';
+import { FollowedRoads } from '../../core/followed-roads';
 import { reloadOnLiveRevision } from '../../core/live';
 import { Formats } from '../../core/format';
 import { currentLang, pagePath } from '../../core/locale';
@@ -45,6 +46,7 @@ import { Now } from '../../core/now';
 import { restricted } from '../../core/passes';
 import { WAYS, Way, concernsWay, wayLabel, waySummary } from '../../core/ways';
 import { IncidentCard } from '../../shared/incident-card';
+import { AlertButton } from '../../shared/alert-button';
 import { FollowButton } from '../../shared/follow-button';
 import { Icon } from '../../shared/icon';
 import { RoadBadge } from '../../shared/road-badge';
@@ -64,6 +66,7 @@ import { slimWhileStuck } from './stuck-strip';
 @Component({
   selector: 'bd-road-page',
   imports: [
+    AlertButton,
     CameraGrid,
     FollowButton,
     Icon,
@@ -95,6 +98,7 @@ export class RoadPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly now = inject(Now);
+  protected readonly followed = inject(FollowedRoads);
   private readonly lang = currentLang();
   private readonly grid = viewChild(CameraGrid);
   private readonly stripMark = viewChild<ElementRef<HTMLElement>>('stripMark');

@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { SwPush } from '@angular/service-worker';
 import { provideApiConfiguration } from '../api/api-configuration';
+import { AlertSettings } from '../core/alert-settings';
 import { Confirmation, Confirmations } from '../core/confirmations';
 import { FollowedRoads, MAX_FOLLOWED } from '../core/followed-roads';
 import { FollowButton } from './follow-button';
@@ -47,7 +48,7 @@ describe('FollowButton', () => {
     ...(fixture.nativeElement as HTMLElement).querySelectorAll('button'),
   ];
 
-  it('follows the road at one tap, and says where it shows', async () => {
+  it('follows the road at one tap, and offers its notifications while they are off', async () => {
     TestBed.inject(FollowedRoads).loaded.set(true);
     const confirmations = said();
     const { fixture, button } = await create();
@@ -59,6 +60,28 @@ describe('FollowButton', () => {
     const [opener] = buttons(fixture);
     expect(opener.textContent).toContain('Siguiendo');
     expect(opener.getAttribute('aria-expanded')).toBe('false');
+    expect(confirmations.map((confirmation) => confirmation.text)).toEqual(['Sigues la BI-631']);
+    expect(confirmations[0].action?.label).toBe('Activar notificaciones');
+    expect(confirmations[0].action?.path).toBeUndefined();
+
+    // Taken up, the offer opens their settings over the page the road was followed on.
+    const settings = TestBed.inject(AlertSettings);
+    expect(settings.open()).toBe(false);
+    confirmations[0].action!.run!();
+    expect(settings.open()).toBe(true);
+  });
+
+  it('says where the road shows once its notifications are on', async () => {
+    const followed = TestBed.inject(FollowedRoads);
+    followed.loaded.set(true);
+    followed.setAlert({ days: [1, 2, 3, 4, 5], from: '07:00', to: '09:30', cleared: true });
+    const confirmations = said();
+    const { fixture, button } = await create();
+
+    button.click();
+    await fixture.whenStable();
+
+    // The road has joined them: nothing is left to offer but the list it is in.
     expect(confirmations).toEqual([
       {
         icon: 'star-filled',

@@ -1,9 +1,9 @@
 <section class="alerts" aria-labelledby="alerts-title">
   <header>
-    <h4 id="alerts-title">
+    <h2 id="alerts-title">
       <bd-icon name="notifications" />
-      <span i18n="@@alerts.title">Avisos en este dispositivo</span>
-    </h4>
+      <span i18n="@@alerts.title">Notificaciones en este dispositivo</span>
+    </h2>
     <button
       type="button"
       class="icon-button"
@@ -18,26 +18,26 @@
   @switch (alerts.availability()) {
     @case ('install') {
       <p class="note" i18n="@@alerts.install">
-        En el iPhone y el iPad los avisos solo llegan a la web instalada: pulsa Compartir, elige
-        «Añadir a pantalla de inicio» y abre Bidean desde ahí.
+        En el iPhone y el iPad las notificaciones solo llegan a la web instalada: pulsa Compartir,
+        elige «Añadir a pantalla de inicio» y abre Bidean desde ahí.
       </p>
     }
     @case ('unsupported') {
       <p class="note" i18n="@@alerts.unsupported">
-        Este navegador no puede recibir avisos de Bidean. Suele pasar en una ventana privada o al
-        abrir la web desde otra aplicación: ábrela en tu navegador habitual.
+        Este navegador no puede recibir notificaciones de Bidean. Suele pasar en una ventana privada
+        o al abrir la web desde otra aplicación: ábrela en tu navegador habitual.
       </p>
     }
     @case ('blocked') {
       <p class="note" i18n="@@alerts.blocked">
-        Has bloqueado las notificaciones de Bidean. Para recibir avisos, permítelas en los ajustes
-        del navegador para esta web.
+        Has bloqueado las notificaciones de Bidean. Para recibirlas, permítelas en los ajustes del
+        navegador para esta web.
       </p>
     }
     @default {
       <p class="note" i18n="@@alerts.explainRoads">
-        Te avisamos de lo que pase en las carreteras que sigues, en tu sentido y solo en los días y
-        horas que elijas. Las obras solo avisan si cortan la carretera.
+        Te avisamos de lo que haya y de lo que vaya pasando en las carreteras que sigues, en tu
+        sentido y solo en los días y horas que elijas. Las obras solo avisan si cortan la carretera.
       </p>
 
       <fieldset class="days">
@@ -82,9 +82,9 @@
         >
           <bd-icon name="notifications-active" />
           @if (alert()) {
-            <span i18n="@@alerts.update">Guardar avisos</span>
+            <span i18n="@@alerts.update">Guardar notificaciones</span>
           } @else {
-            <span i18n="@@alerts.enable">Activar avisos</span>
+            <span i18n="@@alerts.enable">Activar notificaciones</span>
           }
         </button>
         @if (alert()) {
@@ -95,7 +95,7 @@
             (click)="test()"
             i18n="@@alerts.test"
           >
-            Enviar uno de prueba
+            Enviar una de prueba
           </button>
           <button
             type="button"
@@ -104,27 +104,33 @@
             (click)="remove()"
           >
             <bd-icon name="notifications-off" />
-            <span i18n="@@alerts.disable">Quitar avisos</span>
+            <span i18n="@@alerts.disable">Quitar notificaciones</span>
           </button>
         }
       </div>
 
       @switch (message()) {
+        @case ('enabled') {
+          <p class="status" role="status" i18n="@@alerts.enabled">
+            Notificaciones activadas. Te hemos enviado una de prueba: debería llegarte en unos
+            segundos.
+          </p>
+        }
         @case ('saved') {
-          <p class="status" role="status" i18n="@@alerts.saved">Avisos guardados.</p>
+          <p class="status" role="status" i18n="@@alerts.saved">Notificaciones guardadas.</p>
         }
         @case ('removed') {
-          <p class="status" role="status" i18n="@@alerts.removed">Avisos quitados.</p>
+          <p class="status" role="status" i18n="@@alerts.removed">Notificaciones quitadas.</p>
         }
         @case ('tested') {
           <p class="status" role="status" i18n="@@alerts.tested">
-            Aviso de prueba enviado: debería llegarte en unos segundos.
+            Notificación de prueba enviada: debería llegarte en unos segundos.
           </p>
         }
         @case ('failed') {
           <p class="status error" role="alert" i18n="@@alerts.failed">
-            No se han podido guardar los avisos. Si el navegador te pidió permiso, acéptalo y vuelve
-            a intentarlo.
+            No se han podido guardar las notificaciones. Si el navegador te pidió permiso, acéptalo
+            y vuelve a intentarlo.
           </p>
         }
       }

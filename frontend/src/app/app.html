@@ -71,6 +71,11 @@
 
 <bd-live-notices />
 
+<!-- The notifications' settings: fetched the first time they are asked for, and kept from then on. -->
+@defer (when alertSettings.open()) {
+  <bd-alert-dialog />
+}
+
 <footer class="shell-footer">
   <bd-freshness />
   <p i18n="@@shell.attribution">

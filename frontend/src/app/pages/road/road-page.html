@@ -63,6 +63,10 @@
     </div>
     <div class="road-actions">
       <bd-follow-button [road]="roadCode()" [towns]="towns()" [way]="way()" />
+      <!-- A followed road's notifications are one tap from its own page, not only from the home page. -->
+      @if (followed.isFollowed(roadCode())) {
+        <bd-alert-button [compact]="true" />
+      }
       <bd-share-button [title]="shareTitle()" [text]="shareText()" />
     </div>
   </header>
