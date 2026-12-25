@@ -80,7 +80,7 @@ flowchart LR
     browser["Browser or<br/>installed app"]
     push["The browser's<br/>push service"]
 
-    datex -- "every 5 min" --> api
+    datex -- "every 10 min" --> api
     ode --> api
     euskalmet --> api
     osm -- "monthly" --> api
@@ -105,9 +105,11 @@ what is active now and nothing else: what has ended simply stops being listed. *
 traffic API** holds the history since 2021 (some 110,000 road incidents), the cameras and the
 mountain passes, but no end times.
 
-Bidean reads the live feed every five minutes and reconciles it with the incidents it already knows:
-a new situation opens an incident, an edited one updates it, and one missing from two publications in
-a row is cleared. That is how it knows when each one ended, which neither feed says.
+The live feed publishes every ten minutes, at the same seconds past them. Bidean asks for each
+publication as it is due, so that an accident reaches the pages and the alerts within the minute of
+being published, and reconciles it with the incidents it already knows: a new situation opens an
+incident, an edited one updates it, and one missing from two publications in a row is cleared. That
+is how it knows when each one ended, which neither feed says.
 
 The feeds spell the same thing in several ways (`N-I` and `N-1`, `A8` and `A-8`, `Obras`, `Obra` and
 `OBRA`), repeat ids across publishers and place one camera near Paris. One module, `feeds`, is the

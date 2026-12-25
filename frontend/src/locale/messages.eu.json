@@ -182,7 +182,7 @@
     "about.heading": "Bideani buruz",
     "about.lead": " Bideanek Euskadiko errepideetan orain gertatzen ari dena biltzen du: gorabeherak, obrak, kamerak eta mendateak, trafikoko datu ofizialekin. ",
     "about.sourcesTitle": "Nondik datoz datuak",
-    "about.source.incidents": "{$START_TAG_STRONG}Gorabeherak:{$CLOSE_TAG_STRONG} Eusko Jaurlaritzako Trafiko Zuzendaritza, DGTren datuen sarbide-puntuaren bidez. Bideanek bost minuturo irakurtzen ditu.",
+    "about.source.incidents": "{$START_TAG_STRONG}Gorabeherak:{$CLOSE_TAG_STRONG} Eusko Jaurlaritzako Trafiko Zuzendaritza, DGTren datuen sarbide-puntuaren bidez; hamar minuturo argitaratzen ditu. Bideanek argitalpen bakoitza atera bezain laster irakurtzen du. ",
     "about.source.openData": "{$START_TAG_STRONG}Historikoa, kamerak eta mendateak:{$CLOSE_TAG_STRONG} {$START_LINK}Open Data Euskadi{$CLOSE_LINK}, {$START_LINK_1}CC BY 4.0{$CLOSE_LINK} lizentziarekin. ",
     "about.source.weather": "{$START_TAG_STRONG}Eguraldi-abisuak:{$CLOSE_TAG_STRONG} Euskalmet, Euskal Meteorologia Agentzia, Open Data Euskadiren bidez. Bideanek ordu erdiro irakurtzen ditu. ",
     "about.source.map": "{$START_TAG_STRONG}Mapa, trazadurak, udalerrien mugak eta leku-izenak:{$CLOSE_TAG_STRONG} OpenStreetMap (© OpenStreetMap-en laguntzaileak, ODbL lizentzia), OpenFreeMap-en oinarrizko maparekin.",
