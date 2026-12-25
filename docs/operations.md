@@ -65,6 +65,7 @@ Swagger UI and the API's description are served in development only; the descrip
 | `bidean_feed_failures` | Each feed's failed reads in a row |
 | `bidean_incidents_active` | Incidents active now, in force or announced |
 | `bidean_incidents_changes_total` | Incidents opened, updated and cleared by the live feed |
+| `bidean_incidents_publication_lag_seconds` | From the start of an accident, a breakdown, an obstacle or a queue to the publication it was first seen in: how late the pages and the alerts hear of it |
 | `bidean_live_streams` | Pages connected to the live stream |
 | `bidean_push_notifications_total` | Notifications by outcome: sent, gone, failed |
 | `bidean_requests_refused_total` | Requests turned away, by the limit that did it: requests, streams, logins |
