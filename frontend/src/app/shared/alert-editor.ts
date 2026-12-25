@@ -84,8 +84,9 @@ export class AlertEditor implements OnInit {
 
   protected async save(): Promise<void> {
     const first = !this.alert();
-    await this.run('saved', () =>
-      this.apply({
+    this.message.set(null);
+    try {
+      await this.apply({
         days: this.days(),
         from: this.from(),
         to: this.to(),
@@ -93,17 +94,23 @@ export class AlertEditor implements OnInit {
         ...(this.back()
           ? { back: { from: this.backFrom(), to: this.backTo(), reversed: this.reversed() } }
           : {}),
-      }),
-    );
-    if (first && this.message() === 'saved') {
-      // Nothing may happen on these roads for days: the first one is sent now, unasked. Should it
-      // not go (the push service, or one test too many), the alerts are saved all the same.
-      try {
-        await this.alerts.test();
-        this.message.set('enabled');
-      } catch {
-        // Said as saved, which they are.
-      }
+      });
+    } catch {
+      this.message.set('failed');
+      return;
+    }
+    if (!first) {
+      this.message.set('saved');
+      return;
+    }
+    // Nothing may happen on these roads for days: the first one is sent now, unasked. What it says
+    // is said once, when it is known whether it went: should it not (the push service, or one test
+    // too many), the notifications are saved all the same, and that is what is said.
+    try {
+      await this.alerts.test();
+      this.message.set('enabled');
+    } catch {
+      this.message.set('saved');
     }
   }
 
@@ -119,10 +126,7 @@ export class AlertEditor implements OnInit {
     return this.alerts.setRoads(alert);
   }
 
-  private async run(
-    success: 'saved' | 'removed' | 'tested',
-    action: () => Promise<void>,
-  ): Promise<void> {
+  private async run(success: 'removed' | 'tested', action: () => Promise<void>): Promise<void> {
     this.message.set(null);
     try {
       await action();

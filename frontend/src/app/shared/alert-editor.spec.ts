@@ -59,6 +59,26 @@ describe('AlertEditor', () => {
     expect(button('Enviar una de prueba')).toBeDefined();
   });
 
+  it('says nothing until it knows whether the first one went, and then says it once', async () => {
+    let sent!: () => void;
+    alerts.test.mockReturnValue(new Promise<void>((resolve) => (sent = resolve)));
+    const { fixture, button, status } = await create();
+
+    button('Activar notificaciones')!.click();
+    await fixture.whenStable();
+
+    // Saved, and the first one on its way: "saved" would be said only to be taken back at once.
+    expect(TestBed.inject(FollowedRoads).alert()).toEqual(DEFAULT_ALERT);
+    expect(alerts.test).toHaveBeenCalledTimes(1);
+    expect(status()).toBeUndefined();
+
+    sent();
+    // What waited for it goes on in a turn of its own, and is drawn after it.
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+    expect(status()).toContain('Notificaciones activadas.');
+  });
+
   it('saves a change to them without sending another', async () => {
     TestBed.inject(FollowedRoads).setAlert(DEFAULT_ALERT);
     const { fixture, element, button, status } = await create();
