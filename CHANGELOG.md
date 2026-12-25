@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.25.1](https://github.com/asier-ortiz/bidean/compare/v0.25.0...v0.25.1) (2026-12-25)
+
+### Bug Fixes
+
+* **frontend:** let an iPhone's status bar follow the theme ([e639ba9](https://github.com/asier-ortiz/bidean/commit/e639ba915e442a8988a3e47bf1cae1b6034a9771))
+
 ## [0.25.0](https://github.com/asier-ortiz/bidean/compare/v0.24.0...v0.25.0) (2026-12-24)
 
 ### Features
