@@ -20,6 +20,20 @@ export interface AlertSchedule {
   to: string;
   /** Also say when an incident clears. */
   cleared: boolean;
+  /** The way back, on the same days; without it, only the hours above are watched. */
+  back?: WayBack;
+}
+
+/**
+ * The hours of the way back. Whoever drives to work towards Bilbao comes home away from it: a road
+ * followed one way is watched the other way then, unless told not to. One followed both ways is
+ * watched both ways at any hour.
+ */
+export interface WayBack {
+  from: string;
+  to: string;
+  /** Watch the other way of the roads followed one way. */
+  reversed: boolean;
 }
 
 export interface LegStatus {

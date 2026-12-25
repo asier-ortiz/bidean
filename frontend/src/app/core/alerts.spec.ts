@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { SwPush } from '@angular/service-worker';
 import { of } from 'rxjs';
 import { provideApiConfiguration } from '../api/api-configuration';
-import { RoadAlerts, needsInstalling } from './alerts';
+import { RoadAlerts, alertSummary, alertSummaryParts, needsInstalling } from './alerts';
 import { FollowedRoads } from './followed-roads';
 
 describe('RoadAlerts', () => {
@@ -120,6 +120,90 @@ describe('RoadAlerts', () => {
     });
   });
 
+  /** What is sent to the server when the alerts are saved, for a browser already subscribed. */
+  async function saved(schedule: Parameters<RoadAlerts['setRoads']>[0]) {
+    subscribed();
+    const alerts = TestBed.inject(RoadAlerts);
+    const http = TestBed.inject(HttpTestingController);
+    const done = alerts.setRoads(schedule);
+    await Promise.resolve();
+    http.expectOne('/api/v1/push/key').flush({ publicKey: 'server-key' });
+    await new Promise((resolve) => setTimeout(resolve));
+    const request = http.expectOne('/api/v1/push/subscriptions/sub-1');
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await done;
+    return request.request.body.alerts as {
+      legs: { road: string; direction: string | null }[];
+      from: string;
+      to: string;
+    }[];
+  }
+
+  it('watches the roads again in the hours of the way back, those followed one way turned round', async () => {
+    TestBed.inject(FollowedRoads).list.set([{ road: 'AP-68', way: 'DECREASING' }, { road: 'A-8' }]);
+    const mornings = { days: [1, 2, 3, 4, 5], from: '07:00', to: '09:30', cleared: true };
+
+    const sent = await saved({
+      ...mornings,
+      back: { from: '17:00', to: '19:30', reversed: true },
+    });
+
+    // Two alerts as the server knows them, each with its hours: it is told nothing of a way back.
+    expect(sent).toEqual([
+      {
+        name: 'Tus carreteras',
+        legs: [
+          { road: 'AP-68', from: null, to: null, direction: 'DECREASING' },
+          { road: 'A-8', from: null, to: null, direction: null },
+        ],
+        ...mornings,
+      },
+      {
+        name: 'Tus carreteras',
+        legs: [
+          // To work towards the road's first town, home away from it.
+          { road: 'AP-68', from: null, to: null, direction: 'INCREASING' },
+          // Followed both ways, it is watched both ways at any hour.
+          { road: 'A-8', from: null, to: null, direction: null },
+        ],
+        ...mornings,
+        from: '17:00',
+        to: '19:30',
+      },
+    ]);
+  });
+
+  it('watches the same way on the way back when asked to', async () => {
+    TestBed.inject(FollowedRoads).list.set([{ road: 'AP-68', way: 'DECREASING' }]);
+
+    const sent = await saved({
+      ...weekend,
+      back: { from: '18:00', to: '20:00', reversed: false },
+    });
+
+    expect(sent.map((alert) => [alert.from, alert.legs[0].direction])).toEqual([
+      ['10:00', 'DECREASING'],
+      ['18:00', 'DECREASING'],
+    ]);
+  });
+
+  it('sends eight roads to an alert on the way back too', async () => {
+    const roads = Array.from({ length: 9 }, (_, i) => ({ road: `BI-${631 + i}` }));
+    TestBed.inject(FollowedRoads).list.set(roads);
+
+    const sent = await saved({
+      ...weekend,
+      back: { from: '18:00', to: '20:00', reversed: true },
+    });
+
+    expect(sent.map((alert) => [alert.from, alert.legs.length])).toEqual([
+      ['10:00', 8],
+      ['10:00', 1],
+      ['18:00', 8],
+      ['18:00', 1],
+    ]);
+  });
+
   it('follows a road, one way or both, without asking the server while there are no alerts', async () => {
     const alerts = TestBed.inject(RoadAlerts);
     const followed = TestBed.inject(FollowedRoads);
@@ -169,6 +253,31 @@ describe('RoadAlerts', () => {
 
     expect(swPush.unsubscribe).toHaveBeenCalled();
     expect(localStorage.getItem('bidean.push')).toBeNull();
+  });
+});
+
+describe('alertSummary', () => {
+  const weekdays = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
+  const mornings = { days: [1, 2, 3, 4, 5], from: '07:00', to: '09:30', cleared: true };
+
+  it('gives the days as a range when they follow each other, and the hours', () => {
+    expect(alertSummary(mornings, weekdays)).toBe('lun–vie 07:00–09:30');
+    expect(alertSummary({ ...mornings, days: [1, 3] }, weekdays)).toBe('lun, mié 07:00–09:30');
+    expect(alertSummary({ ...mornings, days: [1, 2, 3, 4, 5, 6, 7] }, weekdays)).toBe(
+      'todos los días 07:00–09:30',
+    );
+  });
+
+  it('adds the hours of the way back, as a part of its own', () => {
+    const outAndBack = { ...mornings, back: { from: '17:00', to: '19:30', reversed: true } };
+
+    expect(alertSummary(outAndBack, weekdays)).toBe('lun–vie 07:00–09:30 y 17:00–19:30');
+    // Apart, so that a narrow screen can put it under the first.
+    expect(alertSummaryParts(outAndBack, weekdays)).toEqual([
+      'lun–vie 07:00–09:30',
+      'y 17:00–19:30',
+    ]);
+    expect(alertSummaryParts(mornings, weekdays)).toEqual(['lun–vie 07:00–09:30']);
   });
 });
 

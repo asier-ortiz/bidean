@@ -159,11 +159,15 @@ const SHOWN = 5;
       justify-content: space-between;
       gap: 0.5rem;
     }
+    // The heading keeps its line: beside it, the hours of the way back go under those of the way
+    // out before the heading gives way.
     h2 {
+      flex: none;
       margin: 0;
       font-family: var(--bd-font-condensed);
       font-weight: 600;
       font-size: 1.35rem;
+      white-space: nowrap;
     }
     // Its room is kept before the first paint with the roads' (theme.js), which must know its height.
     .notify {

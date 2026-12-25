@@ -45,6 +45,22 @@ describe('AlertButton', () => {
     expect(TestBed.inject(AlertSettings).open()).toBe(true);
   });
 
+  it('says the hours of the way back too', async () => {
+    TestBed.inject(FollowedRoads).setAlert({
+      ...weekdays,
+      back: { from: '17:00', to: '19:30', reversed: true },
+    });
+    const { button } = await create();
+
+    expect(button()?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Notificaciones: lun–vie 07:00–09:30 y 17:00–19:30',
+    );
+    // Each pair of hours is a part of its own, which may go under the other.
+    expect(
+      [...button()!.querySelectorAll('.hours > span')].map((part) => part.textContent?.trim()),
+    ).toEqual(['lun–vie 07:00–09:30', 'y 17:00–19:30']);
+  });
+
   it('is the bell alone where the hours would not fit, named for whoever cannot see them', async () => {
     TestBed.inject(FollowedRoads).setAlert(weekdays);
     const { button } = await create(true);

@@ -12,8 +12,8 @@ import { update } from '../api/fn/alerts/update';
 import { Alert, Leg as ApiLeg } from '../api/models';
 import { currentLang } from './locale';
 import { FollowedRoad, FollowedRoads } from './followed-roads';
-import { AlertSchedule, Leg } from './legs';
-import { Way } from './ways';
+import { AlertSchedule, Leg, WayBack } from './legs';
+import { Way, oppositeWay } from './ways';
 
 const STORAGE_KEY = 'bidean.push';
 
@@ -56,7 +56,8 @@ const LEGS_PER_ALERT = 8;
  * Web Push alerts for the visitor's followed roads, each one way or both. One push subscription per
  * browser carries them; it is created when the alerts are turned on (when the browser asks for
  * permission) and removed when they are turned off. The roads share one schedule, sent as one alert
- * per eight roads, the most stretches an alert takes.
+ * per eight roads, the most stretches an alert takes, and as many again for the hours of the way
+ * back, when there are any.
  */
 @Injectable({ providedIn: 'root' })
 export class RoadAlerts {
@@ -222,18 +223,27 @@ export class RoadAlerts {
     }
   }
 
+  /**
+   * The schedule as the server takes it: the followed roads, eight to an alert, in the hours of the
+   * way out; and, where there is a way back, the same roads again in its hours, those followed one
+   * way turned round when it asks for that.
+   */
   private alerts(): Alert[] {
-    const legs = this.followed.legs();
     const schedule = this.followed.alert();
-    const alerts: Alert[] = [];
-    if (schedule) {
-      for (let start = 0; start < legs.length; start += LEGS_PER_ALERT) {
-        alerts.push({
-          name: ROADS_ALERT_NAME,
-          legs: legs.slice(start, start + LEGS_PER_ALERT).map(apiLeg),
-          ...schedule,
-        });
-      }
+    if (!schedule) {
+      return [];
+    }
+    const { back, ...out } = schedule;
+    const legs = this.followed.legs();
+    const alerts = eightToAnAlert(legs, out);
+    if (back) {
+      alerts.push(
+        ...eightToAnAlert(back.reversed ? legs.map(turnedRound) : legs, {
+          ...out,
+          from: back.from,
+          to: back.to,
+        }),
+      );
     }
     return alerts;
   }
@@ -265,6 +275,26 @@ function apiLeg(leg: Leg): ApiLeg {
   return { road: leg.road, from: leg.from, to: leg.to, direction: leg.direction ?? null };
 }
 
+/** The same stretch, gone along the other way; one gone along both ways stays as it is. */
+function turnedRound(leg: Leg): Leg {
+  return leg.direction ? { ...leg, direction: oppositeWay(leg.direction) } : leg;
+}
+
+function eightToAnAlert(legs: readonly Leg[], hours: Omit<AlertSchedule, 'back'>): Alert[] {
+  const alerts: Alert[] = [];
+  for (let start = 0; start < legs.length; start += LEGS_PER_ALERT) {
+    alerts.push({
+      name: ROADS_ALERT_NAME,
+      legs: legs.slice(start, start + LEGS_PER_ALERT).map(apiLeg),
+      ...hours,
+    });
+  }
+  return alerts;
+}
+
+/** Evening rush hour: what the way back is proposed with, for the way out of the mornings. */
+export const DEFAULT_WAY_BACK: WayBack = { from: '17:00', to: '19:30', reversed: true };
+
 /** Mondays to Fridays, morning rush hour: when most people drive to work. */
 export const DEFAULT_ALERT: AlertSchedule = {
   days: [1, 2, 3, 4, 5],
@@ -273,8 +303,11 @@ export const DEFAULT_ALERT: AlertSchedule = {
   cleared: true,
 };
 
-/** "lun–vie 07:00–09:30": the days as a range when they follow each other, then the hours. */
-export function alertSummary(alert: AlertSchedule, weekdays: readonly string[]): string {
+/**
+ * "lun–vie 07:00–09:30": the days as a range when they follow each other, then the hours; and, with
+ * a way back, "y 17:00–19:30" as a second part, which a narrow screen may put under the first.
+ */
+export function alertSummaryParts(alert: AlertSchedule, weekdays: readonly string[]): string[] {
   const days = [...alert.days].sort();
   const consecutive = days.every((day, i) => i === 0 || day === days[i - 1] + 1);
   const names =
@@ -283,5 +316,15 @@ export function alertSummary(alert: AlertSchedule, weekdays: readonly string[]):
       : consecutive && days.length > 2
         ? `${weekdays[days[0] - 1]}–${weekdays[days[days.length - 1] - 1]}`
         : days.map((day) => weekdays[day - 1]).join(', ');
-  return `${names} ${alert.from}–${alert.to}`;
+  const out = `${names} ${alert.from}–${alert.to}`;
+  if (!alert.back) {
+    return [out];
+  }
+  const back = `${alert.back.from}–${alert.back.to}`;
+  return [out, $localize`:@@alerts.andBack:y ${back}:hours:`];
+}
+
+/** The same in one line: "lun–vie 07:00–09:30 y 17:00–19:30". */
+export function alertSummary(alert: AlertSchedule, weekdays: readonly string[]): string {
+  return alertSummaryParts(alert, weekdays).join(' ');
 }

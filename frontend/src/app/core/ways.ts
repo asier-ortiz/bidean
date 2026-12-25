@@ -5,6 +5,10 @@ export type Way = 'INCREASING' | 'DECREASING';
 
 export const WAYS: readonly Way[] = ['INCREASING', 'DECREASING'];
 
+export function oppositeWay(way: Way): Way {
+  return way === 'INCREASING' ? 'DECREASING' : 'INCREASING';
+}
+
 /**
  * Whether an incident concerns traffic going one way: all of them do, but those known to concern
  * only the other way. One in both ways, or whose way nobody could work out, may concern anybody.
@@ -13,9 +17,7 @@ export function concernsWay(incident: Incident, way: Way | null | undefined): bo
   if (!way) {
     return true;
   }
-  return (
-    incident.properties.travelDirection !== (way === 'INCREASING' ? 'DECREASING' : 'INCREASING')
-  );
+  return incident.properties.travelDirection !== oppositeWay(way);
 }
 
 /** What whoever goes one way along a road has ahead. */
