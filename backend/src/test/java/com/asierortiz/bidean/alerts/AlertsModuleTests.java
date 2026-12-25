@@ -182,7 +182,9 @@ class AlertsModuleTests {
                 TravelDirection.UNKNOWN,
                 Instant.now(),
                 "impossible",
-                true);
+                true,
+                null,
+                null);
         assertThat(slipRoad.closesRoad()).isFalse();
         publish(slipRoad);
         awaitHandled("GUID_12");
@@ -217,7 +219,9 @@ class AlertsModuleTests {
                 TravelDirection.UNKNOWN,
                 Instant.now().plus(Duration.ofDays(2)),
                 "impossible",
-                false);
+                false,
+                null,
+                null);
         publish(race);
         awaitHandled("GUID_11");
         assertThat(requests()).isEmpty();
@@ -233,7 +237,9 @@ class AlertsModuleTests {
                 TravelDirection.UNKNOWN,
                 Instant.now(),
                 "impossible",
-                false)));
+                false,
+                null,
+                null)));
         await(() -> requests().size() == 1);
 
         assertThat(decrypt(requests().get(0))).contains("\"title\":\"Cortada la AP-68: evento\"");
@@ -410,7 +416,9 @@ class AlertsModuleTests {
                 direction,
                 Instant.now(),
                 "congested",
-                false);
+                false,
+                null,
+                null);
     }
 
     private static IncidentOpened roadworks(String id, String trafficImpact, Instant validFrom) {
@@ -424,7 +432,9 @@ class AlertsModuleTests {
                 TravelDirection.UNKNOWN,
                 validFrom,
                 trafficImpact,
-                false);
+                false,
+                null,
+                null);
     }
 
     private void publish(Object event) {

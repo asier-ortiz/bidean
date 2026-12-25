@@ -1,6 +1,7 @@
 package com.asierortiz.bidean.incidents;
 
 import com.asierortiz.bidean.shared.RoadCode;
+import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -12,6 +13,8 @@ interface IncidentRepository extends JpaRepository<Incident, String> {
     long countByStatus(IncidentStatus status);
 
     List<Incident> findByStatusAndRoadOrderByKmFromAsc(IncidentStatus status, RoadCode road);
+
+    List<Incident> findByStatusAndRoadIn(IncidentStatus status, Collection<RoadCode> roads);
 
     /** Active incidents whose geometry falls in a viewport; {@code &&} lets PostGIS use the GiST index. */
     @Query(value = """

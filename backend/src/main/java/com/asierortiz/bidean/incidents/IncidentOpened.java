@@ -7,9 +7,11 @@ import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
 /**
- * An incident appeared in the live feed, or came back after it had been cleared.
+ * An incident appeared in the live feed, or came back after it had been cleared. It is also the shape
+ * an incident in force is told in to whoever asks for them ({@link IncidentsInForce}): on its own it
+ * says what happened, where and which way.
  *
- * @param direction the destination the feed names, e.g. {@code BILBAO}
+ * @param direction the destination the feed names, as the feed writes it, e.g. {@code BILBAO}
  * @param travelDirection which way along the road that is; events stored before it existed read as
  *     {@link TravelDirection#UNKNOWN}
  * @param validFrom when the incident started according to the publisher; on the first run after a
@@ -21,6 +23,12 @@ import org.jspecify.annotations.Nullable;
  * @param junction on the slip roads of the junction at {@code kmFrom}, not on the road itself; events
  *     stored before it existed read as false, which is why it is not a primitive: Jackson refuses to
  *     read a missing value into one
+ * @param towards that destination under the name its own page goes by when it is a municipality
+ *     ({@code Irun} for {@code IRÚN}), and as the feed wrote it otherwise ({@code MADRID}); null when the
+ *     feed names none, and in events stored before it existed
+ * @param town the municipality the incident is in, under the name its page goes by: the one the feed
+ *     names, else the one it lies in or starts in; null when neither says, and in events stored before
+ *     it existed
  */
 public record IncidentOpened(
         String incidentId,
@@ -32,7 +40,9 @@ public record IncidentOpened(
         TravelDirection travelDirection,
         Instant validFrom,
         @Nullable String trafficImpact,
-        Boolean junction) {
+        Boolean junction,
+        @Nullable String towards,
+        @Nullable String town) {
 
     public IncidentOpened {
         if (travelDirection == null) {
