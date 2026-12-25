@@ -16,7 +16,9 @@ import org.jspecify.annotations.Nullable;
  * What a browser wants to hear about, under one name: its stretches of road (the roads its visitor
  * follows, eight to an alert), on which days and between which hours
  * (Basque local time; a window that ends before it starts runs past midnight), and whether to say so
- * when the incident clears.
+ * when the incident clears. A browser that watches its way out and its way back sends the same roads
+ * twice, each time with the hours of one of them, and with the roads it follows one way turned round
+ * for the way back.
  *
  * @param days ISO weekdays, 1 Monday … 7 Sunday
  */

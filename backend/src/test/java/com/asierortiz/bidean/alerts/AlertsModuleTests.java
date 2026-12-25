@@ -434,7 +434,38 @@ class AlertsModuleTests {
     }
 
     @Test
-    void takesTheAlertsOfTwentyTripsAndFortyFollowedRoadsButNoMore() throws Exception {
+    void tellsOfTheOtherWayInTheHoursOfTheWayBack() throws Exception {
+        LocalTime now = LocalTime.now(ZoneId.of("Europe/Madrid"));
+        // The way out towards higher kilometres, hours from now; the way back, the other way, now.
+        Alert out = new Alert(
+                "Tus carreteras",
+                List.of(new Alert.Leg("AP-68", null, null, TravelDirection.INCREASING)),
+                List.of(1, 2, 3, 4, 5, 6, 7),
+                now.plusHours(2),
+                now.plusHours(3),
+                true);
+        Alert back = new Alert(
+                "Tus carreteras",
+                List.of(new Alert.Leg("AP-68", null, null, TravelDirection.DECREASING)),
+                List.of(1, 2, 3, 4, 5, 6, 7),
+                LocalTime.MIN,
+                LocalTime.MAX,
+                true);
+        Subscribed subscribed = subscribe(out);
+        assertThat(change(subscribed, List.of(out, back))).hasStatus(HttpStatus.NO_CONTENT);
+
+        onTheRoads(accident("GUID_60", TravelDirection.INCREASING));
+        dispatcher.reconcile();
+        assertThat(requests()).isEmpty();
+
+        onTheRoads(accident("GUID_60", TravelDirection.INCREASING), accident("GUID_61", TravelDirection.DECREASING));
+        dispatcher.reconcile();
+        assertThat(titles()).containsExactly("Accidente en la AP-68");
+        assertThat(decrypt(requests().get(0))).contains("#incident-GUID_61");
+    }
+
+    @Test
+    void takesTheAlertsOfFortyFollowedRoadsOutAndBackButNoMore() throws Exception {
         Subscribed subscribed = subscribe(allDay());
 
         assertThat(update(subscribed, PushController.MAX_ALERTS)).hasStatus(HttpStatus.NO_CONTENT);
@@ -572,11 +603,16 @@ class AlertsModuleTests {
 
     private org.springframework.test.web.servlet.assertj.MvcTestResult change(Subscribed subscribed, Alert alert)
             throws Exception {
+        return change(subscribed, List.of(alert));
+    }
+
+    private org.springframework.test.web.servlet.assertj.MvcTestResult change(Subscribed subscribed, List<Alert> alerts)
+            throws Exception {
         return mvc.put()
                 .uri("/api/v1/push/subscriptions/{id}", subscribed.id())
                 .header(PushController.TOKEN_HEADER, subscribed.token())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(new PushController.SubscriptionUpdate("es", List.of(alert))))
+                .content(json.writeValueAsString(new PushController.SubscriptionUpdate("es", alerts)))
                 .exchange();
     }
 
