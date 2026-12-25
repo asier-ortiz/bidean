@@ -16,10 +16,10 @@ import org.springframework.stereotype.Component;
  * service or the database did not answer), or the server stopped halfway. Until now they waited for
  * someone to see their number in the admin area and press the button.
  *
- * <p>An event is news for a while only. One that has waited an hour is dropped: the alert it would
- * send is late (the alerts' listener itself leaves out what began over an hour ago) and the pages it
- * would tell have long since read the incidents again. Dropping also keeps an event no listener will
- * ever take from being tried for ever.
+ * <p>An event is news for a while only. One that has waited an hour is dropped: the alerts look at
+ * what is in force every minute, whatever became of the event that would have told them, and the pages
+ * it would tell have long since read the incidents again. Dropping also keeps an event no listener
+ * will ever take from being tried for ever.
  *
  * <p>One event is not taken from here: given to its listener a second time and never picked up. The
  * events' registry calls that one failed after five minutes ({@code

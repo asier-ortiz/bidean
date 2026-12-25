@@ -6,11 +6,15 @@ import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anySet;
+import static org.mockito.BDDMockito.given;
 
 import com.asierortiz.bidean.TestcontainersConfiguration;
+import com.asierortiz.bidean.feeds.FeedHealth;
 import com.asierortiz.bidean.incidents.IncidentCleared;
 import com.asierortiz.bidean.incidents.IncidentOpened;
-import com.asierortiz.bidean.incidents.IncidentStarted;
+import com.asierortiz.bidean.incidents.IncidentsInForce;
+import com.asierortiz.bidean.incidents.PublicationApplied;
 import com.asierortiz.bidean.shared.IncidentType;
 import com.asierortiz.bidean.shared.RoadCode;
 import com.asierortiz.bidean.shared.TravelDirection;
@@ -26,6 +30,8 @@ import java.time.ZoneId;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,14 +45,16 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Alerts end to end: subscribing over the API, incident events from the incidents module, and the
- * encrypted, signed request a push service (WireMock) receives, decrypted with the browser's key.
+ * Alerts end to end: subscribing over the API, what the incidents module says is in force and the
+ * events it publishes, and the encrypted, signed request a push service (WireMock) receives, decrypted
+ * with the browser's key.
  */
 @ApplicationModuleTest
 @AutoConfigureMockMvc
@@ -70,6 +78,19 @@ class AlertsModuleTests {
         registry.add("bidean.push.allowed-hosts", () -> "localhost");
         registry.add("bidean.push.allow-http", () -> "true");
     }
+
+    static final Pattern TITLE = Pattern.compile("\"title\":\"([^\"]*)\"");
+
+    /** Nothing on the roads unless a test says so. */
+    @MockitoBean
+    IncidentsInForce inForce;
+
+    /** The live feed is fresh unless a test says otherwise. */
+    @MockitoBean
+    FeedHealth feeds;
+
+    @Autowired
+    AlertDispatcher dispatcher;
 
     @Autowired
     MockMvcTester mvc;
@@ -108,12 +129,13 @@ class AlertsModuleTests {
     }
 
     @Test
-    void notifiesOnceAboutAnAccidentOnATripAndAgainWhenItClears() throws Exception {
+    void tellsOnceOfWhatIsOnTheRoadAndAgainWhenItClears() throws Exception {
         subscribe(allDay());
+        onTheRoads(accident("GUID_1"));
 
-        publish(accident("GUID_1"));
-        await(() -> requests().size() == 1);
-        publish(accident("GUID_1"));
+        dispatcher.reconcile();
+        dispatcher.reconcile();
+        assertThat(requests()).hasSize(1);
         publish(new IncidentCleared(
                 "GUID_1", IncidentType.ACCIDENT, RoadCode.valueOf("AP-68"), Instant.now(), Duration.ofMinutes(40)));
         await(() -> requests().size() == 2);
@@ -121,9 +143,13 @@ class AlertsModuleTests {
         String opened = decrypt(requests().get(0));
         assertThat(opened)
                 .contains("\"title\":\"Accidente en la AP-68\"")
-                .contains("\"body\":\"km 30 · Casa → trabajo\"")
-                .contains("\"url\":\"/es/carretera/ap-68\"");
-        assertThat(decrypt(requests().get(1))).contains("Despejado en la AP-68: accidente");
+                // The town, the kilometre, which way and since when: "desde las 07:12".
+                .contains("\"body\":\"Orozko, km 30 · sentido Bilbao · desde la")
+                .contains("\"url\":\"/es/carretera/ap-68#incident-GUID_1\"");
+        assertThat(decrypt(requests().get(1)))
+                .contains("\"title\":\"Despejado en la AP-68: accidente\"")
+                .contains("\"body\":\"Ya no figura en los datos de Tráfico\"")
+                .contains("\"url\":\"/es/carretera/ap-68#incident-GUID_1\"");
         LoggedRequest request = requests().get(0);
         assertThat(request.getHeader("Content-Encoding")).isEqualTo("aes128gcm");
         assertThat(request.getHeader("TTL")).isEqualTo("3600");
@@ -131,40 +157,69 @@ class AlertsModuleTests {
     }
 
     @Test
-    void staysQuietOutsideTheTripsHoursAndAboutRoadworks() throws Exception {
+    void tellsAsItsHoursOpenOfWhatWasAlreadyThere() throws Exception {
+        // An accident of forty minutes ago; a breakdown of three hours ago, which may be long over; and
+        // works that have closed the road for three days.
+        onTheRoads(
+                accident("GUID_20", Instant.now().minus(Duration.ofMinutes(40)), "congested"),
+                new IncidentOpened(
+                        "GUID_21",
+                        IncidentType.BREAKDOWN,
+                        RoadCode.valueOf("AP-68"),
+                        12.0,
+                        null,
+                        null,
+                        TravelDirection.UNKNOWN,
+                        Instant.now().minus(Duration.ofHours(3)),
+                        "freeFlow",
+                        false,
+                        null,
+                        null),
+                roadworks("GUID_22", "impossible", Instant.now().minus(Duration.ofDays(3))));
+        subscribe(allDay());
+
+        dispatcher.reconcile();
+
+        // The closed road first. Nothing rang when either began: whoever listens now hears of both.
+        assertThat(titles()).containsExactly("Cortada la AP-68: obras", "Accidente en la AP-68");
+        // What began days ago is told without an hour.
+        assertThat(decrypt(requests().get(0))).contains("\"body\":\"km 30\"");
+    }
+
+    @Test
+    void staysQuietOutsideItsHoursAndAboutRoadworks() throws Exception {
         LocalTime now = LocalTime.now(ZoneId.of("Europe/Madrid"));
         subscribe(new Alert(
-                "Casa → trabajo",
+                "Tus carreteras",
                 List.of(new Alert.Leg("AP-68", 0.0, 40.0, null)),
                 List.of(1, 2, 3, 4, 5, 6, 7),
                 now.plusHours(2),
                 now.plusHours(3),
                 true));
+        onTheRoads(accident("GUID_2"));
 
-        publish(accident("GUID_2"));
-        // Listeners run asynchronously: this one has to be done (not) sending before the alerts change.
-        awaitHandled("GUID_2");
+        dispatcher.reconcile();
         assertThat(requests()).isEmpty();
 
         subscribe(allDay());
-        publish(roadworks("GUID_3", "freeFlow", Instant.now()));
-        awaitHandled("GUID_3");
+        onTheRoads(roadworks("GUID_3", "freeFlow", Instant.now()));
+        dispatcher.reconcile();
         assertThat(requests()).isEmpty();
     }
 
     @Test
     void tellsOfRoadworksThatCloseTheRoadAndOfTheirEnd() throws Exception {
         subscribe(allDay());
+        onTheRoads(roadworks("GUID_10", "impossible", Instant.now()));
 
-        publish(roadworks("GUID_10", "impossible", Instant.now()));
-        await(() -> requests().size() == 1);
+        dispatcher.reconcile();
         publish(new IncidentCleared(
                 "GUID_10", IncidentType.ROADWORKS, RoadCode.valueOf("AP-68"), Instant.now(), Duration.ofHours(6)));
         await(() -> requests().size() == 2);
 
         assertThat(decrypt(requests().get(0)))
                 .contains("\"title\":\"Cortada la AP-68: obras\"")
-                .contains("\"body\":\"km 30 · Casa → trabajo\"");
+                .contains("\"body\":\"km 30 · desde la");
         assertThat(decrypt(requests().get(1))).contains("Despejado en la AP-68: obras");
     }
 
@@ -186,14 +241,14 @@ class AlertsModuleTests {
                 null,
                 null);
         assertThat(slipRoad.closesRoad()).isFalse();
-        publish(slipRoad);
-        awaitHandled("GUID_12");
+        onTheRoads(slipRoad);
+        dispatcher.reconcile();
 
         assertThat(requests()).isEmpty();
     }
 
     @Test
-    void readsAnOpenedIncidentStoredBeforeJunctionsWereTold() {
+    void readsAnOpenedIncidentStoredBeforeItSaidWhereItIs() {
         // Events wait in the publication log as JSON, and one written by an earlier release is read by this one.
         IncidentOpened stored = json.readValue("""
                 {"incidentId":"GUID_13","type":"ROADWORKS","road":{"value":"AP-68"},"kmFrom":30.0,"kmTo":null,
@@ -203,46 +258,8 @@ class AlertsModuleTests {
 
         assertThat(stored.junction()).isFalse();
         assertThat(stored.closesRoad()).isTrue();
-    }
-
-    @Test
-    void saysNothingOfWhatIsAnnouncedAheadUntilItBegins() throws Exception {
-        subscribe(allDay());
-        // A race that closes the road, published days before: nothing yet.
-        IncidentOpened race = new IncidentOpened(
-                "GUID_11",
-                IncidentType.EVENT,
-                RoadCode.valueOf("AP-68"),
-                30.0,
-                null,
-                null,
-                TravelDirection.UNKNOWN,
-                Instant.now().plus(Duration.ofDays(2)),
-                "impossible",
-                false,
-                null,
-                null);
-        publish(race);
-        awaitHandled("GUID_11");
-        assertThat(requests()).isEmpty();
-
-        // The day comes, and the feed still carries it.
-        publish(new IncidentStarted(new IncidentOpened(
-                "GUID_11",
-                IncidentType.EVENT,
-                RoadCode.valueOf("AP-68"),
-                30.0,
-                null,
-                null,
-                TravelDirection.UNKNOWN,
-                Instant.now(),
-                "impossible",
-                false,
-                null,
-                null)));
-        await(() -> requests().size() == 1);
-
-        assertThat(decrypt(requests().get(0))).contains("\"title\":\"Cortada la AP-68: evento\"");
+        assertThat(stored.towards()).isNull();
+        assertThat(stored.town()).isNull();
     }
 
     @Test
@@ -255,11 +272,97 @@ class AlertsModuleTests {
                 LocalTime.MAX,
                 true));
 
-        publish(accident("GUID_8", TravelDirection.DECREASING));
-        awaitHandled("GUID_8");
+        onTheRoads(accident("GUID_8", TravelDirection.DECREASING));
+        dispatcher.reconcile();
         assertThat(requests()).isEmpty();
 
-        publish(accident("GUID_9", TravelDirection.BOTH));
+        onTheRoads(accident("GUID_8", TravelDirection.DECREASING), accident("GUID_9", TravelDirection.BOTH));
+        dispatcher.reconcile();
+        assertThat(requests()).hasSize(1);
+        assertThat(decrypt(requests().get(0))).contains("\"body\":\"Orozko, km 30 · ambos sentidos · desde la");
+    }
+
+    @Test
+    void saysNothingWhileTheLiveFeedIsStale() throws Exception {
+        subscribe(allDay());
+        onTheRoads(accident("GUID_15"));
+
+        // What the feed still lists is days old, as from 21 Dec 2026: it may have changed on the roads since.
+        given(feeds.liveTrafficStale()).willReturn(true);
+        dispatcher.reconcile();
+        assertThat(requests()).isEmpty();
+
+        given(feeds.liveTrafficStale()).willReturn(false);
+        dispatcher.reconcile();
+        assertThat(requests()).hasSize(1);
+    }
+
+    @Test
+    void saysThatItClearedOnlyWithinItsHours() throws Exception {
+        Subscribed subscribed = subscribe(allDay());
+        onTheRoads(accident("GUID_14"));
+        dispatcher.reconcile();
+        assertThat(requests()).hasSize(1);
+
+        // The publisher withdraws the accident once the browser's hours are over, in the small hours say.
+        LocalTime now = LocalTime.now(ZoneId.of("Europe/Madrid"));
+        assertThat(change(
+                        subscribed,
+                        new Alert(
+                                "Tus carreteras",
+                                List.of(new Alert.Leg("AP-68", 0.0, 40.0, null)),
+                                List.of(1, 2, 3, 4, 5, 6, 7),
+                                now.plusHours(2),
+                                now.plusHours(3),
+                                true)))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        publish(new IncidentCleared(
+                "GUID_14", IncidentType.ACCIDENT, RoadCode.valueOf("AP-68"), Instant.now(), Duration.ofHours(9)));
+        awaitHandled("GUID_14");
+
+        assertThat(requests()).hasSize(1);
+    }
+
+    @Test
+    void tellsOfThreeAtOnceAndCountsTheRest() throws Exception {
+        subscribe(allDay());
+        onTheRoads(
+                accident("GUID_30"),
+                accident("GUID_31"),
+                accident("GUID_32"),
+                accident("GUID_33"),
+                accident("GUID_34"));
+
+        dispatcher.reconcile();
+        dispatcher.reconcile();
+
+        assertThat(requests()).hasSize(4);
+        assertThat(decrypt(requests().get(3)))
+                .contains("\"title\":\"Tus carreteras: 2 incidencias más\"")
+                .contains("\"body\":\"AP-68\"")
+                .contains("\"url\":\"/es/\"");
+    }
+
+    @Test
+    void tellsOnceMoreWhenWhatItToldOfComesToCloseTheRoad() throws Exception {
+        subscribe(allDay());
+        onTheRoads(accident("GUID_40"));
+        dispatcher.reconcile();
+
+        onTheRoads(accident("GUID_40", Instant.now(), "impossible"));
+        dispatcher.reconcile();
+        dispatcher.reconcile();
+
+        assertThat(titles()).containsExactly("Accidente en la AP-68", "Cortada la AP-68: accidente");
+    }
+
+    @Test
+    void looksAgainAfterEveryPublicationOfTheLiveFeed() throws Exception {
+        subscribe(allDay());
+        onTheRoads(accident("GUID_50"));
+
+        publish(new PublicationApplied(Instant.now(), 1, 0, 0, 1));
+
         await(() -> requests().size() == 1);
     }
 
@@ -268,13 +371,16 @@ class AlertsModuleTests {
         pushService.stubFor(
                 post(urlPathEqualTo("/push/browser")).willReturn(aResponse().withStatus(410)));
         subscribe(allDay());
+        onTheRoads(accident("GUID_4"), accident("GUID_5"));
 
-        publish(accident("GUID_4"));
+        dispatcher.reconcile();
 
-        await(() -> jdbc.sql("SELECT count(*) FROM push_subscription")
+        assertThat(jdbc.sql("SELECT count(*) FROM push_subscription")
                         .query(Integer.class)
-                        .single()
-                == 0);
+                        .single())
+                .isZero();
+        // Gone at the first notification: the second was not tried.
+        assertThat(requests()).hasSize(1);
     }
 
     @Test
@@ -393,7 +499,7 @@ class AlertsModuleTests {
 
     private static Alert allDay() {
         return new Alert(
-                "Casa → trabajo",
+                "Tus carreteras",
                 List.of(new Alert.Leg("AP-68", 0.0, 40.0, null)),
                 List.of(1, 2, 3, 4, 5, 6, 7),
                 LocalTime.MIN,
@@ -401,11 +507,26 @@ class AlertsModuleTests {
                 true);
     }
 
+    /** What the incidents module says is in force on the roads it is asked about. */
+    private void onTheRoads(IncidentOpened... incidents) {
+        given(inForce.on(anySet())).willReturn(List.of(incidents));
+    }
+
+    /** An accident that has just happened on the AP-68 at km 30, in Orozko, towards Bilbao. */
     private static IncidentOpened accident(String id) {
         return accident(id, TravelDirection.DECREASING);
     }
 
     private static IncidentOpened accident(String id, TravelDirection direction) {
+        return accident(id, direction, Instant.now(), "congested");
+    }
+
+    private static IncidentOpened accident(String id, Instant validFrom, String trafficImpact) {
+        return accident(id, TravelDirection.DECREASING, validFrom, trafficImpact);
+    }
+
+    private static IncidentOpened accident(
+            String id, TravelDirection direction, Instant validFrom, String trafficImpact) {
         return new IncidentOpened(
                 id,
                 IncidentType.ACCIDENT,
@@ -414,13 +535,14 @@ class AlertsModuleTests {
                 null,
                 "BILBAO",
                 direction,
-                Instant.now(),
-                "congested",
+                validFrom,
+                trafficImpact,
                 false,
-                null,
-                null);
+                "Bilbao",
+                "Orozko");
     }
 
+    /** Works at km 30 of the AP-68, of which the feed names neither a town nor a destination. */
     private static IncidentOpened roadworks(String id, String trafficImpact, Instant validFrom) {
         return new IncidentOpened(
                 id,
@@ -435,6 +557,27 @@ class AlertsModuleTests {
                 false,
                 null,
                 null);
+    }
+
+    /** The titles of the notifications sent, in the order they were. */
+    private List<String> titles() throws Exception {
+        List<String> titles = new java.util.ArrayList<>();
+        for (LoggedRequest request : requests()) {
+            Matcher title = TITLE.matcher(decrypt(request));
+            assertThat(title.find()).isTrue();
+            titles.add(title.group(1));
+        }
+        return titles;
+    }
+
+    private org.springframework.test.web.servlet.assertj.MvcTestResult change(Subscribed subscribed, Alert alert)
+            throws Exception {
+        return mvc.put()
+                .uri("/api/v1/push/subscriptions/{id}", subscribed.id())
+                .header(PushController.TOKEN_HEADER, subscribed.token())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(new PushController.SubscriptionUpdate("es", List.of(alert))))
+                .exchange();
     }
 
     private void publish(Object event) {

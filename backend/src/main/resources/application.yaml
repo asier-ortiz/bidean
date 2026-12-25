@@ -153,6 +153,11 @@ bidean:
     request-delay: 300ms
     # Ten pages of a busy day per transaction; the import's position is saved with each.
     chunk-size: 200
+  alerts:
+    # How often the browsers whose hours are open are told of what is in force on their roads, besides
+    # after every publication of the live feed: hours that open between two publications, or alerts
+    # just turned on, need not wait for the next.
+    check-interval: 1m
   push:
     # Who to contact about this server, sent to push services with every notification (RFC 8292).
     subject: https://github.com/asier-ortiz/bidean

@@ -7,9 +7,11 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -116,17 +118,31 @@ class PushSubscriptions {
                 == 1;
     }
 
-    boolean delivered(UUID subscription, String incident, String kind) {
+    /** Whether a browser has been told of an incident, as something on the road or as what closes it. */
+    boolean toldOf(UUID subscription, String incident) {
         return jdbc.sql("""
                         SELECT count(*) FROM push_delivery
-                        WHERE subscription_id = :subscription AND incident_id = :incident AND kind = :kind
+                        WHERE subscription_id = :subscription AND incident_id = :incident
+                          AND kind IN ('OPENED', 'CLOSED')
                         """)
                         .param("subscription", subscription)
                         .param("incident", incident)
-                        .param("kind", kind)
                         .query(Integer.class)
                         .single()
                 > 0;
+    }
+
+    /** What every browser has been told of some incidents: one question for a whole look at the roads. */
+    Set<Told> told(Collection<String> incidents) {
+        if (incidents.isEmpty()) {
+            return Set.of();
+        }
+        return Set.copyOf(jdbc.sql(
+                        "SELECT subscription_id, incident_id, kind FROM push_delivery WHERE incident_id IN (:incidents)")
+                .param("incidents", incidents)
+                .query((rs, row) -> new Told(
+                        rs.getObject("subscription_id", UUID.class), rs.getString("incident_id"), rs.getString("kind")))
+                .list());
     }
 
     void succeeded(UUID id) {
@@ -179,4 +195,7 @@ class PushSubscriptions {
     }
 
     record Created(UUID id, String token) {}
+
+    /** @param kind what was said of the incident: that it is there, that it closes the road, or that it cleared */
+    record Told(UUID subscription, String incident, String kind) {}
 }
