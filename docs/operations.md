@@ -39,9 +39,10 @@ From outside, three addresses say how it is:
   the live feed's publisher has published within the hour and no module event is stuck, and with
   `503` otherwise, saying what is wrong.
 
-The pages warn their visitors of the same stale live feed above their content. The monthly imports
-from OpenStreetMap count among the feeds, and a feed never set up (Euskalmet's, without a key) does
-not make it fail.
+The pages warn their visitors of the same stale live feed above their content, and the alerts send
+nothing while it lasts: they tell of what is in force, and a feed that has stopped still lists what
+was. The monthly imports from OpenStreetMap count among the feeds, and a feed never set up
+(Euskalmet's, without a key) does not make it fail.
 
 A module event whose listener did not finish is delivered again every five minutes, and dropped
 after an hour, when it is no longer news.

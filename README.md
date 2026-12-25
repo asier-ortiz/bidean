@@ -38,9 +38,9 @@ ads.
   something happens on a road you follow.
 - **Your roads**: follow a road with one tap, both ways or towards one of its ends ("Hacia Bilbao"),
   and the home page shows at a glance what is on it. They stay in your browser.
-- **Alerts** (optional): a Web Push notification when an accident, a breakdown or a closed road
-  appears on a road you follow, in the way you follow it and only on the days and hours you choose,
-  and again when it clears.
+- **Alerts** (optional): a Web Push notification of an accident, a breakdown or a closed road on a
+  road you follow, in the way you follow it and only on the days and hours you choose: what is
+  already there as your hours open, what happens while they last, and when it clears.
 - **Mountain passes**: in winter, what each of the 84 passes allows cars, lorries and articulated
   lorries.
 - **Weather warnings**: Euskalmet's official warnings for snow, frost, rain and wind, for today and
@@ -136,9 +136,17 @@ Government's orthophoto, from geoEuskadi, and the Instituto Geográfico Nacional
 
 Every change to an incident (opened, updated, cleared) is published as an event inside the
 application, and two modules listen. `live` relays it to the pages people have open, as server-sent
-events, so an accident shows within seconds of the reading that found it. `alerts` works out who
-follows that road, in that way and at that hour, and sends each a Web Push notification, and another
-when it clears.
+events, so an accident shows within seconds of the reading that found it.
+
+`alerts` does not wait for an incident to begin. After every publication of the feed, and every
+minute besides, it asks what is in force on the roads of the browsers whose hours are open, in the
+way each follows them, and sends a Web Push notification of what a browser has not heard of. Hours
+that open at seven are told of the accident of ten to seven, which nothing would have told them of
+when it happened. A notification names the town, the kilometre, the way and the hour ("Zarautz,
+km 30 · sentido Bilbao · desde las 07:12") and opens the road's page on that incident, with its
+nearest camera. One more is sent if the road comes to be closed, and another when it clears, within
+those hours only. While the live feed is silent the alerts are too: what a feed that has stopped
+still lists is not passed on as news.
 
 Events are kept in the database until their listener has finished (Spring Modulith's event
 publication registry). One that failed is delivered again every five minutes, and dropped after an
