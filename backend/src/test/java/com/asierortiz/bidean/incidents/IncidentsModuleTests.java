@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
@@ -105,6 +106,9 @@ class IncidentsModuleTests {
     IncidentsInForce inForce;
 
     @Autowired
+    LiveIncidentSchedule schedule;
+
+    @Autowired
     MockMvcTester mvc;
 
     @Autowired
@@ -191,6 +195,19 @@ class IncidentsModuleTests {
                     assertThat(incident.travelDirection()).isEqualTo(TravelDirection.UNKNOWN);
                 });
         assertThat(inForce.on(Set.of())).isEmpty();
+    }
+
+    @Test
+    void asksTheFeedWhenItIsTimeToAndNotAtEveryLookAtTheClock() {
+        given(feed.fetch()).willReturn(snapshot(nextPublication(), accident("GUID_70")));
+
+        // The clock is looked at every few seconds; the feed has just been asked.
+        schedule.poll();
+        schedule.poll();
+        schedule.poll();
+
+        verify(feed, times(1)).fetch();
+        assertThat(incidents.findById("GUID_70")).isPresent();
     }
 
     @Test

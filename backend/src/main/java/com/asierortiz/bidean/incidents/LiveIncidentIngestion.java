@@ -64,6 +64,11 @@ class LiveIncidentIngestion {
         this.anchors = anchors;
     }
 
+    /** The publisher's time of the publication last applied; null until one has been, since the start. */
+    @Nullable Instant lastPublication() {
+        return lastPublication.get();
+    }
+
     /**
      * @return what changed, or empty when the feed has not published anything new since the last run
      * @throws com.asierortiz.bidean.feeds.FeedUnavailableException when the feed cannot be read
