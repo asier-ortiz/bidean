@@ -110,9 +110,9 @@ final class AlertMessages {
 
     static String test(String lang) {
         return switch (lang) {
-            case "eu" -> "Abisuak aktibatuta daude";
+            case "eu" -> "Jakinarazpenak aktibatuta daude";
             case "en" -> "Alerts are on";
-            default -> "Los avisos están activados";
+            default -> "Las notificaciones están activadas";
         };
     }
 
