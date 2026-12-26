@@ -47,7 +47,14 @@ import { Icon } from './icon';
       align-items: flex-start;
       gap: 0.6rem;
       padding: 0.75rem max(1rem, env(safe-area-inset-left));
-      background: var(--mat-sys-error-container);
+      // In light, Material's pale red under its dark one. In dark its container is a vivid red
+      // (#93000a) which, as a band across every page for as long as the source says nothing,
+      // shouted over all that lies under it: there it is mixed into the page's own dark, and the
+      // words stay as light (12.7:1).
+      background: light-dark(
+        var(--mat-sys-error-container),
+        color-mix(in srgb, var(--mat-sys-error-container) 35%, var(--mat-sys-surface))
+      );
       color: var(--mat-sys-on-error-container);
       border-bottom: 1px solid var(--mat-sys-outline-variant);
     }
