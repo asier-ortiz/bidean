@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 
 /**
  * What only a keyboard shows, and no automatic check of the pages finds: where the focus goes and
@@ -42,6 +42,42 @@ test('a page reached from another takes the focus to its heading', async ({ page
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/es\/localidad\/zambrana$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Tráfico en Zambrana' })).toBeFocused();
+});
+
+test('that heading has a ring around it only for who gets about with the Tab key', async ({
+  page,
+}) => {
+  await page.goto('/es/');
+  await expect(page.locator('bd-live-map canvas')).toBeVisible();
+  const ring = (heading: Locator) => heading.evaluate((el) => getComputedStyle(el).outlineStyle);
+
+  // A road looked for and picked with Enter, as on a phone's keyboard. Left to itself the browser
+  // rings the heading, since the search box the focus comes from shows it: on a phone that ring
+  // stayed, around a heading nobody could press.
+  const search = page.getByRole('search').getByRole('combobox');
+  await search.fill('ap68');
+  await search.press('Enter');
+  const road = page.getByRole('heading', { level: 1, name: 'Estado de la AP-68 ahora' });
+  await expect(road).toBeFocused();
+  expect(await ring(road)).toBe('none');
+
+  // The Tab key since: who gets about with it is shown where the next press starts from, on a
+  // heading that comes after its page too, as a town's does.
+  await page.keyboard.press('Tab');
+  await page.locator('.towns').getByRole('link', { name: 'Zambrana' }).focus();
+  await page.keyboard.press('Enter');
+  const town = page.getByRole('heading', { level: 1, name: 'Tráfico en Zambrana' });
+  await expect(town).toBeFocused();
+  expect(await ring(town)).toBe('solid');
+
+  // And a click or a tap since leaves the next one bare again.
+  await page
+    .getByRole('contentinfo')
+    .getByRole('link', { name: /Acerca de Bidean/ })
+    .click();
+  const about = page.getByRole('heading', { level: 1, name: 'Acerca de Bidean' });
+  await expect(about).toBeFocused();
+  expect(await ring(about)).toBe('none');
 });
 
 test('what the keyboard goes back to is never left under the header', async ({ page }) => {

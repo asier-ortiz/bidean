@@ -175,6 +175,26 @@ describe('App, for a keyboard and a screen reader', () => {
     expect(heading.getAttribute('tabindex')).toBe('-1');
   });
 
+  it('says that the keyboard is how the visitor gets about from the Tab key to the next finger or mouse', async () => {
+    await open('/');
+    // What the styles go by, to ring the heading that takes the focus for the Tab key alone.
+    const byKeyboard = () => document.documentElement.hasAttribute('data-keyboard');
+    expect(byKeyboard()).toBe(false);
+
+    // The Enter of a phone's keyboard, on a road it has searched for, is typing: not this.
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(byKeyboard()).toBe(false);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
+    expect(byKeyboard()).toBe(true);
+    // And still is as a link is followed with Enter.
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(byKeyboard()).toBe(true);
+
+    document.dispatchEvent(new Event('pointerdown'));
+    expect(byKeyboard()).toBe(false);
+  });
+
   it('leaves the focus where it is while only the query changes, as a filter does', async () => {
     const { fixture, router, page } = await open('/otra');
     const theme = page.querySelector<HTMLButtonElement>('nav button:last-of-type')!;

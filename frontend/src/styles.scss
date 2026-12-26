@@ -755,6 +755,20 @@ bd-road-search .mat-mdc-form-field-subscript-wrapper {
   scroll-margin-top: var(--bd-scroll-clear, 0px);
 }
 
+// The heading of a page reached from another takes the focus (app.ts), for the keyboard and a
+// screen reader to go on from it. It is nothing to press, and has no ring around it: left to the
+// browser, one was drawn by rules of its own, after a tap too. The shell marks the page while the
+// Tab key is how the visitor gets about, and then the heading has the ring every stop has, which
+// shows where the next Tab starts from.
+h1[tabindex='-1']:focus {
+  outline: none;
+
+  [data-keyboard] & {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
 .visually-hidden {
   position: absolute !important;
   width: 1px;

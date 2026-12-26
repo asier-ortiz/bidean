@@ -2,6 +2,7 @@ import { Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   ElementRef,
   Injector,
   afterNextRender,
@@ -11,7 +12,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
-import { filter, map } from 'rxjs';
+import { filter, fromEvent, map } from 'rxjs';
 import { AlertSettings } from './core/alert-settings';
 import { LANGS, LANG_NAMES, Lang, Page, currentLang, localizedPath, pagePath } from './core/locale';
 import { LiveUpdates } from './core/live';
@@ -36,6 +37,7 @@ export class App {
   private readonly route = inject(ActivatedRoute);
   private readonly location = inject(Location);
   private readonly injector = inject(Injector);
+  private readonly document = inject(DOCUMENT);
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
   protected readonly theme = inject(Theme);
   protected readonly live = inject(LiveUpdates);
@@ -97,6 +99,23 @@ export class App {
         }
         shown = path;
       });
+
+    // Who gets about with the Tab key is shown where that heading is, as every stop of theirs is; a
+    // finger or a mouse has no use for a ring around a heading. The browser cannot be left to tell
+    // them apart: it draws the ring wherever a script takes the focus from something that showed it,
+    // and the search box always does. On a phone, a road picked from the search with the keyboard's
+    // Enter left its heading ringed, and the heading of the page gone to next with it. So the page
+    // says which it is, from the Tab key until the next finger or mouse, and the styles go by that.
+    const page = this.document.documentElement;
+    fromEvent<KeyboardEvent>(this.document, 'keydown', { capture: true, passive: true })
+      .pipe(
+        filter((event) => event.key === 'Tab'),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => page.toggleAttribute('data-keyboard', true));
+    fromEvent(this.document, 'pointerdown', { capture: true, passive: true })
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => page.removeAttribute('data-keyboard'));
   }
 
   /** The button says what it does: the theme it switches to, with that theme's icon. */

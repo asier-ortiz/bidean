@@ -25,8 +25,9 @@ The end-to-end suite runs against the whole stack, in a desktop and a phone size
   are one row within a page as wide as the screen, and each road the keyboard goes to is brought
   wholly into it. A desktop window made as narrow keeps them wrapped.
 - **The keyboard** (`e2e/tests/keyboard.spec.ts`): the skip link leads to the content of the page it
-  is on; a page reached from another takes the focus to its heading; nothing the keyboard goes back
-  to is left under the header or a road's strip.
+  is on; a page reached from another takes the focus to its heading, which has a ring around it only
+  for who gets about with the Tab key; nothing the keyboard goes back to is left under the header or
+  a road's strip.
 
 Unit tests hold the smaller promises: the names buttons are read out with, the focus kept on the
 button that replaces the one pressed, the focus left alone while only a filter changes.
@@ -35,6 +36,12 @@ The notifications' settings are the browser's own dialog, as the cameras' viewer
 keyboard inside, closes at Escape and gives the focus back to what opened it. Opened from a floating
 message, whose button has gone by the time they close, the focus goes to the notifications' button on
 the page, or to the page's content. `follow.spec.ts` checks both.
+
+The heading that takes the focus as a page is reached from another is nothing to press, and a ring
+around it says otherwise to who taps or clicks. The shell (`app.ts`) marks the page from a press
+of the Tab key until the next finger or mouse, and only then is the ring drawn (`styles.scss`).
+Left to the browser it was drawn by where the focus came from: after a road picked from the search
+with the Enter of a phone's keyboard, and around the next page's heading too, in Safari's engine.
 
 ## The review of December 2026
 
