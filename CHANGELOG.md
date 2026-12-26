@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.27.0](https://github.com/asier-ortiz/bidean/compare/v0.26.0...v0.27.0) (2026-12-26)
+
+### Features
+
+* **backend:** call the test notification what the web calls them ([bbd666f](https://github.com/asier-ortiz/bidean/commit/bbd666f9c9c8ef4232dea0a84706b9c63040975f))
+* **frontend:** offer the notifications wherever a road is followed ([cb58bb1](https://github.com/asier-ortiz/bidean/commit/cb58bb1163c579227379cf2c6ebc7eeadd04cebd))
+
 ## [0.26.0](https://github.com/asier-ortiz/bidean/compare/v0.25.1...v0.26.0) (2026-12-26)
 
 ### Features
