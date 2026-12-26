@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.28.0](https://github.com/asier-ortiz/bidean/compare/v0.27.0...v0.28.0) (2026-12-26)
+
+### Features
+
+* **backend:** ask the live feed for each publication as it is due ([1253c67](https://github.com/asier-ortiz/bidean/commit/1253c671a2be79e1aee640d32b1927a410cedd6a))
+* **backend:** measure how long after it began an incident is first seen ([4a49bac](https://github.com/asier-ortiz/bidean/commit/4a49bacea6d7ad1d9681f7e3a779d6dfa432f7bf))
+* **backend:** take a browser's alerts for the way out and for the way back ([86bb304](https://github.com/asier-ortiz/bidean/commit/86bb304fbb1060d3a0d0043795a9e78216951163))
+* **frontend:** watch the way back in hours of its own, the other way ([2f79db7](https://github.com/asier-ortiz/bidean/commit/2f79db7274d85c01c9cc952c7d1980374232c115))
+
+### Bug Fixes
+
+* **backend:** ask the live feed no less often than before, whatever its clock says ([5a280e8](https://github.com/asier-ortiz/bidean/commit/5a280e88901c6f94ce00063a718e889565f5b4f5))
+* **frontend:** say once whether the first notification went ([173cc76](https://github.com/asier-ortiz/bidean/commit/173cc7614d3faf7fa43540e0ff9eb65c42c9d0e9))
+
 ## [0.27.0](https://github.com/asier-ortiz/bidean/compare/v0.26.0...v0.27.0) (2026-12-26)
 
 ### Features
