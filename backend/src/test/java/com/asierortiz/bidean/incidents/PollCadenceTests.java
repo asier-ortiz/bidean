@@ -20,15 +20,35 @@ class PollCadenceTests {
     }
 
     @Test
-    void waitsUntilTheNextPublicationIsDue() {
-        Instant asked = at("07:48:55");
+    void asksForAPublicationOnceItIsDue() {
+        // Asked at the slow pace at 07:54:10, and given the publication of 07:48 again.
+        Instant asked = at("07:54:10");
 
-        // Five minutes on, when a steady pace would ask again for what cannot have changed.
-        assertThat(cadence.due(at("07:53:55"), PUBLISHED, asked, false)).isFalse();
         // The next one is written at 07:58:38, and what serves it keeps the one before a little longer.
         assertThat(cadence.due(at("07:58:40"), PUBLISHED, asked, false)).isFalse();
         assertThat(cadence.due(at("07:58:57"), PUBLISHED, asked, false)).isFalse();
+        // Twelve seconds before the slow pace would have asked.
         assertThat(cadence.due(at("07:58:58"), PUBLISHED, asked, false)).isTrue();
+    }
+
+    @Test
+    void keepsToTheSlowPaceBetweenPublications() {
+        Instant asked = at("07:48:58");
+
+        assertThat(cadence.due(at("07:49:18"), PUBLISHED, asked, false)).isFalse();
+        assertThat(cadence.due(at("07:53:57"), PUBLISHED, asked, false)).isFalse();
+        // As it always was: a publisher that took to publishing every five minutes would be read as before.
+        assertThat(cadence.due(at("07:53:58"), PUBLISHED, asked, false)).isTrue();
+    }
+
+    @Test
+    void keepsToTheSlowPaceWhenAPublicationSaysItIsFromLater() {
+        // A publisher whose clock is an hour ahead: by its time, nothing would be due for over an hour.
+        Instant ahead = at("08:50:00");
+        Instant asked = at("07:50:00");
+
+        assertThat(cadence.due(at("07:54:59"), ahead, asked, false)).isFalse();
+        assertThat(cadence.due(at("07:55:00"), ahead, asked, false)).isTrue();
     }
 
     @Test
@@ -60,9 +80,11 @@ class PollCadenceTests {
     void takesUpTheClockAgainWithTheNextPublication() {
         Instant next = PUBLISHED.plus(Duration.ofMinutes(10));
 
-        // Read at 07:58:58: nothing more to ask until the one of 08:08:38 is due.
+        // Read at 07:58:58: the one of 08:08:38 is not due yet.
         assertThat(cadence.due(at("07:59:18"), next, at("07:58:58"), false)).isFalse();
-        assertThat(cadence.due(at("08:08:58"), next, at("07:58:58"), false)).isTrue();
+        // Asked at the slow pace at 08:04:10; due at 08:08:58, before that pace comes round again.
+        assertThat(cadence.due(at("08:08:57"), next, at("08:04:10"), false)).isFalse();
+        assertThat(cadence.due(at("08:08:58"), next, at("08:04:10"), false)).isTrue();
     }
 
     @Test

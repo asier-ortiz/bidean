@@ -507,11 +507,12 @@ until it is followed, in another tab or, on a phone, in the app.
 
 - **Live incidents** come from the DATEX publications, each asked for as it is due: twenty seconds
   after the publisher's ten minutes are up, and at every tick of twenty more until it comes
-  (`PollCadence`). Before, the feed was asked every five minutes whatever its clock said, and a
-  publication waited up to five to be read. The fourteen accidents, breakdowns and obstacles in
-  force on 25 Dec 2026 had been first seen between a few seconds and ten minutes after they began.
-  With nothing read yet, after a read that failed, or once a publication is two minutes late, the
-  feed is asked every five minutes as before. A situation that is missing from two consecutive
+  (`PollCadence`). Before, the feed was asked every five minutes and no more, and a publication
+  waited up to five to be read. The fourteen accidents, breakdowns and obstacles in force on
+  25 Dec 2026 had been first seen between a few seconds and ten minutes after they began. The feed
+  is still asked every five minutes besides, whatever its clock says: with nothing read yet, after a
+  read that failed, once a publication is two minutes late, or should the publisher take to another
+  pace, it is read as often as it always was. A situation that is missing from two consecutive
   publications is marked as cleared; that gives each incident a real duration.
 - **How late an incident is heard of** is measured from then on (`bidean_incidents_publication_lag`):
   from the start the publisher gives an unplanned incident to the publication it is first seen in.

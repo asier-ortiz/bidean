@@ -105,8 +105,9 @@ bidean:
     # The DATEX publication changes every ten minutes, at the same seconds past them. Each is asked
     # for just after it is due, at every tick until it comes (see PollCadence): an accident then
     # reaches the pages and the alerts within the minute of its publication, where a poll every five
-    # minutes left it waiting up to five. With nothing read yet, a failed read or a publisher that is
-    # late or silent, the feed is asked every poll-interval, which is also what counts it as stale.
+    # minutes left it waiting up to five. The feed is still asked every poll-interval besides, whatever
+    # its clock says: a publisher that changes its pace, is late or silent is read as often as it
+    # always was. That interval is also what counts the feed as stale.
     publishes-every: 10m
     poll-tick: 20s
     poll-interval: 5m
