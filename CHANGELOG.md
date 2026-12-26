@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.26.0](https://github.com/asier-ortiz/bidean/compare/v0.25.1...v0.26.0) (2026-12-26)
+
+### Features
+
+* **backend:** tell alerts of what is on the road while their hours are open ([9413d0f](https://github.com/asier-ortiz/bidean/commit/9413d0f3cb9891d0787407989a557afcbf703071))
+
 ## [0.25.1](https://github.com/asier-ortiz/bidean/compare/v0.25.0...v0.25.1) (2026-12-25)
 
 ### Bug Fixes
