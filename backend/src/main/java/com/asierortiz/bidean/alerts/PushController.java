@@ -160,8 +160,11 @@ class PushController {
 
     record ServerKey(String publicKey) {}
 
-    /** Alerts one browser may hold: its followed roads go eight to an alert, forty roads at most. */
-    static final int MAX_ALERTS = 5;
+    /**
+     * Alerts one browser may hold: its followed roads go eight to an alert, forty roads at most, and
+     * as many alerts again for the hours of the way back, in which the same roads are watched.
+     */
+    static final int MAX_ALERTS = 10;
 
     record Keys(
             @NotBlank @Size(max = 200) String p256dh,

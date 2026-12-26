@@ -59,6 +59,26 @@ describe('AlertEditor', () => {
     expect(button('Enviar una de prueba')).toBeDefined();
   });
 
+  it('says nothing until it knows whether the first one went, and then says it once', async () => {
+    let sent!: () => void;
+    alerts.test.mockReturnValue(new Promise<void>((resolve) => (sent = resolve)));
+    const { fixture, button, status } = await create();
+
+    button('Activar notificaciones')!.click();
+    await fixture.whenStable();
+
+    // Saved, and the first one on its way: "saved" would be said only to be taken back at once.
+    expect(TestBed.inject(FollowedRoads).alert()).toEqual(DEFAULT_ALERT);
+    expect(alerts.test).toHaveBeenCalledTimes(1);
+    expect(status()).toBeUndefined();
+
+    sent();
+    // What waited for it goes on in a turn of its own, and is drawn after it.
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+    expect(status()).toContain('Notificaciones activadas.');
+  });
+
   it('saves a change to them without sending another', async () => {
     TestBed.inject(FollowedRoads).setAlert(DEFAULT_ALERT);
     const { fixture, element, button, status } = await create();
@@ -71,6 +91,74 @@ describe('AlertEditor', () => {
 
     expect(alerts.setRoads).toHaveBeenCalledWith({ ...DEFAULT_ALERT, days: [1, 2, 3, 4, 5, 6] });
     expect(alerts.test).not.toHaveBeenCalled();
+    expect(status()).toBe('Notificaciones guardadas.');
+  });
+
+  it('adds the way back with the evening it proposes, and the other way of what is followed one way', async () => {
+    TestBed.inject(FollowedRoads).follow('AP-68', 'DECREASING');
+    const { fixture, element, button } = await create();
+    const checks = () => [...element.querySelectorAll<HTMLLabelElement>('label.check')];
+    const legends = () =>
+      [...element.querySelectorAll('.hours legend')].map((legend) => legend.textContent?.trim());
+
+    // One pair of hours, named as what they are.
+    expect(legends()).toEqual(['Horas']);
+    expect(checks().map((check) => check.textContent?.trim())).toEqual([
+      'Avisar también a la vuelta',
+      'Avisar también cuando se despeje',
+    ]);
+
+    checks()[0].querySelector('input')!.click();
+    await fixture.whenStable();
+
+    // Two pairs now, each named after its way, and the way back in the evening.
+    expect(legends()).toEqual(['Ida', 'Vuelta']);
+    const hours = [...element.querySelectorAll<HTMLInputElement>('.hours input')].map(
+      (input) => input.value,
+    );
+    expect(hours).toEqual(['07:00', '09:30', '17:00', '19:30']);
+    const reversed = checks().find((check) => check.textContent?.includes('sentido contrario'));
+    expect(reversed?.querySelector('input')?.checked).toBe(true);
+
+    button('Activar notificaciones')!.click();
+    await fixture.whenStable();
+
+    expect(alerts.setRoads).toHaveBeenCalledWith({
+      ...DEFAULT_ALERT,
+      back: { from: '17:00', to: '19:30', reversed: true },
+    });
+  });
+
+  it('does not ask which way to watch on the way back where every road is followed both ways', async () => {
+    TestBed.inject(FollowedRoads).follow('AP-68');
+    const { fixture, element } = await create();
+
+    element.querySelector<HTMLInputElement>('label.check input')!.click();
+    await fixture.whenStable();
+
+    expect(element.textContent).toContain('Vuelta');
+    expect(element.textContent).not.toContain('sentido contrario');
+  });
+
+  it('shows the way back that was saved, and takes it away when asked to', async () => {
+    TestBed.inject(FollowedRoads).setAlert({
+      ...DEFAULT_ALERT,
+      back: { from: '16:00', to: '18:15', reversed: false },
+    });
+    const { fixture, element, button, status } = await create();
+
+    const hours = [...element.querySelectorAll<HTMLInputElement>('.hours input')].map(
+      (input) => input.value,
+    );
+    expect(hours).toEqual(['07:00', '09:30', '16:00', '18:15']);
+
+    element.querySelector<HTMLInputElement>('label.check input')!.click();
+    await fixture.whenStable();
+    button('Guardar notificaciones')!.click();
+    await fixture.whenStable();
+
+    expect(alerts.setRoads).toHaveBeenCalledWith(DEFAULT_ALERT);
+    expect(TestBed.inject(FollowedRoads).alert()?.back).toBeUndefined();
     expect(status()).toBe('Notificaciones guardadas.');
   });
 

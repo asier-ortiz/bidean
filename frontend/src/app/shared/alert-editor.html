@@ -53,7 +53,15 @@
         }
       </fieldset>
 
-      <div class="hours">
+      <!-- With a way back there are two pairs of hours, each named after its way. -->
+      <fieldset class="hours">
+        <legend>
+          @if (back()) {
+            <ng-container i18n="@@alerts.out">Ida</ng-container>
+          } @else {
+            <ng-container i18n="@@alerts.hours">Horas</ng-container>
+          }
+        </legend>
         <label>
           <span i18n="@@alerts.from">Desde</span>
           <input type="time" [value]="from()" (input)="from.set($any($event.target).value)" />
@@ -62,7 +70,45 @@
           <span i18n="@@alerts.to">Hasta</span>
           <input type="time" [value]="to()" (input)="to.set($any($event.target).value)" />
         </label>
-      </div>
+      </fieldset>
+
+      <label class="check">
+        <input
+          type="checkbox"
+          [checked]="back()"
+          (change)="back.set($any($event.target).checked)"
+        />
+        <span i18n="@@alerts.addBack">Avisar también a la vuelta</span>
+      </label>
+
+      @if (back()) {
+        <fieldset class="hours">
+          <legend i18n="@@alerts.back">Vuelta</legend>
+          <label>
+            <span i18n="@@alerts.from">Desde</span>
+            <input
+              type="time"
+              [value]="backFrom()"
+              (input)="backFrom.set($any($event.target).value)"
+            />
+          </label>
+          <label>
+            <span i18n="@@alerts.to">Hasta</span>
+            <input type="time" [value]="backTo()" (input)="backTo.set($any($event.target).value)" />
+          </label>
+        </fieldset>
+        <!-- Only where it changes something: a road followed both ways is watched both ways. -->
+        @if (oneWay()) {
+          <label class="check">
+            <input
+              type="checkbox"
+              [checked]="reversed()"
+              (change)="reversed.set($any($event.target).checked)"
+            />
+            <span i18n="@@alerts.reversed">A la vuelta, en el sentido contrario al que sigues</span>
+          </label>
+        }
+      }
 
       <label class="check">
         <input

@@ -85,6 +85,22 @@ describe('FollowedRoads', () => {
     expect(JSON.parse(localStorage.getItem('bidean.roads')!).alert).toEqual(alert);
   });
 
+  it('keeps the hours of the way back with the schedule, and reads one that has none', () => {
+    const roads = create();
+    const mornings = { days: [1, 2, 3, 4, 5], from: '07:00', to: '09:30', cleared: true };
+    const back = { from: '17:00', to: '19:30', reversed: true };
+    roads.follow('A-8');
+
+    roads.setAlert({ ...mornings, back });
+    roads['load']();
+    expect(roads.alert()).toEqual({ ...mornings, back });
+
+    // As every schedule was stored before the way back existed.
+    roads.setAlert(mornings);
+    roads['load']();
+    expect(roads.alert()).toEqual(mornings);
+  });
+
   it('refuses to follow one road more than the limit', () => {
     const roads = create();
     roads.list.set(Array.from({ length: MAX_FOLLOWED }, (_, i) => ({ road: `BI-${100 + i}` })));

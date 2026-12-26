@@ -65,6 +65,54 @@ test('a road followed from its page shows on the home page until the list unfoll
   await expect(page.getByRole('region', { name: 'Tus carreteras' })).toHaveCount(0);
 });
 
+test.describe('where the browser has yet to be asked about notifications', () => {
+  // Playwright's own headless Chromium says notifications are blocked whatever it is granted, and
+  // the settings then show that note instead of their form. A visitor's browser says "default"
+  // until it is asked, and the page is told the same here.
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(Notification, 'permission', {
+        configurable: true,
+        get: () => 'default',
+      });
+    });
+  });
+
+  test('the notifications of a road followed one way can watch the other way on the way back', async ({
+    page,
+    request,
+  }) => {
+    const [firstTown] = (await (await request.get('/api/v1/roads/ap-68')).json()).towns;
+    await page.goto('/es/carretera/ap-68');
+    await page
+      .getByRole('group', { name: 'Sentido' })
+      .getByRole('radio', { name: `Hacia ${firstTown}` })
+      .check();
+    await page.getByRole('button', { name: 'Seguir', exact: true }).click();
+    await page
+      .locator('.road-actions')
+      .getByRole('button', { name: 'Activar notificaciones' })
+      .click();
+    const settings = page.getByRole('dialog', { name: 'Notificaciones en este dispositivo' });
+
+    // One pair of hours, the weekday mornings, until the way back is asked for.
+    const hours = settings.getByRole('group', { name: 'Horas' });
+    await expect(hours.getByLabel('Desde')).toHaveValue('07:00');
+    await settings.getByLabel('Avisar también a la vuelta').check();
+    await expect(settings.getByRole('group', { name: 'Ida' }).getByLabel('Hasta')).toHaveValue(
+      '09:30',
+    );
+    const back = settings.getByRole('group', { name: 'Vuelta' });
+    await expect(back.getByLabel('Desde')).toHaveValue('17:00');
+    await expect(back.getByLabel('Hasta')).toHaveValue('19:30');
+    // The road is followed towards one end: home is the other way, unless told otherwise.
+    await expect(
+      settings.getByLabel('A la vuelta, en el sentido contrario al que sigues'),
+    ).toBeChecked();
+    await expectAccessible(page);
+  });
+});
+
 test('a road followed one way, from its page showing that way, shows so on the home page', async ({
   page,
   request,

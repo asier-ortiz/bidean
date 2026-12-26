@@ -7,7 +7,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { DEFAULT_ALERT, RoadAlerts } from '../core/alerts';
+import { DEFAULT_ALERT, DEFAULT_WAY_BACK, RoadAlerts } from '../core/alerts';
 import { weekdayNames } from '../core/history-charts';
 import { currentLang } from '../core/locale';
 import { FollowedRoads } from '../core/followed-roads';
@@ -16,7 +16,8 @@ import { Icon } from './icon';
 
 /**
  * When to be told about the followed roads, which share one schedule: days, hours and whether to
- * hear when an incident clears. Turned on for the first time, a notification is sent at once: it
+ * hear when an incident clears. The way back may have hours of its own, in which a road followed one
+ * way is watched the other way. Turned on for the first time, a notification is sent at once: it
  * shows what they look like, and that they reach this device.
  */
 @Component({
@@ -41,11 +42,24 @@ export class AlertEditor implements OnInit {
   protected readonly from = signal('');
   protected readonly to = signal('');
   protected readonly cleared = signal(true);
+  /** Whether the way back has hours of its own, and which. */
+  protected readonly back = signal(false);
+  protected readonly backFrom = signal('');
+  protected readonly backTo = signal('');
+  protected readonly reversed = signal(true);
+  /** Whether any road is followed one way: only those can be watched the other way on the way back. */
+  protected readonly oneWay = computed(() => this.followed.list().some((road) => road.way));
   protected readonly message = signal<'enabled' | 'saved' | 'removed' | 'tested' | 'failed' | null>(
     null,
   );
 
-  protected readonly valid = computed(() => this.days().length > 0 && !!this.from() && !!this.to());
+  protected readonly valid = computed(
+    () =>
+      this.days().length > 0 &&
+      !!this.from() &&
+      !!this.to() &&
+      (!this.back() || (!!this.backFrom() && !!this.backTo())),
+  );
 
   ngOnInit(): void {
     const alert = this.initial();
@@ -53,6 +67,12 @@ export class AlertEditor implements OnInit {
     this.from.set(alert.from);
     this.to.set(alert.to);
     this.cleared.set(alert.cleared);
+    // Without a way back, the evening it would most likely be is there as soon as it is asked for.
+    const back = alert.back ?? DEFAULT_WAY_BACK;
+    this.back.set(!!alert.back);
+    this.backFrom.set(back.from);
+    this.backTo.set(back.to);
+    this.reversed.set(back.reversed);
     this.alerts.prepare();
   }
 
@@ -64,23 +84,33 @@ export class AlertEditor implements OnInit {
 
   protected async save(): Promise<void> {
     const first = !this.alert();
-    await this.run('saved', () =>
-      this.apply({
+    this.message.set(null);
+    try {
+      await this.apply({
         days: this.days(),
         from: this.from(),
         to: this.to(),
         cleared: this.cleared(),
-      }),
-    );
-    if (first && this.message() === 'saved') {
-      // Nothing may happen on these roads for days: the first one is sent now, unasked. Should it
-      // not go (the push service, or one test too many), the alerts are saved all the same.
-      try {
-        await this.alerts.test();
-        this.message.set('enabled');
-      } catch {
-        // Said as saved, which they are.
-      }
+        ...(this.back()
+          ? { back: { from: this.backFrom(), to: this.backTo(), reversed: this.reversed() } }
+          : {}),
+      });
+    } catch {
+      this.message.set('failed');
+      return;
+    }
+    if (!first) {
+      this.message.set('saved');
+      return;
+    }
+    // Nothing may happen on these roads for days: the first one is sent now, unasked. What it says
+    // is said once, when it is known whether it went: should it not (the push service, or one test
+    // too many), the notifications are saved all the same, and that is what is said.
+    try {
+      await this.alerts.test();
+      this.message.set('enabled');
+    } catch {
+      this.message.set('saved');
     }
   }
 
@@ -96,10 +126,7 @@ export class AlertEditor implements OnInit {
     return this.alerts.setRoads(alert);
   }
 
-  private async run(
-    success: 'saved' | 'removed' | 'tested',
-    action: () => Promise<void>,
-  ): Promise<void> {
+  private async run(success: 'removed' | 'tested', action: () => Promise<void>): Promise<void> {
     this.message.set(null);
     try {
       await action();

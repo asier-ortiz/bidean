@@ -12,7 +12,7 @@
     {
       "type": "table",
       "title": "Feed age",
-      "description": "How long ago each feed was last read successfully, against the age at which that feed counts as stale: two of its own reads missed, half an hour at least. The DATEX publication is read every five minutes and the camera list once a day, so one limit does not fit both. The bar fills as a feed nears its limit and turns red past it.",
+      "description": "How long ago each feed was last read successfully, against the age at which that feed counts as stale: two of its own reads missed, half an hour at least. The DATEX publication is read as each comes, every ten minutes, and the camera list once a day, so one limit does not fit both. The bar fills as a feed nears its limit and turns red past it.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -328,7 +328,7 @@
       "gridPos": {
         "x": 0,
         "y": 6,
-        "w": 12,
+        "w": 8,
         "h": 8
       },
       "targets": [
@@ -351,6 +351,44 @@
     },
     {
       "type": "timeseries",
+      "title": "From an incident's start to its first sighting",
+      "description": "How long after it began an accident, a breakdown, an obstacle or a queue was first seen in a publication, over the last day: the publisher's ten minutes between publications and the wait until Bidean reads the next one. It is how late the pages and the alerts hear of it; how long the publisher took to learn of it is not in the feed.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 6,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.5, sum by (le) (increase(bidean_incidents_publication_lag_seconds_bucket[1d])))",
+          "legendFormat": "median"
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.9, sum by (le) (increase(bidean_incidents_publication_lag_seconds_bucket[1d])))",
+          "legendFormat": "9 in 10 within"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "type": "timeseries",
       "title": "Push notifications per hour",
       "description": "",
       "datasource": {
@@ -358,9 +396,9 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 12,
+        "x": 16,
         "y": 6,
-        "w": 12,
+        "w": 8,
         "h": 8
       },
       "targets": [
