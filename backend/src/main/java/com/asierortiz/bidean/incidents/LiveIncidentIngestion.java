@@ -42,7 +42,7 @@ class LiveIncidentIngestion {
     private final ApplicationEventPublisher events;
     private final TransactionTemplate transaction;
     private final IncidentMetrics metrics;
-    private final TravelDirections directions;
+    private final IncidentPlaces places;
     private final KilometreAnchors anchors;
     private final IncidentReconciler reconciler = new IncidentReconciler();
     private final AtomicReference<@Nullable Instant> lastPublication = new AtomicReference<>();
@@ -53,14 +53,14 @@ class LiveIncidentIngestion {
             ApplicationEventPublisher events,
             PlatformTransactionManager transactions,
             IncidentMetrics metrics,
-            TravelDirections directions,
+            IncidentPlaces places,
             KilometreAnchors anchors) {
         this.feed = feed;
         this.incidents = incidents;
         this.events = events;
         this.transaction = new TransactionTemplate(transactions);
         this.metrics = metrics;
-        this.directions = directions;
+        this.places = places;
         this.anchors = anchors;
     }
 
@@ -91,7 +91,7 @@ class LiveIncidentIngestion {
 
         // Published inside the transaction: Spring Modulith stores them with it, so a listener that
         // fails or a crash before delivery does not lose an event.
-        result.opened().forEach(incident -> events.publishEvent(incident.openedEvent(directions.of(incident))));
+        result.opened().forEach(incident -> events.publishEvent(places.opened(incident)));
         result.updated()
                 .forEach(incident -> events.publishEvent(new IncidentUpdated(incident.id(), incident.version())));
         result.cleared().forEach(incident -> events.publishEvent(incident.clearedEvent()));
@@ -102,8 +102,7 @@ class LiveIncidentIngestion {
                 .filter(incident -> incident.firstSeenAt().isBefore(incident.validFrom()))
                 .filter(incident -> incident.validFrom().isAfter(since)
                         && !incident.validFrom().isAfter(snapshot.publishedAt()))
-                .forEach(incident ->
-                        events.publishEvent(new IncidentStarted(incident.openedEvent(directions.of(incident)))));
+                .forEach(incident -> events.publishEvent(new IncidentStarted(places.opened(incident))));
         events.publishEvent(new PublicationApplied(
                 snapshot.publishedAt(),
                 result.opened().size(),

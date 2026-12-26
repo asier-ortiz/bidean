@@ -34,6 +34,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -101,6 +102,9 @@ class IncidentsModuleTests {
     IncidentsByRoad byRoad;
 
     @Autowired
+    IncidentsInForce inForce;
+
+    @Autowired
     MockMvcTester mvc;
 
     @Autowired
@@ -128,6 +132,65 @@ class IncidentsModuleTests {
         assertThat(incidents.findById("GUID_1"))
                 .hasValueSatisfying(
                         incident -> assertThat(incident.geometry().getSRID()).isEqualTo(4326));
+    }
+
+    @Test
+    void tellsWhereAnIncidentIsInTheWordsItsPagesUse(Scenario scenario) {
+        // The feed writes the destination in capitals; the town it names goes by its own page's name.
+        given(townAreas.named("BILBAO"))
+                .willReturn(Optional.of(new Town("bilbao", "Bilbao", List.of(), Province.BIZKAIA)));
+        given(townAreas.named("Zuia")).willReturn(Optional.of(new Town("zuia", "Zuia", List.of(), Province.ARABA)));
+        given(feed.fetch()).willReturn(snapshot(nextPublication(), accident("GUID_60")));
+
+        scenario.stimulate(() -> ingestion.ingest())
+                .andWaitForEventOfType(IncidentOpened.class)
+                .matching(event -> event.incidentId().equals("GUID_60"))
+                .toArriveAndVerify(event -> {
+                    assertThat(event.direction()).isEqualTo("BILBAO");
+                    assertThat(event.towards()).isEqualTo("Bilbao");
+                    assertThat(event.town()).isEqualTo("Zuia");
+                });
+    }
+
+    @Test
+    void tellsTheTownAnIncidentLiesInWhenTheFeedNamesNone(Scenario scenario) {
+        // The race is published with its position and no municipality: where it lies says the town.
+        given(townAreas.crossedBy(any()))
+                .willReturn(List.of(new Town("zeberio", "Zeberio", List.of(), Province.BIZKAIA)));
+        given(feed.fetch())
+                .willReturn(snapshot(
+                        nextPublication(),
+                        Situations.eventStarting("GUID_61", Instant.now().minus(Duration.ofMinutes(5)))));
+
+        scenario.stimulate(() -> ingestion.ingest())
+                .andWaitForEventOfType(IncidentOpened.class)
+                .matching(event -> event.incidentId().equals("GUID_61"))
+                .toArriveAndVerify(event -> {
+                    assertThat(event.town()).isEqualTo("Zeberio");
+                    // A destination that is no municipality stays as the feed wrote it.
+                    assertThat(event.towards()).isEqualTo("CASTILLO ELEJABEITIA");
+                });
+    }
+
+    @Test
+    void saysWhatIsInForceOnTheRoadsItIsAskedAbout() {
+        given(feed.fetch())
+                .willReturn(snapshot(
+                        nextPublication(),
+                        accident("GUID_62"),
+                        Situations.eventNextWeek("GUID_63"),
+                        worksAlongTheGi20("GUID_64")));
+        ingestion.ingest();
+
+        // The race on the BI-3513 has not begun, and nobody asked about the GI-20.
+        assertThat(inForce.on(Set.of(RoadCode.valueOf("AP-68"), RoadCode.valueOf("BI-3513"))))
+                .singleElement()
+                .satisfies(incident -> {
+                    assertThat(incident.incidentId()).isEqualTo("GUID_62");
+                    assertThat(incident.kmFrom()).isEqualTo(30.0);
+                    assertThat(incident.travelDirection()).isEqualTo(TravelDirection.UNKNOWN);
+                });
+        assertThat(inForce.on(Set.of())).isEmpty();
     }
 
     @Test

@@ -160,9 +160,24 @@ class Incident {
         return point == null ? null : point.km();
     }
 
-    IncidentOpened openedEvent(TravelDirection travelDirection) {
+    /**
+     * @param towards the destination the feed names, as the pages call it
+     * @param town the municipality it is in, as the pages call it
+     */
+    IncidentOpened openedEvent(TravelDirection travelDirection, @Nullable String towards, @Nullable String town) {
         return new IncidentOpened(
-                id, type, road, kmFrom, kmTo, direction, travelDirection, validFrom, trafficImpact, junction);
+                id,
+                type,
+                road,
+                kmFrom,
+                kmTo,
+                direction,
+                travelDirection,
+                validFrom,
+                trafficImpact,
+                junction,
+                towards,
+                town);
     }
 
     IncidentCleared clearedEvent() {

@@ -38,7 +38,8 @@ class IncidentReconcilerTests {
         Incident incident = result.opened().getFirst();
         assertThat(incident.status()).isEqualTo(IncidentStatus.ACTIVE);
         assertThat(incident.firstSeenAt()).isEqualTo(T0);
-        assertThat(incident.openedEvent(TravelDirection.UNKNOWN).road()).hasToString("AP-68");
+        assertThat(incident.openedEvent(TravelDirection.UNKNOWN, null, null).road())
+                .hasToString("AP-68");
     }
 
     @Test

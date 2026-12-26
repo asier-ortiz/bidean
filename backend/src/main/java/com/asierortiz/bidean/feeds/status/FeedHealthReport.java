@@ -23,6 +23,13 @@ class FeedHealthReport implements FeedHealth {
     }
 
     @Override
+    public boolean liveTrafficStale() {
+        return freshness.freshness().stream()
+                .filter(feed -> feed.feed() == FeedName.DATEX_SITUATIONS)
+                .anyMatch(FeedFreshness::stale);
+    }
+
+    @Override
     public List<State> overdue() {
         return freshness.freshness().stream()
                 .filter(FeedFreshness::stale)

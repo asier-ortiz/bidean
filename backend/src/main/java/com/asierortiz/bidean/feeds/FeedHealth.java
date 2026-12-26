@@ -4,10 +4,20 @@ import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/** How each external feed is doing, for the admin area. */
+/**
+ * How each external feed is doing: for the admin area, and for whoever must not pass on as news what a
+ * feed that has stopped still says.
+ */
 public interface FeedHealth {
 
     List<State> all();
+
+    /**
+     * Whether the live traffic may be out of date: the DATEX feed has not been read for too long, or
+     * ever, or it is read fine while its publisher publishes nothing new. What it lists may then have
+     * changed on the roads since, as from 13:48 on 21 Dec 2026, when it stopped for days.
+     */
+    boolean liveTrafficStale();
 
     /**
      * The feeds that should have been read by now and have not: the stale ones, without a feed that was

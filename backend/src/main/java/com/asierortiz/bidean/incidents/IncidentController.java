@@ -19,12 +19,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
-import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Geometry;
@@ -52,6 +48,7 @@ class IncidentController {
     private final IncidentsSeen seen;
     private final TravelDirections directions;
     private final TownAreas towns;
+    private final IncidentPlaces places;
     private final Clock clock;
 
     IncidentController(
@@ -62,6 +59,7 @@ class IncidentController {
             IncidentsSeen seen,
             TravelDirections directions,
             TownAreas towns,
+            IncidentPlaces places,
             Clock clock) {
         this.incidents = incidents;
         this.kilometres = kilometres;
@@ -70,6 +68,7 @@ class IncidentController {
         this.seen = seen;
         this.directions = directions;
         this.towns = towns;
+        this.places = places;
         this.clock = clock;
     }
 
@@ -203,7 +202,7 @@ class IncidentController {
                 }
             }
         }
-        List<Town> in = towns(incident, geometry);
+        List<Town> in = places.towns(incident, geometry);
         return Feature.of(
                 incident.id(),
                 geometry,
@@ -212,54 +211,10 @@ class IncidentController {
                         now,
                         position,
                         directions.of(incident),
-                        asItIsCalled(incident.direction()),
-                        asItIsCalled(incident.municipality()),
+                        places.asItIsCalled(incident.direction()),
+                        places.asItIsCalled(incident.municipality()),
                         in.stream().map(Town::slug).toList(),
                         provinces(incident, in)));
-    }
-
-    /**
-     * A municipality under the name its own page gives it: the feed writes Donostia-San Sebastián for
-     * what the municipal limits call Donostia/San Sebastián. A name no municipality goes by stays as
-     * the feed wrote it.
-     *
-     * <p>So does the place an incident's direction names, when it is a municipality: the feed's
-     * {@code IRÚN} read "Sentido Irún" on a card that placed the incident in Irun.
-     */
-    private @Nullable String asItIsCalled(@Nullable String municipality) {
-        if (municipality == null) {
-            return null;
-        }
-        return towns.named(municipality).map(Town::name).orElse(municipality);
-    }
-
-    /**
-     * The towns an incident is in: those its position lies in or its stretch runs through, and the one
-     * the feed names. The feed names one for a third of the incidents, and one only for works that
-     * cross several; an incident it gives no position for is in the town it names, if any.
-     *
-     * <p>An incident left off the map, because its kilometre point lies away from what OpenStreetMap
-     * maps of its road, is in the town that kilometre point is in: on 18 Dec 2026 a landslide at km 33
-     * of the BI-3144, whose mapped course ends at km 32, belonged to no town, while the official post
-     * of that kilometre stands in Gatika, the town the Traffic Directorate's own page gives it. A point
-     * too far from a road to draw an incident on is near enough to tell the town.
-     */
-    private List<Town> towns(Incident incident, @Nullable Geometry geometry) {
-        Set<Town> in = new LinkedHashSet<>();
-        if (geometry != null) {
-            in.addAll(towns.crossedBy(geometry));
-        } else if (incident.road() != null && incident.kmFrom() != null) {
-            Stream.of(incident.kmFrom(), incident.kmTo())
-                    .filter(Objects::nonNull)
-                    .flatMap(km -> kilometres.locate(incident.road(), km).stream())
-                    .flatMap(point -> towns.crossedBy(point).stream())
-                    .forEach(in::add);
-        }
-        String named = incident.municipality();
-        if (named != null) {
-            towns.named(named).ifPresent(in::add);
-        }
-        return List.copyOf(in);
     }
 
     /**

@@ -834,7 +834,9 @@ Corte de carril derecho y/o izquierdo (según día), sentido Durango y/o Elorrio
         <_0:validity>
           <_0:validityStatus>active</_0:validityStatus>
           <_0:validityTimeSpecification>
-            <_0:overallStartTime>2026-12-13T08:00:00.000+01:00</_0:overallStartTime>
+            <!-- Five minutes ago, whenever it is asked for: an accident that has just happened, which
+                 the pages say as news and the alerts tell of. One of days ago would be neither. -->
+            <_0:overallStartTime>{{now offset='-5 minutes' format="yyyy-MM-dd'T'HH:mm:ss.SSSXXX"}}</_0:overallStartTime>
           </_0:validityTimeSpecification>
         </_0:validity>
         <_0:impact>
