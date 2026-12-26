@@ -65,8 +65,18 @@ test('a road followed from its page shows on the home page until the list unfoll
   await expect(page.getByRole('region', { name: 'Tus carreteras' })).toHaveCount(0);
 });
 
-test.describe('where the browser may show notifications', () => {
-  test.use({ permissions: ['notifications'] });
+test.describe('where the browser has yet to be asked about notifications', () => {
+  // Playwright's own headless Chromium says notifications are blocked whatever it is granted, and
+  // the settings then show that note instead of their form. A visitor's browser says "default"
+  // until it is asked, and the page is told the same here.
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(Notification, 'permission', {
+        configurable: true,
+        get: () => 'default',
+      });
+    });
+  });
 
   test('the notifications of a road followed one way can watch the other way on the way back', async ({
     page,
