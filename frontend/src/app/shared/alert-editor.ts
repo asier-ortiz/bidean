@@ -16,7 +16,8 @@ import { Icon } from './icon';
 
 /**
  * When to be told about the followed roads, which share one schedule: days, hours and whether to
- * hear when an incident clears.
+ * hear when an incident clears. Turned on for the first time, a notification is sent at once: it
+ * shows what they look like, and that they reach this device.
  */
 @Component({
   selector: 'bd-alert-editor',
@@ -40,7 +41,9 @@ export class AlertEditor implements OnInit {
   protected readonly from = signal('');
   protected readonly to = signal('');
   protected readonly cleared = signal(true);
-  protected readonly message = signal<'saved' | 'removed' | 'tested' | 'failed' | null>(null);
+  protected readonly message = signal<'enabled' | 'saved' | 'removed' | 'tested' | 'failed' | null>(
+    null,
+  );
 
   protected readonly valid = computed(() => this.days().length > 0 && !!this.from() && !!this.to());
 
@@ -60,6 +63,7 @@ export class AlertEditor implements OnInit {
   }
 
   protected async save(): Promise<void> {
+    const first = !this.alert();
     await this.run('saved', () =>
       this.apply({
         days: this.days(),
@@ -68,6 +72,16 @@ export class AlertEditor implements OnInit {
         cleared: this.cleared(),
       }),
     );
+    if (first && this.message() === 'saved') {
+      // Nothing may happen on these roads for days: the first one is sent now, unasked. Should it
+      // not go (the push service, or one test too many), the alerts are saved all the same.
+      try {
+        await this.alerts.test();
+        this.message.set('enabled');
+      } catch {
+        // Said as saved, which they are.
+      }
+    }
   }
 
   protected async remove(): Promise<void> {

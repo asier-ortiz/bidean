@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { AlertSettings } from '../core/alert-settings';
 import { RoadAlerts } from '../core/alerts';
 import { Confirmations } from '../core/confirmations';
 import { FollowedRoads, MAX_FOLLOWED } from '../core/followed-roads';
@@ -19,12 +20,13 @@ import { Icon } from './icon';
 let menus = 0;
 
 /**
- * Follows a road, so that it shows on the home page and its alerts tell of it. Not followed, one tap
- * follows it. Followed, the same button says so, with the way if it is one, and opens what can be
- * done about it: follow it both ways or towards one end, or stop. In a list it is only a star, which
- * follows and unfollows. Whatever it does is said back in a floating notice, since the result shows
- * on another page. It waits for the stored roads to be read: before that, a tap could not know
- * whether it follows or unfollows.
+ * Follows a road, so that it shows on the home page and its notifications tell of it. Not followed,
+ * one tap follows it. Followed, the same button says so, with the way if it is one, and opens what
+ * can be done about it: follow it both ways or towards one end, or stop. In a list it is only a star,
+ * which follows and unfollows. Whatever it does is said back in a floating message, since the result
+ * shows on another page; while the notifications are off, the message offers to turn them on. It
+ * waits for the stored roads to be read: before that, a tap could not know whether it follows or
+ * unfollows.
  */
 @Component({
   selector: 'bd-follow-button',
@@ -286,6 +288,7 @@ export class FollowButton {
 
   protected readonly followed = inject(FollowedRoads);
   private readonly alerts = inject(RoadAlerts);
+  private readonly alertSettings = inject(AlertSettings);
   private readonly confirmations = inject(Confirmations);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
@@ -333,10 +336,17 @@ export class FollowButton {
         },
       });
     } else {
+      // The moment a road matters to someone is the moment to offer its notifications: with them
+      // on already, the road has joined them, and what is left to see is the list it is in.
       this.confirmations.say({
         icon: 'star-filled',
         text: this.followedText(),
-        action: { label: $localize`:@@follow.seeMine:Ver tus carreteras`, path: '/' },
+        action: this.followed.alert()
+          ? { label: $localize`:@@follow.seeMine:Ver tus carreteras`, path: '/' }
+          : {
+              label: $localize`:@@alerts.enable:Activar notificaciones`,
+              run: () => this.alertSettings.show(),
+            },
       });
     }
   }

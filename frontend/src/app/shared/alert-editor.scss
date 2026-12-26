@@ -1,12 +1,8 @@
-// Edged in the colour of the button that opens it, which is what it belongs to: without an edge it
-// read as one more card of the list under it.
+// Inside the dialog that shows it (alert-dialog.ts), which gives it its edge and its ground.
 .alerts {
   display: grid;
-  gap: 0.75rem;
-  padding: 0.75rem 0.9rem;
-  border: 1px solid color-mix(in srgb, var(--mat-sys-primary) 55%, var(--mat-sys-outline-variant));
-  border-radius: 0.75rem;
-  background: var(--mat-sys-surface-container);
+  gap: 0.9rem;
+  padding: 0.75rem 1rem 1.1rem;
 }
 
 header {
@@ -15,12 +11,12 @@ header {
   justify-content: space-between;
 }
 
-h4 {
+h2 {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
   margin: 0;
-  font: var(--mat-sys-title-small);
+  font: var(--mat-sys-title-medium);
 }
 
 .note,

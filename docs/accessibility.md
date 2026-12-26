@@ -17,8 +17,9 @@ The end-to-end suite runs against the whole stack, in a desktop and a phone size
 
 - **axe-core** (`expectAccessible` in `e2e/tests/support.ts`): the rules tagged `wcag2a`, `wcag2aa`,
   `wcag21a` and `wcag21aa`, on every kind of page and in the three languages
-  (`e2e/tests/pages.spec.ts`), and again with the map's legend open, the aerial view on and an
-  incident shown in place. A tool like this finds only part of the problems.
+  (`e2e/tests/pages.spec.ts`), and again with the map's legend open, the aerial view on, an
+  incident shown in place and the notifications' settings open over a road's page
+  (`e2e/tests/follow.spec.ts`). A tool like this finds only part of the problems.
 - **Narrow screens** (`pages.spec.ts`): no page scrolls sideways at 320, 360 or 390 px.
 - **Rows that scroll sideways on a phone** (`e2e/tests/phone.spec.ts`): the home page's main roads
   are one row within a page as wide as the screen, and each road the keyboard goes to is brought
@@ -29,6 +30,11 @@ The end-to-end suite runs against the whole stack, in a desktop and a phone size
 
 Unit tests hold the smaller promises: the names buttons are read out with, the focus kept on the
 button that replaces the one pressed, the focus left alone while only a filter changes.
+
+The notifications' settings are the browser's own dialog, as the cameras' viewer is: it keeps the
+keyboard inside, closes at Escape and gives the focus back to what opened it. Opened from a floating
+message, whose button has gone by the time they close, the focus goes to the notifications' button on
+the page, or to the page's content. `follow.spec.ts` checks both.
 
 ## The review of December 2026
 

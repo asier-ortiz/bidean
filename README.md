@@ -40,7 +40,9 @@ ads.
   and the home page shows at a glance what is on it. They stay in your browser.
 - **Alerts** (optional): a Web Push notification of an accident, a breakdown or a closed road on a
   road you follow, in the way you follow it and only on the days and hours you choose: what is
-  already there as your hours open, what happens while they last, and when it clears.
+  already there as your hours open, what happens while they last, and when it clears. They are
+  offered as a road is followed and from its page, and the first one comes at once, to show that
+  they reach the device.
 - **Mountain passes**: in winter, what each of the 84 passes allows cars, lorries and articulated
   lorries.
 - **Weather warnings**: Euskalmet's official warnings for snow, frost, rain and wind, for today and

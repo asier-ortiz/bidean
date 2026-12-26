@@ -3,7 +3,7 @@
     <h1 i18n="@@home.heading">Las carreteras vascas, <span class="accent">ahora</span>.</h1>
     <p class="lead" i18n="@@home.lead">
       Accidentes, cortes, obras, cámaras y puertos de montaña de las carreteras de Euskadi, con los
-      datos oficiales de tráfico en tiempo real.
+      datos oficiales de tráfico en tiempo real, y una notificación cuando pase algo en las tuyas.
     </p>
     <bd-road-search [roads]="roads()" [towns]="towns()" [townsPending]="townsPending()" />
     <!-- The two other ways in: by where the reader is, and by the list of every road. -->
@@ -34,7 +34,8 @@
       <a class="invite" [routerLink]="roadsPath">
         <bd-icon name="star" />
         <span i18n="@@home.followInvite"
-          >Pulsa la estrella de una carretera para seguirla: aquí verás cómo está.</span
+          >Pulsa la estrella de una carretera para seguirla: aquí verás cómo está y, si quieres, te
+          avisaremos cuando pase algo en ella.</span
         >
         <bd-icon name="chevron-right" />
       </a>

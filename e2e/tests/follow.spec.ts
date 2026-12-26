@@ -13,9 +13,36 @@ test('a road followed from its page shows on the home page until the list unfoll
   );
   await expect(page.getByText('Sigues la AP-68')).toBeVisible();
 
+  // The message that says so offers the road's notifications: their settings open over the page.
+  await page
+    .locator('bd-live-notices')
+    .getByRole('button', { name: 'Activar notificaciones' })
+    .click();
+  const settings = page.getByRole('dialog', { name: 'Notificaciones en este dispositivo' });
+  await expect(settings).toBeVisible();
+  await expectAccessible(page);
+  // Escape closes them. The message's button has gone meanwhile: the focus goes to the road's own.
+  await page.keyboard.press('Escape');
+  await expect(settings).toBeHidden();
+  const onTheRoad = page.locator('.road-actions').getByRole('button', {
+    name: 'Activar notificaciones',
+  });
+  await expect(onTheRoad).toBeFocused();
+  // A followed road's page keeps them one tap away, and gets the focus back when they close.
+  await onTheRoad.click();
+  await expect(settings).toBeVisible();
+  await settings.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(settings).toBeHidden();
+  await expect(onTheRoad).toBeFocused();
+
   await page.goto('/es/');
   const mine = page.getByRole('region', { name: 'Tus carreteras' });
   await expect(mine.getByRole('link', { name: /AP-68/ })).toBeVisible();
+  // The home page offers them too, in a line that says what they are for.
+  await mine.getByRole('button', { name: /Activar notificaciones/ }).click();
+  await expect(settings).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(settings).toBeHidden();
   // The map draws it too, and its legend says what the line is.
   const map = page.locator('bd-live-map');
   await map.getByRole('button', { name: 'Leyenda' }).click();

@@ -81,7 +81,7 @@ const MAX_SHOWN = 3;
             class="icon-button"
             (click)="dismiss(notice.id)"
             i18n-aria-label="@@notice.close"
-            aria-label="Cerrar aviso"
+            aria-label="Cerrar mensaje"
           >
             <bd-icon name="close" />
           </button>

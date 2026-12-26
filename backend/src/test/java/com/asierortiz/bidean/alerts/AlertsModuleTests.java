@@ -422,7 +422,7 @@ class AlertsModuleTests {
                         .uri("/api/v1/push/subscriptions/{id}/test", subscribed.id())
                         .header(PushController.TOKEN_HEADER, subscribed.token()))
                 .hasStatus(HttpStatus.NO_CONTENT);
-        assertThat(decrypt(requests().get(0))).contains("Abisuak aktibatuta daude");
+        assertThat(decrypt(requests().get(0))).contains("Jakinarazpenak aktibatuta daude");
         assertThat(mvc.delete()
                         .uri("/api/v1/push/subscriptions/{id}", subscribed.id())
                         .header(PushController.TOKEN_HEADER, subscribed.token()))

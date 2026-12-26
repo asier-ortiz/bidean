@@ -67,7 +67,7 @@ describe('SourceWarning', () => {
     await textOf(SourceWarning, datex({ publishedAt: ago(90), stale: true, silent: true }));
 
     const section = document.querySelector('[role="status"] section');
-    expect(section?.getAttribute('aria-label')).toBe('Aviso sobre los datos de tráfico');
+    expect(section?.getAttribute('aria-label')).toBe('Advertencia sobre los datos de tráfico');
   });
 });
 

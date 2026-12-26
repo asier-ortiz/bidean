@@ -12,10 +12,12 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { AlertSettings } from './core/alert-settings';
 import { LANGS, LANG_NAMES, Lang, Page, currentLang, localizedPath, pagePath } from './core/locale';
 import { LiveUpdates } from './core/live';
 import { TrafficFreshness } from './core/traffic-freshness';
 import { Theme } from './core/theme';
+import { AlertDialog } from './shared/alert-dialog';
 import { Freshness } from './shared/freshness';
 import { SourceWarning } from './shared/source-warning';
 import { Icon } from './shared/icon';
@@ -24,7 +26,7 @@ import { LiveNotices } from './shared/live-notices';
 /** Application shell: header with language and theme, the routed page, and the footer. */
 @Component({
   selector: 'bd-root',
-  imports: [Freshness, Icon, LiveNotices, RouterLink, RouterOutlet, SourceWarning],
+  imports: [AlertDialog, Freshness, Icon, LiveNotices, RouterLink, RouterOutlet, SourceWarning],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -38,6 +40,7 @@ export class App {
   protected readonly theme = inject(Theme);
   protected readonly live = inject(LiveUpdates);
   private readonly freshness = inject(TrafficFreshness);
+  protected readonly alertSettings = inject(AlertSettings);
 
   protected readonly lang = currentLang();
   protected readonly langs = LANGS;

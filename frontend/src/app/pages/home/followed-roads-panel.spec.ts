@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { SwPush } from '@angular/service-worker';
 import { provideApiConfiguration } from '../../api/api-configuration';
 import { Road } from '../../api/models';
+import { AlertSettings } from '../../core/alert-settings';
 import { Incident } from '../../core/incidents';
 import { IncidentStore } from '../../core/incident-store';
 import { FollowedRoadsPanel } from './followed-roads-panel';
@@ -48,6 +49,45 @@ describe('FollowedRoadsPanel', () => {
     expect(rows[0]).toContain('y 1 más');
     expect(rows[1]).toContain('Sin incidencias en vigor');
     expect(rows[0]).not.toContain('Cargando');
+  });
+
+  it('offers the notifications in a line of its own while they are off', async () => {
+    const fixture = TestBed.createComponent(FollowedRoadsPanel);
+    fixture.componentRef.setInput('roads', roads);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    const offer = element.querySelector<HTMLButtonElement>('button.notify')!;
+
+    expect(offer.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Activar notificaciones Te avisamos cuando pase algo en ellas.',
+    );
+    // Beside the heading there is nothing to say yet.
+    expect(element.querySelector('.head bd-alert-button')).toBeNull();
+
+    const settings = TestBed.inject(AlertSettings);
+    expect(settings.open()).toBe(false);
+    offer.click();
+    expect(settings.open()).toBe(true);
+  });
+
+  it('says when the notifications come once they are on, and offers them no more', async () => {
+    localStorage.setItem(
+      'bidean.roads',
+      JSON.stringify({
+        version: 2,
+        roads: [{ road: 'AP-68' }],
+        alert: { days: [1, 2, 3, 4, 5], from: '07:00', to: '09:30', cleared: true },
+      }),
+    );
+    const fixture = TestBed.createComponent(FollowedRoadsPanel);
+    fixture.componentRef.setInput('roads', roads);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('button.notify')).toBeNull();
+    expect(
+      element.querySelector('.head bd-alert-button')?.textContent?.replace(/\s+/g, ' ').trim(),
+    ).toBe('Notificaciones: lun–vie 07:00–09:30');
   });
 
   it('says which road is pointed at, by the pointer or the keyboard, and when none is', async () => {

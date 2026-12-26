@@ -51,11 +51,11 @@
       <span class="value">{{ state.liveStreams }}</span>
     </div>
     <div class="tile">
-      <span class="label" i18n="@@admin.subscriptions">Suscripciones a avisos</span>
+      <span class="label" i18n="@@admin.subscriptions">Suscripciones a notificaciones</span>
       <span class="value">{{ state.pushSubscriptions }}</span>
     </div>
     <div class="tile">
-      <span class="label" i18n="@@admin.notifications">Avisos en 24 h</span>
+      <span class="label" i18n="@@admin.notifications">Notificaciones en 24 h</span>
       <span class="value">{{ state.notificationsLastDay }}</span>
     </div>
     <div class="tile" [class.warn]="state.pendingEvents > 0">

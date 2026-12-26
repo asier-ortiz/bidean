@@ -239,7 +239,7 @@ export class HomePage {
     inject(Seo).update({
       page: 'home',
       title: $localize`:@@home.title:Bidean · Las carreteras vascas, ahora`,
-      description: $localize`:@@home.description:Accidentes, obras, cortes y cámaras de las carreteras de Euskadi en tiempo real, con datos oficiales. Sin registro y sin anuncios.`,
+      description: $localize`:@@home.description:Accidentes, obras, cortes y cámaras de las carreteras de Euskadi en tiempo real, con datos oficiales. Notificaciones de tus carreteras, sin registro y sin anuncios.`,
     });
   }
 
