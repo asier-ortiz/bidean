@@ -1,7 +1,7 @@
 # Limits, health and metrics
 
-How a running Bidean keeps one visitor from taking it from the rest, says how it is and is measured.
-[deploy.md](deploy.md) has how it is put on a server and kept there.
+How a running Bidean keeps one visitor from taking the server from the rest, how it reports its own
+health, and how it is measured. [deploy.md](deploy.md) has how it is put on a server and kept there.
 
 ## Limits
 
