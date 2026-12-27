@@ -77,13 +77,17 @@ export class AlertDialog {
 
   /**
    * Closed, by Escape, by its own button or from outside. The browser gives the focus back to what
-   * opened the dialog; a floating message's button has gone by then, and the focus with it: it goes
-   * to the notifications' own button on the page, or to the page's content.
+   * opened the dialog, while it is still there. A floating message's button has gone by then, as has
+   * a button the settings changed for another: the focus goes to the notifications' own button on
+   * the page, or to the page's content. Where the focus is as this is told says nothing of that:
+   * the dialog may still hold it, as it does in Safari, and the browser takes it from there a moment
+   * later.
    */
   protected closed(): void {
     this.settings.hide();
-    const focused = this.document.activeElement;
-    if (!focused || focused === this.document.body) {
+    const opener = this.settings.opener;
+    this.settings.opener = null;
+    if (opener && opener !== this.document.body && !opener.isConnected) {
       (
         this.document.querySelector<HTMLElement>('bd-alert-button button') ??
         this.document.getElementById('main')

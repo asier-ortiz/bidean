@@ -101,6 +101,72 @@ describe('AlertDialog', () => {
     expect(settings.open()).toBe(false);
   });
 
+  describe('once closed', () => {
+    /** The notifications' own button on a page, as bd-alert-button draws it. */
+    function buttonOnThePage(): HTMLButtonElement {
+      const host = document.createElement('bd-alert-button');
+      const button = host.appendChild(document.createElement('button'));
+      document.body.append(host);
+      return button;
+    }
+
+    afterEach(() => {
+      document.querySelectorAll('bd-alert-button, .opener').forEach((element) => element.remove());
+    });
+
+    function opener(): HTMLButtonElement {
+      const button = document.createElement('button');
+      button.className = 'opener';
+      document.body.append(button);
+      button.focus();
+      return button;
+    }
+
+    it('gives the focus to the page’s own button when what opened it has gone, whatever holds it then', async () => {
+      const { fixture, dialog, settings } = await create();
+      const onThePage = buttonOnThePage();
+      const message = opener();
+      settings.show();
+      await fixture.whenStable();
+
+      // A floating message's button goes while the settings are open. Safari says they have closed
+      // with the focus still on the dialog, and only then moves it: to nowhere, with the button gone.
+      message.remove();
+      dialog.tabIndex = -1;
+      dialog.focus();
+      dialog.close();
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(onThePage);
+    });
+
+    it('leaves the focus to the browser while what opened it is still there', async () => {
+      const { fixture, dialog, settings } = await create();
+      buttonOnThePage();
+      const other = opener();
+      settings.show();
+      await fixture.whenStable();
+
+      dialog.close();
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(other);
+    });
+
+    it('sends the focus nowhere when nothing had it, as after a click in Safari', async () => {
+      const { fixture, dialog, settings } = await create();
+      buttonOnThePage();
+      expect(document.activeElement).toBe(document.body);
+      settings.show();
+      await fixture.whenStable();
+
+      dialog.close();
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(document.body);
+    });
+  });
+
   it('opens again as it stood, after being closed', async () => {
     const { fixture, dialog, settings } = await create();
     settings.show();
