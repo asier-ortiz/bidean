@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.28.3](https://github.com/asier-ortiz/bidean/compare/v0.28.2...v0.28.3) (2026-12-27)
+
+### Bug Fixes
+
+* **frontend:** tell Safari's keyboard users how links and buttons are reached ([3bd3422](https://github.com/asier-ortiz/bidean/commit/3bd3422ee2aba759cae8c36b7a98699be2427fe4))
+
 ## [0.28.2](https://github.com/asier-ortiz/bidean/compare/v0.28.1...v0.28.2) (2026-12-27)
 
 ### Bug Fixes
