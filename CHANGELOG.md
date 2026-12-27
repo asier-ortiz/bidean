@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.28.4](https://github.com/asier-ortiz/bidean/compare/v0.28.3...v0.28.4) (2026-12-27)
+
+### Bug Fixes
+
+* **frontend:** read the sitemap's roads and towns from the backend only ([9cf9c45](https://github.com/asier-ortiz/bidean/commit/9cf9c45b7df5d01e62dcf4f58643b9ad7a529531))
+
 ## [0.28.3](https://github.com/asier-ortiz/bidean/compare/v0.28.2...v0.28.3) (2026-12-27)
 
 ### Bug Fixes
