@@ -26,7 +26,7 @@
 
 * **frontend:** name the roads in the home page's lead ([504685a](https://github.com/asier-ortiz/bidean/commit/504685a4c82ee938777a34732a840ed5655e1607))
 * **frontend:** ring the heading that takes the focus only for the Tab key ([97bcbfd](https://github.com/asier-ortiz/bidean/commit/97bcbfdc9e8160154e546bdd4a52f44ad49cb154))
-* **frontend:** tone down the stale-source banner in dark mode ([6373ace](https://github.com/asier-ortiz/bidean/commit/6373ace7fa54ec49d3c8377b4bc0e40bd212be51)), closes [#93000a](https://github.com/asier-ortiz/bidean/issues/93000a) [#3f0c12](https://github.com/asier-ortiz/bidean/issues/3f0c12)
+* **frontend:** tone down the stale-source banner in dark mode ([6373ace](https://github.com/asier-ortiz/bidean/commit/6373ace7fa54ec49d3c8377b4bc0e40bd212be51))
 
 ## [0.28.0](https://github.com/asier-ortiz/bidean/compare/v0.27.0...v0.28.0) (2026-12-26)
 
@@ -352,7 +352,7 @@
 
 * **backend:** import road courses from OpenStreetMap and lay incidents along them ([b5e4946](https://github.com/asier-ortiz/bidean/commit/b5e4946fd4b81bd1fc89fb809c59fc4399249021))
 * **frontend:** draw a road along its exact course at every zoom ([4537800](https://github.com/asier-ortiz/bidean/commit/4537800c051a6f748f492f195d49586a34085ad5))
-* **frontend:** four incident colours a driver can tell apart ([ce954eb](https://github.com/asier-ortiz/bidean/commit/ce954eb33627fbb6817687219421eafc24329806)), closes [#d32f2f](https://github.com/asier-ortiz/bidean/issues/d32f2f) [#c98a00](https://github.com/asier-ortiz/bidean/issues/c98a00) [#1e88e5](https://github.com/asier-ortiz/bidean/issues/1e88e5) [#8e24aa](https://github.com/asier-ortiz/bidean/issues/8e24aa)
+* **frontend:** four incident colours a driver can tell apart ([ce954eb](https://github.com/asier-ortiz/bidean/commit/ce954eb33627fbb6817687219421eafc24329806))
 
 ## [0.11.0](https://github.com/asier-ortiz/bidean/compare/v0.10.0...v0.11.0) (2026-12-15)
 
