@@ -61,6 +61,7 @@ import { roadCodeSpellings, roadNetwork, roadSlug } from '../core/road-code';
 import { Theme } from '../core/theme';
 import { Icon } from '../shared/icon';
 import { AERIAL_FROM_ZOOM, AerialPhoto, addAerial, showAerial } from './aerial';
+import { addLimit, paintLimits } from './limits';
 import { MapCredits } from './map-credits';
 import { mapStrings } from './map-strings';
 import { Region, addRegion, labelsOver, loadEuskadi, shadeRegion } from './region';
@@ -727,22 +728,12 @@ export class LiveMap {
 
     const here = this.theme.dark() ? ROAD_COLORS.dark : ROAD_COLORS.light;
     map.addSource('here', { type: 'geojson', data: empty });
-    map.addLayer({
-      id: 'here-radius',
-      type: 'line',
-      source: 'here',
-      filter: ['==', ['geometry-type'], 'LineString'],
-      paint: { 'line-color': here, 'line-width': 1.5, 'line-dasharray': [3, 2] },
-    });
+    addLimit(map, 'here-radius', 'here', ['==', ['geometry-type'], 'LineString']);
     // Under the incidents and the cameras, like the circle: it says where the page looks, no more.
     map.addSource('area', { type: 'geojson', data: empty });
-    map.addLayer({
-      id: 'area-limit',
-      type: 'line',
-      source: 'area',
-      paint: { 'line-color': here, 'line-width': 1.5, 'line-dasharray': [3, 2] },
-    });
+    addLimit(map, 'area-limit', 'area');
     this.applyArea(this.area());
+    paintLimits(map, here, this.aerial.shown());
 
     map.addLayer({
       id: 'cameras',
@@ -1109,7 +1100,7 @@ export class LiveMap {
 
   /**
    * What depends on the ground under the marks, the base map's or the photo: the shade outside the
-   * region, and how solid the roads' lines are.
+   * region, how solid the roads' lines are, and what the dashed limits are painted with.
    */
   private applyGround(map: MapLibreMap, photo: boolean): void {
     shadeRegion(map, this.theme.dark() || photo);
@@ -1119,6 +1110,7 @@ export class LiveMap {
       }
     }
     this.applyPointed(this.standsOut(), this.followed());
+    paintLimits(map, this.theme.dark() ? ROAD_COLORS.dark : ROAD_COLORS.light, photo);
   }
 
   /** Draws the page's road, with its trace when it has one. */
