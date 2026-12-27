@@ -550,7 +550,7 @@
     "incident.since": "Desde {$INTERPOLATION}",
     "incident.until": "hasta el {$INTERPOLATION}",
     "incident.maybeOver": "Puede que ya esté resuelta",
-    "incident.usuallyLasts": "Suelen seguir publicadas {$INTERPOLATION}",
+    "incident.usuallyLasts": "Suelen durar {$INTERPOLATION}",
     "incident.share": "Compartir esta incidencia",
     "incident.toMap": "Ver en el mapa",
     "incident.unfocus": "Quitar la selección",

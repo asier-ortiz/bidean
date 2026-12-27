@@ -149,12 +149,12 @@ describe('IncidentCard', () => {
     delete (navigator as { share?: unknown }).share;
   });
 
-  it('says how long its kind usually stays published, and what that measures', async () => {
+  it('says how long its kind usually lasts, and in its title what that measures', async () => {
     measured.set(new Map([['ACCIDENT', { type: 'ACCIDENT', incidents: 155, medianMinutes: 72 }]]));
     const { fixture, card } = await create(accident('AP-68'));
     const outlook = () => card.querySelector('.outlook');
 
-    expect(outlook()?.textContent?.trim()).toBe('Suelen seguir publicadas 1 h 10 min');
+    expect(outlook()?.textContent?.trim()).toBe('Suelen durar 1 h 10 min');
     expect(outlook()?.getAttribute('title')).toBe(
       'De 155 incidencias de este tipo, la mitad dejaron de publicarse antes de 1 h 12 min. Es cuándo las retira la fuente oficial, que no siempre es cuándo se despeja la vía.',
     );
@@ -162,7 +162,7 @@ describe('IncidentCard', () => {
     // Hours in, it says the same: when the late ones are withdrawn is the publisher's affair.
     now.set(Date.parse('2026-12-13T10:30:00Z'));
     await fixture.whenStable();
-    expect(outlook()?.textContent?.trim()).toBe('Suelen seguir publicadas 1 h 10 min');
+    expect(outlook()?.textContent?.trim()).toBe('Suelen durar 1 h 10 min');
     now.set(Date.parse('2026-12-13T08:20:00Z'));
   });
 

@@ -550,7 +550,7 @@
     "incident.since": "Hasiera: {$INTERPOLATION}",
     "incident.until": "{$INTERPOLATION} arte",
     "incident.maybeOver": "Baliteke dagoeneko konponduta egotea",
-    "incident.usuallyLasts": "Normalean {$INTERPOLATION} egoten dira argitaratuta",
+    "incident.usuallyLasts": "Normalean {$INTERPOLATION} irauten dute",
     "incident.share": "Partekatu gorabehera hau",
     "incident.toMap": "Ikusi mapan",
     "incident.unfocus": "Kendu hautapena",

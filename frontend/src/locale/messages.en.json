@@ -550,7 +550,7 @@
     "incident.since": "Started {$INTERPOLATION}",
     "incident.until": "until {$INTERPOLATION}",
     "incident.maybeOver": "May already be over",
-    "incident.usuallyLasts": "Usually listed for {$INTERPOLATION}",
+    "incident.usuallyLasts": "Usually last {$INTERPOLATION}",
     "incident.share": "Share this incident",
     "incident.toMap": "Show on the map",
     "incident.unfocus": "Clear the selection",

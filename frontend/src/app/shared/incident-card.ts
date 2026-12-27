@@ -109,9 +109,10 @@ import { ShareButton } from './share-button';
             >Puede que ya esté resuelta</span
           >
         } @else if (outlook(); as outlook) {
-          <!-- Measured by Bidean, not said by the publisher: the title says over how many. -->
+          <!-- Measured by Bidean, not said by the publisher: the title says over how many, and that
+               what was measured is how long they stayed published. -->
           <span class="outlook" [attr.title]="outlookBasis()" i18n="@@incident.usuallyLasts"
-            >Suelen seguir publicadas {{ formats.duration(outlook.usualMinutes) }}</span
+            >Suelen durar {{ formats.duration(outlook.usualMinutes) }}</span
           >
         }
         @if (impact(); as impact) {
