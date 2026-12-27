@@ -239,8 +239,9 @@ structured JSON logs.
 - **End to end**: both images are built and the whole stack is started with WireMock in place of the
   feeds. Playwright then drives it as a desktop browser and as a phone, with more than 130 checks:
   among them an accident that appears on an open page and goes when it clears, axe-core against
-  WCAG 2.1 AA on every kind of page, and the keyboard's way through them. See
-  [docs/accessibility.md](docs/accessibility.md).
+  WCAG 2.1 AA on every kind of page, and the keyboard's way through them. GitHub runs them in
+  Chromium; on a Mac, `make e2e-safari` runs them in WebKit, Safari's engine, as a Mac and as an
+  iPhone. See [docs/accessibility.md](docs/accessibility.md).
 - **Security**: CodeQL, Dependabot's weekly updates, and Trivy on both images. An image is not
   published while it has a HIGH or CRITICAL vulnerability that has a fix.
 - **Releases**: merging into `main` runs semantic-release, which picks the version from the commit
@@ -271,6 +272,7 @@ cp .env.example .env   # set POSTGRES_PASSWORD at least
 make up                # https://localhost (Caddy's local certificate: accept it, or run `caddy trust`)
 make observability     # the same, plus Prometheus and Grafana on http://localhost:3000
 make e2e               # end-to-end tests on a separate stack with WireMock feeds
+make e2e-safari        # the same tests in WebKit, Safari's engine (on a Mac)
 make down
 ```
 

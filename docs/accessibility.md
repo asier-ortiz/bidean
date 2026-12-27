@@ -26,8 +26,14 @@ The end-to-end suite runs against the whole stack, in a desktop and a phone size
   wholly into it. A desktop window made as narrow keeps them wrapped.
 - **The keyboard** (`e2e/tests/keyboard.spec.ts`): the skip link leads to the content of the page it
   is on; a page reached from another takes the focus to its heading, which has a ring around it only
-  for who gets about with the Tab key; nothing the keyboard goes back to is left under the header or
-  a road's strip.
+  for who gets about with the Tab key, as has a dialog that opens; nothing the keyboard goes back to
+  is left under the header or a road's strip.
+
+GitHub runs the suite in Chromium at each change. On a Mac, `make e2e-safari` runs the same checks
+in WebKit, the engine of Safari and of every browser on an iPhone, as a Mac and as an iPhone: by
+hand, since it is on a Mac that Playwright's WebKit is closest to Safari, and not on GitHub's Linux.
+Its keyboard is Safari's: Tab alone passes over links and buttons there until Safari's settings say
+otherwise, and the tests press Option+Tab, which stops at each (`pressTab` in `support.ts`).
 
 Unit tests hold the smaller promises: the names buttons are read out with, the focus kept on the
 button that replaces the one pressed, the focus left alone while only a filter changes.
@@ -35,7 +41,10 @@ button that replaces the one pressed, the focus left alone while only a filter c
 The notifications' settings are the browser's own dialog, as the cameras' viewer is: it keeps the
 keyboard inside, closes at Escape and gives the focus back to what opened it. Opened from a floating
 message, whose button has gone by the time they close, the focus goes to the notifications' button on
-the page, or to the page's content. `follow.spec.ts` checks both.
+the page, or to the page's content. `follow.spec.ts` checks both, asking for the settings with the
+keyboard: a click in Safari leaves the focus on no button, and there is then nothing to give it back
+to. A dialog takes the focus itself as it opens, and like a page's heading it has a ring around it
+only for who gets about with the Tab key.
 
 The heading that takes the focus as a page is reached from another is nothing to press, and a ring
 around it says otherwise to who taps or clicks. The shell (`app.ts`) marks the page from a press
@@ -72,6 +81,29 @@ What it found, all fixed in the same change:
 | With reduced motion, the live dot still pulsed, a notice still slid in and the page still glided to a card | All three stopped |
 | On a phone, or zoomed to 400 %, a road's two ends were cut short in the lists ("Galdakao – M…") | The ends wrap, and the count of incidents goes under them |
 | The links at the foot of the page and the charts' "show the data" were under 24 px tall on a touch screen | As tall as the other touch targets |
+
+## Safari's engine, December 2026
+
+Until 27 December 2026 the suite had only run in Chromium, and the one fault found by using the
+site, a ring left around a page's heading on an iPhone, showed in Safari's engine alone. Run in
+WebKit for the first time, as a Mac, four of its checks failed. Following them up found this:
+
+| Found | Fixed by |
+|---|---|
+| A ring around the whole of the notifications' settings, and of the cameras' viewer, as they opened after a click or a tap: a dialog takes the focus itself, and Safari drew it as the keyboard's | A dialog has its ring only for who gets about with the Tab key, as a page's heading does (`styles.scss`); `keyboard.spec.ts` checks it |
+| The settings opened from a floating message closed with the focus on nothing, with the keyboard too: the page looked where the focus was as the dialog said it had closed, and the dialog still held it | What was pressed to open the settings is noted as it is pressed (`AlertSettings`); if it has gone when they close, the focus goes to the notifications' button on the page |
+| Escape did not close the list under "Siguiendo", nor the map's legend, after a click: Safari leaves the focus on no button that is clicked, and the key was listened for inside each one's own element | The key is listened for on the page, and the list gives the focus back to its button unless it has gone on to something else |
+| The test stack offered HTTP/3 on a port it does not publish. Safari's engine sent a live stream's goodbye that way first, and it reached the server up to six seconds late | The test stack no longer offers HTTP/3 (`compose.e2e.yaml`). A server does, on a port it opens |
+
+Two of the four failures were the tests' own as well, and the tests changed: they pressed Tab, which
+in Safari passes over links and buttons, and they expected the focus on a button that had been
+clicked. Both are how Safari is: its keyboard users press Option+Tab, or tick "Press Tab to
+highlight each item on a webpage" in its settings, and for them the focus is kept as everywhere
+else.
+
+As an iPhone, WebKit has no notifications for a web that is not on the home screen and no full
+screen for a part of a page, as Safari on one: the settings then say how to install Bidean
+(`follow.spec.ts`), and the map is laid over the page (`pages.spec.ts`).
 
 ## Known limits
 
