@@ -65,6 +65,7 @@ import { crossClose } from './close-button';
 import { addLimit, paintLimits } from './limits';
 import { MapCredits } from './map-credits';
 import { mapStrings } from './map-strings';
+import { shiftIntoView } from './popup-room';
 import { Region, addRegion, labelsOver, loadEuskadi, shadeRegion } from './region';
 import { basqueList } from '../core/basque';
 import { TYPE_COLORS } from './type-colors';
@@ -90,6 +91,12 @@ const ROAD_NAMES = { source: 'openmaptiles', 'source-layer': 'transportation_nam
 
 /** The theme's primary colour, light and dark: the page's road, not an incident. */
 const ROAD_COLORS = { light: '#005cbb', dark: '#abc7ff' };
+
+/** What is kept between a popup and the edges of its map. */
+const POPUP_MARGIN_PX = 8;
+
+/** The least a camera's picture is left with in a popup, on a map too short for all of it. */
+const MIN_PICTURE_PX = 112;
 
 /**
  * Below their most detailed zoom, the base map's tiles leave pieces of a road out: stretches of a long
@@ -541,7 +548,12 @@ export class LiveMap {
     );
     map.touchZoomRotate.disableRotation();
     this.map = map;
-    this.popup = new maplibre.Popup({ closeButton: true, maxWidth: '18rem', offset: 10 });
+    this.popup = new maplibre.Popup({
+      closeButton: true,
+      // No wider than the map leaves room for, a margin at each side: a narrow phone's is narrower.
+      maxWidth: `min(18rem, calc(100% - ${2 * POPUP_MARGIN_PX}px))`,
+      offset: 10,
+    });
     this.popup.on('open', () => crossClose(this.popup?.getElement()));
     // Told only when it crosses the line: the signal keeps still while the map zooms on one side.
     const far = () => {
@@ -598,6 +610,7 @@ export class LiveMap {
           ?.setLngLat(event.lngLat)
           .setDOMContent(this.describe(kind, feature.properties))
           .addTo(map);
+        this.showWhole(map);
         return;
       }
       const line = this.followedAt(map, event.point);
@@ -606,6 +619,7 @@ export class LiveMap {
           ?.setLngLat(event.lngLat)
           .setDOMContent(this.describe('road', line.properties))
           .addTo(map);
+        this.showWhole(map);
         // After the popup is up: opening it closes the one before, which lets go of its own line.
         this.pressed.set(String(line.properties['road']));
       }
@@ -628,6 +642,35 @@ export class LiveMap {
       ],
       { layers: ['followed'] },
     )[0];
+  }
+
+  /**
+   * Brings the popup a press has just opened wholly into the map. MapLibre opens one towards the side
+   * of its mark with more room, which on a small map, a phone's, is often not room enough: it was cut
+   * off at the map's edge, and the button that closes it with it. Where the map is too short for a
+   * camera's popup, its picture gives up the height that is missing; then the map moves by what still
+   * lies outside. Not for the popup of an incident the page goes to: the map is on its way there.
+   */
+  private showWhole(map: MapLibreMap): void {
+    const popup = this.popup?.getElement();
+    if (!popup) {
+      return;
+    }
+    const container = map.getContainer();
+    // The browser has just scrolled the map's own box to show what took the focus in the popup, where
+    // that lay outside, and MapLibre puts it back a moment later: measured as it will be then.
+    container.scrollTo(0, 0);
+    const room = container.getBoundingClientRect();
+    const picture = popup.querySelector<HTMLElement>('.popup-image');
+    const missing = popup.getBoundingClientRect().height - (room.height - 2 * POPUP_MARGIN_PX);
+    if (picture && missing > 0) {
+      const height = Math.max(MIN_PICTURE_PX, picture.getBoundingClientRect().height - missing);
+      picture.style.height = `${height}px`;
+    }
+    const [right, down] = shiftIntoView(popup.getBoundingClientRect(), room, POPUP_MARGIN_PX);
+    if (right !== 0 || down !== 0) {
+      map.panBy([right, down], { duration: 300 });
+    }
   }
 
   /** The pass, incident or camera at a point of the map. */
@@ -1226,6 +1269,8 @@ export class LiveMap {
       image.src = snapshotUrl(camera, now);
       image.alt = String(props['name']);
       image.loading = 'lazy';
+      // As wide as a popup gets, from the start (live-map.scss): the room it needs is known then.
+      root.classList.add('popup-pictured');
       // The name first, as in every popup: its line is the one the button that closes it shares.
       root.append(this.element('strong', '', String(props['name'])), image);
       if (camera.properties.imageAt) {
