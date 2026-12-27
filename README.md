@@ -243,7 +243,8 @@ structured JSON logs.
   Chromium; on a Mac, `make e2e-safari` runs them in WebKit, Safari's engine, as a Mac and as an
   iPhone. See [docs/accessibility.md](docs/accessibility.md).
 - **Security**: CodeQL, Dependabot's weekly updates, and Trivy on both images. An image is not
-  published while it has a HIGH or CRITICAL vulnerability that has a fix.
+  published while it has a HIGH or CRITICAL vulnerability that has a fix. To report one in Bidean
+  itself, see [SECURITY.md](SECURITY.md).
 - **Releases**: merging into `main` runs semantic-release, which picks the version from the commit
   types ([Conventional Commits](https://conventionalcommits.org)), tags it, writes
   [CHANGELOG.md](CHANGELOG.md) and publishes a GitHub release. Versions start at 0.x, from a
