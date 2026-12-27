@@ -99,7 +99,8 @@ Two of the four failures were the tests' own as well, and the tests changed: the
 in Safari passes over links and buttons, and they expected the focus on a button that had been
 clicked. Both are how Safari is: its keyboard users press Option+Tab, or tick "Press Tab to
 highlight each item on a webpage" in its settings, and for them the focus is kept as everywhere
-else.
+else. Safari itself, tried by hand on a Mac, does as its engine did in the tests, and the visitors'
+page tells its keyboard users so.
 
 As an iPhone, WebKit has no notifications for a web that is not on the home screen and no full
 screen for a part of a page, as Safari on one: the settings then say how to install Bidean
