@@ -8,7 +8,16 @@ module.exports = {
   tagFormat: 'v${version}',
   plugins: [
     ['@semantic-release/commit-analyzer', { preset: 'conventionalcommits' }],
-    ['@semantic-release/release-notes-generator', { preset: 'conventionalcommits' }],
+    [
+      '@semantic-release/release-notes-generator',
+      {
+        preset: 'conventionalcommits',
+        // The repository takes no issues, so nothing in a commit message is the number of one.
+        // Left to itself, the parser takes a "#" with letters or digits after it for an issue: a
+        // colour named in a message came out in the notes as an issue that the commit closed.
+        parserOpts: { issuePrefixes: null },
+      },
+    ],
     ['@semantic-release/changelog', { changelogFile: 'CHANGELOG.md', changelogTitle: '# Changelog' }],
     ['@semantic-release/npm', { npmPublish: false }],
     [
