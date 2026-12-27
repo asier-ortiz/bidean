@@ -336,4 +336,8 @@ docs/       The data sources and their quirks (data-sources.md), accessibility (
 The source code is licensed under the [MIT License](LICENSE). Traffic data belongs to its publishers
 (Open Data Euskadi and the Basque Government Traffic Directorate), and the orthophoto and the
 satellite picture to theirs (the Basque Government and the Instituto Geográfico Nacional); all are
-used under their terms. See [docs/data-sources.md](docs/data-sources.md).
+used under their terms. Some of that data comes with the code, and it keeps its source's terms, not
+the code's licence: what is taken from OpenStreetMap (© OpenStreetMap contributors,
+[ODbL](https://www.openstreetmap.org/copyright)), the kilometre posts of the Instituto Geográfico
+Nacional (CC BY 4.0), the names of the mountain passes and the samples of the feeds that the tests
+read. See [docs/data-sources.md](docs/data-sources.md).
