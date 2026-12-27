@@ -39,6 +39,7 @@ import { Theme } from '../../core/theme';
 import { Chart } from '../../shared/chart';
 import { HeatScale } from '../../shared/heat-scale';
 import { CoverageNote } from '../../shared/coverage-note';
+import { Icon } from '../../shared/icon';
 
 /** Durations are only shown from this many measured incidents: fewer say little. */
 export const MIN_SAMPLES = 10;
@@ -68,8 +69,11 @@ const CHART_MARGINS_PX = 70;
  */
 @Component({
   selector: 'bd-road-history',
-  imports: [Chart, CoverageNote, HeatScale, NgTemplateOutlet],
+  imports: [Chart, CoverageNote, HeatScale, Icon, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Escape closes what the durations measure wherever the focus is, as it closes the map's legend:
+  // Safari leaves none on a button that is clicked.
+  host: { '(document:keydown.escape)': 'durationsHelp.set(false)' },
   templateUrl: './road-history.html',
   styleUrl: './road-history.scss',
 })
@@ -243,6 +247,11 @@ export class RoadHistory {
   protected readonly trusted = computed(() =>
     this.durations().filter((duration) => duration.incidents >= MIN_SAMPLES),
   );
+  /**
+   * Whether what the durations measure is spelled out under their heading. The heading says how long
+   * incidents last, as a driver would ask it; what is measured is how long they stay published.
+   */
+  protected readonly durationsHelp = signal(false);
 
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

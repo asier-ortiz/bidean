@@ -17,9 +17,10 @@ The end-to-end suite runs against the whole stack, in a desktop and a phone size
 
 - **axe-core** (`expectAccessible` in `e2e/tests/support.ts`): the rules tagged `wcag2a`, `wcag2aa`,
   `wcag21a` and `wcag21aa`, on every kind of page and in the three languages
-  (`e2e/tests/pages.spec.ts`), and again with the map's legend open, the aerial view on, an
-  incident shown in place and the notifications' settings open over a road's page
-  (`e2e/tests/follow.spec.ts`). A tool like this finds only part of the problems.
+  (`e2e/tests/pages.spec.ts`), and again with the map's legend open, the aerial view on, what a
+  road's durations measure spelled out, an incident shown in place and the notifications' settings
+  open over a road's page (`e2e/tests/follow.spec.ts`). A tool like this finds only part of the
+  problems.
 - **Narrow screens** (`pages.spec.ts`): no page scrolls sideways at 320, 360 or 390 px.
 - **Rows that scroll sideways on a phone** (`e2e/tests/phone.spec.ts`): the home page's main roads
   are one row within a page as wide as the screen, and each road the keyboard goes to is brought
