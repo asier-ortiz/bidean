@@ -184,6 +184,8 @@ const LINE_REACH_PX = 7;
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './live-map.html',
   styleUrl: './live-map.scss',
+  // Escape closes the legend wherever the focus is: Safari leaves none on a button that is clicked.
+  host: { '(document:keydown.escape)': 'legendOpen.set(false)' },
 })
 export class LiveMap {
   readonly incidents = input<FeatureCollectionIncidentProperties | null>(null);
