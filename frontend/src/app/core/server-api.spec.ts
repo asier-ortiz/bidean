@@ -1,6 +1,17 @@
 import { HttpBackend, HttpEvent, HttpRequest } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
-import { ApiOriginBackend } from './server-api';
+import { ApiOriginBackend, backendUrl } from './server-api';
+
+describe('backendUrl', () => {
+  it('is the backend the server was told of, without the slash it may end in', () => {
+    expect(backendUrl('http://backend:8081')).toBe('http://backend:8081');
+    expect(backendUrl('http://backend:8081/')).toBe('http://backend:8081');
+  });
+
+  it('is the backend a developer runs beside it when none is named', () => {
+    expect(backendUrl(undefined)).toBe('http://localhost:8081');
+  });
+});
 
 describe('ApiOriginBackend', () => {
   const seen: string[] = [];
