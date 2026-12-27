@@ -14,10 +14,12 @@ test('a road followed from its page shows on the home page until the list unfoll
   await expect(page.getByText('Sigues la AP-68')).toBeVisible();
 
   // The message that says so offers the road's notifications: their settings open over the page.
+  // Asked for with the keyboard, by whoever the focus is kept for: a click leaves it on no button
+  // in Safari, where there is then nothing for it to go back to.
   await page
     .locator('bd-live-notices')
     .getByRole('button', { name: 'Activar notificaciones' })
-    .click();
+    .press('Enter');
   const settings = page.getByRole('dialog', { name: 'Notificaciones en este dispositivo' });
   await expect(settings).toBeVisible();
   await expectAccessible(page);
@@ -28,8 +30,8 @@ test('a road followed from its page shows on the home page until the list unfoll
     name: 'Activar notificaciones',
   });
   await expect(onTheRoad).toBeFocused();
-  // A followed road's page keeps them one tap away, and gets the focus back when they close.
-  await onTheRoad.click();
+  // A followed road's page keeps them one press away, and gets the focus back when they close.
+  await onTheRoad.press('Enter');
   await expect(settings).toBeVisible();
   await settings.getByRole('button', { name: 'Cerrar' }).click();
   await expect(settings).toBeHidden();
@@ -65,7 +67,38 @@ test('a road followed from its page shows on the home page until the list unfoll
   await expect(page.getByRole('region', { name: 'Tus carreteras' })).toHaveCount(0);
 });
 
+/** Safari on an iPhone, which has no notifications for a web that is not on the home screen. */
+const onAnIphone = ({ browserName, isMobile }: { browserName: string; isMobile: boolean }) =>
+  browserName === 'webkit' && isMobile;
+
+test('on an iPhone the settings say that notifications reach the installed web, and how to install it', async ({
+  page,
+  browserName,
+  isMobile,
+}) => {
+  test.skip(!onAnIphone({ browserName, isMobile }), 'What Safari shows on an iPhone');
+  await page.goto('/es/carretera/ap-68');
+  await page.getByRole('button', { name: 'Seguir', exact: true }).click();
+  await page
+    .locator('.road-actions')
+    .getByRole('button', { name: 'Activar notificaciones' })
+    .click();
+
+  const settings = page.getByRole('dialog', { name: 'Notificaciones en este dispositivo' });
+  await expect(settings).toContainText(
+    'En el iPhone y el iPad las notificaciones solo llegan a la web instalada',
+  );
+  await expect(settings).toContainText('Añadir a pantalla de inicio');
+  // Nothing to fill in until then: no days, no hours, nothing to turn on.
+  await expect(settings.getByRole('group')).toHaveCount(0);
+  await expect(settings.getByRole('button')).toHaveCount(1);
+  await expectAccessible(page);
+  await settings.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(settings).toBeHidden();
+});
+
 test.describe('where the browser has yet to be asked about notifications', () => {
+  test.skip(onAnIphone, 'An iPhone shows how to install the web instead: the test before this');
   // Playwright's own headless Chromium says notifications are blocked whatever it is granted, and
   // the settings then show that note instead of their form. A visitor's browser says "default"
   // until it is asked, and the page is told the same here.
