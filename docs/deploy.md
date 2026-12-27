@@ -49,8 +49,10 @@ As root on a fresh server, from a machine whose SSH key is meant to manage it.
    ```
 
    and three passwords: `POSTGRES_PASSWORD` (long and random, `openssl rand -hex 24`; nobody types
-   it), `BIDEAN_ADMIN_PASSWORD` (for `/admin`) and `GRAFANA_ADMIN_PASSWORD` (for Grafana).
-   `BIDEAN_VERSION` is the release to start with; the updates rewrite it.
+   it), `BIDEAN_ADMIN_PASSWORD` (for `/admin`) and `GRAFANA_ADMIN_PASSWORD` (for Grafana). The last
+   two are for login pages that anybody can reach, under a user name anybody can guess: make them
+   long too, and use them nowhere else. `BIDEAN_VERSION` is the release to start with; the updates
+   rewrite it.
 
    With `COMPOSE_FILE` and `COMPOSE_PROFILES` there, a plain `docker compose` in `/opt/bidean` always
    means the production stack.
