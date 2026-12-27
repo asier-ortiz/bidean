@@ -61,6 +61,7 @@ import { roadCodeSpellings, roadNetwork, roadSlug } from '../core/road-code';
 import { Theme } from '../core/theme';
 import { Icon } from '../shared/icon';
 import { AERIAL_FROM_ZOOM, AerialPhoto, addAerial, showAerial } from './aerial';
+import { crossClose } from './close-button';
 import { addLimit, paintLimits } from './limits';
 import { MapCredits } from './map-credits';
 import { mapStrings } from './map-strings';
@@ -541,6 +542,7 @@ export class LiveMap {
     map.touchZoomRotate.disableRotation();
     this.map = map;
     this.popup = new maplibre.Popup({ closeButton: true, maxWidth: '18rem', offset: 10 });
+    this.popup.on('open', () => crossClose(this.popup?.getElement()));
     // Told only when it crosses the line: the signal keeps still while the map zooms on one side.
     const far = () => {
       this.farOut.set(map.getZoom() < CAMERAS_FROM_ZOOM);
@@ -1224,7 +1226,8 @@ export class LiveMap {
       image.src = snapshotUrl(camera, now);
       image.alt = String(props['name']);
       image.loading = 'lazy';
-      root.append(image, this.element('strong', '', String(props['name'])));
+      // The name first, as in every popup: its line is the one the button that closes it shares.
+      root.append(this.element('strong', '', String(props['name'])), image);
       if (camera.properties.imageAt) {
         const age = this.formats.relativeTime(camera.properties.imageAt, now);
         root.append(

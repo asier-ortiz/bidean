@@ -226,10 +226,24 @@ a {
   .maplibregl-popup-tip {
     display: none;
   }
+  // Over the buttons that lie on the map, MapLibre's and the page's. MapLibre lays its own over its
+  // popups, and one opened beside a corner of a small map had the button that closes it under them.
+  // Their level is enough: a popup comes after them.
+  .maplibregl-popup {
+    z-index: 2;
+  }
+  // MapLibre's button to close a popup is a small "×" in the corner. Here it is one of the page's
+  // round buttons, with their cross (LiveMap puts it in), at the end of the popup's first line.
   .maplibregl-popup-close-button {
-    color: var(--mat-sys-on-surface-variant);
-    font-size: 1.1rem;
-    padding: 0 0.4rem;
+    @extend .icon-button;
+    top: 0.375rem;
+    right: 0.25rem;
+
+    svg {
+      width: 1.25em;
+      height: 1.25em;
+      fill: currentColor;
+    }
   }
 
   // MapLibre's 29 px buttons are for a mouse; on a touch screen, larger.
