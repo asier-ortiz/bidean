@@ -253,13 +253,19 @@ test('the map explains its marks on demand', async ({ page }) => {
   await expect(legend).toContainText('Tramo afectado');
   await expectAccessible(page);
 
-  await toggle.press('Escape');
+  // Escape closes it wherever the focus is: after a click Safari has left it on no button.
+  await page.keyboard.press('Escape');
   await expect(legend).toBeHidden();
 });
 
 test('the map opens full screen and back, its buttons and credits with it', async ({ page }) => {
   await page.goto('/es/');
   await page.waitForLoadState('networkidle');
+  // An iPhone has no full screen for a part of a page: what it gets instead is the test after this.
+  test.skip(
+    await page.evaluate(() => !document.fullscreenEnabled),
+    'This browser has no full screen',
+  );
   const map = page.locator('bd-live-map');
 
   await map.getByRole('button', { name: 'Ver el mapa a pantalla completa' }).click();

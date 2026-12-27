@@ -9,7 +9,7 @@ NPM := cd frontend && npm
 
 .DEFAULT_GOAL := help
 .PHONY: kilometre-posts help backend frontend test test-backend test-frontend lint format openapi client build i18n clean \
-	up down logs observability e2e e2e-up e2e-test e2e-down
+	up down logs observability e2e e2e-up e2e-test e2e-down e2e-safari
 
 # The end-to-end stack: compose.yaml with WireMock in place of the real feeds, under its own project name.
 # Its passwords are generated once into a git-ignored file, which the tests read too.
@@ -18,6 +18,9 @@ E2E_SECRETS := e2e/.secrets.env
 # does not check. Readable by all, since the backend's user in the container has to read it.
 E2E_KEY := e2e/.euskalmet-key.pem
 E2E := docker compose -p bidean-e2e --env-file e2e/e2e.env --env-file $(E2E_SECRETS) -f compose.yaml -f compose.e2e.yaml
+# The browsers the end-to-end tests run in, by their names in e2e/playwright.config.ts: Chromium as a
+# computer and as a phone, which is what GitHub runs. `make e2e-safari` asks for WebKit's two.
+E2E_PROJECTS ?= desktop mobile
 
 help: ## List the available tasks
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -87,7 +90,11 @@ e2e-up: $(E2E_SECRETS) $(E2E_KEY) ## Start the end-to-end stack (https://localho
 	$(E2E) up --build --detach --wait
 
 e2e-test: $(E2E_SECRETS) ## Run Playwright against a running end-to-end stack (PW_CHANNEL=chrome uses your Chrome)
-	cd e2e && npm ci --no-audit --no-fund && set -a && . ./.secrets.env && set +a && npx playwright test
+	cd e2e && npm ci --no-audit --no-fund && set -a && . ./.secrets.env && set +a && npx playwright test $(E2E_PROJECTS:%=--project=%)
+
+e2e-safari: ## The same tests in WebKit, Safari's engine, as a Mac and as an iPhone (on a Mac: fresh stack, then removed)
+	cd e2e && npm ci --no-audit --no-fund && npx playwright install webkit
+	$(MAKE) e2e E2E_PROJECTS='safari iphone'
 
 e2e-down: $(E2E_SECRETS) ## Stop the end-to-end stack and delete its data
 	$(E2E) down --volumes

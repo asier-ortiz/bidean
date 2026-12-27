@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { pressTab } from './support';
 
 // What a phone lays out its own way. Where a finger scrolls (the "mobile" project), the home page's
 // main roads are one row that goes on past the screen's edge; a mouse cannot swipe, so a desktop
@@ -27,15 +28,15 @@ test('on a phone the main roads are one row that scrolls, within a page as wide 
 
   // The keyboard brings each road wholly into the row: none is left cut by the screen's edge.
   await roads.first().focus();
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Tab');
+  await pressTab(page, true);
+  await pressTab(page);
   for (let index = 0; index < boxes.length; index++) {
     const road = roads.nth(index);
     await expect(road).toBeFocused();
     const box = await road.boundingBox();
     expect(box?.x, `road ${index + 1}`).toBeGreaterThanOrEqual(0);
     expect((box?.x ?? 0) + (box?.width ?? 0), `road ${index + 1}`).toBeLessThanOrEqual(width);
-    await page.keyboard.press('Tab');
+    await pressTab(page);
   }
 
   // A road out of sight is a swipe and a tap away.

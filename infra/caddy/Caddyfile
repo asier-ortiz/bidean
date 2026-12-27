@@ -1,6 +1,15 @@
 # The public entry point. Locally, https://localhost with Caddy's own certificate authority (accept the
 # browser's warning, or run `caddy trust`); with BIDEAN_HOST set to a real domain, a Let's Encrypt
 # certificate is obtained and renewed on its own, for each of the names below.
+{
+	servers {
+		# HTTP/3 too, as Caddy does by itself: every answer then tells the browser to look for it on
+		# UDP port 443 (Alt-Svc). The end-to-end stack publishes no such port and leaves it out
+		# (compose.e2e.yaml): Safari's engine believes the header and sends a live stream's goodbye
+		# that way first, which reached the server up to six seconds late.
+		protocols {$BIDEAN_PROTOCOLS:h1 h2 h3}
+	}
+}
 
 (headers) {
 	header {

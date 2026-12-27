@@ -87,11 +87,13 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
 
+      # Chromium's two projects. WebKit's (safari, iphone) are run on a Mac with `make e2e-safari`:
+      # there it is the closest to Safari, and on Linux another build of it.
       - name: Run the tests
         working-directory: e2e
         run: |
           set -a && . ./.secrets.env && set +a
-          npx playwright test
+          npx playwright test --project=desktop --project=mobile
 
       - name: Show the stack's logs
         if: failure()

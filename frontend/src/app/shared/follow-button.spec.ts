@@ -203,7 +203,7 @@ describe('FollowButton', () => {
     buttons(fixture)[0].click();
     await fixture.whenStable();
     expect(host.querySelector('.menu')).not.toBeNull();
-    host.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    host.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await fixture.whenStable();
     expect(host.querySelector('.menu')).toBeNull();
 
@@ -213,6 +213,39 @@ describe('FollowButton', () => {
     await fixture.whenStable();
     expect(host.querySelector('.menu')).toBeNull();
     expect(followed.isFollowed('BI-631')).toBe(true);
+  });
+
+  it('closes the list at Escape wherever the focus is, and takes it back unless it has moved on', async () => {
+    const followed = TestBed.inject(FollowedRoads);
+    followed.loaded.set(true);
+    followed.follow('BI-631');
+    const { fixture } = await create();
+    const host = fixture.nativeElement as HTMLElement;
+    const escape = () =>
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+
+    // A click that leaves the focus on no button, as Safari's does: the key is pressed on the page.
+    buttons(fixture)[0].click();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(document.body);
+    escape();
+    await fixture.whenStable();
+    expect(host.querySelector('.menu')).toBeNull();
+    expect(document.activeElement).toBe(buttons(fixture)[0]);
+
+    // The focus gone on to something else, with the list left open: it closes and stays there.
+    const elsewhere = document.createElement('input');
+    document.body.append(elsewhere);
+    buttons(fixture)[0].click();
+    await fixture.whenStable();
+    elsewhere.focus();
+    escape();
+    await fixture.whenStable();
+    expect(host.querySelector('.menu')).toBeNull();
+    expect(document.activeElement).toBe(elsewhere);
+    elsewhere.remove();
   });
 
   it('says so when there is no room to follow one road more', async () => {

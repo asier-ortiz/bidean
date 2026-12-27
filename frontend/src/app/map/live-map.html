@@ -70,7 +70,6 @@
       [attr.aria-expanded]="legendOpen()"
       [attr.aria-controls]="legendId"
       (click)="legendOpen.set(!legendOpen())"
-      (keydown.escape)="legendOpen.set(false)"
     >
       <bd-icon name="info" />
       <span i18n="@@map.legend.toggle">Leyenda</span>

@@ -54,5 +54,9 @@ services:
         condition: service_healthy
 
   caddy:
+    # One TCP port, and so no HTTP/3: Caddy is told not to offer it (infra/caddy/Caddyfile), or its
+    # answers would send browsers to look for it on UDP port 443, which is not this stack's.
+    environment:
+      BIDEAN_PROTOCOLS: h1 h2
     ports: !override
       - "8443:443"

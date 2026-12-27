@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
+import { pressTab } from './support';
 
 /**
  * What only a keyboard shows, and no automatic check of the pages finds: where the focus goes and
@@ -10,7 +11,7 @@ test('the skip link leads to the content of the page it is on', async ({ page })
   // The map is drawn by the browser alone: once it is there, the page answers to the keyboard.
   await expect(page.locator('bd-live-map canvas')).toBeVisible();
 
-  await page.keyboard.press('Tab');
+  await pressTab(page);
   await expect(page.getByRole('link', { name: 'Saltar al contenido' })).toBeFocused();
   await page.keyboard.press('Enter');
 
@@ -18,7 +19,7 @@ test('the skip link leads to the content of the page it is on', async ({ page })
   // the home page from every other one.
   await expect(page).toHaveURL(/\/es\/carretera\/ap-68$/);
   await expect(page.getByRole('main')).toBeFocused();
-  await page.keyboard.press('Tab');
+  await pressTab(page);
   await expect(page.getByRole('link', { name: 'Todas las carreteras' })).toBeFocused();
 });
 
@@ -63,7 +64,7 @@ test('that heading has a ring around it only for who gets about with the Tab key
 
   // The Tab key since: who gets about with it is shown where the next press starts from, on a
   // heading that comes after its page too, as a town's does.
-  await page.keyboard.press('Tab');
+  await pressTab(page);
   await page.locator('.towns').getByRole('link', { name: 'Zambrana' }).focus();
   await page.keyboard.press('Enter');
   const town = page.getByRole('heading', { level: 1, name: 'Tráfico en Zambrana' });
@@ -80,6 +81,47 @@ test('that heading has a ring around it only for who gets about with the Tab key
   expect(await ring(about)).toBe('none');
 });
 
+test('a dialog has a ring around it as it opens only for who gets about with the Tab key', async ({
+  page,
+}) => {
+  await page.goto('/es/carretera/gi-20');
+  // Once the map is there the page answers to a press: one made sooner is lost.
+  await expect(page.locator('bd-live-map canvas')).toBeVisible();
+  // The road's history, above the cameras, is drawn only when the page is scrolled to it, and moves
+  // them as it comes: a camera is pressed once it is all there.
+  await page.locator('.history-placeholder, bd-road-history').scrollIntoViewIfNeeded();
+  const history = page.locator('bd-road-history');
+  await expect(history).toBeVisible();
+  await expect(history.getByText('Cargando…')).toHaveCount(0);
+  const camera = page
+    .getByRole('region', { name: /^Cámaras/ })
+    .getByRole('button', { name: /Loiola/ })
+    .first();
+  const viewer = page.getByRole('dialog', { name: 'Cámara' });
+  const ring = () => viewer.evaluate((el) => getComputedStyle(el).outlineStyle);
+
+  // A click, or a tap: the viewer takes the focus itself as it opens, and is nothing to press.
+  // Left to itself, Safari drew its ring around the whole of it.
+  await camera.click();
+  await expect(viewer).toBeFocused();
+  expect(await ring()).toBe('none');
+  await viewer.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(viewer).toBeHidden();
+  // It is emptied a moment later, as the browser says that it has closed. Opened again sooner than
+  // a hand can, it still held the last camera's button, and the focus went to that.
+  await expect(page.locator('dialog.viewer > *')).toHaveCount(0);
+
+  // The Tab key since, and the camera opened with the keyboard: the ring says where the focus is,
+  // and the focus goes back to the camera once the viewer closes.
+  await pressTab(page);
+  await camera.press('Enter');
+  await expect(viewer).toBeFocused();
+  expect(await ring()).toBe('solid');
+  await page.keyboard.press('Escape');
+  await expect(viewer).toBeHidden();
+  await expect(camera).toBeFocused();
+});
+
 test('what the keyboard goes back to is never left under the header', async ({ page }) => {
   // A window short enough for every page to scroll, as one zoomed in is.
   await page.setViewportSize({ width: 900, height: 420 });
@@ -91,7 +133,7 @@ test('what the keyboard goes back to is never left under the header', async ({ p
     // From the foot of the page upwards, as Shift+Tab goes: each stop scrolls into view at the top,
     // where the header stays, and on a road's page its strip under it.
     for (let step = 1; step <= 45; step++) {
-      await page.keyboard.press('Shift+Tab');
+      await pressTab(page, true);
       const covered = await page.evaluate(() => {
         const stop = document.activeElement as HTMLElement;
         const box = stop.getBoundingClientRect();

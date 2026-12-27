@@ -35,7 +35,7 @@ let menus = 0;
   host: {
     '[class.compact]': 'compact()',
     '(document:click)': 'closeFromOutside($event)',
-    '(keydown.escape)': 'close(true)',
+    '(document:keydown.escape)': 'closeAtEscape()',
   },
   template: `
     @if (compact()) {
@@ -385,6 +385,17 @@ export class FollowButton {
         this.opener()?.nativeElement.focus();
       }
     }
+  }
+
+  /**
+   * Escape closes what is open wherever the focus is: Safari leaves none on a button that is
+   * clicked, and the key pressed next was not heard in here. The keyboard goes back to the button,
+   * unless it has gone on to something else on the page meanwhile.
+   */
+  protected closeAtEscape(): void {
+    const host = this.host.nativeElement;
+    const focused = host.ownerDocument.activeElement;
+    this.close(!focused || host.contains(focused) || focused.contains(host));
   }
 
   protected closeFromOutside(event: Event): void {

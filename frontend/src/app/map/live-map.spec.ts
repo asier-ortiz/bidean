@@ -139,7 +139,8 @@ describe('LiveMap legend', () => {
     expect(items()[0]).toBe('Accidentes y retenciones');
     expect(items()).not.toContain('Obras');
 
-    toggle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    // Escape closes it wherever the key is pressed: Safari leaves the focus on no button it clicks.
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await fixture.whenStable();
     expect(legend.hidden).toBe(true);
     expect(toggle.getAttribute('aria-expanded')).toBe('false');

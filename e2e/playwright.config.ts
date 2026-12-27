@@ -4,6 +4,12 @@ import { defineConfig, devices } from '@playwright/test';
  * Runs against the stack of compose.yaml + compose.e2e.yaml (`make e2e`), through Caddy as a visitor
  * would. E2E_BASE_URL points elsewhere; PW_CHANNEL=chrome uses the installed Chrome instead of
  * Playwright's own Chromium.
+ *
+ * Four browsers, picked with --project. Chromium as a computer and as a phone (desktop, mobile) is
+ * what GitHub and `make e2e` run. WebKit, Safari's engine, as a Mac and as an iPhone (safari,
+ * iphone) is what `make e2e-safari` runs, on a Mac: there it is the closest to Safari. As an iPhone
+ * it has what Safari has on one: no notifications for a web that is not on the home screen, and no
+ * full screen for a part of a page.
  */
 const channel = process.env['PW_CHANNEL'];
 
@@ -33,5 +39,7 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], channel } },
     { name: 'mobile', use: { ...devices['Pixel 7'], channel } },
+    { name: 'safari', use: { ...devices['Desktop Safari'] } },
+    { name: 'iphone', use: { ...devices['iPhone 15'] } },
   ],
 });
