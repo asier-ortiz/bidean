@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.28.5](https://github.com/asier-ortiz/bidean/compare/v0.28.4...v0.28.5) (2026-12-27)
+
+### Bug Fixes
+
+* **frontend:** bring a map popup wholly into view on a small map ([dfe54af](https://github.com/asier-ortiz/bidean/commit/dfe54af3b69f0448b0bf0217aa13ce7d9b799cf9))
+* **frontend:** close a map popup with the page's own round button ([abb7129](https://github.com/asier-ortiz/bidean/commit/abb71292c123f8bbb7b5c316c20881d1b5eb9b54))
+* **frontend:** head a road's durations "how long they usually last" again ([ed6f6b3](https://github.com/asier-ortiz/bidean/commit/ed6f6b315ef08d9c5f4fad1b40c77ca1a62023c8))
+* **frontend:** say on a card how long its kind of incident usually lasts ([64a832d](https://github.com/asier-ortiz/bidean/commit/64a832d7e52f132dd5473739510c3042c0116751))
+* **frontend:** show a province's outline and the nearby circle over the aerial view ([479423c](https://github.com/asier-ortiz/bidean/commit/479423c404a87a4660feb619040a43354c6eb7c8))
+
 ## [0.28.4](https://github.com/asier-ortiz/bidean/compare/v0.28.3...v0.28.4) (2026-12-27)
 
 ### Bug Fixes
