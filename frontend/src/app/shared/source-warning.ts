@@ -8,8 +8,8 @@ import { Icon } from './icon';
 /**
  * Above every page while the live traffic may be out of date: the map and the lists still show the
  * last incidents known, so a visitor is told before trusting them, not only in the footer. It names
- * no cause, which Bidean cannot know: on 21 Dec 2026 it was a cyberattack on the DGT, which serves
- * the feed.
+ * no cause, which Bidean cannot know: the feed stopped on 21 Dec 2026, the day the DGT, which
+ * serves it, announced a cyberattack without saying which of its services it had reached.
  */
 @Component({
   selector: 'bd-source-warning',
