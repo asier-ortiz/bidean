@@ -26,15 +26,8 @@ As root on a fresh server, from a machine whose SSH key is meant to manage it.
    SSH session before closing the old one.
 3. **DNS**, in the domain's zone: `A` (the server's IPv4) and `AAAA` (its IPv6) records for the domain
    itself, `www` and `grafana`. Remove the registrar's own records for those names, if it made any.
-4. **Reading the private repository and its images** (while they are private):
-   - A deploy key, read-only:
-     `ssh-keygen -t ed25519 -f /root/.ssh/bidean-deploy -N '' -C bidean-server`, then add
-     `/root/.ssh/bidean-deploy.pub` under the repository's *Settings → Deploy keys*, without write
-     access.
-   - The repository:
-     `git clone -c core.sshCommand='ssh -i /root/.ssh/bidean-deploy -o IdentitiesOnly=yes' git@github.com:asier-ortiz/bidean.git /opt/bidean`
-   - The images: a classic personal access token with only `read:packages`, then
-     `docker login ghcr.io -u asier-ortiz` and paste the token when asked.
+4. **The repository**: `git clone https://github.com/asier-ortiz/bidean.git /opt/bidean`. It is
+   public, and so are its images on GHCR: the server needs no key and no token to read either.
 5. **`.env`**: `cd /opt/bidean && cp .env.example .env && chmod 600 .env`, then set:
 
    ```
