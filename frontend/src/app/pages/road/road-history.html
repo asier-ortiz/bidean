@@ -255,7 +255,30 @@
   }
 
   <article class="durations">
-    <h3 i18n="@@history.durations">Cuánto siguen publicadas</h3>
+    <div class="durations-head">
+      <h3 i18n="@@history.durations">Cuánto suelen durar</h3>
+      <button
+        type="button"
+        class="icon-button"
+        [attr.aria-expanded]="durationsHelp()"
+        aria-controls="durations-help"
+        (click)="durationsHelp.set(!durationsHelp())"
+        i18n-aria-label="@@history.durationsHelpLabel"
+        aria-label="Cómo se mide"
+      >
+        <bd-icon name="help" />
+      </button>
+    </div>
+    <p
+      id="durations-help"
+      class="durations-help"
+      [hidden]="!durationsHelp()"
+      i18n="@@history.durationsHelp"
+    >
+      Es el tiempo que cada incidencia sigue publicada: desde que empieza hasta que la fuente
+      oficial la retira, que no siempre es cuando se despeja la vía. A veces la retira horas
+      después.
+    </p>
     @if (trusted().length > 0) {
       <ul>
         @for (duration of trusted(); track duration.type) {
@@ -268,9 +291,6 @@
           </li>
         }
       </ul>
-      <p class="duration-caveat" i18n="@@history.durationsCaveat">
-        Es cuándo las retira la fuente oficial, que no siempre es cuándo se despeja la vía.
-      </p>
     } @else {
       <p class="empty" i18n="@@history.durationsPending">
         Aún no hay suficientes incidencias retiradas en esta carretera para calcularlo.

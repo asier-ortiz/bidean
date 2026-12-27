@@ -218,12 +218,27 @@ h3 {
   font-size: 1.4rem;
 }
 
-.duration-note,
-.duration-caveat {
+.duration-note {
   color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-body-small);
 }
 
-.duration-caveat {
-  margin: 0.75rem 0 0;
+// The heading and, beside it, the button that opens what the figures measure.
+.durations-head {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+
+  // A button as big as a finger wants, in a line that is not to grow for it.
+  .icon-button {
+    margin-block: -0.5rem;
+  }
+}
+
+.durations-help {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface-variant);
 }

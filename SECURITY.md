@@ -2,8 +2,7 @@
 
 ## Reporting a vulnerability
 
-If you find a way to harm Bidean or the people who use it, please do not open an issue, which
-anybody can read. Write to **kaixo@bidean.eus** with:
+If you find a way to harm Bidean or the people who use it, write to **kaixo@bidean.eus** with:
 
 - what the problem is, and where: an address of the site, an endpoint of the API or a file of this
   repository;

@@ -206,12 +206,30 @@
     flex-direction: column;
     gap: 0.25rem;
   }
+  // A popup's first line shares its row with the button that closes it (styles.scss), and is as tall:
+  // what comes next, a camera's picture, starts under both.
+  .maplibregl-map .maplibregl-popup-content {
+    padding-top: 0.375rem;
+  }
+  .popup > :first-child {
+    display: flex;
+    align-items: center;
+    min-height: max(2.5rem, var(--bd-target));
+    padding-inline-end: calc(max(2.5rem, var(--bd-target)) - 0.375rem);
+  }
   .popup-state {
     font-weight: 600;
   }
   .popup-old {
     color: var(--bd-slow);
     font-weight: 600;
+  }
+  // A camera's popup is as wide as a popup gets (18rem, less its padding) before its picture loads,
+  // or as the map lets it be. A picture has no width of its own until it has loaded: the popup grew
+  // then, past the room that had been made for it.
+  .popup-pictured {
+    width: 16.25rem;
+    max-width: 100%;
   }
   .popup-image {
     width: 100%;

@@ -201,8 +201,9 @@ Official data has gaps, and the site says where they are instead of filling them
   a map, a plain link opens Google Maps over the same ground with its traffic layer on, and nothing
   is loaded from Google until it is followed.
 - **Durations.** What can be measured is when the publisher withdrew an incident, which is not always
-  when the road cleared. So the site gives a median, only with enough cases, and words it as how long
-  incidents "stay published".
+  when the road cleared. So the site gives a median, only with enough cases. It words it as a driver
+  would ask, how long incidents usually last, and says what is measured where it is asked for: in
+  the title of a card's line, and from a button beside the heading on a road's page.
 - **A silent feed.** When the live feed stops publishing, every page warns above its content that
   recent incidents may be missing, and the health endpoint answers `503`.
 - **Holes in the history.** The weeks in which nothing was published are shown as gaps, not as quiet

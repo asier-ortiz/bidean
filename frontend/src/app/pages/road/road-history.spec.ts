@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideApiConfiguration } from '../../api/api-configuration';
-import { SeenHour, SeenKm } from '../../api/models';
+import { SeenHour, SeenKm, TypicalDuration } from '../../api/models';
 import { Now } from '../../core/now';
 import { Chart } from '../../shared/chart';
 import { RoadHistory } from './road-history';
@@ -36,7 +36,11 @@ describe('RoadHistory', () => {
   });
 
   /** A road the history leaves out, with Bidean's own record of it as given. */
-  async function leftOut(kilometres: SeenKm[], hours: SeenHour[]) {
+  async function leftOut(
+    kilometres: SeenKm[],
+    hours: SeenHour[],
+    durations: TypicalDuration[] = [],
+  ) {
     const fixture = TestBed.createComponent(RoadHistory);
     fixture.componentRef.setInput('road', 'AP-8');
     fixture.componentRef.setInput('inHistory', false);
@@ -52,7 +56,7 @@ describe('RoadHistory', () => {
         kilometres,
         hours,
       });
-    http.expectOne((request) => request.url === '/api/v1/incidents/durations').flush([]);
+    http.expectOne((request) => request.url === '/api/v1/incidents/durations').flush(durations);
     http.expectOne('/api/v1/history/coverage').flush({ firstDay: '2021-05-01', gaps: [] });
     await fixture.whenStable();
     const section = fixture.nativeElement as HTMLElement;
@@ -177,7 +181,7 @@ describe('RoadHistory', () => {
     expect(titles()).toEqual([
       'Dónde: incidencias por kilómetro',
       'Cuándo: día y hora',
-      'Cuánto siguen publicadas',
+      'Cuánto suelen durar',
     ]);
     expect(section.querySelectorAll('bd-chart')).toHaveLength(1);
     expect(text).toContain('Más accidentes en: km 70 (4), km 104 (2)');
@@ -194,12 +198,50 @@ describe('RoadHistory', () => {
     expect(titles()).toEqual([
       'Dónde: incidencias por kilómetro',
       'Cuándo: día y hora',
-      'Cuánto siguen publicadas',
+      'Cuánto suelen durar',
     ]);
     expect(section.querySelectorAll('bd-chart')).toHaveLength(2);
     expect(section.textContent).not.toContain('Disponible a partir del');
     expect(rows()).toEqual(['70 4 11', '104 2 15', 'vie 18:00–19:00 20', 'lun 08:00–09:00 12']);
     http.expectNone((request) => request.url.startsWith('/api/v1/history/roads'));
     http.verify();
+  });
+
+  it('heads the durations as a driver would ask, and says what they measure on demand', async () => {
+    const { fixture, section } = await leftOut(
+      [],
+      [],
+      [
+        { type: 'ACCIDENT', incidents: 41, medianMinutes: 52 },
+        { type: 'BREAKDOWN', incidents: 4, medianMinutes: 31 },
+      ],
+    );
+    const durations = section.querySelector('.durations')!;
+    const toggle = durations.querySelector<HTMLButtonElement>('button')!;
+    const help = durations.querySelector<HTMLElement>('#durations-help')!;
+
+    expect(durations.querySelector('h3')!.textContent).toBe('Cuánto suelen durar');
+    // Of what was measured, only what had cases enough.
+    expect(
+      [...durations.querySelectorAll('li')].map((row) =>
+        [...row.children].map((part) => part.textContent?.trim()).join(' '),
+      ),
+    ).toEqual(['Accidentes 52 min la mitad, antes (41 casos)']);
+    expect(toggle.getAttribute('aria-label')).toBe('Cómo se mide');
+    expect(toggle.getAttribute('aria-controls')).toBe(help.id);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(help.hidden).toBe(true);
+
+    toggle.click();
+    await fixture.whenStable();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(help.hidden).toBe(false);
+    expect(help.textContent).toContain('hasta que la fuente oficial la retira');
+
+    // Escape closes it wherever the focus is.
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await fixture.whenStable();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(help.hidden).toBe(true);
   });
 });

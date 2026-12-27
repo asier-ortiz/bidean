@@ -258,6 +258,29 @@ test('the map explains its marks on demand', async ({ page }) => {
   await expect(legend).toBeHidden();
 });
 
+test("a road's page says what its durations measure on demand", async ({ page }) => {
+  await page.goto('/es/carretera/gi-20');
+  // Once the map is there the page answers to a press: one made sooner is lost.
+  await expect(page.locator('bd-live-map canvas')).toBeVisible();
+  // The road's history is drawn only when the page is scrolled to it.
+  await page.locator('.history-placeholder, bd-road-history').scrollIntoViewIfNeeded();
+  const history = page.locator('bd-road-history');
+  await expect(history.getByText('Cargando…')).toHaveCount(0);
+  await expect(history.getByRole('heading', { name: 'Cuánto suelen durar' })).toBeVisible();
+  const toggle = history.getByRole('button', { name: 'Cómo se mide' });
+  const help = history.getByText('Es el tiempo que cada incidencia sigue publicada');
+  await expect(help).toBeHidden();
+
+  await toggle.click();
+  await expect(help).toBeVisible();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expectAccessible(page);
+
+  // Escape closes it wherever the focus is: after a click Safari has left it on no button.
+  await page.keyboard.press('Escape');
+  await expect(help).toBeHidden();
+});
+
 test('the map opens full screen and back, its buttons and credits with it', async ({ page }) => {
   await page.goto('/es/');
   await page.waitForLoadState('networkidle');
