@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.28.2](https://github.com/asier-ortiz/bidean/compare/v0.28.1...v0.28.2) (2026-12-27)
+
+### Bug Fixes
+
+* **frontend:** close at Escape what a click opened, in Safari too ([9a9102f](https://github.com/asier-ortiz/bidean/commit/9a9102f2ac488b70c0b3fccf483b6bbf01347179))
+* **frontend:** draw no ring around a dialog opened with a click or a tap ([88b0df8](https://github.com/asier-ortiz/bidean/commit/88b0df8591a670ff348bd738cebd084074c0317b))
+* **frontend:** keep the focus when the notifications' settings close ([6f0ef69](https://github.com/asier-ortiz/bidean/commit/6f0ef69639e8bb50c465b2b674809e921d5b85ae))
+
 ## [0.28.1](https://github.com/asier-ortiz/bidean/compare/v0.28.0...v0.28.1) (2026-12-26)
 
 ### Bug Fixes
