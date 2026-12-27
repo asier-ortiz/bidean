@@ -11,6 +11,7 @@ import { Readable } from 'node:stream';
 import { LANGS, Lang } from './app/core/locale';
 import { localizedAddress } from './app/core/locale-redirect';
 import { PageLimit, countedClient } from './app/core/page-limit';
+import { backendUrl } from './app/core/server-api';
 import { robotsTxt, sitemapXml } from './app/core/sitemap';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
@@ -140,14 +141,19 @@ function publicOrigin(req: express.Request): string | null {
   return allowed.includes(name) ? `${proto}://${host}` : null;
 }
 
-/** The roads and the towns, read once an hour: a sitemap need not be fresher. */
+/**
+ * The roads and the towns, read once an hour: a sitemap need not be fresher. They are read from the
+ * backend itself, as the pages are while they are rendered, and never from the address a request
+ * gives: only its host's name is checked against the ones the site answers to, and its port would be
+ * the caller's to choose.
+ */
 const sitemapSlugs = new Map<string, { at: number; slugs: Promise<string[]> }>();
-function slugsOf(what: 'roads' | 'towns', origin: string): Promise<string[]> {
+function slugsOf(what: 'roads' | 'towns'): Promise<string[]> {
   const kept = sitemapSlugs.get(what);
   if (kept && Date.now() - kept.at <= 3_600_000) {
     return kept.slugs;
   }
-  const slugs = fetch(`${apiUrl ?? origin}/api/v1/${what}`)
+  const slugs = fetch(`${backendUrl(process.env['API_URL'])}/api/v1/${what}`)
     .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
     .then((entries: { slug: string }[]) => entries.map((entry) => entry.slug));
   sitemapSlugs.set(what, { at: Date.now(), slugs });
@@ -166,7 +172,7 @@ app.get('/sitemap.xml', async (req, res, next) => {
     res
       .type('application/xml')
       .setHeader('Cache-Control', 'public, max-age=3600')
-      .send(sitemapXml(origin, await slugsOf('roads', origin), await slugsOf('towns', origin)));
+      .send(sitemapXml(origin, await slugsOf('roads'), await slugsOf('towns')));
   } catch (error) {
     next(error);
   }

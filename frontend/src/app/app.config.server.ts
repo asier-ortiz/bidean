@@ -9,7 +9,7 @@ import { FetchBackend, HttpBackend } from '@angular/common/http';
 import { provideServerRendering, withRoutes } from '@angular/ssr';
 import { appConfig } from './app.config';
 import { serverRoutes } from './app.routes.server';
-import { ApiOriginBackend } from './core/server-api';
+import { ApiOriginBackend, backendUrl } from './core/server-api';
 
 const serverConfig: ApplicationConfig = {
   providers: [
@@ -25,10 +25,7 @@ const serverConfig: ApplicationConfig = {
     {
       provide: HttpBackend,
       useFactory: () =>
-        new ApiOriginBackend(
-          inject(FetchBackend),
-          (process.env['API_URL'] ?? 'http://localhost:8081').replace(/\/$/, ''),
-        ),
+        new ApiOriginBackend(inject(FetchBackend), backendUrl(process.env['API_URL'])),
     },
   ],
 };
