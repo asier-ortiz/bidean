@@ -769,6 +769,18 @@ h1[tabindex='-1']:focus {
   }
 }
 
+// A dialog takes the focus itself as it opens, before anything in it does: nothing to press either.
+// Safari drew its ring around the whole of it, after a click or a tap too. The same rule as the
+// heading's, with the ring inside the edge: on a phone the dialog is as wide as the screen.
+dialog:focus {
+  outline: none;
+
+  [data-keyboard] & {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: -2px;
+  }
+}
+
 .visually-hidden {
   position: absolute !important;
   width: 1px;
