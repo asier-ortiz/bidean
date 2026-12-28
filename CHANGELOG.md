@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.31.0](https://github.com/asier-ortiz/bidean/compare/v0.30.0...v0.31.0) (2026-12-28)
+
+### Features
+
+* **follow:** follow a road along the stretch that is driven ([42c9c69](https://github.com/asier-ortiz/bidean/commit/42c9c699a6dbb8e243339e8f9c48233a294e5e98))
+* **trip:** a page that tells the roads of a drive, to follow them at once ([69aef2a](https://github.com/asier-ortiz/bidean/commit/69aef2a7508cc7cd1caa7919c13e71b91941715a))
+* **trip:** draw the whole drive, and name the roads of it Bidean has nothing about ([3a07911](https://github.com/asier-ortiz/bidean/commit/3a07911967365c4ce5ee8dcf984a865024c061e5))
+
+### Bug Fixes
+
+* **frontend:** the hand over a checkbox's box, as over its label ([2b86166](https://github.com/asier-ortiz/bidean/commit/2b8616680fdba0ad736c107f701c2a7aa7ae9cad))
+* **trip:** say "de una sola vez" where "de una vez" could be read as "at last" ([51072d4](https://github.com/asier-ortiz/bidean/commit/51072d41f20332093b532425c5a4418f9b62953b))
+* **trips:** tell a road the map gives a code Bidean has no page under ([6d896bb](https://github.com/asier-ortiz/bidean/commit/6d896bbdca2b5bb6b8a1b4a7b9e6229e76024ebd))
+* **trip:** widen a road followed along less of it than a drive needs ([a251358](https://github.com/asier-ortiz/bidean/commit/a251358d6435b3fd54621f3f7f9328bffae608ed))
+
 ## [0.30.0](https://github.com/asier-ortiz/bidean/compare/v0.29.2...v0.30.0) (2026-12-28)
 
 ### Features
