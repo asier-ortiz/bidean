@@ -17,7 +17,8 @@ import org.jspecify.annotations.Nullable;
  *     through its known kilometre points, rough and broken where they are too far apart; null when
  *     neither is known
  * @param traceSource where the trace comes from; null without a trace
- * @param otherNames what else the road is called: the name it had, or the official one of a stretch
+ * @param otherNames what else the road is called: the name it had, the official one of a stretch,
+ *     or another it goes by today
  * @param townSlugs the slug of the municipality each of {@code towns} is, by its name as it is written
  *     there, to link its page; a place that is not one, such as a village at the end of a lane, is
  *     not among them

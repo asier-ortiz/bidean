@@ -438,6 +438,7 @@
     "road.notFound.home": "Joan mapara",
     "road.heading": "{$INTERPOLATION} errepidearen egoera orain",
     "road.nameStretch": "{$INTERPOLATION} tartean, izen ofiziala {$INTERPOLATION_1} da.",
+    "road.nameAlso": "{$INTERPOLATION} izenarekin ere ageri da.",
     "road.nameFormer": "Lehen {$INTERPOLATION} zen.",
     "road.status": "{VAR_PLURAL, plural, =0 {Ez dago indarreko gorabeherarik} =1 {Gorabehera 1 indarrean} other {{INTERPOLATION} gorabehera indarrean}}",
     "road.loadError": "Ezin izan dira gorabeherak kargatu.",

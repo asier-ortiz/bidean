@@ -30,6 +30,8 @@
             <span i18n="@@road.nameStretch"
               >Su nombre oficial en el tramo {{ other.range }} es {{ other.name }}.</span
             >
+          } @else if (other.also) {
+            <span i18n="@@road.nameAlso">También figura como la {{ other.name }}.</span>
           } @else {
             <span i18n="@@road.nameFormer">Antes era la {{ other.name }}.</span>
           }
