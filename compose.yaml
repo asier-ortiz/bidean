@@ -119,7 +119,7 @@ services:
     mem_limit: 384m
 
   grafana:
-    image: grafana/grafana:13.4.0
+    image: grafana/grafana:13.4.1
     profiles: [observability]
     # Here, dashboards are read-only for anonymous visitors and editing needs the admin password; on a
     # server, compose.prod.yaml closes it to anyone without the password.
