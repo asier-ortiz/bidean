@@ -93,11 +93,13 @@ p {
   min-height: var(--bd-target);
   cursor: pointer;
 
+  // A box has a cursor of its own, the arrow, whatever its label says: the hand over both.
   input {
     width: 1.15rem;
     height: 1.15rem;
     margin: 0;
     accent-color: var(--mat-sys-primary);
+    cursor: inherit;
   }
 }
 
@@ -166,6 +168,7 @@ p {
     height: 1.15rem;
     margin: 0;
     accent-color: var(--mat-sys-primary);
+    cursor: inherit;
   }
 }
 .text {
