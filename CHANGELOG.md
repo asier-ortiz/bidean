@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.32.0](https://github.com/asier-ortiz/bidean/compare/v0.31.0...v0.32.0) (2026-12-28)
+
+### Features
+
+* **infra:** show on the dashboard the drives asked for and the engine's time ([7ca0e22](https://github.com/asier-ortiz/bidean/commit/7ca0e22c1dae690d43f73e7bd64b7892c3a60dfd))
+* **trips:** count a drive refused with what every other limit refuses ([7ed4554](https://github.com/asier-ortiz/bidean/commit/7ed45546ebb3388b00310e4a4c5872ffb99a2f51))
+
 ## [0.31.0](https://github.com/asier-ortiz/bidean/compare/v0.30.0...v0.31.0) (2026-12-28)
 
 ### Features
