@@ -23,6 +23,21 @@ describe('TripPage', () => {
     minutes: 40,
     tolls: true,
     otherKm: 6.9,
+    otherRoads: [],
+    // Out of Vitoria-Gasteiz and into Amurrio, along their streets.
+    otherLine: {
+      type: 'MultiLineString',
+      coordinates: [
+        [
+          [-2.9, 42.9],
+          [-2.89, 42.92],
+        ],
+        [
+          [-2.99, 43.04],
+          [-3, 43.05],
+        ],
+      ],
+    },
     stretches: [
       { road: 'N-622', from: 3.7, to: 23.6, direction: 'INCREASING', km: 19.8, line: null },
       { road: 'AP-68', from: 35.9, to: 29.7, direction: 'DECREASING', km: 6, line: null },
@@ -34,6 +49,8 @@ describe('TripPage', () => {
     minutes: 47,
     tolls: false,
     otherKm: 7.8,
+    otherRoads: [{ road: 'A-3608', km: 4.3 }],
+    otherLine: null,
     stretches: [
       { road: 'A-2521', from: 23.2, to: 34.1, direction: 'INCREASING', km: 10.7, line: null },
     ],
@@ -173,7 +190,10 @@ describe('TripPage', () => {
       // No kilometre known on the drive: the road as a whole, either way.
       'A-624 Amurrio – Artziniega Toda la carretera',
     ]);
-    expect(text(page.querySelector('.other'))).toBe('Y 6,9 km más por calles y otras vías.');
+    // Streets and slip roads alone: there is no road among them to say anything of.
+    expect([...page.querySelectorAll('.other')].map(text)).toEqual([
+      'Y 6,9 km más por calles y otras vías.',
+    ]);
     expect(text(page.querySelector('.source'))).toBe(
       'Trayecto calculado con el mapa de OpenStreetMap del 26 dic 2026.',
     );
@@ -208,9 +228,63 @@ describe('TripPage', () => {
       { road: 'AP-68', course: courseOf('AP-68'), ends: 'Bilbao – Zambrana' },
       { road: 'A-624', course: courseOf('A-624'), ends: 'Amurrio – Artziniega' },
     ]);
+    // And the rest of the drive as one thin line, so that it is seen whole.
+    expect(map.rest()).toEqual(byTheToll.otherLine);
     // Framed around the two places and all that is drawn, with some room.
     expect(map.bounds()?.minLon).toBeCloseTo(-3.0003 - 0.02, 5);
     expect(map.bounds()?.maxLat).toBeCloseTo(43.1 + 0.02, 5);
+  });
+
+  it('frames the rest of the drive too, where it goes farther than its roads', async () => {
+    const harness = await openWithDrive({
+      routes: [
+        {
+          ...byTheToll,
+          otherLine: {
+            type: 'MultiLineString',
+            coordinates: [
+              [
+                [-2.6, 42.8],
+                [-2.5, 43.3],
+              ],
+            ],
+          },
+        },
+      ],
+    });
+    const map = harness.fixture.debugElement.query(By.directive(LiveMap))
+      .componentInstance as LiveMap;
+
+    expect(map.bounds()?.maxLon).toBeCloseTo(-2.5 + 0.02, 5);
+    expect(map.bounds()?.maxLat).toBeCloseTo(43.3 + 0.02, 5);
+  });
+
+  it('says which of the other kilometres are along roads Bidean has nothing about', async () => {
+    const harness = await openWithDrive({
+      routes: [
+        { ...byTheToll, otherKm: 18.1, otherRoads: [{ road: 'BI-635', km: 13.4 }] },
+        {
+          ...offTheToll,
+          otherRoads: [
+            { road: 'BI-635', km: 13.4 },
+            { road: 'GI-638', km: 2.1 },
+          ],
+        },
+      ],
+    });
+    const page = harness.routeNativeElement!;
+
+    expect([...page.querySelectorAll('.other')].map(text)).toEqual([
+      'Y 18,1 km más por calles y otras vías.',
+      'De ellos, 13,4 km por la BI-635, de la que Bidean no tiene datos.',
+    ]);
+
+    // The other way of making it goes along two of them.
+    page.querySelectorAll<HTMLInputElement>('.ways input')[1].click();
+    await settle(harness);
+    expect(text(page.querySelectorAll('.other')[1])).toBe(
+      'De ellos, por carreteras de las que Bidean no tiene datos: BI-635 (13,4 km), GI-638 (2,1 km).',
+    );
   });
 
   it('follows the roads of the drive along their stretches, but those left out or followed already', async () => {

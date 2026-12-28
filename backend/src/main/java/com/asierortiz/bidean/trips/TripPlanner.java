@@ -6,12 +6,14 @@ import com.asierortiz.bidean.history.NearestKilometre;
 import com.asierortiz.bidean.shared.GeoJson.MultiLineStringGeometry;
 import com.asierortiz.bidean.shared.RoadCode;
 import com.asierortiz.bidean.shared.TravelDirection;
+import com.asierortiz.bidean.trips.Trip.OtherRoad;
 import com.asierortiz.bidean.trips.Trip.TripRoute;
 import com.asierortiz.bidean.trips.Trip.TripStretch;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -151,7 +153,69 @@ final class TripPlanner {
                 (int) Math.round(route.seconds() / 60),
                 steps.stream().anyMatch(FeedRoute.Step::toll),
                 List.copyOf(stretches),
-                tenths(Math.max(0, route.metres() - metres) / 1000));
+                tenths(Math.max(0, route.metres() - metres) / 1000),
+                otherRoads(steps, along),
+                otherLine(steps, along));
+    }
+
+    /**
+     * The roads driven that Bidean has no page for, with what is driven of each, in the order they
+     * are driven: those the map gives a code that is no road of Bidean's under any name. One driven
+     * for less than a road is told from is left out, like any other.
+     */
+    private List<OtherRoad> otherRoads(List<FeedRoute.Step> steps, Set<Integer> along) {
+        Map<RoadCode, Double> driven = new LinkedHashMap<>();
+        for (int i = 0; i < steps.size(); i++) {
+            FeedRoute.Step step = steps.get(i);
+            if (along.contains(i)) {
+                continue;
+            }
+            step.roads().stream()
+                    .filter(code -> !known.contains(code) && !renamed.containsKey(code))
+                    .findFirst()
+                    .ifPresent(code -> driven.merge(code, step.metres(), Double::sum));
+        }
+        return driven.entrySet().stream()
+                .filter(road -> road.getValue() >= SHORTEST_STRETCH_METRES)
+                .map(road -> new OtherRoad(road.getKey().value(), tenths(road.getValue() / 1000)))
+                .toList();
+    }
+
+    /**
+     * Everything the drive goes along that is no road told, as it is driven: its streets, its slip
+     * roads and the roads Bidean has no page for, each run of them one line. Null when there is none.
+     */
+    private static @Nullable MultiLineStringGeometry otherLine(List<FeedRoute.Step> steps, Set<Integer> along) {
+        List<LineString> lines = new ArrayList<>();
+        List<Coordinate> run = new ArrayList<>();
+        for (int i = 0; i <= steps.size(); i++) {
+            if (i < steps.size() && !along.contains(i)) {
+                // One step ends where the next begins: that vertex is kept once.
+                for (Coordinate vertex : steps.get(i).path().getCoordinates()) {
+                    if (run.isEmpty() || !run.getLast().equals2D(vertex)) {
+                        run.add(vertex);
+                    }
+                }
+            } else {
+                if (run.size() >= 2) {
+                    lines.add(lighter(
+                            steps.getFirst().path().getFactory().createLineString(run.toArray(Coordinate[]::new))));
+                }
+                run.clear();
+            }
+        }
+        return lines.isEmpty()
+                ? null
+                : MultiLineStringGeometry.from(
+                        lines.getFirst().getFactory().createMultiLineString(lines.toArray(LineString[]::new)));
+    }
+
+    /** A line without the vertices that move it less than some ten metres, as a map draws it. */
+    private static LineString lighter(LineString line) {
+        return DouglasPeuckerSimplifier.simplify(line, LINE_TOLERANCE_DEGREES) instanceof LineString simpler
+                        && !simpler.isEmpty()
+                ? simpler
+                : line;
     }
 
     /** Each known road as the map names it along the drive, from where the drive joins it to where it leaves it. */
@@ -537,13 +601,7 @@ final class TripPlanner {
             if (paths.isEmpty()) {
                 return null;
             }
-            LineString[] lighter = paths.stream()
-                    .map(path -> DouglasPeuckerSimplifier.simplify(path, LINE_TOLERANCE_DEGREES)
-                                            instanceof LineString simpler
-                                    && !simpler.isEmpty()
-                            ? simpler
-                            : path)
-                    .toArray(LineString[]::new);
+            LineString[] lighter = paths.stream().map(TripPlanner::lighter).toArray(LineString[]::new);
             return MultiLineStringGeometry.from(paths.getFirst().getFactory().createMultiLineString(lighter));
         }
     }

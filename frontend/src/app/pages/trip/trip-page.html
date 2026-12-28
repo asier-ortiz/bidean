@@ -145,6 +145,9 @@
             Y {{ formats.number(route.otherKm) }} km más por calles y otras vías.
           </p>
         }
+        @if (otherRoads(); as note) {
+          <p class="other">{{ note }}</p>
+        }
 
         <button
           type="button"
@@ -179,6 +182,7 @@
       [fitKey]="fitKey()"
       [bounds]="bounds()"
       [followed]="mapLines()"
+      [rest]="rest()"
       [incidents]="mapIncidents()"
       [cameras]="noCameras"
       i18n-label="@@trip.mapLabel"

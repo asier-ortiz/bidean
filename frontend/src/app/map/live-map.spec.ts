@@ -211,6 +211,29 @@ describe('LiveMap legend', () => {
     expect(legend()).toContain('Tus carreteras');
   });
 
+  it('names the rest of a drive while it draws it', async () => {
+    const fixture = TestBed.createComponent(LiveMap);
+    fixture.componentRef.setInput('label', 'Mapa');
+    await fixture.whenStable();
+    const host = fixture.nativeElement as HTMLElement;
+    const legend = () =>
+      [...host.querySelectorAll('.legend li')].map((item) => item.textContent!.trim());
+    expect(legend()).not.toContain('Resto del trayecto');
+
+    fixture.componentRef.setInput('rest', {
+      type: 'MultiLineString',
+      coordinates: [
+        [
+          [-2.68, 43.17],
+          [-2.67, 43.31],
+        ],
+      ],
+    });
+    await fixture.whenStable();
+
+    expect(legend()).toContain('Resto del trayecto');
+  });
+
   it('explains the sign of a closed road while one is on the map', async () => {
     const fixture = TestBed.createComponent(LiveMap);
     fixture.componentRef.setInput('label', 'Mapa');

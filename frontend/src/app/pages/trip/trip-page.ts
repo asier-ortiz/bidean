@@ -218,6 +218,24 @@ export class TripPage {
       return course ? [{ road, course, ends: ends.get(road) ?? null }] : [];
     });
   });
+  /** What the drive goes along that is none of its roads, for the map to draw it whole. */
+  protected readonly rest = computed(() => this.shownRoute()?.otherLine ?? null);
+  /**
+   * Which of the other kilometres are along roads with a code that Bidean has no page for: nothing
+   * was ever published about them, so there is nothing to follow there. Null when there is none.
+   */
+  protected readonly otherRoads = computed<string | null>(() => {
+    const roads = this.shownRoute()?.otherRoads ?? [];
+    if (roads.length === 0) {
+      return null;
+    }
+    if (roads.length === 1) {
+      const km = this.formats.number(roads[0].km);
+      return $localize`:@@trip.otherRoad:De ellos, ${km}:km: km por la ${roads[0].road}:road:, de la que Bidean no tiene datos.`;
+    }
+    const list = roads.map(({ road, km }) => `${road} (${this.formats.number(km)} km)`).join(', ');
+    return $localize`:@@trip.otherRoads:De ellos, por carreteras de las que Bidean no tiene datos: ${list}:roads:.`;
+  });
   /** What is in force on the roads of the drive, where it is driven and in its way. */
   protected readonly mapIncidents = computed<FeatureCollectionIncidentProperties | null>(() => {
     if (!this.store.loaded()) {
@@ -239,7 +257,10 @@ export class TripPage {
     if (!from || !to || !this.shownRoute() || this.whole.isLoading()) {
       return undefined;
     }
-    const drawn = this.mapLines().flatMap((line) => line.course.coordinates.flat());
+    const drawn = [
+      ...this.mapLines().flatMap((line) => line.course.coordinates.flat()),
+      ...(this.rest()?.coordinates.flat() ?? []),
+    ];
     const lons = [from.longitude, to.longitude, ...drawn.map((position) => position[0])];
     const lats = [from.latitude, to.latitude, ...drawn.map((position) => position[1])];
     return {

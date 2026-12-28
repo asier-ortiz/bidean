@@ -194,7 +194,9 @@ class TripsModuleTests {
                                 {"road": "N-622", "from": 5.5, "to": 25.5, "direction": "INCREASING", "km": 20.0},
                                 {"road": "AP-68", "from": null, "to": null, "direction": null, "km": 6.0}
                               ],
-                              "otherKm": 0.5
+                              "otherKm": 0.5,
+                              "otherRoads": [],
+                              "otherLine": {"type": "MultiLineString"}
                             }
                           ]
                         }

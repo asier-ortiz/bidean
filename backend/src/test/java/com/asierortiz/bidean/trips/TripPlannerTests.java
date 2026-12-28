@@ -10,6 +10,7 @@ import com.asierortiz.bidean.history.KilometreLocation;
 import com.asierortiz.bidean.history.NearestKilometre;
 import com.asierortiz.bidean.shared.RoadCode;
 import com.asierortiz.bidean.shared.TravelDirection;
+import com.asierortiz.bidean.trips.Trip.OtherRoad;
 import com.asierortiz.bidean.trips.Trip.TripRoute;
 import com.asierortiz.bidean.trips.Trip.TripStretch;
 import java.util.ArrayList;
@@ -241,6 +242,43 @@ class TripPlannerTests {
         assertThat(told(route))
                 .containsExactly(new TripStretch("A-636", 1.0, 21.0, TravelDirection.INCREASING, 20.0, null));
         assertThat(route.otherKm()).isZero();
+    }
+
+    @Test
+    void namesTheRoadsWithNoPageAndGivesEverythingThatIsNoRoadToldAsALine() {
+        RoadCode bi635 = RoadCode.valueOf("BI-635");
+        Drive drive = new Drive(42.85)
+                .along(900) // the streets of the town it leaves
+                .along(19_800, N622)
+                .along(300) // a roundabout
+                .along(13_400, bi635) // a road nothing was ever published about
+                .along(400, A3600) // and a few metres of another
+                .along(500);
+
+        TripRoute route = TripPlanner.plan(drive.route(), KNOWN, KILOMETRES, Map.of());
+
+        assertThat(told(route)).extracting(TripStretch::road).containsExactly("N-622");
+        assertThat(route.otherKm()).isEqualTo(15.5);
+        // The one that is driven as a road; of the other, no more than of a street.
+        assertThat(route.otherRoads()).containsExactly(new OtherRoad("BI-635", 13.4));
+        // What comes before the road told, and all that comes after it as one line: the drive is
+        // drawn whole, from the place it leaves to the one it reaches.
+        assertThat(route.otherLine()).satisfies(line -> {
+            assertThat(line.coordinates()).hasSize(2);
+            assertThat(line.coordinates().get(0).getFirst()).containsExactly(ROAD, 42.85);
+            assertThat(line.coordinates().get(0).getLast().get(1)).isCloseTo(42.859, within(1e-9));
+            assertThat(line.coordinates().get(1).getFirst().get(1)).isCloseTo(43.057, within(1e-9));
+            assertThat(line.coordinates().get(1).getLast().get(1)).isCloseTo(43.203, within(1e-9));
+        });
+    }
+
+    @Test
+    void givesNoOtherLineForADriveThatIsAllAlongRoadsTold() {
+        TripRoute route = TripPlanner.plan(new Drive(42.85).along(19_800, N622).route(), KNOWN, KILOMETRES, Map.of());
+
+        assertThat(route.otherKm()).isZero();
+        assertThat(route.otherRoads()).isEmpty();
+        assertThat(route.otherLine()).isNull();
     }
 
     @Test

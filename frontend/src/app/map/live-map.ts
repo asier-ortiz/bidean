@@ -231,6 +231,12 @@ export class LiveMap {
    */
   readonly followed = input<readonly FollowedLine[]>([]);
   /**
+   * The rest of a drive: what it goes along that is none of those roads, as a thin dashed line under
+   * them, so that the drive is seen whole from the place it leaves to the one it reaches. Nothing to
+   * press: there is nothing to tell of it.
+   */
+  readonly rest = input<MultiLineStringGeometry | null>(null);
+  /**
    * One of those roads, pointed at from outside the map, as from the list of them beside it: its line
    * stands out and the others fade. A line under the pointer does the same.
    */
@@ -446,6 +452,13 @@ export class LiveMap {
       const followed = this.followed();
       if (this.ready()) {
         this.applyFollowed(followed);
+      }
+    });
+
+    effect(() => {
+      const rest = this.rest();
+      if (this.ready()) {
+        this.applyRest(rest);
       }
     });
 
@@ -725,6 +738,25 @@ export class LiveMap {
         'line-width': ['interpolate', ['linear'], ['zoom'], 6, 4, 10, 7, 14, 14],
       },
     };
+    // The rest of a drive, under the roads of it that are followed: thinner still, and dashed.
+    map.addSource('rest', { type: 'geojson', data: empty });
+    map.addLayer(
+      {
+        id: 'rest',
+        type: 'line',
+        source: 'rest',
+        // Cut square: rounded, the ends of the dashes would close the gaps between them.
+        layout: { 'line-cap': 'butt', 'line-join': 'round' },
+        paint: {
+          'line-color': road.paint!['line-color'] as string,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.5, 10, 2.5, 14, 4],
+          'line-dasharray': [2, 2],
+        },
+      },
+      labels,
+    );
+    this.applyRest(this.rest());
+
     // The visitor's own roads, thinner than the road a page is about: several lines, and the
     // incidents on them are what the map is for.
     map.addSource('followed', { type: 'geojson', data: empty });
@@ -1122,6 +1154,14 @@ export class LiveMap {
     });
   }
 
+  /** Draws the rest of a drive; none takes its line away. */
+  private applyRest(rest: MultiLineStringGeometry | null): void {
+    this.map?.getSource<GeoJSONSource>('rest')?.setData({
+      type: 'FeatureCollection',
+      features: rest ? [{ type: 'Feature', geometry: rest, properties: {} }] : [],
+    });
+  }
+
   /** Makes one followed road's line stand out and the others fade; none, and all are as they were. */
   private applyPointed(road: string | null, followed: readonly FollowedLine[]): void {
     const map = this.map;
@@ -1149,7 +1189,7 @@ export class LiveMap {
    */
   private applyGround(map: MapLibreMap, photo: boolean): void {
     shadeRegion(map, this.theme.dark() || photo);
-    for (const layer of ['followed-pointed', 'road-trace', 'road']) {
+    for (const layer of ['rest', 'followed-pointed', 'road-trace', 'road']) {
       if (map.getLayer(layer)) {
         map.setPaintProperty(layer, 'line-opacity', this.lineOpacity());
       }

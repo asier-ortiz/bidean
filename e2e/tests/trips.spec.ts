@@ -33,6 +33,10 @@ test('a drive between two places shows its roads, and following it shows them wh
   await expect(rows.nth(0)).toContainText('Hacia Basauri');
   await expect(rows.nth(1)).toContainText('A-624');
   await expect(rows.nth(1)).toContainText('km 30,6–41,6');
+  // And the road of the drive that this stack has nothing about, with what is driven of it.
+  await expect(roads).toContainText(
+    'De ellos, 19,8 km por la N-622, de la que Bidean no tiene datos.',
+  );
   await expect(page.locator('bd-live-map canvas')).toBeVisible();
   await page.waitForLoadState('networkidle');
   await expectAccessible(page);
@@ -171,6 +175,14 @@ test('the API tells the roads of a drive between two places, with their kilometr
   expect(a624.direction).toBe('INCREASING');
   expect(a624.from).toBeCloseTo(30.6, 0);
   expect(a624.to).toBeCloseTo(41.6, 0);
+  // The road with no page is named with what is driven of it, and the rest of the drive comes as
+  // a line of its own: out of Vitoria-Gasteiz along the N-622, and what lies between the roads told.
+  expect(route.otherRoads).toEqual([{ road: 'N-622', km: 19.8 }]);
+  expect(route.otherLine.type).toBe('MultiLineString');
+  expect(route.otherLine.coordinates.length).toBeGreaterThanOrEqual(2);
+  const [lon, lat] = route.otherLine.coordinates[0][0];
+  expect(lon).toBeCloseTo(-2.6726, 2);
+  expect(lat).toBeCloseTo(42.8465, 2);
 });
 
 test('the API takes places for a drive, never a point, and two of them', async ({ request }) => {
