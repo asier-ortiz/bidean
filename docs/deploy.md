@@ -105,6 +105,21 @@ page tells visitors so. Keep it that way when adding anything that writes logs.
   release that follows a change of that tag. `docker compose images router` says which one runs.
   Its package on GHCR has to be public, like the other two: a server that cannot pull one of a
   release's images stays on the release it runs.
+- **The database** runs the official PostGIS image, which `compose.prod.yaml` names by a tag that
+  moves: it is built anew every week, with PostgreSQL's latest minor release, and the server takes
+  the week's build with whatever release comes next, the database restarting in a second or two.
+  `docker compose exec postgis postgres --version` says what runs. Three things go with it:
+  - PostGIS's own SQL in the database moves only when asked. `bidean-update` asks after each release
+    when it differs from the library. By hand:
+    `docker compose exec postgis psql -U bidean -d bidean -c 'SELECT postgis_extensions_upgrade()'`.
+  - The notes of a minor release of PostgreSQL sometimes ask for indexes of some kind to be rebuilt,
+    as 18.7's did for kinds this database does not have. All of them, which takes seconds:
+    `docker compose exec postgis psql -U bidean -d bidean -c 'REINDEX DATABASE bidean'`.
+  - The tag is built only while its PostGIS is the current one, and nothing says when that ends: the
+    tag stays, with its last build. GitHub looks every week (`.github/workflows/database-image.yml`)
+    and fails once the image is a month old. That is the day to move the tag in `compose.prod.yaml`
+    to the next PostGIS (`18-3.7-alpine` to `18-3.8-alpine`), and never its first number by itself:
+    that one is PostgreSQL's major, which does not start on another's data.
 - **Going back** to an earlier release: set `BIDEAN_VERSION` in `.env`, `git checkout` its tag and
   `docker compose up --detach --no-build`. Only if the newer one changed nothing in the database: a
   release's migrations do not undo themselves.

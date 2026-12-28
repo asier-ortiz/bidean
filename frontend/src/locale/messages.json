@@ -438,6 +438,7 @@
     "road.notFound.home": "Ir al mapa",
     "road.heading": "Estado de la {$INTERPOLATION} ahora",
     "road.nameStretch": "Su nombre oficial en el tramo {$INTERPOLATION} es {$INTERPOLATION_1}.",
+    "road.nameAlso": "También figura como la {$INTERPOLATION}.",
     "road.nameFormer": "Antes era la {$INTERPOLATION}.",
     "road.status": "{VAR_PLURAL, plural, =0 {Sin incidencias en vigor} =1 {1 incidencia en vigor} other {{INTERPOLATION} incidencias en vigor}}",
     "road.loadError": "No se han podido cargar las incidencias.",

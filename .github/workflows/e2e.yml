@@ -13,6 +13,7 @@ on:
       - 'infra/**'
       - 'compose.yaml'
       - 'compose.e2e.yaml'
+      - 'compose.prod.yaml'
       - '.github/workflows/e2e.yml'
   workflow_dispatch:
 
@@ -70,6 +71,13 @@ jobs:
             "$(openssl rand -hex 16)" "$(openssl rand -hex 16)" > e2e/.secrets.env
           openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out e2e/.euskalmet-key.pem
           chmod 644 e2e/.euskalmet-key.pem
+
+      # The database is the image a server runs, which is built for these machines; compose.yaml's
+      # own, which a Mac needs, has had no build for them since February 2026.
+      - name: Take the database image a server runs
+        run: |
+          image=$(yq -e '.services.postgis.image' compose.prod.yaml)
+          echo "BIDEAN_POSTGIS_IMAGE=$image" >> "$GITHUB_ENV"
 
       - name: Start the stack
         run: $COMPOSE up --no-build --detach --wait --wait-timeout 300

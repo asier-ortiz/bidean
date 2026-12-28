@@ -4,8 +4,8 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Roads that go by two names, both still published. One road is one page: either name is read as the
- * same road ({@link RoadCode#parse(String)}), and the road says what else it is called.
+ * Roads that go by more than one name, all still published. One road is one page: any of its names
+ * is read as the same road ({@link RoadCode#parse(String)}), and the road says what else it is called.
  *
  * <ul>
  *   <li>The Txorierri corridor was the N-637 and is the BI-30. The live feed says BI-30 and, now and
@@ -16,6 +16,13 @@ import org.jspecify.annotations.Nullable;
  *       its cameras and its history are published as the A-8, which is what drivers and their
  *       navigation still call it, and the live feed publishes that stretch under both names. It
  *       stays the A-8 here, which says where its official name is another.
+ *   <li>The autovía between Beasain and Bergara goes by three. The live feed publishes it as the
+ *       A-636, which is what the Provincial Council of Gipuzkoa's catalogue calls it; OpenStreetMap
+ *       and the official kilometre posts call it AP-636, a toll being paid on it since January
+ *       2022; and the one camera on it is filed under GI-632, the name the road had before. The
+ *       posts are the same ones: the AP-636's at kilometres 0, 3 and 4 stand within 17 m of where
+ *       the feed puts the A-636's, and the camera by the second. It is the A-636 here, the name an
+ *       incident on it comes under.
  * </ul>
  */
 public final class RoadNames {
@@ -25,7 +32,9 @@ public final class RoadNames {
         /** The name the whole road had before. */
         FORMER,
         /** The official name of a stretch of it. */
-        STRETCH
+        STRETCH,
+        /** Another name the whole road goes by today, in other sources. */
+        ALSO
     }
 
     /**
@@ -42,7 +51,9 @@ public final class RoadNames {
 
     private static final List<Entry> ENTRIES = List.of(
             new Entry("BI-30", new OtherName("N-637", Kind.FORMER, null, null)),
-            new Entry("A-8", new OtherName("BI-10", Kind.STRETCH, 115.0, 126.5)));
+            new Entry("A-8", new OtherName("BI-10", Kind.STRETCH, 115.0, 126.5)),
+            new Entry("A-636", new OtherName("AP-636", Kind.ALSO, null, null)),
+            new Entry("A-636", new OtherName("GI-632", Kind.FORMER, null, null)));
 
     private RoadNames() {}
 

@@ -38,6 +38,12 @@ main() {
 		echo "Not everything was healthy in time: trying once more." >&2
 		docker compose up --detach --no-build --remove-orphans --wait --wait-timeout 600
 	fi
+	# A release may bring the database a newer PostGIS, since its image's tag moves. PostGIS's own SQL
+	# in the database follows only when asked, and is asked when the two differ. It works with the
+	# older SQL meanwhile, so failing here fails nothing.
+	docker compose exec -T postgis psql -U bidean -d bidean -qAt -c \
+		"SELECT postgis_extensions_upgrade() WHERE postgis_lib_version() <> split_part(postgis_scripts_installed(), ' ', 1)" \
+		|| echo "PostGIS's SQL in the database could not be brought up to its library: see docs/deploy.md." >&2
 	docker image prune --force > /dev/null
 	echo "Running $latest"
 }

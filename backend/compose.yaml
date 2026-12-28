@@ -3,7 +3,8 @@
 services:
   postgis:
     # The official postgis/postgis images are amd64 only. This build, by a docker-postgis maintainer,
-    # is multi-arch, so Apple Silicon and CI runners use the same native image.
+    # is the one made for arm64, which an Apple Silicon Mac needs. Its amd64 half has not been built
+    # since February 2026: a server and the tests on GitHub run the official image (compose.prod.yaml).
     image: imresamu/postgis:18-3.6-alpine
     environment:
       POSTGRES_DB: bidean

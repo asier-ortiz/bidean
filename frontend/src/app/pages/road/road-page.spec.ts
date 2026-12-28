@@ -93,7 +93,12 @@ describe('RoadPage', () => {
       townSlugs: { Bilbao: 'bilbao', Zambrana: 'zambrana' },
       bounds: { minLon: -3.0, minLat: 42.6, maxLon: -2.8, maxLat: 43.3 },
       trace: null,
-      otherNames: [{ name: 'BI-10', kind: 'STRETCH', kmFrom: 115, kmTo: 126.5 }],
+      // One of each kind of other name a road may have, whichever road has them.
+      otherNames: [
+        { name: 'BI-10', kind: 'STRETCH', kmFrom: 115, kmTo: 126.5 },
+        { name: 'AP-636', kind: 'ALSO', kmFrom: null, kmTo: null },
+        { name: 'GI-632', kind: 'FORMER', kmFrom: null, kmTo: null },
+      ],
     });
     http.expectOne('/api/v1/incidents/active?road=AP-68&includeUpcoming=true').flush(collection);
     http
@@ -138,10 +143,15 @@ describe('RoadPage', () => {
     expect([...page.querySelectorAll('.towns a')].map((link) => link.getAttribute('href'))).toEqual(
       ['/localidad/bilbao', '/localidad/zambrana'],
     );
-    // A stretch of the road that goes by another name, as the A-8's through Bilbao does.
-    expect(page.querySelector('.other-name')?.textContent?.trim()).toBe(
+    // A stretch of the road that goes by another name, as the A-8's through Bilbao does; another
+    // the whole of it goes by, as the A-636 is the AP-636 of the maps; and the one it had before.
+    expect(
+      [...page.querySelectorAll('.other-name')].map((name) => name.textContent?.trim()),
+    ).toEqual([
       'Su nombre oficial en el tramo km 115–126,5 es BI-10.',
-    );
+      'También figura como la AP-636.',
+      'Antes era la GI-632.',
+    ]);
     expect(page.querySelector('.status')?.textContent).toContain('1 incidencia en vigor');
     expect(
       document.head.querySelector('meta[name="description"]')?.getAttribute('content'),

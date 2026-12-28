@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.29.2](https://github.com/asier-ortiz/bidean/compare/v0.29.1...v0.29.2) (2026-12-28)
+
+### Bug Fixes
+
+* **roads:** the A-636, the AP-636 and the GI-632 are one road ([a03604d](https://github.com/asier-ortiz/bidean/commit/a03604d7cd177629236989943256ca6c10dcb7ea))
+
+## [0.29.1](https://github.com/asier-ortiz/bidean/compare/v0.29.0...v0.29.1) (2026-12-28)
+
+### Bug Fixes
+
+* **backend:** drop PostGIS's geocoder, which the database's image no longer ships ([86d58c9](https://github.com/asier-ortiz/bidean/commit/86d58c987171c317c359c642b0a2c3889bb4f4fb))
+* **infra:** bring PostGIS's SQL in the database up to its library after a release ([3209d3d](https://github.com/asier-ortiz/bidean/commit/3209d3dc1ac20f6102c15f72a2235dd68f2a9711))
+* **infra:** run a server's database on an image that is still built for it ([3dd73bd](https://github.com/asier-ortiz/bidean/commit/3dd73bdbf6504fcd6390fdc8f7b208b197ddc24e))
+
+## [0.29.0](https://github.com/asier-ortiz/bidean/compare/v0.28.5...v0.29.0) (2026-12-28)
+
+### Features
+
+* **router:** run the routing engine in the stack ([11ca3f8](https://github.com/asier-ortiz/bidean/commit/11ca3f856f80c814ae48f41aabd0b129fdc0e236))
+
 ## [0.28.5](https://github.com/asier-ortiz/bidean/compare/v0.28.4...v0.28.5) (2026-12-27)
 
 ### Bug Fixes
