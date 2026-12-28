@@ -8,6 +8,8 @@ describe('road codes', () => {
     ['N - 634', 'N-634'],
     ['n-637', 'BI-30'],
     ['BI-10', 'A-8'],
+    ['ap636', 'A-636'],
+    ['GI-632', 'A-636'],
     ['N-I', 'N-1'],
     ['n-vi', 'N-6'],
     ['bi-30', 'BI-30'],
@@ -30,6 +32,8 @@ describe('road codes', () => {
     expect(roadCodeSpellings('N-121A')).toEqual(['N-121A', 'N-121-A']);
     // OpenStreetMap maps the A-8's stretch through Bilbao under its official name.
     expect(roadCodeSpellings('A-8')).toEqual(['A-8', 'BI-10']);
+    // And the autovía between Beasain and Bergara as the AP-636; its old name is still about.
+    expect(roadCodeSpellings('A-636')).toEqual(['A-636', 'AP-636', 'GI-632']);
   });
 
   it('turns a partial code into a prefix to match', () => {
