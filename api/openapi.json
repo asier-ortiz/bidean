@@ -1656,7 +1656,7 @@
           },
           "kind" : {
             "type" : "string",
-            "enum" : [ "FORMER", "STRETCH" ]
+            "enum" : [ "FORMER", "STRETCH", "ALSO" ]
           },
           "kmFrom" : {
             "type" : [ "number", "null" ],
