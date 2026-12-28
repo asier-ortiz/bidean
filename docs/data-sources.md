@@ -490,6 +490,18 @@ to where they drive and is shown the roads to follow, which today they have to k
     an end lies off the line of the kilometre points, its kilometre is moved outwards by as much:
     the N-622 towards Amurrio, joined 330 m before its fourth kilometre point, the first it has, is
     told from 3.7.
+  - Between Beasain and Bergara the map writes AP-636, which Bidean has no page under: the live
+    feed publishes that autovía as the A-636, and a camera on it is filed as the GI-632, the name
+    it had. The first drive somebody else tried, from Vitoria-Gasteiz to Beasain, told nothing of
+    its last 22 km. The posts did not move with the names: a code with no page is read as the road
+    with one that shares two or more of its kilometre posts, the same number within 100 m, and its
+    own posts count as that road's. On the real kilometre points that reads ten codes as another:
+    the AP-636 as the A-636, and nine stretches the Provincial Council of Bizkaia renumbered (its
+    BI-3215 is the feeds' BI-2235, its BI-3724 and BI-734 their N-634). Between the 59 largest
+    places the map drove 5.7 % of its kilometres under a code with no page, and 4.2 of those
+    points were such roads, 3.6 the AP-636 alone. What is left is roads nothing was ever published
+    about, such as the BI-635 from Amorebieta-Etxano to Gernika-Lumo: there is nothing to follow on
+    them, and they are counted with the streets.
 - **What it refuses.** A request of more than three places, whatever it asks for: a drive has two,
   and the engine does not start with a ceiling under three.
 - **What it is never asked.** About a point somebody chose: `/api/v1/trips` takes two places by

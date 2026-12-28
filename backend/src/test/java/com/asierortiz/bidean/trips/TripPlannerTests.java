@@ -36,6 +36,8 @@ class TripPlannerTests {
     static final RoadCode A8 = RoadCode.valueOf("A-8");
     static final RoadCode AP8 = RoadCode.valueOf("AP-8");
     static final RoadCode AP1 = RoadCode.valueOf("AP-1");
+    static final RoadCode A636 = RoadCode.valueOf("A-636");
+    static final RoadCode AP636 = RoadCode.valueOf("AP-636");
 
     static final Set<RoadCode> KNOWN = Set.of(N622, AP68, A624);
 
@@ -64,7 +66,7 @@ class TripPlannerTests {
                 .along(1_000, A624)
                 .along(300);
 
-        TripRoute route = TripPlanner.plan(drive.route(), KNOWN, KILOMETRES);
+        TripRoute route = TripPlanner.plan(drive.route(), KNOWN, KILOMETRES, Map.of());
 
         assertThat(route.km()).isEqualTo(38.9);
         assertThat(route.minutes()).isEqualTo(39);
@@ -83,7 +85,7 @@ class TripPlannerTests {
     void leavesOutARoadDrivenForAFewMetresAndOneBideanHasNoPageFor() {
         Drive drive = new Drive(42.85).along(400, N622).along(5_000, A3600).along(12_000, AP68);
 
-        TripRoute route = TripPlanner.plan(drive.route(), KNOWN, KILOMETRES);
+        TripRoute route = TripPlanner.plan(drive.route(), KNOWN, KILOMETRES, Map.of());
 
         assertThat(told(route)).extracting(TripStretch::road).containsExactly("AP-68");
         assertThat(route.otherKm()).isEqualTo(5.4);
@@ -93,7 +95,7 @@ class TripPlannerTests {
     void tellsTwoStretchesOfARoadTheDriveLeavesAndComesBackTo() {
         Drive drive = new Drive(42.85).along(3_000, N622).along(9_000, AP68).along(4_000, N622);
 
-        TripRoute route = TripPlanner.plan(drive.route(), KNOWN, KILOMETRES);
+        TripRoute route = TripPlanner.plan(drive.route(), KNOWN, KILOMETRES, Map.of());
 
         assertThat(told(route))
                 .extracting(TripStretch::road, TripStretch::from, TripStretch::to)
@@ -105,11 +107,11 @@ class TripPlannerTests {
         Drive drive = new Drive(42.85).along(10_000, N622);
 
         // No kilometre point of the road is known.
-        assertThat(told(TripPlanner.plan(drive.route(), KNOWN, new Lines(Map.of()))))
+        assertThat(told(TripPlanner.plan(drive.route(), KNOWN, new Lines(Map.of()), Map.of())))
                 .containsExactly(new TripStretch("N-622", null, null, null, 10.0, null));
         // Its kilometres are counted some other way: ten driven where the points found say one.
         KilometreIndex other = new Lines(Map.of(N622, new Line(ROAD, 42.80, 44.00, 0, 10)));
-        assertThat(told(TripPlanner.plan(drive.route(), KNOWN, other)))
+        assertThat(told(TripPlanner.plan(drive.route(), KNOWN, other, Map.of())))
                 .containsExactly(new TripStretch("N-622", null, null, null, 10.0, null));
     }
 
@@ -120,7 +122,7 @@ class TripPlannerTests {
         KilometreIndex fromItsSixth = new Lines(Map.of(N622, Line.northwards(ROAD, 42.86, 44.00, 6)));
         Drive drive = new Drive(42.85).along(10_000, N622);
 
-        assertThat(told(TripPlanner.plan(drive.route(), KNOWN, fromItsSixth)))
+        assertThat(told(TripPlanner.plan(drive.route(), KNOWN, fromItsSixth, Map.of())))
                 .containsExactly(new TripStretch("N-622", 5.0, 15.0, TravelDirection.INCREASING, 10.0, null));
     }
 
@@ -133,7 +135,7 @@ class TripPlannerTests {
         Set<RoadCode> known = Set.of(A8, AP8);
         Drive eastwards = new Drive(43.21).along(30_000, A8).along(10_000, AP8);
 
-        assertThat(told(TripPlanner.plan(eastwards.route(), known, bilbao)))
+        assertThat(told(TripPlanner.plan(eastwards.route(), known, bilbao, Map.of())))
                 .containsExactly(
                         new TripStretch("A-8", 110.0, 106.0, TravelDirection.DECREASING, 4.0, null),
                         new TripStretch("AP-8", 105.0, 69.0, TravelDirection.DECREASING, 36.0, null));
@@ -147,7 +149,7 @@ class TripPlannerTests {
                 AP8, Line.southwards(ROAD, 43.00, 43.80, 0), AP1, Line.northwards(ROAD - 0.5, 42.00, 42.50, 78)));
 
         TripRoute route =
-                TripPlanner.plan(new Drive(43.30).along(7_800, AP1, AP8).route(), Set.of(AP1, AP8), irun);
+                TripPlanner.plan(new Drive(43.30).along(7_800, AP1, AP8).route(), Set.of(AP1, AP8), irun, Map.of());
 
         assertThat(told(route))
                 .containsExactly(new TripStretch("AP-8", 50.0, 42.2, TravelDirection.DECREASING, 7.8, null));
@@ -162,7 +164,7 @@ class TripPlannerTests {
                 Map.of(AP1, Line.northwards(ROAD, 42.90, 43.28, 107), AP8, Line.southwards(ROAD, 43.28, 43.80, 19)));
         Drive drive = new Drive(42.90).along(38_000, AP1).along(44_000, AP1, AP8);
 
-        assertThat(told(TripPlanner.plan(drive.route(), Set.of(AP1, AP8), maltzaga)))
+        assertThat(told(TripPlanner.plan(drive.route(), Set.of(AP1, AP8), maltzaga, Map.of())))
                 .containsExactly(
                         new TripStretch("AP-1", 107.0, 145.0, TravelDirection.INCREASING, 38.0, null),
                         new TripStretch("AP-8", 71.0, 27.0, TravelDirection.DECREASING, 44.0, null));
@@ -174,7 +176,7 @@ class TripPlannerTests {
         KilometreIndex gipuzkoa = new Lines(Map.of(AP8, Line.northwards(ROAD, 43.00, 44.00, 27)));
         Drive drive = new Drive(43.00).along(47_000).along(28_000, AP8).along(900);
 
-        TripRoute route = TripPlanner.plan(drive.route(), Set.of(AP8, N622), gipuzkoa);
+        TripRoute route = TripPlanner.plan(drive.route(), Set.of(AP8, N622), gipuzkoa, Map.of());
 
         assertThat(told(route))
                 .containsExactly(new TripStretch("AP-8", 27.0, 102.0, TravelDirection.INCREASING, 75.0, null));
@@ -191,7 +193,7 @@ class TripPlannerTests {
                 Line.northwards(ROAD + 0.4, 42.80, 44.00, 0),
                 A624,
                 Line.northwards(ROAD + 0.0005, 42.80, 44.00, 0)));
-        assertThat(told(TripPlanner.plan(drive.route(), KNOWN, beside)))
+        assertThat(told(TripPlanner.plan(drive.route(), KNOWN, beside, Map.of())))
                 .extracting(TripStretch::road, TripStretch::direction)
                 .containsExactly(tuple("A-624", TravelDirection.INCREASING));
 
@@ -201,8 +203,44 @@ class TripPlannerTests {
                 Line.northwards(ROAD + 0.4, 42.80, 44.00, 0),
                 A624,
                 Line.northwards(ROAD + 0.005, 42.80, 44.00, 0)));
-        assertThat(told(TripPlanner.plan(drive.route(), KNOWN, apart)))
+        assertThat(told(TripPlanner.plan(drive.route(), KNOWN, apart, Map.of())))
                 .containsExactly(new TripStretch("N-622", null, null, null, 8.0, null));
+    }
+
+    /**
+     * Beasain to Bergara as it is: the feeds' A-636 has a page and the kilometre points learnt at its
+     * first four kilometres; the map's AP-636 has every post of the road and no page.
+     */
+    static final KilometreIndex DESKARGA = new Lines(
+            Map.of(A636, Line.northwards(ROAD, 43.00, 43.04, 0), AP636, Line.northwards(ROAD, 43.00, 43.30, 0)));
+
+    @Test
+    void tellsARoadTheMapGivesACodeWithNoPageUnderTheCodeOfItsPage() {
+        Drive drive = new Drive(43.005).along(600).along(21_000, AP636).along(400);
+
+        TripRoute route = TripPlanner.plan(drive.route(), Set.of(A636), DESKARGA, Map.of(AP636, A636));
+
+        // Under the name an incident on it is published by, with the kilometres of the posts the
+        // other code has: all 21 km of it, and not the four that its own points span.
+        assertThat(told(route))
+                .containsExactly(new TripStretch("A-636", 1.1, 22.1, TravelDirection.INCREASING, 21.0, null));
+        assertThat(route.otherKm()).isEqualTo(1.0);
+        // Not knowing that the code is that road, nothing can be told of it.
+        assertThat(told(TripPlanner.plan(drive.route(), Set.of(A636), DESKARGA, Map.of())))
+                .isEmpty();
+    }
+
+    @Test
+    void tellsOnceARoadDrivenUnderBothItsCodes() {
+        // The map's code for most of it, both on one step, and the feeds' own for the last of it.
+        Drive drive =
+                new Drive(43.01).along(15_000, AP636).along(2_000, AP636, A636).along(3_000, A636);
+
+        TripRoute route = TripPlanner.plan(drive.route(), Set.of(A636), DESKARGA, Map.of(AP636, A636));
+
+        assertThat(told(route))
+                .containsExactly(new TripStretch("A-636", 1.0, 21.0, TravelDirection.INCREASING, 20.0, null));
+        assertThat(route.otherKm()).isZero();
     }
 
     @Test
@@ -213,7 +251,7 @@ class TripPlannerTests {
                 .along(100) // a roundabout
                 .along(1_000, A624);
 
-        TripRoute route = TripPlanner.plan(drive.route(), KNOWN, KILOMETRES);
+        TripRoute route = TripPlanner.plan(drive.route(), KNOWN, KILOMETRES, Map.of());
 
         // The road's two parts, each as it is driven; the roundabout between them is no part of it.
         assertThat(route.stretches()).hasSize(1);
@@ -233,8 +271,8 @@ class TripPlannerTests {
                 Map.of(A8, Line.southwards(ROAD, 43.21, 43.25, 106), AP8, Line.southwards(ROAD, 43.25, 43.80, 50)));
         Drive eastwards = new Drive(43.21).along(30_000, A8).along(10_000, AP8);
 
-        List<TripStretch> stretches =
-                TripPlanner.plan(eastwards.route(), Set.of(A8, AP8), bilbao).stretches();
+        List<TripStretch> stretches = TripPlanner.plan(eastwards.route(), Set.of(A8, AP8), bilbao, Map.of())
+                .stretches();
 
         // The A-8 as far as its last kilometre point, and the AP-8 from there on: first the rest of
         // what the map calls A-8, then what it calls AP-8.
@@ -263,7 +301,7 @@ class TripPlannerTests {
     void saysWhetherTheDriveGoesAlongATollRoadKnownOrNot() {
         Drive drive = new Drive(42.85).along(2_000, N622).toll(5_000, AP1);
 
-        TripRoute route = TripPlanner.plan(drive.route(), KNOWN, KILOMETRES);
+        TripRoute route = TripPlanner.plan(drive.route(), KNOWN, KILOMETRES, Map.of());
 
         assertThat(route.tolls()).isTrue();
         assertThat(TripPlanner.roads(route)).containsExactly("N-622");
@@ -273,7 +311,7 @@ class TripPlannerTests {
     void countsACarriagewayTwoRoadsShareOnceInWhatIsLeft() {
         Drive drive = new Drive(42.85).along(1_000).along(4_000, N622, A624).along(1_000);
 
-        TripRoute route = TripPlanner.plan(drive.route(), KNOWN, KILOMETRES);
+        TripRoute route = TripPlanner.plan(drive.route(), KNOWN, KILOMETRES, Map.of());
 
         assertThat(TripPlanner.roads(route)).containsExactly("N-622", "A-624");
         assertThat(route.otherKm()).isEqualTo(2.0);

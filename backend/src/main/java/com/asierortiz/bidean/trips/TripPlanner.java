@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -46,6 +47,11 @@ import org.locationtech.jts.simplify.DouglasPeuckerSimplifier;
  *       towards Durango, where those found at its two ends are 6.4 apart. The road then counts as a
  *       whole, so that more is told of than is driven, never less.
  * </ul>
+ *
+ * <p>A fifth came with the first drive somebody else tried, from Vitoria-Gasteiz to Beasain: a code
+ * Bidean has no page under, for a road it has one for. The map calls AP-636 what the live feed calls
+ * A-636, and 22 km of that drive went untold. Such a code is read as the road whose kilometre posts
+ * its own share ({@link RenamedRoads}), and its posts count as that road's.
  */
 final class TripPlanner {
 
@@ -81,18 +87,23 @@ final class TripPlanner {
 
     private final Set<RoadCode> known;
     private final KilometreIndex kilometres;
+    private final Map<RoadCode, RoadCode> renamed;
 
-    private TripPlanner(Set<RoadCode> known, KilometreIndex kilometres) {
+    private TripPlanner(Set<RoadCode> known, KilometreIndex kilometres, Map<RoadCode, RoadCode> renamed) {
         this.known = known;
         this.kilometres = kilometres;
+        this.renamed = renamed;
     }
 
     /**
      * @param known the roads Bidean has a page for: nothing is told of any other
      * @param kilometres where each road's kilometre points are
+     * @param renamed the codes Bidean has no page under that are roads it has one for, each with that
+     *     road ({@link RenamedRoads})
      */
-    static TripRoute plan(FeedRoute route, Set<RoadCode> known, KilometreIndex kilometres) {
-        return new TripPlanner(known, kilometres).plan(route);
+    static TripRoute plan(
+            FeedRoute route, Set<RoadCode> known, KilometreIndex kilometres, Map<RoadCode, RoadCode> renamed) {
+        return new TripPlanner(known, kilometres, renamed).plan(route);
     }
 
     /** The roads of a way of making the drive, in order: two ways along the same roads are one. */
@@ -150,8 +161,11 @@ final class TripPlanner {
         double driven = 0;
         for (int i = 0; i < steps.size(); i++) {
             FeedRoute.Step step = steps.get(i);
-            for (RoadCode road : roads(step)) {
-                if (!known.contains(road)) {
+            Set<RoadCode> along = new HashSet<>();
+            for (RoadCode named : roads(step)) {
+                // Under the code the map gives it, or the one Bidean has its page under.
+                RoadCode road = known.contains(named) ? named : renamed.get(named);
+                if (road == null) {
                     continue;
                 }
                 Run run = latest.get(road);
@@ -159,6 +173,11 @@ final class TripPlanner {
                     run = new Run(road, step.from(), driven);
                     runs.add(run);
                     latest.put(road, run);
+                }
+                run.names.add(named);
+                if (!along.add(road)) {
+                    // The map gave the step both of the road's codes: it is driven once.
+                    continue;
                 }
                 run.to = step.to();
                 run.metres += step.metres();
@@ -192,8 +211,8 @@ final class TripPlanner {
 
     /** The stretch under the name the map gives it, when that road's kilometre points lie along it. */
     private Optional<Told> onItsRoad(Run run) {
-        Optional<NearestKilometre> from = kilometres.kilometreAt(run.road, run.from);
-        Optional<NearestKilometre> to = kilometres.kilometreAt(run.road, run.to);
+        Optional<NearestKilometre> from = at(run, run.from);
+        Optional<NearestKilometre> to = at(run, run.to);
         if (from.isEmpty() || to.isEmpty()) {
             return Optional.empty();
         }
@@ -209,8 +228,8 @@ final class TripPlanner {
      * and else as the road the map names, as a whole.
      */
     private List<Told> otherwise(Run run) {
-        Optional<NearestKilometre> from = kilometres.kilometreAt(run.road, run.from);
-        Optional<NearestKilometre> to = kilometres.kilometreAt(run.road, run.to);
+        Optional<NearestKilometre> from = at(run, run.from);
+        Optional<NearestKilometre> to = at(run, run.to);
         if (from.isPresent() && to.isPresent()) {
             boolean joins = from.get().metres() <= ON_ITS_ROAD_WITHIN_METRES;
             boolean leaves = to.get().metres() <= ON_ITS_ROAD_WITHIN_METRES;
@@ -233,6 +252,17 @@ final class TripPlanner {
     }
 
     /**
+     * The kilometre of a stretch's road nearest to a point: by the road's own posts, and by those of
+     * any other code the map gave it there, which are the same posts under another name.
+     */
+    private Optional<NearestKilometre> at(Run run, Point point) {
+        return run.names.stream()
+                .map(name -> kilometres.kilometreAt(name, point))
+                .flatMap(Optional::stream)
+                .min(Comparator.comparingDouble(NearestKilometre::metres));
+    }
+
+    /**
      * A stretch that starts on the road the map names and ends beyond its last kilometre point, or
      * the other way round: the named road as far as its kilometre points go, and from there the road
      * whose kilometre points carry on to the other end. Empty when no road's do.
@@ -245,7 +275,10 @@ final class TripPlanner {
         double last = (joins ? to : from).km();
         double own = Math.abs(last - onIt.km());
         double driven = run.metres / 1000;
-        Optional<Point> turn = kilometres.locate(run.road, last);
+        Optional<Point> turn = run.names.stream()
+                .map(name -> kilometres.locate(name, last))
+                .flatMap(Optional::stream)
+                .findFirst();
         if (turn.isEmpty() || own > driven + 1) {
             return List.of();
         }
@@ -380,6 +413,9 @@ final class TripPlanner {
     private static final class Run {
 
         final RoadCode road;
+        /** The codes whose kilometre posts are this road's: its own, and any other the map gave it here. */
+        final Set<RoadCode> names = new LinkedHashSet<>();
+
         final Point from;
         final List<Integer> steps = new ArrayList<>();
         /** The line of each of those steps, as it is driven. */
@@ -393,6 +429,7 @@ final class TripPlanner {
 
         Run(RoadCode road, Point from, double startsAt) {
             this.road = road;
+            this.names.add(road);
             this.from = from;
             this.to = from;
             this.startsAt = startsAt;
