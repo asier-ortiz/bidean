@@ -500,7 +500,7 @@
     "town.title": "Tráfico en {$town} ahora: incidencias, obras y cámaras",
     "town.description": "El tráfico en {$town} en tiempo real: accidentes, obras y cortes en sus carreteras, y sus cámaras de tráfico, con datos oficiales de la Dirección de Tráfico del Gobierno Vasco.",
     "trip.heading": "Tu trayecto",
-    "trip.lead": " Di de dónde a dónde vas y te decimos por qué carreteras pasas, para que las sigas todas de una vez. ",
+    "trip.lead": " Di de dónde a dónde vas y te decimos por qué carreteras pasas, para que las sigas todas de una sola vez. ",
     "trip.from": "Desde",
     "trip.to": "Hasta",
     "trip.avoidTolls": "Sin peajes",
