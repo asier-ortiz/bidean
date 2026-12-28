@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.32.2](https://github.com/asier-ortiz/bidean/compare/v0.32.1...v0.32.2) (2026-12-28)
+
+### Bug Fixes
+
+* **home:** give a phone's first screen to what is going on, or to the visitor's roads ([56c8b40](https://github.com/asier-ortiz/bidean/commit/56c8b409e581cc5e13ccd19471f75f5f14170fa7))
+* **home:** say what the site is to everybody on a phone, whoever follows roads too ([9e2072d](https://github.com/asier-ortiz/bidean/commit/9e2072d7c4adc523224e1952ad1d399f2986198c))
+* **near:** on a phone, the map of what is near right under the head ([bd33ae4](https://github.com/asier-ortiz/bidean/commit/bd33ae44a18e026b3e9fd8eba045a83b52c15fd2))
+* **province:** on a phone, a province's map right under its head ([b1ff853](https://github.com/asier-ortiz/bidean/commit/b1ff8532a08e29a6ad2964a8509898431ebecc51))
+* **town:** on a phone, a town's map right under its head ([35e106a](https://github.com/asier-ortiz/bidean/commit/35e106a3348abcc5ea648d19fe461bec644a2546))
+* **trip:** on a phone, draw the drive right under the two places ([1746236](https://github.com/asier-ortiz/bidean/commit/17462366b73688861eab0a43d7101bb126963b44))
+
 ## [0.32.1](https://github.com/asier-ortiz/bidean/compare/v0.32.0...v0.32.1) (2026-12-28)
 
 ### Bug Fixes
