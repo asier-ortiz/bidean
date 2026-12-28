@@ -112,8 +112,8 @@ page tells visitors so. Keep it that way when adding anything that writes logs.
   - PostGIS's own SQL in the database moves only when asked. `bidean-update` asks after each release
     when it differs from the library. By hand:
     `docker compose exec postgis psql -U bidean -d bidean -c 'SELECT postgis_extensions_upgrade()'`.
-  - The notes of a minor release of PostgreSQL sometimes ask for indexes to be rebuilt, as 18.7's
-    did. All of them, which takes seconds:
+  - The notes of a minor release of PostgreSQL sometimes ask for indexes of some kind to be rebuilt,
+    as 18.7's did for kinds this database does not have. All of them, which takes seconds:
     `docker compose exec postgis psql -U bidean -d bidean -c 'REINDEX DATABASE bidean'`.
   - The tag is built only while its PostGIS is the current one, and nothing says when that ends: the
     tag stays, with its last build. GitHub looks every week (`.github/workflows/database-image.yml`)
