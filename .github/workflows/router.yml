@@ -7,7 +7,7 @@ name: Router
 # provenance. A pull request builds and checks it, and publishes nothing.
 #
 # It is no part of a release, on purpose: fetching Spain's map from Geofabrik must not stand between
-# a fix and the server. compose.yaml names the image that runs, by its tag.
+# a fix and the server. compose.prod.yaml names the image that a server runs, by its tag.
 on:
   schedule:
     - cron: '23 4 3 * *'
@@ -113,4 +113,4 @@ jobs:
 
       - name: Say which image it is
         if: github.event_name != 'pull_request'
-        run: echo "Published \`$IMAGE:${{ steps.name.outputs.tag }}\`. compose.yaml runs the one it names." >> "$GITHUB_STEP_SUMMARY"
+        run: echo "Published \`$IMAGE:${{ steps.name.outputs.tag }}\`. A server runs the one that compose.prod.yaml names." >> "$GITHUB_STEP_SUMMARY"
