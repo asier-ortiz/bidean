@@ -32,7 +32,9 @@ import org.springframework.stereotype.Service;
  *
  * <p>{@code bidean.trips} counts the drives asked for by how each went: {@code served} by the
  * engine, {@code cached}, {@code refused} to an address over its limit, or {@code unavailable}, the
- * engine being busy or not answering. {@code bidean.trips.engine} is how long the engine takes.
+ * engine being busy or not answering. {@code bidean.trips.engine} is how long the engine takes. A
+ * drive refused is counted in {@code bidean.requests.refused} too, with what every other limit on
+ * an address turns away.
  */
 @Service
 class Trips {
@@ -65,6 +67,7 @@ class Trips {
     private final Counter cached;
     private final Counter refused;
     private final Counter unavailable;
+    private final Counter turnedAway;
     private final Timer engineTime;
 
     Trips(RouteFeed engine, KnownRoads roads, KilometreIndex kilometres, TripLimits limits, MeterRegistry registry) {
@@ -76,6 +79,11 @@ class Trips {
         this.cached = outcome(registry, "cached");
         this.refused = outcome(registry, "refused");
         this.unavailable = outcome(registry, "unavailable");
+        // The same meter as the API's limit on requests, for one panel to show every limit at work.
+        this.turnedAway = Counter.builder("bidean.requests.refused")
+                .description("Requests turned away by a limit on what one address may ask")
+                .tag("limit", "trips")
+                .register(registry);
         this.engineTime = Timer.builder("bidean.trips.engine")
                 .description("How long the routing engine takes to work out a drive")
                 .publishPercentileHistogram()
@@ -126,6 +134,7 @@ class Trips {
     /** A drive turned away because its address has asked for too many. */
     void countRefused() {
         refused.increment();
+        turnedAway.increment();
     }
 
     /** Drops every drive kept: a map just changed, or a test that starts from nothing. */

@@ -82,7 +82,7 @@ Swagger UI and the API's description are served in development only; the descrip
 | `bidean_incidents_publication_lag_seconds` | From the start of an accident, a breakdown, an obstacle or a queue to the publication it was first seen in: how late the pages and the alerts hear of it |
 | `bidean_live_streams` | Pages connected to the live stream |
 | `bidean_push_notifications_total` | Notifications by outcome: sent, gone, failed |
-| `bidean_requests_refused_total` | Requests turned away, by the limit that did it: requests, streams, logins |
+| `bidean_requests_refused_total` | Requests turned away, by the limit that did it: requests, streams, logins, trips |
 | `bidean_trips_total` | Drives asked for, by how each went: served by the routing engine, cached, refused to an address over its limit, or unavailable |
 | `bidean_trips_engine_seconds` | How long the routing engine takes to work out a drive |
 

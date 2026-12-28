@@ -320,7 +320,8 @@ What keeps it standing there, in short:
 - **Health**: `/api/v1/meta/health` is the one to point an uptime monitor at. It answers `200` while
   every feed is fresh and no event is stuck, and `503` otherwise, saying what is wrong.
 - **Metrics**: Prometheus and a Grafana dashboard that comes provisioned: how old each feed is, the
-  incidents active, the pages open, the notifications sent and the requests refused.
+  incidents active, the pages open, the notifications sent, the drives asked for, how long the
+  routing engine takes and the requests refused.
 
 [docs/operations.md](docs/operations.md) says how each of them works, and why.
 

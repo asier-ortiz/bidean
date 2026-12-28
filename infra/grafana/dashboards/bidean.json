@@ -488,7 +488,7 @@
     {
       "type": "timeseries",
       "title": "Requests refused per hour",
-      "description": "Turned away by a limit on what one address may do: requests to the API in a minute, live streams held at once, wrong admin passwords. Next to nothing is the normal state; a steady number means a limit is too low for the visitors there are, or somebody is trying.",
+      "description": "Turned away by a limit on what one address may do: requests to the API in a minute, live streams held at once, wrong admin passwords, drives asked for in ten minutes. Next to nothing is the normal state; a steady number means a limit is too low for the visitors there are, or somebody is trying.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -519,6 +519,81 @@
     },
     {
       "type": "timeseries",
+      "title": "Drives asked for per hour",
+      "description": "Drives between two places asked for on the trip page, by how each went: served by the routing engine, cached (the same two places asked for again within a day do not reach it), refused to an address over its limit, or unavailable, the engine being busy or not answering. Unavailable is the one to watch: nothing is its normal state.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (outcome) (increase(bidean_trips_total[1h]))",
+          "legendFormat": "{{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "type": "timeseries",
+      "title": "Routing engine's time per drive",
+      "description": "How long the routing engine took to work out each drive it was asked for, over the last hour; a cached drive never reaches it. A few milliseconds is its normal state. The backend waits two seconds for an answer, and then tells the visitor that routes are unavailable.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 22,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.5, sum by (le) (increase(bidean_trips_engine_seconds_bucket[1h])))",
+          "legendFormat": "median"
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.9, sum by (le) (increase(bidean_trips_engine_seconds_bucket[1h])))",
+          "legendFormat": "9 in 10 within"
+        },
+        {
+          "refId": "C",
+          "expr": "max(max_over_time(bidean_trips_engine_seconds_max[1h]))",
+          "legendFormat": "slowest"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "type": "timeseries",
       "title": "JVM heap used",
       "description": "",
       "datasource": {
@@ -527,7 +602,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 30,
         "w": 12,
         "h": 8
       },
@@ -560,7 +635,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 22,
+        "y": 30,
         "w": 12,
         "h": 8
       },
