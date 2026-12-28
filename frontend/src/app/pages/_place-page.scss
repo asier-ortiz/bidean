@@ -14,8 +14,10 @@
     }
   }
 
+  // In one column the map comes right under the head, low enough on a phone for the first of what
+  // follows to show under it.
   .map {
-    height: min(55vh, 24rem);
+    height: min(42vh, 20rem);
 
     @media (min-width: 960px) {
       height: calc(100dvh - 9rem);

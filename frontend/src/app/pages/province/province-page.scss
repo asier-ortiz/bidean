@@ -1,14 +1,25 @@
 @use '../place-page' as place;
 
-// One column on phones, the map after the incidents. From tablet width the map takes the right side
-// and stays in view while the lists scroll, as on a town's page.
+// One column on phones, the map right under the head and before everything else, as on a town's
+// page: after the incidents it was five screens down in a province with two dozen of them. From
+// tablet width the map takes the right side and stays in view while the lists scroll.
 .layout {
   display: grid;
   gap: 1.5rem;
   grid-template-columns: minmax(0, 1fr);
 
   // Placed by name from tablet width only: on a phone each part follows the one before, and a part
-  // that is not there, the passes out of season, leaves no gap.
+  // that is not there, the passes out of season, leaves no gap. All but the map, which is brought
+  // up to the head by its order, with no row of its own to leave empty.
+  @media (max-width: 959px) {
+    .head {
+      order: -2;
+    }
+    .map-area {
+      order: -1;
+    }
+  }
+
   @media (min-width: 960px) {
     grid-template-columns: minmax(20rem, 32rem) minmax(0, 1fr);
     grid-template-rows: auto auto auto auto auto 1fr;

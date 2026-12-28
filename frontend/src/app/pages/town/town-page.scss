@@ -41,11 +41,3 @@
 }
 
 @include place.styles;
-
-// Lower in one column than a province's, which comes after its lists: low enough on a phone for the
-// first incident to show under it.
-.map {
-  @media (max-width: 959px) {
-    height: min(42vh, 20rem);
-  }
-}
