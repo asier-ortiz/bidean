@@ -10,7 +10,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { Road } from '../../api/models';
 import { AlertSettings } from '../../core/alert-settings';
-import { FollowedRoads, followedLegs } from '../../core/followed-roads';
+import { FollowedRoads, followedLegs, stretchOf } from '../../core/followed-roads';
 import { Formats } from '../../core/format';
 import {
   INCIDENT_TYPES,
@@ -31,7 +31,11 @@ import { RoadBadge } from '../../shared/road-badge';
 
 interface FollowedRoad {
   road: string;
-  /** "Bilbao – Zaragoza · Hacia Bilbao": its ends, and the way it is followed in. */
+  /**
+   * "Bilbao – Zaragoza · Hacia Bilbao": its ends, and the way it is followed in. For a stretch of
+   * it, "km 29,7–35,9 · Hacia Bilbao": the stretch comes first and takes the place of the ends,
+   * which a narrow screen would cut the line at.
+   */
   ends: string | null;
   /** In force on the road, most important first. */
   inForce: Incident[];
@@ -310,9 +314,12 @@ export class FollowedRoadsPanel {
     return this.followed.list().map((followed) => {
       const known = byCode.get(followed.road);
       const way = followed.way ? wayLabel(followed.way, known?.towns ?? []) : null;
+      const stretch = stretchOf(followed);
+      const km = stretch ? this.formats.kmRange(stretch.from, stretch.to) : null;
       return {
         road: followed.road,
-        ends: [known ? roadEnds(known) : null, way].filter((part) => part).join(' · ') || null,
+        ends:
+          [km ?? (known ? roadEnds(known) : null), way].filter((part) => part).join(' · ') || null,
         inForce: legStatus(followedLegs([followed]), this.store.inForce(), []).inForce,
       };
     });

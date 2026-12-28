@@ -14,6 +14,8 @@ import { AlertSettings } from '../core/alert-settings';
 import { RoadAlerts } from '../core/alerts';
 import { Confirmations } from '../core/confirmations';
 import { FollowedRoads, MAX_FOLLOWED } from '../core/followed-roads';
+import { Formats } from '../core/format';
+import { currentLang } from '../core/locale';
 import { WAYS, Way, wayLabel } from '../core/ways';
 import { Icon } from './icon';
 
@@ -76,10 +78,24 @@ let menus = 0;
           <!-- The space is for whoever hears the button read out: nothing draws it. -->
           <span class="way-name">&ngsp;· {{ wayName(way) }}</span>
         }
+        @if (stretch(); as stretch) {
+          <span class="way-name">&ngsp;· {{ stretch }}</span>
+        }
         <bd-icon class="caret" name="chevron-right" />
       </button>
       @if (open()) {
         <div class="menu" [id]="menuId" role="group" [attr.aria-labelledby]="menuId + '-title'">
+          @if (stretch(); as stretch) {
+            <!-- A stretch comes from a drive looked up between two places: here it can only be let
+                 go of, for the whole road. -->
+            <p class="menu-title" i18n="@@follow.stretch">Tramo que sigues</p>
+            <p class="stretch">{{ stretch }}</p>
+            <button type="button" (click)="followWhole()">
+              <bd-icon name="add" />
+              <span i18n="@@follow.whole">Seguir toda la carretera</span>
+            </button>
+            <span class="rule" aria-hidden="true"></span>
+          }
           <p class="menu-title" [id]="menuId + '-title'" i18n="@@follow.way">Sentido que sigues</p>
           <button type="button" [attr.aria-pressed]="!followedWay()" (click)="changeWay(undefined)">
             <span class="mark"></span>
@@ -224,6 +240,16 @@ let menus = 0;
       color: var(--mat-sys-on-surface-variant);
       font: var(--mat-sys-label-medium);
     }
+    // The kilometres of the stretch followed, under their title.
+    .stretch {
+      margin: 0;
+      padding: 0 0.6rem 0.25rem;
+      font: var(--mat-sys-body-large);
+    }
+    .menu button > bd-icon {
+      width: 1.1rem;
+      color: var(--mat-sys-on-surface-variant);
+    }
     // One of them is chosen, as a radio button shows it.
     .mark {
       flex: none;
@@ -293,10 +319,16 @@ export class FollowButton {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly opener = viewChild<ElementRef<HTMLButtonElement>>('opener');
+  private readonly formats = new Formats(currentLang());
 
   protected readonly ways = WAYS;
   protected readonly following = computed(() => this.followed.isFollowed(this.road()));
   protected readonly followedWay = computed(() => this.followed.wayOf(this.road()));
+  /** "km 29,7–35,9" when the road is followed along a stretch; null for the whole of it. */
+  protected readonly stretch = computed(() => {
+    const stretch = this.followed.stretchOf(this.road());
+    return stretch ? this.formats.kmRange(stretch.from, stretch.to) : null;
+  });
   /** What can be done about a followed road, open under the button. */
   protected readonly open = signal(false);
   protected readonly menuId = `follow-menu-${++menus}`;
@@ -365,6 +397,16 @@ export class FollowButton {
     this.confirmations.say({
       icon: 'star-filled',
       text: $localize`:@@follow.saidWay:Sigues la ${this.road()}:road: · ${way ? this.wayName(way) : BOTH_WAYS()}:way:`,
+    });
+  }
+
+  /** Follows the whole of a road followed along a stretch, in the way it had, and says so. */
+  protected async followWhole(): Promise<void> {
+    this.close(true);
+    await this.alerts.followWhole(this.road());
+    this.confirmations.say({
+      icon: 'star-filled',
+      text: $localize`:@@follow.saidWhole:Sigues toda la ${this.road()}:road:`,
     });
   }
 

@@ -193,6 +193,41 @@ describe('FollowButton', () => {
     expect(confirmations.at(-1)?.text).toBe('Sigues la BI-631 · Los dos sentidos');
   });
 
+  it('says the stretch a road is followed along, and follows the whole of it from the list', async () => {
+    const followed = TestBed.inject(FollowedRoads);
+    followed.loaded.set(true);
+    // As a drive towards Bilbao leaves it followed.
+    followed.follow('BI-631', 'DECREASING', { from: 12.4, to: 3 });
+    const { fixture } = await create();
+    fixture.componentRef.setInput('towns', ['Bilbao', 'Mungia', 'Bermeo']);
+    await fixture.whenStable();
+    const confirmations = said();
+
+    expect(
+      buttons(fixture).map((option) => option.textContent?.replace(/\s+/g, ' ').trim()),
+    ).toEqual(['Siguiendo · Hacia Bilbao · km 3–12,4']);
+
+    buttons(fixture)[0].click();
+    await fixture.whenStable();
+    const menu = (fixture.nativeElement as HTMLElement).querySelector('.menu')!;
+    expect(menu.querySelector('.stretch')?.textContent?.trim()).toBe('km 3–12,4');
+    const whole = buttons(fixture).find(
+      (option) => option.textContent?.trim() === 'Seguir toda la carretera',
+    )!;
+
+    whole.click();
+    await fixture.whenStable();
+    // The whole road now, in the way it had; and nothing is left to let go of.
+    expect(followed.list()).toEqual([{ road: 'BI-631', way: 'DECREASING' }]);
+    expect(confirmations.at(-1)?.text).toBe('Sigues toda la BI-631');
+    expect(
+      buttons(fixture).map((option) => option.textContent?.replace(/\s+/g, ' ').trim()),
+    ).toEqual(['Siguiendo · Hacia Bilbao']);
+    buttons(fixture)[0].click();
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.stretch')).toBeNull();
+  });
+
   it('closes the list at Escape or at a press elsewhere', async () => {
     const followed = TestBed.inject(FollowedRoads);
     followed.loaded.set(true);

@@ -1,0 +1,184 @@
+<div class="layout" [class.found]="shownRoute() !== null">
+  <header class="head">
+    <div class="ask">
+      <h1 i18n="@@trip.heading">Tu trayecto</h1>
+      <p class="lead" i18n="@@trip.lead">
+        Di de dónde a dónde vas y te decimos por qué carreteras pasas, para que las sigas todas de
+        una vez.
+      </p>
+
+      <div class="places">
+        <bd-place-picker
+          i18n-label="@@trip.from"
+          label="Desde"
+          [place]="from()"
+          (picked)="pickFrom($event)"
+        />
+        <bd-place-picker
+          i18n-label="@@trip.to"
+          label="Hasta"
+          [place]="to()"
+          (picked)="pickTo($event)"
+        />
+      </div>
+      <label class="check">
+        <input
+          type="checkbox"
+          [checked]="avoidTolls()"
+          (change)="setAvoidTolls($any($event.target).checked)"
+        />
+        <span i18n="@@trip.avoidTolls">Sin peajes</span>
+      </label>
+    </div>
+
+    <!-- What comes of the two places is said as it comes, to whoever does not see the page. -->
+    <div class="result" role="status">
+      @if (samePlace()) {
+        <p class="note" i18n="@@trip.samePlace">Elige dos lugares distintos.</p>
+      } @else if (trip.isLoading()) {
+        <p class="visually-hidden" i18n="@@trip.loading">Buscando el trayecto…</p>
+        <div class="skeleton loading" aria-hidden="true"></div>
+      } @else if (trouble(); as trouble) {
+        <div class="note trouble">
+          @if (trouble === 'limit') {
+            <p i18n="@@trip.limit">
+              Has buscado muchos trayectos seguidos. Espera unos minutos y vuelve a intentarlo.
+            </p>
+          } @else {
+            <p i18n="@@trip.unavailable">
+              Ahora mismo no podemos calcular trayectos. El resto de Bidean sigue funcionando.
+            </p>
+            <button type="button" class="button tonal" (click)="trip.reload()">
+              <span i18n="@@common.retry">Reintentar</span>
+            </button>
+          }
+        </div>
+      } @else if (trip.hasValue() && routes().length === 0) {
+        <p class="note" i18n="@@trip.none">
+          No hemos encontrado un trayecto por carretera entre estos dos lugares.
+        </p>
+      }
+    </div>
+  </header>
+
+  @if (shownRoute(); as route) {
+    <section class="roads" aria-labelledby="trip-roads">
+      <h2 id="trip-roads" i18n="@@trip.roadsTitle">Carreteras de tu trayecto</h2>
+
+      @if (routes().length > 1) {
+        <fieldset class="choice-chips ways">
+          <legend class="visually-hidden" i18n="@@trip.ways">Recorrido</legend>
+          @for (option of routes(); track $index) {
+            <label>
+              <input
+                type="radio"
+                name="trip-way"
+                [checked]="shown() === $index"
+                (change)="show($index)"
+              />
+              <span>{{ roadsOf(option) }}</span>
+            </label>
+          }
+        </fieldset>
+      }
+
+      <!-- A dot is drawn between them; the spaces (&ngsp;) are for whoever hears them read out. -->
+      <p class="summary">
+        <span>{{ formats.number(route.km) }} km</span>&ngsp;
+        <span>{{ formats.duration(route.minutes) }}</span>
+        @if (route.tolls) {
+          &ngsp;<span i18n="@@trip.tolls">con peaje</span>
+        }
+      </p>
+
+      @if (roads().length === 0) {
+        <p class="note" i18n="@@trip.noRoads">
+          Este trayecto no pasa por ninguna carretera de las que Bidean tiene datos.
+        </p>
+      } @else {
+        <ul class="list">
+          @for (road of roads(); track road.followed.road) {
+            <li>
+              <label class="road" [class.already]="road.already">
+                <input
+                  type="checkbox"
+                  [checked]="road.already || !leftOut().has(road.followed.road)"
+                  [disabled]="road.already"
+                  (change)="include(road.followed.road, $any($event.target).checked)"
+                />
+                <!-- The spaces are kept (&ngsp;) so that the row is read out word by word. -->
+                <bd-road-badge [code]="road.followed.road" />&ngsp;
+                <span class="text">
+                  @if (road.ends) {
+                    <span class="ends">{{ road.ends }}</span>&ngsp;
+                  }
+                  <span class="meta">
+                    @if (road.km) {
+                      <span>{{ road.km }}</span>&ngsp;
+                    } @else {
+                      <span i18n="@@trip.wholeRoad">Toda la carretera</span>&ngsp;
+                    }
+                    @if (road.way) {
+                      <span>{{ road.way }}</span>&ngsp;
+                    }
+                    @if (road.already) {
+                      <span class="followed" i18n="@@trip.already">Ya la sigues</span>
+                    }
+                  </span>
+                </span>
+              </label>
+              <a class="open" [routerLink]="roadPath(road.followed.road)">
+                <span class="visually-hidden" i18n="@@trip.seeRoad"
+                  >Ver la {{ road.followed.road }}</span
+                >
+                <bd-icon name="chevron-right" />
+              </a>
+            </li>
+          }
+        </ul>
+        @if (route.otherKm > 0) {
+          <p class="other" i18n="@@trip.other">
+            Y {{ formats.number(route.otherKm) }} km más por calles y otras vías.
+          </p>
+        }
+
+        <button
+          type="button"
+          class="button follow"
+          [disabled]="!followed.loaded() || toFollow().length === 0"
+          (click)="follow()"
+        >
+          <bd-icon name="star" />
+          <span i18n="@@trip.follow">Seguir este trayecto</span>
+        </button>
+        @if (followed.loaded() && toFollow().length === 0) {
+          <p class="note" i18n="@@trip.nothingToFollow">
+            Ya sigues las carreteras de este trayecto, o las has desmarcado todas.
+          </p>
+        } @else {
+          <p class="note" i18n="@@trip.followNote">
+            De cada carretera se sigue solo el tramo que recorres, en tu sentido: las notificaciones
+            hablarán de lo que pase ahí.
+          </p>
+        }
+      }
+      @if (trip.hasValue() && trip.value().mapDate; as mapDate) {
+        <p class="source" i18n="@@trip.source">
+          Trayecto calculado con el mapa de OpenStreetMap del {{ formats.fullDate(mapDate) }}.
+        </p>
+      }
+    </section>
+
+    <bd-live-map
+      class="map"
+      fit="features"
+      [fitKey]="fitKey()"
+      [bounds]="bounds()"
+      [followed]="mapLines()"
+      [incidents]="mapIncidents()"
+      [cameras]="noCameras"
+      i18n-label="@@trip.mapLabel"
+      label="Mapa de tu trayecto"
+    />
+  }
+</div>

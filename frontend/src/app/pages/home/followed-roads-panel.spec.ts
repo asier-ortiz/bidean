@@ -51,6 +51,33 @@ describe('FollowedRoadsPanel', () => {
     expect(rows[0]).not.toContain('Cargando');
   });
 
+  it('says the stretch a road is followed along, and tells only of what is in force on it', async () => {
+    // As a drive towards Bilbao leaves it followed.
+    localStorage.setItem(
+      'bidean.roads',
+      JSON.stringify({
+        version: 3,
+        roads: [{ road: 'AP-68', way: 'DECREASING', from: 20, to: 30 }],
+      }),
+    );
+    const fixture = TestBed.createComponent(FollowedRoadsPanel);
+    fixture.componentRef.setInput('roads', roads);
+    await fixture.whenStable();
+    const row = (fixture.nativeElement as HTMLElement)
+      .querySelector('.row')
+      ?.textContent?.replace(/\s+/g, ' ')
+      .trim();
+
+    expect(row).toContain('km 20–30 · Hacia Bilbao');
+    // The stretch takes the place of the road's ends: a narrow screen would cut the line at them.
+    expect(row).not.toContain('Zambrana');
+    // The accident at kilometre 12 is off the stretch; the works, published with no kilometre,
+    // could be anywhere on the road.
+    expect(row).not.toContain('Accidente');
+    expect(row).toContain('Obras');
+    expect(row).not.toContain('más');
+  });
+
   it('offers the notifications in a line of its own while they are off', async () => {
     const fixture = TestBed.createComponent(FollowedRoadsPanel);
     fixture.componentRef.setInput('roads', roads);
