@@ -23,15 +23,20 @@ ARG MAP_MONTH=any
 RUN fetch() { curl --fail --location --silent --show-error --retry 5 --retry-delay 15 --output "$2" "$1"; } \
     && echo "Map of ${MAP_MONTH}: ${EXTRACT}" \
     && if [ "$EXTRACT" = "pais-vasco" ]; then \
-         fetch https://download.geofabrik.de/europe/spain/pais-vasco-latest.osm.pbf map.osm.pbf; \
+         fetch https://download.geofabrik.de/europe/spain/pais-vasco-latest.osm.pbf fetched.osm.pbf; \
        else \
-         fetch https://download.geofabrik.de/europe/spain-latest.osm.pbf spain.osm.pbf \
-         && osmium extract --bbox=-4.2,41.9,-1.0,43.6 --strategy=complete_ways --output=map.osm.pbf spain.osm.pbf \
-         && rm spain.osm.pbf; \
+         fetch https://download.geofabrik.de/europe/spain-latest.osm.pbf fetched.osm.pbf; \
        fi \
-    # The day the map is of, as Geofabrik stamps it: the engine says it with every answer.
-    && osmium fileinfo --get=header.option.osmosis_replication_timestamp map.osm.pbf > map.date \
-    && test -s map.date && cat map.date
+    # The day the map is of, as Geofabrik stamps each file: the engine says it with every answer.
+    # Read from the file as fetched, since a cut of it does not keep the stamp.
+    && osmium fileinfo --get=header.option.osmosis_replication_timestamp fetched.osm.pbf > map.date \
+    && test -s map.date && echo "As of $(cat map.date)" \
+    && if [ "$EXTRACT" = "pais-vasco" ]; then \
+         mv fetched.osm.pbf map.osm.pbf; \
+       else \
+         osmium extract --bbox=-4.2,41.9,-1.0,43.6 --strategy=complete_ways --output=map.osm.pbf fetched.osm.pbf \
+         && rm fetched.osm.pbf; \
+       fi
 
 # The roads prepared for routing: by car, with what a driver may ask to keep off (tolls).
 FROM ghcr.io/project-osrm/osrm-backend:v26.11.0-debian AS routes
