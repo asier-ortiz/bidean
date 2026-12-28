@@ -1,10 +1,12 @@
-// One column on phones, the map after the incidents. From tablet width, once there is something to
-// show, the map takes the right side and stays in view while the lists scroll.
+// One column on phones, the map right under the head and before the lists: what is near is first of
+// all a matter of where, and after the incidents the map was four screens down in a town with a
+// dozen of them. From tablet width, once there is something to show, the map takes the right side
+// and stays in view while the lists scroll.
 .layout {
   display: grid;
   gap: 1.5rem;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'head' 'incidents' 'map' 'roads' 'cameras';
+  grid-template-areas: 'head' 'map' 'incidents' 'roads' 'cameras';
   // Before there is a position, a column to read, centred like the roads list and the about page.
   max-width: 44rem;
   margin-inline: auto;
@@ -41,7 +43,8 @@
 
 .map {
   grid-area: map;
-  height: min(55vh, 24rem);
+  // Low enough on a phone for the first of the incidents to show under it.
+  height: min(42vh, 20rem);
 
   @media (min-width: 960px) {
     position: sticky;
@@ -72,6 +75,13 @@ p {
 .lead {
   color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-body-large);
+}
+// What the page is for needs no saying on a phone once it knows where the visitor is: the room goes
+// to the map.
+@media (max-width: 599px) {
+  .located .lead {
+    display: none;
+  }
 }
 
 .controls {
