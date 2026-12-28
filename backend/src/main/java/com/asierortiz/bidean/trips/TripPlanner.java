@@ -55,6 +55,13 @@ import org.locationtech.jts.simplify.DouglasPeuckerSimplifier;
  * A-636, and 22 km of that drive went untold. Such a code is read as the road whose kilometre posts
  * its own share ({@link RenamedRoads}), and its posts count as that road's: so are the stretches
  * the Provincial Council of Bizkaia renumbered, which the feeds publish under their old numbers.
+ *
+ * <p>And a sixth with the first drives asked of the live site, the day it went out: a road that
+ * changes its name beyond a stretch that is nobody's. From Vitoria-Gasteiz to Donostia/San Sebastián
+ * off the toll roads the map writes A-1 for 93 km. The A-1's kilometre points end at the border of
+ * Álava, the feeds call the road N-1 in Gipuzkoa, and the 14 km of Navarra between them have no
+ * kilometre point of any road of Bidean's: the drive was told as the A-1 as a whole, and the N-1 not
+ * at all. Each is now told as far as its own points go, and what lies between under neither.
  */
 final class TripPlanner {
 
@@ -91,6 +98,14 @@ final class TripPlanner {
     private final Set<RoadCode> known;
     private final KilometreIndex kilometres;
     private final Map<RoadCode, RoadCode> renamed;
+
+    /**
+     * What the drive goes along between two names of one road, where neither has its kilometre
+     * points: told under no road, with the streets, and drawn with them.
+     */
+    private final List<LineString> between = new ArrayList<>();
+
+    private double betweenMetres;
 
     private TripPlanner(Set<RoadCode> known, KilometreIndex kilometres, Map<RoadCode, RoadCode> renamed) {
         this.known = known;
@@ -147,8 +162,9 @@ final class TripPlanner {
                 along.addAll(stretch.steps());
             }
         }
-        // By its steps, so that a carriageway two roads share is not counted twice.
-        double metres = along.stream().mapToDouble(i -> steps.get(i).metres()).sum();
+        // By its steps, so that a carriageway two roads share is not counted twice; less what of them
+        // lies between two names of a road, under neither.
+        double metres = along.stream().mapToDouble(i -> steps.get(i).metres()).sum() - betweenMetres;
         return new TripRoute(
                 tenths(route.metres() / 1000),
                 (int) Math.round(route.seconds() / 60),
@@ -156,7 +172,7 @@ final class TripPlanner {
                 List.copyOf(stretches),
                 tenths(Math.max(0, route.metres() - metres) / 1000),
                 otherRoads(steps, along),
-                otherLine(steps, along));
+                otherLine(steps, along, between));
     }
 
     /**
@@ -186,8 +202,10 @@ final class TripPlanner {
      * Everything the drive goes along that is no road told, as it is driven: its streets, its slip
      * roads and the roads Bidean has no page for, each run of them one line. Null when there is none.
      */
-    private static @Nullable MultiLineStringGeometry otherLine(List<FeedRoute.Step> steps, Set<Integer> along) {
+    private static @Nullable MultiLineStringGeometry otherLine(
+            List<FeedRoute.Step> steps, Set<Integer> along, List<LineString> between) {
         List<LineString> lines = new ArrayList<>();
+        between.forEach(line -> lines.add(lighter(line)));
         List<Coordinate> run = new ArrayList<>();
         for (int i = 0; i <= steps.size(); i++) {
             if (i < steps.size() && !along.contains(i)) {
@@ -352,7 +370,7 @@ final class TripPlanner {
                 ? another(run.road, turn.get(), run.to, rest, ON_ITS_ROAD_WITHIN_METRES, ON_ANOTHER_WITHIN_METRES)
                 : another(run.road, run.from, turn.get(), rest, ON_ANOTHER_WITHIN_METRES, ON_ITS_ROAD_WITHIN_METRES);
         if (carriesOn.isEmpty()) {
-            return List.of();
+            return pastAStretchOfNoRoad(run, onIt, joins);
         }
         Placed other = carriesOn.get();
         NearestKilometre end = new NearestKilometre(last, 0);
@@ -373,6 +391,142 @@ final class TripPlanner {
         return List.of(
                 new Told(other.road(), other.from(), other.to(), before, restMetres, run.startsAt, changes, steps),
                 new Told(run.road, end, onIt, after, ownMetres, changes, run.endsAt, steps));
+    }
+
+    /**
+     * The same, where the road carries on under its other name some way off, beyond a stretch with no
+     * kilometre point of any road of Bidean's: the named road as far as its own go, the other from
+     * where its own begin, and what lies between kept apart, to be told under neither. Where each
+     * one's points end is looked for along the line that is driven, vertex by vertex: the nearest of a
+     * road's kilometre points to the far end of a drive is not always the last it has that way, and
+     * on the bends below Etxegarate the N-1's is three kilometres short of it. Empty when no road's
+     * kilometre points lie along the far end.
+     *
+     * @param onIt the kilometre of the named road at the end of the stretch that is on it
+     */
+    private List<Told> pastAStretchOfNoRoad(Run run, NearestKilometre onIt, boolean joins) {
+        // As they are driven away from the end that is on the named road.
+        List<Coordinate> vertices = vertices(run.paths);
+        if (!joins) {
+            vertices = vertices.reversed();
+        }
+        double whole = length(run.paths);
+        int ends = -1;
+        NearestKilometre last = null;
+        for (int i = 0; i < vertices.size(); i++) {
+            Optional<NearestKilometre> by = at(run, run.from.getFactory().createPoint(vertices.get(i)));
+            if (by.isPresent() && by.get().metres() <= ON_ANOTHER_WITHIN_METRES) {
+                ends = i;
+                last = by.get();
+            }
+        }
+        if (last == null || whole <= 0) {
+            return List.of();
+        }
+        Point far = joins ? run.to : run.from;
+        RoadCode other = null;
+        NearestKilometre farEnd = null;
+        NearestKilometre nearEnd = null;
+        Coordinate begins = null;
+        for (RoadCode road : known) {
+            Optional<NearestKilometre> there =
+                    road.equals(run.road) ? Optional.empty() : kilometres.kilometreAt(road, far);
+            if (there.isEmpty() || there.get().metres() > ON_ANOTHER_WITHIN_METRES) {
+                continue;
+            }
+            // Where its own kilometre points begin: the first vertex beyond the named road's that lies by them.
+            for (int i = ends + 1; i < vertices.size(); i++) {
+                Optional<NearestKilometre> by =
+                        kilometres.kilometreAt(road, run.from.getFactory().createPoint(vertices.get(i)));
+                if (by.isEmpty() || by.get().metres() > ON_ANOTHER_WITHIN_METRES) {
+                    continue;
+                }
+                boolean nearer = farEnd == null
+                        || there.get().metres() < farEnd.metres()
+                        || (there.get().metres() == farEnd.metres() && road.compareTo(other) < 0);
+                double driven = run.metres * length(beyond(run.paths, vertices.get(i), joins)) / whole / 1000;
+                if (nearer && plausible(Math.abs(there.get().km() - by.get().km()), driven)) {
+                    other = road;
+                    farEnd = there.get();
+                    nearEnd = new NearestKilometre(by.get().km(), 0);
+                    begins = vertices.get(i);
+                }
+                break;
+            }
+        }
+        if (other == null) {
+            return List.of();
+        }
+        Coordinate turn = vertices.get(ends);
+        List<List<LineString>> atTheTurn = cut(run.paths, turn);
+        List<LineString> ownLines = joins ? atTheTurn.get(0) : atTheTurn.get(1);
+        List<LineString> otherLines = beyond(run.paths, begins, joins);
+        // What the engine reckons the stretch at, shared out by the length of each part's line.
+        double ownMetres = run.metres * length(ownLines) / whole;
+        double otherMetres = run.metres * length(otherLines) / whole;
+        List<List<LineString>> pastTheTurn = cut(joins ? atTheTurn.get(1) : atTheTurn.get(0), begins);
+        between.addAll(joins ? pastTheTurn.get(0) : pastTheTurn.get(1));
+        betweenMetres += Math.max(0, run.metres - ownMetres - otherMetres);
+        NearestKilometre end = new NearestKilometre(last.km(), 0);
+        Set<Integer> steps = Set.copyOf(run.steps);
+        if (joins) {
+            return List.of(
+                    new Told(run.road, onIt, end, ownLines, ownMetres, run.startsAt, run.startsAt + ownMetres, steps),
+                    new Told(
+                            other,
+                            nearEnd,
+                            farEnd,
+                            otherLines,
+                            otherMetres,
+                            run.endsAt - otherMetres,
+                            run.endsAt,
+                            steps));
+        }
+        return List.of(
+                new Told(
+                        other,
+                        farEnd,
+                        nearEnd,
+                        otherLines,
+                        otherMetres,
+                        run.startsAt,
+                        run.startsAt + otherMetres,
+                        steps),
+                new Told(run.road, end, onIt, ownLines, ownMetres, run.endsAt - ownMetres, run.endsAt, steps));
+    }
+
+    /** What of a stretch's lines lies beyond one of their vertices, towards the end the stretch is driven to or from. */
+    private static List<LineString> beyond(List<LineString> paths, Coordinate vertex, boolean towardsItsEnd) {
+        List<List<LineString>> halves = cut(paths, vertex);
+        return towardsItsEnd ? halves.get(1) : halves.get(0);
+    }
+
+    /** The vertices of some lines in order, the one two of them share kept once. */
+    private static List<Coordinate> vertices(List<LineString> lines) {
+        List<Coordinate> vertices = new ArrayList<>();
+        for (LineString line : lines) {
+            for (Coordinate vertex : line.getCoordinates()) {
+                if (vertices.isEmpty() || !vertices.getLast().equals2D(vertex)) {
+                    vertices.add(vertex);
+                }
+            }
+        }
+        return vertices;
+    }
+
+    /** How long some lines are, to weigh one part of a stretch against another: in no unit that is told. */
+    private static double length(List<LineString> lines) {
+        double length = 0;
+        for (LineString line : lines) {
+            Coordinate[] vertices = line.getCoordinates();
+            for (int i = 1; i < vertices.length; i++) {
+                double x = (vertices[i].x - vertices[i - 1].x)
+                        * Math.cos(Math.toRadians((vertices[i].y + vertices[i - 1].y) / 2));
+                double y = vertices[i].y - vertices[i - 1].y;
+                length += Math.sqrt(x * x + y * y);
+            }
+        }
+        return length;
     }
 
     /**

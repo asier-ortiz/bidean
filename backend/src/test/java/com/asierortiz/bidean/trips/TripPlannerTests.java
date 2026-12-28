@@ -247,6 +247,70 @@ class TripPlannerTests {
         assertThat(route.otherKm()).isZero();
     }
 
+    /**
+     * Vitoria-Gasteiz to Donostia/San Sebastián off the toll roads as it is: Álava's A-1 counts its
+     * kilometres as far as the border, the feeds' N-1 picks them up in Gipuzkoa, and Navarra's 14 km
+     * between the two have no kilometre point of either.
+     */
+    static final KilometreIndex THROUGH_NAVARRA = new Lines(Map.of(
+            RoadCode.valueOf("A-1"), Line.northwards(ROAD, 42.80, 43.20, 350),
+            RoadCode.valueOf("N-1"), Line.northwards(ROAD, 43.34, 43.80, 405)));
+
+    @Test
+    void tellsARoadThatChangesItsNameBeyondAStretchThatIsNoRoadOfBideans() {
+        RoadCode a1 = RoadCode.valueOf("A-1");
+        RoadCode n1 = RoadCode.valueOf("N-1");
+        // The map writes A-1 all the way.
+        Drive drive = new Drive(42.90).along(70_000, a1);
+
+        TripRoute route = TripPlanner.plan(drive.route(), Set.of(a1, n1), THROUGH_NAVARRA, Map.of());
+
+        // Each as far as its own kilometre points go, and Navarra's stretch under neither: it counts
+        // with what is no road told, and is drawn with it.
+        assertThat(told(route))
+                .containsExactly(
+                        new TripStretch("A-1", 360.0, 390.0, TravelDirection.INCREASING, 30.0, null),
+                        new TripStretch("N-1", 405.0, 431.0, TravelDirection.INCREASING, 26.0, null));
+        assertThat(route.otherKm()).isEqualTo(14.0);
+        assertThat(route.otherLine().coordinates()).hasSize(1);
+        assertThat(route.otherLine().coordinates().getFirst().getFirst().get(1)).isCloseTo(43.20, within(1e-9));
+        assertThat(route.otherLine().coordinates().getFirst().getLast().get(1)).isCloseTo(43.34, within(1e-9));
+        // And each drawn along what is driven of it.
+        assertThat(route.stretches()
+                        .get(0)
+                        .line()
+                        .coordinates()
+                        .getFirst()
+                        .getLast()
+                        .get(1))
+                .isCloseTo(43.20, within(1e-9));
+        assertThat(route.stretches()
+                        .get(1)
+                        .line()
+                        .coordinates()
+                        .getFirst()
+                        .getFirst()
+                        .get(1))
+                .isCloseTo(43.34, within(1e-9));
+    }
+
+    @Test
+    void tellsItTheSameWhenItIsTheOtherNameThatTheMapWrites() {
+        RoadCode a1 = RoadCode.valueOf("A-1");
+        RoadCode n1 = RoadCode.valueOf("N-1");
+        // N-1 all the way: its kilometre points are at the far end of the drive, and the A-1's at the
+        // near one.
+        Drive drive = new Drive(42.90).along(70_000, n1);
+
+        TripRoute route = TripPlanner.plan(drive.route(), Set.of(a1, n1), THROUGH_NAVARRA, Map.of());
+
+        assertThat(told(route))
+                .containsExactly(
+                        new TripStretch("A-1", 360.0, 390.0, TravelDirection.INCREASING, 30.0, null),
+                        new TripStretch("N-1", 405.0, 431.0, TravelDirection.INCREASING, 26.0, null));
+        assertThat(route.otherKm()).isEqualTo(14.0);
+    }
+
     @Test
     void namesTheRoadsWithNoPageAndGivesEverythingThatIsNoRoadToldAsALine() {
         RoadCode bi635 = RoadCode.valueOf("BI-635");
