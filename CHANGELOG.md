@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.32.1](https://github.com/asier-ortiz/bidean/compare/v0.32.0...v0.32.1) (2026-12-28)
+
+### Bug Fixes
+
+* **trips:** tell a road that changes its name beyond a stretch that is nobody's ([91aaf76](https://github.com/asier-ortiz/bidean/commit/91aaf76ad9bbf9613690e326b45d4d4626d4cd81))
+
 ## [0.32.0](https://github.com/asier-ortiz/bidean/compare/v0.31.0...v0.32.0) (2026-12-28)
 
 ### Features
