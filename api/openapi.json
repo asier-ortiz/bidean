@@ -1343,6 +1343,30 @@
         },
         "required" : [ "basque", "cause", "day", "id", "issuedAt", "province", "severity", "spanish", "zone" ]
       },
+      "MultiLineStringGeometry" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "enum" : [ "MultiLineString" ]
+          },
+          "coordinates" : {
+            "type" : "array",
+            "description" : "[[[longitude, latitude], ...], ...]: one list of positions per line",
+            "items" : {
+              "type" : "array",
+              "items" : {
+                "type" : "array",
+                "items" : {
+                  "type" : "number",
+                  "format" : "double"
+                }
+              }
+            }
+          }
+        },
+        "required" : [ "coordinates", "type" ]
+      },
       "Place" : {
         "type" : "object",
         "properties" : {
@@ -1460,9 +1484,16 @@
           "km" : {
             "type" : "number",
             "format" : "double"
+          },
+          "line" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MultiLineStringGeometry"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "direction", "from", "km", "road", "to" ]
+        "required" : [ "direction", "from", "km", "line", "road", "to" ]
       },
       "TownSummary" : {
         "type" : "object",
@@ -1517,30 +1548,6 @@
           }
         },
         "required" : [ "maxLat", "maxLon", "minLat", "minLon" ]
-      },
-      "MultiLineStringGeometry" : {
-        "type" : "object",
-        "properties" : {
-          "type" : {
-            "type" : "string",
-            "enum" : [ "MultiLineString" ]
-          },
-          "coordinates" : {
-            "type" : "array",
-            "description" : "[[[longitude, latitude], ...], ...]: one list of positions per line",
-            "items" : {
-              "type" : "array",
-              "items" : {
-                "type" : "array",
-                "items" : {
-                  "type" : "number",
-                  "format" : "double"
-                }
-              }
-            }
-          }
-        },
-        "required" : [ "coordinates", "type" ]
       },
       "TownDetail" : {
         "type" : "object",

@@ -1,5 +1,6 @@
 package com.asierortiz.bidean.trips;
 
+import com.asierortiz.bidean.courses.RoadCourses;
 import com.asierortiz.bidean.feeds.FeedRoute;
 import com.asierortiz.bidean.feeds.FeedUnavailableException;
 import com.asierortiz.bidean.feeds.RouteFeed;
@@ -50,6 +51,7 @@ class Trips {
     private final RouteFeed engine;
     private final KnownRoads roads;
     private final KilometreIndex kilometres;
+    private final RoadCourses courses;
     private final TripLimits limits;
     private final Cache<Asked, Trip> kept = Caffeine.newBuilder()
             .expireAfterWrite(KEPT_FOR)
@@ -61,10 +63,17 @@ class Trips {
     private final Counter unavailable;
     private final Timer engineTime;
 
-    Trips(RouteFeed engine, KnownRoads roads, KilometreIndex kilometres, TripLimits limits, MeterRegistry registry) {
+    Trips(
+            RouteFeed engine,
+            KnownRoads roads,
+            KilometreIndex kilometres,
+            RoadCourses courses,
+            TripLimits limits,
+            MeterRegistry registry) {
         this.engine = engine;
         this.roads = roads;
         this.kilometres = kilometres;
+        this.courses = courses;
         this.limits = limits;
         this.served = outcome(registry, "served");
         this.cached = outcome(registry, "cached");
@@ -131,7 +140,7 @@ class Trips {
         Set<RoadCode> known = roads.codes();
         List<TripRoute> routes = new ArrayList<>();
         for (FeedRoute route : found) {
-            TripRoute told = TripPlanner.plan(route, known, kilometres);
+            TripRoute told = TripPlanner.plan(route, known, kilometres, courses::between);
             // Another way is worth telling when it goes along other roads: the same roads through
             // other streets of a town are the same drive here.
             boolean another = routes.stream()
