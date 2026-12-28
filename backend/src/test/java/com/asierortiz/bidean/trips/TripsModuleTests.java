@@ -108,6 +108,7 @@ class TripsModuleTests {
             before.put(
                     outcome, metrics.counter("bidean.trips", "outcome", outcome).count());
         }
+        before.put("turned away", turnedAway());
         given(courses.places())
                 .willReturn(List.of(
                         new FeedPlace("Vitoria-Gasteiz", Kind.CITY, VITORIA),
@@ -308,6 +309,8 @@ class TripsModuleTests {
                 .extractingPath("$.title")
                 .isEqualTo("Too many requests");
         assertThat(counted("refused")).isEqualTo(1);
+        // And among what every limit on an address turns away, for the one panel that shows them all.
+        assertThat(turnedAway() - before.get("turned away")).isEqualTo(1);
         // Everybody else is served as before, and so is the server's own network, however much it asks.
         assertThat(tripFrom("203.0.113.8")).hasStatusOk();
         for (int i = 0; i < 8; i++) {
@@ -325,6 +328,11 @@ class TripsModuleTests {
                     return request;
                 })
                 .exchange();
+    }
+
+    /** The drives refused so far, as the meter of every limit counts them. */
+    private double turnedAway() {
+        return metrics.counter("bidean.requests.refused", "limit", "trips").count();
     }
 
     /** How many drives went that way in this test. */
