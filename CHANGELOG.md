@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.29.0](https://github.com/asier-ortiz/bidean/compare/v0.28.5...v0.29.0) (2026-12-28)
+
+### Features
+
+* **router:** run the routing engine in the stack ([11ca3f8](https://github.com/asier-ortiz/bidean/commit/11ca3f856f80c814ae48f41aabd0b129fdc0e236))
+
 ## [0.28.5](https://github.com/asier-ortiz/bidean/compare/v0.28.4...v0.28.5) (2026-12-27)
 
 ### Bug Fixes
