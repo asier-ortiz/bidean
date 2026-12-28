@@ -464,9 +464,12 @@ to where they drive and is shown the roads to follow, which today they have to k
   The engine is asked for two other ways besides its first choice (asked for one, it found none from
   Bilbao to Donostia/San Sebastián, where asked for two it found one), and a second way is told only
   when it goes along other roads.
-  Each stretch comes with a line to draw it by: the road's own course, as on the road's page, from
-  where the drive joins it to where it leaves it. The line of the drive itself, street by street, is
-  not given: Bidean tells which of its roads a drive takes, and is no route planner.
+  Each stretch comes with the line it is driven along, as the engine drove it, for a map to draw it
+  by. Drawing it along Bidean's own course of the road was tried first, and of the 26 stretches of
+  eight drives it left five undrawn or half drawn and one drawn too long: a road's course is broken
+  at its roundabouts, and has one carriageway only where the map gives the other another code. The
+  rest of the drive, its streets and slip roads, comes with no line: Bidean tells which of its roads
+  a drive takes, and is no route planner.
 - **Whose names count.** The feeds', since it is under them that an incident is published. The
   map's codes are read as any feed's (its `N-I` is the N-1, its `N-637` the BI-30, its `BI-10` the
   A-8), and then checked against the kilometre points: a stretch is told under the name the map

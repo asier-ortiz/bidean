@@ -346,8 +346,11 @@ class TripsModuleTests {
 
     /** Due north from a latitude, a hundred metres to each thousandth of a degree. */
     private static FeedRoute.Step step(double metres, double latitude, boolean toll, RoadCode... roads) {
-        return new FeedRoute.Step(
-                List.of(roads), metres, point(-2.7, latitude), point(-2.7, latitude + metres / 100_000), toll);
+        Point from = point(-2.7, latitude);
+        Point to = point(-2.7, latitude + metres / 100_000);
+        return new FeedRoute.Step(List.of(roads), metres, from, to, toll, WGS84.createLineString(new Coordinate[] {
+            from.getCoordinate(), to.getCoordinate()
+        }));
     }
 
     private static Point point(double longitude, double latitude) {

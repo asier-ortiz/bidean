@@ -4,6 +4,7 @@ import com.asierortiz.bidean.shared.RoadCode;
 import java.time.LocalDate;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
+import org.locationtech.jts.geom.LineString;
 import org.locationtech.jts.geom.Point;
 
 /**
@@ -29,6 +30,7 @@ public record FeedRoute(
      * @param from where it starts, in WGS 84 (SRID 4326)
      * @param to where it ends
      * @param toll whether it is on a toll road
+     * @param path the line it is driven along, from where it starts to where it ends
      */
-    public record Step(List<RoadCode> roads, double metres, Point from, Point to, boolean toll) {}
+    public record Step(List<RoadCode> roads, double metres, Point from, Point to, boolean toll, LineString path) {}
 }

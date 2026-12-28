@@ -42,8 +42,7 @@ record Trip(
      * @param to the kilometre point at which the drive leaves it; null with {@code from}
      * @param direction the way it is driven, by kilometre points; null with the kilometres
      * @param km how much of the drive is along it
-     * @param line the stretch drawn along the road's course, to some ten metres; null where the road's
-     *     course is not known, or does not pass by where the drive joins and leaves it
+     * @param line the stretch as it is driven, to some ten metres, for a map to draw it by
      */
     record TripStretch(
             String road,

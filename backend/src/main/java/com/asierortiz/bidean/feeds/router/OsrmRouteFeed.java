@@ -21,6 +21,7 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.LineString;
 import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.stereotype.Component;
@@ -95,7 +96,8 @@ class OsrmRouteFeed implements RouteFeed {
             Point start = point(step.maneuver().location());
             Point end =
                     i + 1 < driven.size() ? point(driven.get(i + 1).maneuver().location()) : start;
-            steps.add(new FeedRoute.Step(roads(step.ref()), step.distance(), start, end, toll(step)));
+            steps.add(new FeedRoute.Step(
+                    roads(step.ref()), step.distance(), start, end, toll(step), path(step.geometry(), start, end)));
         }
         return new FeedRoute(route.distance(), route.duration(), List.copyOf(steps), mapDate);
     }
@@ -110,6 +112,43 @@ class OsrmRouteFeed implements RouteFeed {
                 .flatMap(Optional::stream)
                 .distinct()
                 .toList();
+    }
+
+    /** The line a step is driven along; straight from its start to its end when the engine gives none. */
+    private static LineString path(@Nullable String geometry, Point start, Point end) {
+        List<Coordinate> line = geometry == null ? List.of() : decode(geometry);
+        return line.size() >= 2
+                ? WGS84.createLineString(line.toArray(Coordinate[]::new))
+                : WGS84.createLineString(new Coordinate[] {start.getCoordinate(), end.getCoordinate()});
+    }
+
+    /**
+     * A line as the engine writes it: Google's encoded polyline, each point as how far it lies from
+     * the one before, in hundred-thousandths of a degree, latitude first.
+     */
+    static List<Coordinate> decode(String polyline) {
+        List<Coordinate> line = new ArrayList<>();
+        int at = 0;
+        int latitude = 0;
+        int longitude = 0;
+        while (at < polyline.length()) {
+            int[] moved = new int[2];
+            for (int i = 0; i < 2; i++) {
+                int shift = 0;
+                int value = 0;
+                int chunk;
+                do {
+                    chunk = polyline.charAt(at++) - 63;
+                    value |= (chunk & 0x1f) << shift;
+                    shift += 5;
+                } while (chunk >= 0x20 && at < polyline.length());
+                moved[i] = (value & 1) != 0 ? ~(value >> 1) : value >> 1;
+            }
+            latitude += moved[0];
+            longitude += moved[1];
+            line.add(new Coordinate(longitude / 1e5, latitude / 1e5));
+        }
+        return line;
     }
 
     private static boolean toll(Step step) {
