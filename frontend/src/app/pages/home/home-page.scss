@@ -1,5 +1,7 @@
-// One column on phones, with the map after the summary. From tablet width the map takes the right
-// side and stays in view while the lists scroll.
+// One column on phones, with the map after the summary. To a visitor who follows roads, theirs come
+// first; to one who follows none yet, what is going on does, and the invitations to follow after the
+// map: they took a third of a phone's first screen from somebody who had not yet seen what there is
+// to follow. From tablet width the map takes the right side and stays in view while the lists scroll.
 .layout {
   display: grid;
   gap: 1.5rem;
@@ -7,7 +9,12 @@
   // scrolls sideways (the main roads, on a phone) in a browser too old to keep such a row to the
   // room it is given, and the whole page with it.
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'intro' 'mine' 'summary' 'map' 'notable' 'closures' 'works';
+  grid-template-areas: 'intro' 'summary' 'map' 'mine' 'notable' 'closures' 'works';
+
+  &.follows,
+  :host-context([data-follows]) &.unread {
+    grid-template-areas: 'intro' 'mine' 'summary' 'map' 'notable' 'closures' 'works';
+  }
 
   @media (min-width: 960px) {
     grid-template-columns: minmax(20rem, 30rem) minmax(0, 1fr);
@@ -59,7 +66,7 @@
 
 .map {
   grid-area: map;
-  height: min(70vh, 30rem);
+  height: min(58vh, 24rem);
 
   @media (min-width: 960px) {
     position: sticky;
@@ -86,6 +93,14 @@ h1 {
   margin: 0 0 1.25rem;
   color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-body-large);
+}
+// On a phone, smaller. Said to everybody: not saying it again to whoever follows roads was tried,
+// and the page read as if a part of it were missing.
+@media (max-width: 599px) {
+  .lead {
+    margin-bottom: 1rem;
+    font: var(--mat-sys-body-medium);
+  }
 }
 
 .shortcuts {
@@ -162,6 +177,34 @@ h2 {
 .label {
   font: var(--mat-sys-label-medium);
   color: var(--mat-sys-on-surface-variant);
+}
+
+// On a phone three to a row, each a figure over its name: two to a row, five of them took half a
+// screen.
+@media (max-width: 599px) {
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .tile {
+    grid-template-rows: auto auto;
+    row-gap: 0.2rem;
+    padding: 0.5rem 0.6rem;
+
+    bd-icon {
+      grid-row: auto;
+      font-size: 1.2rem;
+    }
+  }
+  .count {
+    font-size: 1.4rem;
+  }
+  .label {
+    grid-column: 1 / -1;
+    overflow-wrap: anywhere;
+  }
+  .tile-skeleton {
+    height: 3.6rem;
+  }
 }
 
 .all-clear {

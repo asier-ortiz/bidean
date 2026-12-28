@@ -1,12 +1,13 @@
 @use '../place-page' as place;
 
-// One column on phones, the map after the incidents. From tablet width the map takes the right side
-// and stays in view while the lists scroll, as on the page of what is near.
+// One column on phones, the map right under the head and before the lists, as on the page of what
+// is near: a town is a place, and after its incidents the map was two screens down or more. From
+// tablet width the map takes the right side and stays in view while the lists scroll.
 .layout {
   display: grid;
   gap: 1.5rem;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'head' 'incidents' 'map' 'roads' 'cameras';
+  grid-template-areas: 'head' 'map' 'incidents' 'roads' 'cameras';
 
   @media (min-width: 960px) {
     grid-template-columns: minmax(20rem, 32rem) minmax(0, 1fr);
