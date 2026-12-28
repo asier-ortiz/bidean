@@ -3,6 +3,13 @@
 #   COMPOSE_FILE=compose.yaml:compose.prod.yaml
 #   COMPOSE_PROFILES=observability
 services:
+  postgis:
+    # The official image: built for amd64 alone, and anew every week with PostgreSQL's latest minor
+    # release, for as long as its PostGIS is the current one. compose.yaml's, which a Mac needs, has
+    # had no amd64 build since February 2026: under a tag that went on being pushed, a server ran
+    # PostgreSQL 18.1 for ten months. docs/deploy.md says how this one is kept, and when to move it.
+    image: postgis/postgis:18-3.7-alpine
+
   grafana:
     environment:
       # Behind Caddy at its own subdomain, and only for whoever has the admin password, which must be set.

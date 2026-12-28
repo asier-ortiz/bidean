@@ -16,7 +16,10 @@ name: bidean
 
 services:
   postgis:
-    image: imresamu/postgis:18-3.6-alpine
+    # imresamu's build of the official image, for what the official one is not built for: an Apple
+    # Silicon Mac. It has had no amd64 build since February 2026, so a server names the official one
+    # (compose.prod.yaml), and the tests on GitHub take that one too, through this variable.
+    image: ${BIDEAN_POSTGIS_IMAGE:-imresamu/postgis:18-3.6-alpine}
     environment:
       POSTGRES_DB: bidean
       POSTGRES_USER: bidean

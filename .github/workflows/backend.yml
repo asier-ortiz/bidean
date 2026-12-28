@@ -6,9 +6,9 @@ name: Backend
 on:
   push:
     branches: [main]
-    paths: ['backend/**', 'api/**', '.github/workflows/backend.yml']
+    paths: ['backend/**', 'api/**', 'compose.prod.yaml', '.github/workflows/backend.yml']
   pull_request:
-    paths: ['backend/**', 'api/**', '.github/workflows/backend.yml']
+    paths: ['backend/**', 'api/**', 'compose.prod.yaml', '.github/workflows/backend.yml']
   workflow_dispatch:
 
 permissions:
@@ -36,6 +36,14 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+
+      # The tests' database is the image a server runs, which is built for these machines; without
+      # this they take the one a Mac needs (TestcontainersConfiguration), whose build for these
+      # machines is of February 2026.
+      - name: Take the database image a server runs
+        run: |
+          image=$(yq -e '.services.postgis.image' ../compose.prod.yaml)
+          echo "BIDEAN_POSTGIS_IMAGE=$image" >> "$GITHUB_ENV"
 
       - name: Build and test
         run: ./mvnw -B verify

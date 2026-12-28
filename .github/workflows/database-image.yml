@@ -1,0 +1,38 @@
+name: Database image
+
+# A server's database runs an image under a tag that moves: the official PostGIS image, built anew
+# every week for as long as its PostGIS is the current one. When that stops nothing says so: the tag
+# stays, and the server goes on running an image that gets no more of PostgreSQL's fixes. It
+# happened with another image, for ten months of 2026. This looks every week, and fails once the
+# image is a month old; docs/deploy.md says what to do then.
+on:
+  schedule:
+    - cron: '17 6 * * 3' # Wednesdays: the image is built on Mondays
+  pull_request:
+    paths: ['compose.prod.yaml', '.github/workflows/database-image.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  age:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      # An image for several machines tells of each under its name; one for amd64 alone, as it is.
+      - name: See how old the image is
+        run: |
+          image=$(yq -e '.services.postgis.image' compose.prod.yaml)
+          built=$(docker buildx imagetools inspect "$image" --format '{{json .Image}}' \
+            | jq -er '(."linux/amd64" // .).created')
+          days=$(jq -nr --arg built "$built" '(now - ($built | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601)) / 86400 | floor')
+          echo "\`$image\` was built on ${built%%T*}, $days days ago." | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$days" -gt 30 ]; then
+            echo "::error::$image has not been built for $days days: see \"The database\" in docs/deploy.md."
+            exit 1
+          fi
