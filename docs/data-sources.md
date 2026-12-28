@@ -508,6 +508,16 @@ to where they drive and is shown the roads to follow, which today they have to k
     points were such roads, 3.6 the AP-636 alone. What is left is roads nothing was ever published
     about, such as the BI-635 from Amorebieta-Etxano to Gernika-Lumo: there is nothing to follow on
     them, and they are counted with the streets.
+  - From Vitoria-Gasteiz to Donostia/San Sebastián off the toll roads the map writes A-1 for 93 km,
+    and N-I for 91 the other way. The A-1's kilometre points end at the border of Álava, at its
+    kilometre 391; the feeds call the road N-1 in Gipuzkoa, from its kilometre 405; and Navarra's
+    14 km between the two have no kilometre point of any road of Bidean's. The first day the page
+    was out that drive was told as the A-1 as a whole, and the N-1, the road with the most
+    incidents in the history, not at all. A road that changes its name beyond a stretch that
+    is nobody's is now told under each name as far as that road's kilometre points go, found by
+    walking the line that is driven, and what lies between under neither: the A-1 from 355.6 to
+    391, the N-1 from 405 to 447.6, and 14 km with the streets. Where nothing carries on beyond
+    the last kilometre point, as on the A-8 into Cantabria, the road still counts as a whole.
 - **What it refuses.** A request of more than three places, whatever it asks for: a drive has two,
   and the engine does not start with a ceiling under three.
 - **What it is never asked.** About a point somebody chose: `/api/v1/trips` takes two places by
