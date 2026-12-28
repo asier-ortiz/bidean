@@ -16,6 +16,9 @@ const pages = [
   { path: '/en/province/araba-alava', lang: 'en', heading: 'Traffic in Álava' },
   { path: '/es/cerca', lang: 'es', heading: 'Cerca de ti' },
   { path: '/eu/inguruan', lang: 'eu', heading: 'Zure inguruan' },
+  { path: '/es/trayecto', lang: 'es', heading: 'Tu trayecto' },
+  { path: '/eu/ibilbidea', lang: 'eu', heading: 'Zure ibilbidea' },
+  { path: '/en/trip', lang: 'en', heading: 'Your trip' },
   { path: '/es/puertos', lang: 'es', heading: 'Puertos de montaña' },
   { path: '/eu/mendateak', lang: 'eu', heading: 'Mendateak' },
   { path: '/en/mountain-passes', lang: 'en', heading: 'Mountain passes' },
@@ -479,6 +482,7 @@ test('search engines find every page through robots.txt and the sitemap', async 
   expect(xml).toContain('/en/town/donostia-san-sebastian</loc>');
   expect(xml).toContain('/es/provincia/araba-alava</loc>');
   expect(xml).toContain('/eu/mendateak</loc>');
+  expect(xml).toContain('/es/trayecto</loc>');
   expect(xml).toContain('/en/data</loc>');
 });
 

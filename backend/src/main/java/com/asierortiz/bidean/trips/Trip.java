@@ -30,8 +30,27 @@ record Trip(
      * @param stretches the roads Bidean knows that it goes along, in the order they are driven
      * @param otherKm what it goes along of anything else: streets, slip roads and the roads Bidean
      *     has no page for
+     * @param otherRoads of that, the roads with a code that Bidean has no page for, in the order
+     *     they are driven: nothing was ever published about them, so there is nothing to follow
+     * @param otherLine all of that as it is driven, to some ten metres, for a map to draw the drive
+     *     whole and not only the roads told; null when the whole drive is along them
      */
-    record TripRoute(double km, int minutes, boolean tolls, List<TripStretch> stretches, double otherKm) {}
+    record TripRoute(
+            double km,
+            int minutes,
+            boolean tolls,
+            List<TripStretch> stretches,
+            double otherKm,
+            List<OtherRoad> otherRoads,
+            @Nullable MultiLineStringGeometry otherLine) {}
+
+    /**
+     * A road of the drive that Bidean has no page for.
+     *
+     * @param road its code, as the map gives it
+     * @param km how much of the drive is along it
+     */
+    record OtherRoad(String road, double km) {}
 
     /**
      * The part of the drive made along one road.
@@ -42,8 +61,7 @@ record Trip(
      * @param to the kilometre point at which the drive leaves it; null with {@code from}
      * @param direction the way it is driven, by kilometre points; null with the kilometres
      * @param km how much of the drive is along it
-     * @param line the stretch drawn along the road's course, to some ten metres; null where the road's
-     *     course is not known, or does not pass by where the drive joins and leaves it
+     * @param line the stretch as it is driven, to some ten metres, for a map to draw it by
      */
     record TripStretch(
             String road,

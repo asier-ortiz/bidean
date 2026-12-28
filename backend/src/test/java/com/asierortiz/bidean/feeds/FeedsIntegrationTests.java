@@ -418,6 +418,14 @@ class FeedsIntegrationTests {
         assertThat(route.steps().stream().mapToDouble(FeedRoute.Step::metres).sum())
                 .isCloseTo(route.metres(), within(1.0));
         assertThat(route.steps().getFirst().from().getX()).isEqualTo(-2.672649);
+        // And each with the line it is driven along: the longest, along the N-622, of many points.
+        FeedRoute.Step longest = route.steps().stream()
+                .max(java.util.Comparator.comparingDouble(FeedRoute.Step::metres))
+                .orElseThrow();
+        assertThat(longest.roads()).extracting(RoadCode::value).containsExactly("N-622");
+        assertThat(longest.path().getNumPoints()).isGreaterThan(100);
+        assertThat(longest.path().getStartPoint().distance(longest.from())).isLessThan(1e-4);
+        assertThat(longest.path().getEndPoint().distance(longest.to())).isLessThan(1e-4);
 
         // What it is asked: the two places, to a metre, and nothing of the engine's that is not read.
         var asked = feeds.findAll(getRequestedFor(urlPathMatching("/router/route/v1/driving/.*")));

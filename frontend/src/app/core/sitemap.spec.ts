@@ -14,8 +14,10 @@ describe('sitemap', () => {
     expect(xml).toContain('<loc>https://bidean.eus/es/provincia/araba-alava</loc>');
     expect(xml).toContain('<loc>https://bidean.eus/eu/lurraldea/gipuzkoa</loc>');
     expect(xml).toContain('<loc>https://bidean.eus/eu/irisgarritasuna</loc>');
-    // Seven pages, three provinces and two roads, in three languages.
-    expect(xml.match(/<url>/g)).toHaveLength(36);
+    expect(xml).toContain('<loc>https://bidean.eus/es/trayecto</loc>');
+    expect(xml).toContain('<loc>https://bidean.eus/eu/ibilbidea</loc>');
+    // Eight pages, three provinces and two roads, in three languages.
+    expect(xml.match(/<url>/g)).toHaveLength(39);
   });
 
   it("lists every town's page too, under each language's own word for it", () => {
@@ -24,8 +26,8 @@ describe('sitemap', () => {
     expect(xml).toContain('<loc>https://bidean.eus/es/localidad/bilbao</loc>');
     expect(xml).toContain('<loc>https://bidean.eus/eu/herria/donostia-san-sebastian</loc>');
     expect(xml).toContain('<loc>https://bidean.eus/en/town/bilbao</loc>');
-    // Seven pages, three provinces, a road and two towns, in three languages.
-    expect(xml.match(/<url>/g)).toHaveLength(39);
+    // Eight pages, three provinces, a road and two towns, in three languages.
+    expect(xml.match(/<url>/g)).toHaveLength(42);
   });
 
   it('keeps crawlers out of the API and the admin area, and points them to the sitemap', () => {

@@ -1,6 +1,5 @@
 package com.asierortiz.bidean.trips;
 
-import com.asierortiz.bidean.courses.RoadCourses;
 import com.asierortiz.bidean.feeds.FeedRoute;
 import com.asierortiz.bidean.feeds.FeedUnavailableException;
 import com.asierortiz.bidean.feeds.RouteFeed;
@@ -18,6 +17,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
@@ -46,34 +46,31 @@ class Trips {
     /** The engine's first choice and one other way. */
     static final int WAYS = 2;
 
+    /** A road gets a page, or a kilometre point, now and then: what follows from them is looked at again. */
+    static final Duration RENAMED_KEPT_FOR = Duration.ofHours(1);
+
     private static final GeometryFactory WGS84 = new GeometryFactory(new PrecisionModel(), 4326);
 
     private final RouteFeed engine;
     private final KnownRoads roads;
     private final KilometreIndex kilometres;
-    private final RoadCourses courses;
     private final TripLimits limits;
     private final Cache<Asked, Trip> kept = Caffeine.newBuilder()
             .expireAfterWrite(KEPT_FOR)
             .maximumSize(KEPT_AT_MOST)
             .build();
+    private final Cache<Boolean, Map<RoadCode, RoadCode>> renamed =
+            Caffeine.newBuilder().expireAfterWrite(RENAMED_KEPT_FOR).build();
     private final Counter served;
     private final Counter cached;
     private final Counter refused;
     private final Counter unavailable;
     private final Timer engineTime;
 
-    Trips(
-            RouteFeed engine,
-            KnownRoads roads,
-            KilometreIndex kilometres,
-            RoadCourses courses,
-            TripLimits limits,
-            MeterRegistry registry) {
+    Trips(RouteFeed engine, KnownRoads roads, KilometreIndex kilometres, TripLimits limits, MeterRegistry registry) {
         this.engine = engine;
         this.roads = roads;
         this.kilometres = kilometres;
-        this.courses = courses;
         this.limits = limits;
         this.served = outcome(registry, "served");
         this.cached = outcome(registry, "cached");
@@ -134,13 +131,16 @@ class Trips {
     /** Drops every drive kept: a map just changed, or a test that starts from nothing. */
     void forget() {
         kept.invalidateAll();
+        renamed.invalidateAll();
     }
 
     private Trip tell(Place from, Place to, List<FeedRoute> found) {
         Set<RoadCode> known = roads.codes();
+        Map<RoadCode, RoadCode> otherwiseNamed =
+                renamed.get(Boolean.TRUE, once -> RenamedRoads.of(known, kilometres.points()));
         List<TripRoute> routes = new ArrayList<>();
         for (FeedRoute route : found) {
-            TripRoute told = TripPlanner.plan(route, known, kilometres, courses::between);
+            TripRoute told = TripPlanner.plan(route, known, kilometres, otherwiseNamed);
             // Another way is worth telling when it goes along other roads: the same roads through
             // other streets of a town are the same drive here.
             boolean another = routes.stream()

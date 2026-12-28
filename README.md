@@ -37,7 +37,13 @@ ads.
 - **Live**: pages update by themselves when the traffic feed changes, and a notice appears when
   something happens on a road you follow.
 - **Your roads**: follow a road with one tap, both ways or towards one of its ends ("Hacia Bilbao"),
-  and the home page shows at a glance what is on it. They stay in your browser.
+  the whole of it or the stretch you drive, and the home page shows at a glance what is on it. They
+  stay in your browser.
+- **Your trip**: say from where to where you drive, among the cities, towns, villages and hamlets
+  of the Basque Country, and see which roads the drive takes, each with the kilometres driven on it
+  and the way. One button follows them all, each along its stretch: for whoever drives every day
+  between two towns and does not know the codes of the roads in between. Bidean works the drive out
+  itself, on OpenStreetMap's roads, and is told the two places and nothing else.
 - **Alerts** (optional): a Web Push notification of an accident, a breakdown or a closed road on a
   road you follow, in the way you follow it and only on the days and hours you choose: what is
   already there as your hours open, what happens while they last, and when it clears. The way back

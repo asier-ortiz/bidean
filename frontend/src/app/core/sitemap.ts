@@ -6,6 +6,7 @@ const PAGES: readonly Exclude<Page, 'road' | 'town' | 'province'>[] = [
   'home',
   'roads',
   'near',
+  'trip',
   'passes',
   'data',
   'about',

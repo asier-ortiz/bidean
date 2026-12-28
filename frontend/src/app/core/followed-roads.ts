@@ -16,32 +16,113 @@ import { Way, WAYS } from './ways';
 export const MAX_FOLLOWED = 40;
 const STORAGE_KEY = 'bidean.roads';
 
-/** A road the visitor follows, the whole of it, one way or both. */
+/** The kilometres a road's numbering may reach: beyond them a stored stretch is no stretch. */
+const MAX_KM = 1000;
+
+/** A road the visitor follows: the whole of it or the stretch they drive, one way or both. */
 export interface FollowedRoad {
   road: string;
   /** The way they go along it; without one, both. */
   way?: Way;
+  /**
+   * The stretch they drive, by its kilometre points, the lower first; without them, the whole
+   * road. A drive looked up between two places gives them: nobody types a kilometre.
+   */
+  from?: number;
+  to?: number;
+}
+
+/** A stretch of a road by its kilometre points, the lower first. */
+export interface Stretch {
+  from: number;
+  to: number;
 }
 
 interface Stored {
-  version: 2;
+  version: 3;
   roads: FollowedRoad[];
   alert?: AlertSchedule;
 }
 
-/** The whole of each road, in the way it is followed. */
+/** Each road as it is followed: its stretch, or the whole of it, in its way. */
 export function followedLegs(roads: readonly FollowedRoad[]): Leg[] {
-  return roads.map(({ road, way }) => ({
+  return roads.map(({ road, way, from, to }) => ({
     road,
-    from: null,
-    to: null,
+    from: from ?? null,
+    to: to ?? null,
     ...(way ? { direction: way } : {}),
   }));
 }
 
+/** The stretch a road is followed along; undefined for the whole of it. */
+export function stretchOf(followed: FollowedRoad | undefined): Stretch | undefined {
+  return followed?.from !== undefined && followed.to !== undefined
+    ? { from: followed.from, to: followed.to }
+    : undefined;
+}
+
+/** Kilometres are told to a tenth: nearer than this, two of them are the same one. */
+const SAME_KM = 0.05;
+
 /**
- * The roads the visitor follows, each one way or both, with one alert schedule for all of them, kept
- * in localStorage and nowhere else. Following is one tap on a road; the way, one more. Read after
+ * Whether what is followed of a road takes in what a drive needs of it: its stretch, in its way. A
+ * road followed whole takes in any stretch, and one followed both ways, either.
+ */
+export function takesIn(followed: FollowedRoad, needed: FollowedRoad): boolean {
+  if (followed.way !== undefined && followed.way !== needed.way) {
+    return false;
+  }
+  const has = stretchOf(followed);
+  if (!has) {
+    return true;
+  }
+  const needs = stretchOf(needed);
+  return needs !== undefined && has.from <= needs.from + SAME_KM && needs.to <= has.to + SAME_KM;
+}
+
+/**
+ * What is followed of a road and what a drive needs of it, as one: from the lowest kilometre of the
+ * two stretches to the highest, the whole road when either is, and both ways unless the two go the
+ * same. It adds to what was followed and takes nothing away.
+ */
+export function widened(followed: FollowedRoad, needed: FollowedRoad): FollowedRoad {
+  const has = stretchOf(followed);
+  const needs = stretchOf(needed);
+  return asFollowed(
+    followed.road,
+    followed.way !== undefined && followed.way === needed.way ? followed.way : undefined,
+    has && needs
+      ? { from: Math.min(has.from, needs.from), to: Math.max(has.to, needs.to) }
+      : undefined,
+  );
+}
+
+/** A followed road as it is kept: nothing but what it has, a stretch with its lower kilometre first. */
+function asFollowed(
+  road: string,
+  way: Way | undefined,
+  stretch: Stretch | undefined,
+): FollowedRoad {
+  return {
+    road,
+    ...(way ? { way } : {}),
+    ...(stretch
+      ? { from: Math.min(stretch.from, stretch.to), to: Math.max(stretch.from, stretch.to) }
+      : {}),
+  };
+}
+
+/** Two kilometre points that make a stretch, as stored or as the API gives them; else none. */
+function asStretch(from: unknown, to: unknown): Stretch | undefined {
+  const valid = (km: unknown): km is number =>
+    typeof km === 'number' && Number.isFinite(km) && km >= 0 && km <= MAX_KM;
+  return valid(from) && valid(to) ? { from, to } : undefined;
+}
+
+/**
+ * The roads the visitor follows, each one way or both, whole or along the stretch they drive, with
+ * one alert schedule for all of them, kept in localStorage and nowhere else. Following is one tap on
+ * a road; the way, one more; a stretch comes from a drive looked up between two places. Read after
  * the first render, never during it, so that the server's page hydrates unchanged.
  */
 @Injectable({ providedIn: 'root' })
@@ -54,7 +135,7 @@ export class FollowedRoads {
   readonly alert = signal<AlertSchedule | undefined>(undefined);
   /** False until the browser has read the stored roads: until then, following is not offered. */
   readonly loaded = signal(false);
-  /** Each followed road as a whole-road stretch in its way, for matching incidents and alerts. */
+  /** Each followed road as its stretch, or the whole of it, in its way: for incidents and alerts. */
   readonly legs = computed(() => followedLegs(this.list()));
 
   private readonly byCode = computed(
@@ -85,16 +166,54 @@ export class FollowedRoads {
     return this.byCode().get(road)?.way;
   }
 
-  /** @returns false when the limit of followed roads has been reached */
-  follow(road: string, way?: Way): boolean {
+  /** The stretch a followed road is followed along; undefined for the whole of it, or when it is not followed. */
+  stretchOf(road: string): Stretch | undefined {
+    return stretchOf(this.byCode().get(road));
+  }
+
+  /**
+   * Follows a road, the whole of it or a stretch. One already followed stays as it is.
+   *
+   * @returns false when the limit of followed roads has been reached
+   */
+  follow(road: string, way?: Way, stretch?: Stretch): boolean {
     if (this.isFollowed(road)) {
       return true;
     }
     if (this.list().length >= MAX_FOLLOWED) {
       return false;
     }
-    this.write([...this.list(), { road, ...(way ? { way } : {}) }], this.alert());
+    this.write([...this.list(), asFollowed(road, way, stretch)], this.alert());
     return true;
+  }
+
+  /**
+   * Follows the roads of a drive at once, each as the drive goes along it. One already followed
+   * that takes in what the drive needs of it stays as it is; one followed along less, or the other
+   * way only, is widened to take it in. A drive adds to what is followed, and takes nothing away.
+   *
+   * @returns the roads newly followed or widened, in order; fewer than the drive needed when the
+   *     limit of followed roads was reached on the way
+   */
+  followAll(roads: readonly FollowedRoad[]): string[] {
+    const list = [...this.list()];
+    const changed: string[] = [];
+    for (const road of roads) {
+      const at = list.findIndex((followed) => followed.road === road.road);
+      if (at >= 0) {
+        if (!takesIn(list[at], road)) {
+          list[at] = widened(list[at], road);
+          changed.push(road.road);
+        }
+      } else if (list.length < MAX_FOLLOWED) {
+        list.push(asFollowed(road.road, road.way, stretchOf(road)));
+        changed.push(road.road);
+      }
+    }
+    if (changed.length > 0) {
+      this.write(list, this.alert());
+    }
+    return changed;
   }
 
   unfollow(road: string): void {
@@ -122,11 +241,21 @@ export class FollowedRoads {
     return true;
   }
 
-  /** Follows a followed road one way, or both (undefined). */
+  /** Follows a followed road one way, or both (undefined), along the stretch it had. */
   setWay(road: string, way: Way | undefined): void {
     this.write(
       this.list().map((followed) =>
-        followed.road === road ? { road, ...(way ? { way } : {}) } : followed,
+        followed.road === road ? asFollowed(road, way, stretchOf(followed)) : followed,
+      ),
+      this.alert(),
+    );
+  }
+
+  /** Follows the whole of a road followed along a stretch, in the way it had. */
+  setWhole(road: string): void {
+    this.write(
+      this.list().map((followed) =>
+        followed.road === road ? asFollowed(road, followed.way, undefined) : followed,
       ),
       this.alert(),
     );
@@ -143,7 +272,10 @@ export class FollowedRoads {
     this.alert.set(stored?.alert);
   }
 
-  /** Version 1 kept bare road codes: each is read as followed both ways. */
+  /**
+   * Version 1 kept bare road codes: each is read as followed both ways. Version 2 knew no
+   * stretches: each of its roads is read as followed whole, which is what it was.
+   */
   private read(): Stored | null {
     try {
       const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as {
@@ -151,7 +283,7 @@ export class FollowedRoads {
         roads?: unknown[];
         alert?: AlertSchedule;
       } | null;
-      if ((stored?.version !== 1 && stored?.version !== 2) || !Array.isArray(stored.roads)) {
+      if (![1, 2, 3].includes(stored?.version ?? 0) || !Array.isArray(stored?.roads)) {
         return null;
       }
       const seen = new Set<string>();
@@ -162,10 +294,10 @@ export class FollowedRoads {
         if (road && !seen.has(road)) {
           seen.add(road);
           const way = WAYS.find((candidate) => candidate === raw.way);
-          roads.push({ road, ...(way ? { way } : {}) });
+          roads.push(asFollowed(road, way, asStretch(raw.from, raw.to)));
         }
       }
-      return { version: 2, roads: roads.slice(0, MAX_FOLLOWED), alert: stored.alert };
+      return { version: 3, roads: roads.slice(0, MAX_FOLLOWED), alert: stored.alert };
     } catch {
       return null;
     }
@@ -175,7 +307,7 @@ export class FollowedRoads {
     this.list.set(roads);
     this.alert.set(alert);
     try {
-      const stored: Stored = { version: 2, roads, ...(alert ? { alert } : {}) };
+      const stored: Stored = { version: 3, roads, ...(alert ? { alert } : {}) };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
     } catch {
       // Storage full or disabled: the roads last as long as the page.

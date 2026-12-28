@@ -6,17 +6,21 @@ import com.asierortiz.bidean.history.NearestKilometre;
 import com.asierortiz.bidean.shared.GeoJson.MultiLineStringGeometry;
 import com.asierortiz.bidean.shared.RoadCode;
 import com.asierortiz.bidean.shared.TravelDirection;
+import com.asierortiz.bidean.trips.Trip.OtherRoad;
 import com.asierortiz.bidean.trips.Trip.TripRoute;
 import com.asierortiz.bidean.trips.Trip.TripStretch;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
+import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.LineString;
 import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.simplify.DouglasPeuckerSimplifier;
@@ -45,6 +49,12 @@ import org.locationtech.jts.simplify.DouglasPeuckerSimplifier;
  *       towards Durango, where those found at its two ends are 6.4 apart. The road then counts as a
  *       whole, so that more is told of than is driven, never less.
  * </ul>
+ *
+ * <p>A fifth came with the first drive somebody else tried, from Vitoria-Gasteiz to Beasain: a code
+ * Bidean has no page under, for a road it has one for. The map calls AP-636 what the live feed calls
+ * A-636, and 22 km of that drive went untold. Such a code is read as the road whose kilometre posts
+ * its own share ({@link RenamedRoads}), and its posts count as that road's: so are the stretches
+ * the Provincial Council of Bizkaia renumbered, which the feeds publish under their old numbers.
  */
 final class TripPlanner {
 
@@ -75,35 +85,28 @@ final class TripPlanner {
      */
     static final double UNNAMED_FROM_METRES = 2000;
 
-    /**
-     * Along a road's course from one point to another, to draw a stretch with; empty where the road's
-     * course is not known, or passes by neither point.
-     */
-    @FunctionalInterface
-    interface Courses {
-        Optional<LineString> between(RoadCode road, Point from, Point to);
-    }
-
-    /** How far the line a stretch is drawn with may stray from the road's course, in degrees: some ten metres. */
+    /** How far the line a stretch is drawn with may stray from the one driven, in degrees: some ten metres. */
     static final double LINE_TOLERANCE_DEGREES = 0.0001;
 
     private final Set<RoadCode> known;
     private final KilometreIndex kilometres;
-    private final Courses courses;
+    private final Map<RoadCode, RoadCode> renamed;
 
-    private TripPlanner(Set<RoadCode> known, KilometreIndex kilometres, Courses courses) {
+    private TripPlanner(Set<RoadCode> known, KilometreIndex kilometres, Map<RoadCode, RoadCode> renamed) {
         this.known = known;
         this.kilometres = kilometres;
-        this.courses = courses;
+        this.renamed = renamed;
     }
 
     /**
      * @param known the roads Bidean has a page for: nothing is told of any other
      * @param kilometres where each road's kilometre points are
-     * @param courses where each road runs, to draw each stretch along it
+     * @param renamed the codes Bidean has no page under that are roads it has one for, each with that
+     *     road ({@link RenamedRoads})
      */
-    static TripRoute plan(FeedRoute route, Set<RoadCode> known, KilometreIndex kilometres, Courses courses) {
-        return new TripPlanner(known, kilometres, courses).plan(route);
+    static TripRoute plan(
+            FeedRoute route, Set<RoadCode> known, KilometreIndex kilometres, Map<RoadCode, RoadCode> renamed) {
+        return new TripPlanner(known, kilometres, renamed).plan(route);
     }
 
     /** The roads of a way of making the drive, in order: two ways along the same roads are one. */
@@ -140,7 +143,7 @@ final class TripPlanner {
         Set<Integer> along = new HashSet<>();
         for (Told stretch : joined(told)) {
             if (stretch.metres() >= SHORTEST_STRETCH_METRES) {
-                stretches.add(stretch.stretch(courses));
+                stretches.add(stretch.stretch());
                 along.addAll(stretch.steps());
             }
         }
@@ -151,7 +154,69 @@ final class TripPlanner {
                 (int) Math.round(route.seconds() / 60),
                 steps.stream().anyMatch(FeedRoute.Step::toll),
                 List.copyOf(stretches),
-                tenths(Math.max(0, route.metres() - metres) / 1000));
+                tenths(Math.max(0, route.metres() - metres) / 1000),
+                otherRoads(steps, along),
+                otherLine(steps, along));
+    }
+
+    /**
+     * The roads driven that Bidean has no page for, with what is driven of each, in the order they
+     * are driven: those the map gives a code that is no road of Bidean's under any name. One driven
+     * for less than a road is told from is left out, like any other.
+     */
+    private List<OtherRoad> otherRoads(List<FeedRoute.Step> steps, Set<Integer> along) {
+        Map<RoadCode, Double> driven = new LinkedHashMap<>();
+        for (int i = 0; i < steps.size(); i++) {
+            FeedRoute.Step step = steps.get(i);
+            if (along.contains(i)) {
+                continue;
+            }
+            step.roads().stream()
+                    .filter(code -> !known.contains(code) && !renamed.containsKey(code))
+                    .findFirst()
+                    .ifPresent(code -> driven.merge(code, step.metres(), Double::sum));
+        }
+        return driven.entrySet().stream()
+                .filter(road -> road.getValue() >= SHORTEST_STRETCH_METRES)
+                .map(road -> new OtherRoad(road.getKey().value(), tenths(road.getValue() / 1000)))
+                .toList();
+    }
+
+    /**
+     * Everything the drive goes along that is no road told, as it is driven: its streets, its slip
+     * roads and the roads Bidean has no page for, each run of them one line. Null when there is none.
+     */
+    private static @Nullable MultiLineStringGeometry otherLine(List<FeedRoute.Step> steps, Set<Integer> along) {
+        List<LineString> lines = new ArrayList<>();
+        List<Coordinate> run = new ArrayList<>();
+        for (int i = 0; i <= steps.size(); i++) {
+            if (i < steps.size() && !along.contains(i)) {
+                // One step ends where the next begins: that vertex is kept once.
+                for (Coordinate vertex : steps.get(i).path().getCoordinates()) {
+                    if (run.isEmpty() || !run.getLast().equals2D(vertex)) {
+                        run.add(vertex);
+                    }
+                }
+            } else {
+                if (run.size() >= 2) {
+                    lines.add(lighter(
+                            steps.getFirst().path().getFactory().createLineString(run.toArray(Coordinate[]::new))));
+                }
+                run.clear();
+            }
+        }
+        return lines.isEmpty()
+                ? null
+                : MultiLineStringGeometry.from(
+                        lines.getFirst().getFactory().createMultiLineString(lines.toArray(LineString[]::new)));
+    }
+
+    /** A line without the vertices that move it less than some ten metres, as a map draws it. */
+    private static LineString lighter(LineString line) {
+        return DouglasPeuckerSimplifier.simplify(line, LINE_TOLERANCE_DEGREES) instanceof LineString simpler
+                        && !simpler.isEmpty()
+                ? simpler
+                : line;
     }
 
     /** Each known road as the map names it along the drive, from where the drive joins it to where it leaves it. */
@@ -161,8 +226,11 @@ final class TripPlanner {
         double driven = 0;
         for (int i = 0; i < steps.size(); i++) {
             FeedRoute.Step step = steps.get(i);
-            for (RoadCode road : roads(step)) {
-                if (!known.contains(road)) {
+            Set<RoadCode> along = new HashSet<>();
+            for (RoadCode named : roads(step)) {
+                // Under the code the map gives it, or the one Bidean has its page under.
+                RoadCode road = known.contains(named) ? named : renamed.get(named);
+                if (road == null) {
                     continue;
                 }
                 Run run = latest.get(road);
@@ -171,10 +239,16 @@ final class TripPlanner {
                     runs.add(run);
                     latest.put(road, run);
                 }
+                run.names.add(named);
+                if (!along.add(road)) {
+                    // The map gave the step both of the road's codes: it is driven once.
+                    continue;
+                }
                 run.to = step.to();
                 run.metres += step.metres();
                 run.endsAt = driven + step.metres();
                 run.steps.add(i);
+                run.paths.add(step.path());
             }
             driven += step.metres();
         }
@@ -202,8 +276,8 @@ final class TripPlanner {
 
     /** The stretch under the name the map gives it, when that road's kilometre points lie along it. */
     private Optional<Told> onItsRoad(Run run) {
-        Optional<NearestKilometre> from = kilometres.kilometreAt(run.road, run.from);
-        Optional<NearestKilometre> to = kilometres.kilometreAt(run.road, run.to);
+        Optional<NearestKilometre> from = at(run, run.from);
+        Optional<NearestKilometre> to = at(run, run.to);
         if (from.isEmpty() || to.isEmpty()) {
             return Optional.empty();
         }
@@ -219,8 +293,8 @@ final class TripPlanner {
      * and else as the road the map names, as a whole.
      */
     private List<Told> otherwise(Run run) {
-        Optional<NearestKilometre> from = kilometres.kilometreAt(run.road, run.from);
-        Optional<NearestKilometre> to = kilometres.kilometreAt(run.road, run.to);
+        Optional<NearestKilometre> from = at(run, run.from);
+        Optional<NearestKilometre> to = at(run, run.to);
         if (from.isPresent() && to.isPresent()) {
             boolean joins = from.get().metres() <= ON_ITS_ROAD_WITHIN_METRES;
             boolean leaves = to.get().metres() <= ON_ITS_ROAD_WITHIN_METRES;
@@ -243,6 +317,17 @@ final class TripPlanner {
     }
 
     /**
+     * The kilometre of a stretch's road nearest to a point: by the road's own posts, and by those of
+     * any other code the map gave it there, which are the same posts under another name.
+     */
+    private Optional<NearestKilometre> at(Run run, Point point) {
+        return run.names.stream()
+                .map(name -> kilometres.kilometreAt(name, point))
+                .flatMap(Optional::stream)
+                .min(Comparator.comparingDouble(NearestKilometre::metres));
+    }
+
+    /**
      * A stretch that starts on the road the map names and ends beyond its last kilometre point, or
      * the other way round: the named road as far as its kilometre points go, and from there the road
      * whose kilometre points carry on to the other end. Empty when no road's do.
@@ -255,7 +340,10 @@ final class TripPlanner {
         double last = (joins ? to : from).km();
         double own = Math.abs(last - onIt.km());
         double driven = run.metres / 1000;
-        Optional<Point> turn = kilometres.locate(run.road, last);
+        Optional<Point> turn = run.names.stream()
+                .map(name -> kilometres.locate(name, last))
+                .flatMap(Optional::stream)
+                .findFirst();
         if (turn.isEmpty() || own > driven + 1) {
             return List.of();
         }
@@ -271,35 +359,57 @@ final class TripPlanner {
         double ownMetres = Math.min(run.metres, own * 1000);
         double restMetres = run.metres - ownMetres;
         Set<Integer> steps = Set.copyOf(run.steps);
-        Point where = turn.get();
+        // What is driven before the road changes its name, and what after.
+        List<List<LineString>> halves = cut(run.paths, turn.get().getCoordinate());
+        List<LineString> before = halves.get(0);
+        List<LineString> after = halves.get(1);
         if (joins) {
             double changes = run.startsAt + ownMetres;
             return List.of(
-                    new Told(run.road, onIt, end, run.from, where, ownMetres, run.startsAt, changes, steps),
-                    new Told(
-                            other.road(),
-                            other.from(),
-                            other.to(),
-                            where,
-                            run.to,
-                            restMetres,
-                            changes,
-                            run.endsAt,
-                            steps));
+                    new Told(run.road, onIt, end, before, ownMetres, run.startsAt, changes, steps),
+                    new Told(other.road(), other.from(), other.to(), after, restMetres, changes, run.endsAt, steps));
         }
         double changes = run.startsAt + restMetres;
         return List.of(
-                new Told(
-                        other.road(),
-                        other.from(),
-                        other.to(),
-                        run.from,
-                        where,
-                        restMetres,
-                        run.startsAt,
-                        changes,
-                        steps),
-                new Told(run.road, end, onIt, where, run.to, ownMetres, changes, run.endsAt, steps));
+                new Told(other.road(), other.from(), other.to(), before, restMetres, run.startsAt, changes, steps),
+                new Told(run.road, end, onIt, after, ownMetres, changes, run.endsAt, steps));
+    }
+
+    /**
+     * The lines of a stretch cut in two at the point of them nearest to another: what comes before
+     * it, and what comes after.
+     */
+    static List<List<LineString>> cut(List<LineString> paths, Coordinate at) {
+        int nearestPath = 0;
+        int nearestVertex = 0;
+        double nearest = Double.POSITIVE_INFINITY;
+        for (int i = 0; i < paths.size(); i++) {
+            Coordinate[] vertices = paths.get(i).getCoordinates();
+            for (int j = 0; j < vertices.length; j++) {
+                double away = vertices[j].distance(at);
+                if (away < nearest) {
+                    nearest = away;
+                    nearestPath = i;
+                    nearestVertex = j;
+                }
+            }
+        }
+        List<LineString> before = new ArrayList<>(paths.subList(0, nearestPath));
+        List<LineString> after = new ArrayList<>();
+        if (!paths.isEmpty()) {
+            LineString whole = paths.get(nearestPath);
+            Coordinate[] vertices = whole.getCoordinates();
+            if (nearestVertex >= 1) {
+                before.add(whole.getFactory()
+                        .createLineString(java.util.Arrays.copyOfRange(vertices, 0, nearestVertex + 1)));
+            }
+            if (nearestVertex < vertices.length - 1) {
+                after.add(whole.getFactory()
+                        .createLineString(java.util.Arrays.copyOfRange(vertices, nearestVertex, vertices.length)));
+            }
+            after.addAll(paths.subList(nearestPath + 1, paths.size()));
+        }
+        return List.of(List.copyOf(before), List.copyOf(after));
     }
 
     /**
@@ -368,8 +478,13 @@ final class TripPlanner {
     private static final class Run {
 
         final RoadCode road;
+        /** The codes whose kilometre posts are this road's: its own, and any other the map gave it here. */
+        final Set<RoadCode> names = new LinkedHashSet<>();
+
         final Point from;
         final List<Integer> steps = new ArrayList<>();
+        /** The line of each of those steps, as it is driven. */
+        final List<LineString> paths = new ArrayList<>();
         /** How much of the drive was behind when it joined the road, and when it last left it. */
         final double startsAt;
 
@@ -379,6 +494,7 @@ final class TripPlanner {
 
         Run(RoadCode road, Point from, double startsAt) {
             this.road = road;
+            this.names.add(road);
             this.from = from;
             this.to = from;
             this.startsAt = startsAt;
@@ -386,11 +502,11 @@ final class TripPlanner {
         }
 
         Told told(RoadCode as, NearestKilometre start, NearestKilometre end) {
-            return new Told(as, start, end, from, to, metres, startsAt, endsAt, Set.copyOf(steps));
+            return new Told(as, start, end, List.copyOf(paths), metres, startsAt, endsAt, Set.copyOf(steps));
         }
 
         Told whole() {
-            return new Told(road, null, null, from, to, metres, startsAt, endsAt, Set.copyOf(steps));
+            return new Told(road, null, null, List.copyOf(paths), metres, startsAt, endsAt, Set.copyOf(steps));
         }
     }
 
@@ -406,16 +522,14 @@ final class TripPlanner {
      * A stretch as it is told: under the name the feeds give the road, with the kilometre points at
      * its two ends where they are known.
      *
-     * @param starts where on the drive it starts
-     * @param ends where on the drive it ends
+     * @param paths the lines it is driven along, in order
      * @param steps the steps of the drive it is made of
      */
     private record Told(
             RoadCode road,
             @Nullable NearestKilometre from,
             @Nullable NearestKilometre to,
-            Point starts,
-            Point ends,
+            List<LineString> paths,
             double metres,
             double startsAt,
             double endsAt,
@@ -438,8 +552,7 @@ final class TripPlanner {
                     road,
                     kilometres ? from : null,
                     kilometres ? (further ? next.to : to) : null,
-                    starts,
-                    further ? next.ends : ends,
+                    drawnWith(next, shared),
                     metres + more,
                     startsAt,
                     Math.max(endsAt, next.endsAt),
@@ -451,10 +564,9 @@ final class TripPlanner {
          * points: the drive joins a road before the first of them as often as on it, and what is told
          * of has to take in all that is driven.
          */
-        TripStretch stretch(Courses courses) {
+        TripStretch stretch() {
             double km = tenths(metres / 1000);
-            MultiLineStringGeometry line =
-                    courses.between(road, starts, ends).map(Told::lighter).orElse(null);
+            MultiLineStringGeometry line = drawn();
             if (from == null || to == null) {
                 return new TripStretch(road.value(), null, null, null, km, line);
             }
@@ -468,14 +580,30 @@ final class TripPlanner {
                     line);
         }
 
-        /** The line without the vertices that move it less than some ten metres, as a map draws it. */
-        private static @Nullable MultiLineStringGeometry lighter(LineString line) {
-            LineString drawn =
-                    DouglasPeuckerSimplifier.simplify(line, LINE_TOLERANCE_DEGREES) instanceof LineString simpler
-                                    && !simpler.isEmpty()
-                            ? simpler
-                            : line;
-            return MultiLineStringGeometry.from(drawn.getFactory().createMultiLineString(new LineString[] {drawn}));
+        /**
+         * The lines of this stretch and of the next of its road, in order. Where the two share some of
+         * the drive, a carriageway told twice, the lines of the one that covers more of it: the same
+         * road is not drawn twice.
+         */
+        private List<LineString> drawnWith(Told next, double shared) {
+            if (shared > 0) {
+                return next.endsAt - next.startsAt > endsAt - startsAt ? next.paths : paths;
+            }
+            List<LineString> both = new ArrayList<>(paths);
+            both.addAll(next.paths);
+            return List.copyOf(both);
+        }
+
+        /**
+         * The lines it is driven along, each without the vertices that move it less than some ten
+         * metres, as a map draws it. Null when there is none.
+         */
+        private @Nullable MultiLineStringGeometry drawn() {
+            if (paths.isEmpty()) {
+                return null;
+            }
+            LineString[] lighter = paths.stream().map(TripPlanner::lighter).toArray(LineString[]::new);
+            return MultiLineStringGeometry.from(paths.getFirst().getFactory().createMultiLineString(lighter));
         }
     }
 }

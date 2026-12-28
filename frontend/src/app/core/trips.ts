@@ -1,0 +1,74 @@
+import { MultiLineStringGeometry, Place, TripRoute, TripStretch } from '../api/models';
+import { FollowedRoad } from './followed-roads';
+import { provinceName } from './provinces';
+import { WAYS, Way } from './ways';
+
+/** The way a stretch of a drive is driven, as a followed road keeps it; undefined when it is not told. */
+export function stretchWay(stretch: TripStretch): Way | undefined {
+  return WAYS.find((way) => way === stretch.direction);
+}
+
+/**
+ * The roads of a drive as they are followed: one entry a road, in the order they are driven. A road
+ * the drive leaves and comes back to is followed from the first kilometre driven to the last, in its
+ * way when both stretches go the same; one whose kilometres are not known somewhere on the drive, as
+ * a whole.
+ */
+export function followable(stretches: readonly TripStretch[]): FollowedRoad[] {
+  const byRoad = new Map<string, FollowedRoad>();
+  for (const stretch of stretches) {
+    const way = stretchWay(stretch);
+    const range =
+      stretch.from !== null && stretch.to !== null
+        ? { from: Math.min(stretch.from, stretch.to), to: Math.max(stretch.from, stretch.to) }
+        : null;
+    const before = byRoad.get(stretch.road);
+    if (!before) {
+      byRoad.set(stretch.road, { road: stretch.road, ...(way ? { way } : {}), ...(range ?? {}) });
+      continue;
+    }
+    const sameWay = way !== undefined && before.way === way;
+    const both =
+      range && before.from !== undefined && before.to !== undefined
+        ? { from: Math.min(before.from, range.from), to: Math.max(before.to, range.to) }
+        : null;
+    byRoad.set(stretch.road, {
+      road: stretch.road,
+      ...(sameWay ? { way } : {}),
+      ...(both ?? {}),
+    });
+  }
+  return [...byRoad.values()];
+}
+
+/** The roads of a way of making a drive, each once, in the order they are driven. */
+export function routeRoads(route: TripRoute): string[] {
+  return [...new Set(route.stretches.map((stretch) => stretch.road))];
+}
+
+/**
+ * What a way of making a drive goes along of one road, as lines to draw: every stretch of it that
+ * comes with one; null when none does.
+ */
+export function drivenLine(route: TripRoute, road: string): MultiLineStringGeometry | null {
+  const lines = route.stretches
+    .filter((stretch) => stretch.road === road)
+    .flatMap((stretch) => stretch.line?.coordinates ?? []);
+  return lines.length > 0 ? { type: 'MultiLineString', coordinates: lines } : null;
+}
+
+/** The roads of a way of making a drive that come with no line of what is driven. */
+export function undrawnRoads(route: TripRoute): string[] {
+  return routeRoads(route).filter((road) => drivenLine(route, road) === null);
+}
+
+/**
+ * Where a place is, to tell it from another of its name: its municipality, unless it is the place
+ * the municipality is named after, and its province. "Orozko, Bizkaia" for the Ibarra of Orozko;
+ * "Gipuzkoa" for the town of Ibarra. Empty where neither is known.
+ */
+export function placeWhere(place: Place): string {
+  const town = place.town && place.town.name !== place.name ? place.town.name : null;
+  const province = place.province ? provinceName(place.province) : null;
+  return [town, province].filter((part) => part !== null).join(', ');
+}

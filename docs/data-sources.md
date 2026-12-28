@@ -464,9 +464,17 @@ to where they drive and is shown the roads to follow, which today they have to k
   The engine is asked for two other ways besides its first choice (asked for one, it found none from
   Bilbao to Donostia/San Sebastián, where asked for two it found one), and a second way is told only
   when it goes along other roads.
-  Each stretch comes with a line to draw it by: the road's own course, as on the road's page, from
-  where the drive joins it to where it leaves it. The line of the drive itself, street by street, is
-  not given: Bidean tells which of its roads a drive takes, and is no route planner.
+  Each stretch comes with the line it is driven along, as the engine drove it, for a map to draw it
+  by. Drawing it along Bidean's own course of the road was tried first, and of the 26 stretches of
+  eight drives it left five undrawn or half drawn and one drawn too long: a road's course is broken
+  at its roundabouts, and has one carriageway only where the map gives the other another code.
+  The rest of the drive, its streets, its slip roads and the roads Bidean has no page for, comes as
+  one more line, for the map to draw the drive whole, thin and dashed where there is nothing to
+  follow. At first it came with none, and a drive looked cut short wherever it took a road nothing
+  was ever published about: from Bilbao to Gernika-Lumo the line stopped at Amorebieta-Etxano, 13 km
+  of the BI-635 away. Those roads are named too, with what is driven of each. No instruction comes
+  with any of it, nor the name of a street: Bidean tells which of its roads a drive takes, and is no
+  route planner.
 - **Whose names count.** The feeds', since it is under them that an incident is published. The
   map's codes are read as any feed's (its `N-I` is the N-1, its `N-637` the BI-30, its `BI-10` the
   A-8), and then checked against the kilometre points: a stretch is told under the name the map
@@ -487,6 +495,19 @@ to where they drive and is shown the roads to follow, which today they have to k
     an end lies off the line of the kilometre points, its kilometre is moved outwards by as much:
     the N-622 towards Amurrio, joined 330 m before its fourth kilometre point, the first it has, is
     told from 3.7.
+  - Between Beasain and Bergara the map writes AP-636, which Bidean has no page under: the live
+    feed publishes that autovía as the A-636, and a camera on it is filed as the GI-632, the name
+    it had. The first drive somebody else tried, from Vitoria-Gasteiz to Beasain, told nothing of
+    its last 22 km. The posts did not move with the names: a code with no page is read as the road
+    with one that shares two or more of its kilometre posts, the same number within 100 m, and its
+    own posts count as that road's. On the real kilometre points that read ten codes as another:
+    the AP-636 as the A-636, which is one road by name too (see "Old road names" above), and nine
+    stretches the Provincial Council of Bizkaia renumbered, known by their posts alone (its
+    BI-3215 is the feeds' BI-2235, its BI-3724 and BI-734 their N-634). Between the 59 largest
+    places the map drove 5.7 % of its kilometres under a code with no page, and 4.2 of those
+    points were such roads, 3.6 the AP-636 alone. What is left is roads nothing was ever published
+    about, such as the BI-635 from Amorebieta-Etxano to Gernika-Lumo: there is nothing to follow on
+    them, and they are counted with the streets.
 - **What it refuses.** A request of more than three places, whatever it asks for: a drive has two,
   and the engine does not start with a ceiling under three.
 - **What it is never asked.** About a point somebody chose: `/api/v1/trips` takes two places by

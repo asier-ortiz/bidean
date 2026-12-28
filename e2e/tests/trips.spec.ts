@@ -1,8 +1,127 @@
 import { expect, test } from '@playwright/test';
+import { expectAccessible } from './support';
 
-// The roads of a drive between two places, as the API tells them. WireMock plays the routing engine
-// here, and answers any drive with one recorded from it: Vitoria-Gasteiz to Amurrio, along the
-// N-622, the AP-68 and the A-624 (infra/wiremock/__files/router).
+// The roads of a drive between two places, on the page that asks for them and as the API tells
+// them. WireMock plays the routing engine here, and answers any drive with one recorded from it:
+// Vitoria-Gasteiz to Amurrio, along the N-622, the AP-68 and the A-624
+// (infra/wiremock/__files/router). Of the three, this stack has a page for the last two.
+
+test('a drive between two places shows its roads, and following it shows them where roads are followed', async ({
+  page,
+}) => {
+  await page.goto('/es/trayecto');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tu trayecto');
+  await page.waitForLoadState('networkidle');
+  await expectAccessible(page);
+
+  // A place is found as it is typed, and chosen from the list.
+  await page.getByRole('combobox', { name: 'Desde' }).fill('vitoria');
+  await page.getByRole('option', { name: 'Vitoria-Gasteiz' }).click();
+  await page.getByRole('combobox', { name: 'Hasta' }).fill('amur');
+  await page.getByRole('option', { name: 'Amurrio' }).click();
+
+  // The address keeps the two places: the drive can be kept, or sent to somebody.
+  await expect(page).toHaveURL(/\/es\/trayecto\?from=vitoria-gasteiz&to=amurrio$/);
+  const roads = page.getByRole('region', { name: 'Carreteras de tu trayecto' });
+  await expect(roads).toContainText('42,4 km');
+  await expect(roads).toContainText('con peaje');
+  const rows = roads.getByRole('listitem');
+  await expect(rows).toHaveCount(2);
+  // Each road with the kilometres that are driven of it, and the way.
+  await expect(rows.nth(0)).toContainText('AP-68');
+  await expect(rows.nth(0)).toContainText('km 29,7–35,9');
+  await expect(rows.nth(0)).toContainText('Hacia Basauri');
+  await expect(rows.nth(1)).toContainText('A-624');
+  await expect(rows.nth(1)).toContainText('km 30,6–41,6');
+  // And the road of the drive that this stack has nothing about, with what is driven of it.
+  await expect(roads).toContainText(
+    'De ellos, 19,8 km por la N-622, de la que Bidean no tiene datos.',
+  );
+  await expect(page.locator('bd-live-map canvas')).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await expectAccessible(page);
+
+  // One road is left out, and the rest followed at once.
+  await roads.getByRole('checkbox', { name: /A-624/ }).uncheck();
+  await roads.getByRole('button', { name: 'Seguir este trayecto' }).click();
+  await expect(page.getByText('Sigues 1 carretera de tu trayecto')).toBeVisible();
+  await expect(rows.nth(0)).toContainText('Ya la sigues');
+
+  // The home page lists it with its stretch, and tells of what is in force on it.
+  await page.goto('/es/');
+  const mine = page.getByRole('region', { name: 'Tus carreteras' });
+  await expect(mine.getByRole('link', { name: /AP-68/ })).toContainText('km 29,7–35,9');
+  await expect(mine.getByRole('link', { name: /A-624/ })).toHaveCount(0);
+
+  // The road's own page says the stretch too, and lets go of it for the whole road.
+  await page.goto('/es/carretera/ap-68');
+  const following = page.getByRole('button', { name: /Siguiendo/ });
+  await expect(following).toContainText('km 29,7–35,9');
+  await following.click();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Seguir toda la carretera' }).click();
+  await expect(page.getByText('Sigues toda la AP-68')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Siguiendo/ })).not.toContainText('km');
+});
+
+test('a road followed along less than a drive needs is widened by following the drive', async ({
+  page,
+}) => {
+  // Three kilometres of the AP-68, as an earlier drive may have left it; kept as it is once changed.
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('bidean.roads')) {
+      localStorage.setItem(
+        'bidean.roads',
+        JSON.stringify({
+          version: 3,
+          roads: [{ road: 'AP-68', way: 'DECREASING', from: 31, to: 34 }],
+        }),
+      );
+    }
+  });
+  await page.goto('/es/trayecto?from=vitoria-gasteiz&to=amurrio');
+  const roads = page.getByRole('region', { name: 'Carreteras de tu trayecto' });
+  const rows = roads.getByRole('listitem');
+  await expect(rows.nth(0)).toContainText('km 29,7–35,9');
+  await expect(rows.nth(0)).toContainText('Sigues solo una parte: se ampliará');
+  await page.waitForLoadState('networkidle');
+  await expectAccessible(page);
+
+  await roads.getByRole('button', { name: 'Seguir este trayecto' }).click();
+  await expect(page.getByText('Sigues 2 carreteras de tu trayecto')).toBeVisible();
+  await expect(rows.nth(0)).toContainText('Ya la sigues');
+
+  // What was followed of it is all there, and what the drive adds.
+  await page.goto('/es/');
+  const mine = page.getByRole('region', { name: 'Tus carreteras' });
+  await expect(mine.getByRole('link', { name: /AP-68/ })).toContainText('km 29,7–35,9');
+});
+
+test('a drive is worked out from its address, in each language, and the home page leads to the page', async ({
+  page,
+}) => {
+  await page.goto('/es/');
+  await page.getByRole('link', { name: 'Tu trayecto', exact: true }).click();
+  await expect(page).toHaveURL(/\/es\/trayecto$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tu trayecto');
+
+  await page.goto('/eu/ibilbidea?from=vitoria-gasteiz&to=amurrio&tolls=avoid');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Zure ibilbidea');
+  await expect(page.getByRole('combobox', { name: 'Nondik' })).toHaveValue('Vitoria-Gasteiz');
+  await expect(page.getByRole('combobox', { name: 'Nora' })).toHaveValue('Amurrio');
+  await expect(page.getByRole('checkbox', { name: 'Bidesaririk gabe' })).toBeChecked();
+  const roads = page.getByRole('region', { name: 'Zure ibilbideko errepideak' });
+  await expect(roads.getByRole('listitem')).toHaveCount(2);
+  await expect(roads.getByRole('button', { name: 'Jarraitu ibilbide honi' })).toBeEnabled();
+  await page.waitForLoadState('networkidle');
+  await expectAccessible(page);
+
+  // The same place twice is no drive, and is not asked for.
+  await page.goto('/en/trip?from=amurrio&to=amurrio');
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Choose two different places.' }),
+  ).toBeVisible();
+});
 
 test('the API finds the places a name may mean', async ({ request }) => {
   const found = await request.get('/api/v1/places?q=amur');
@@ -42,7 +161,10 @@ test('the API tells the roads of a drive between two places, with their kilometr
   expect(route.km).toBe(42.4);
   expect(route.tolls).toBe(true);
   // Of the drive's three roads, the two this stack has a page for: nothing here is on the N-622.
-  expect(route.stretches.map((stretch: { road: string }) => stretch.road)).toEqual(['AP-68', 'A-624']);
+  expect(route.stretches.map((stretch: { road: string }) => stretch.road)).toEqual([
+    'AP-68',
+    'A-624',
+  ]);
   // Each with the kilometre points it is joined and left at, from the official posts: towards
   // Bilbao the AP-68's kilometres go down, and towards Amurrio the A-624's go up.
   const [ap68, a624] = route.stretches;
@@ -53,6 +175,14 @@ test('the API tells the roads of a drive between two places, with their kilometr
   expect(a624.direction).toBe('INCREASING');
   expect(a624.from).toBeCloseTo(30.6, 0);
   expect(a624.to).toBeCloseTo(41.6, 0);
+  // The road with no page is named with what is driven of it, and the rest of the drive comes as
+  // a line of its own: out of Vitoria-Gasteiz along the N-622, and what lies between the roads told.
+  expect(route.otherRoads).toEqual([{ road: 'N-622', km: 19.8 }]);
+  expect(route.otherLine.type).toBe('MultiLineString');
+  expect(route.otherLine.coordinates.length).toBeGreaterThanOrEqual(2);
+  const [lon, lat] = route.otherLine.coordinates[0][0];
+  expect(lon).toBeCloseTo(-2.6726, 2);
+  expect(lat).toBeCloseTo(42.8465, 2);
 });
 
 test('the API takes places for a drive, never a point, and two of them', async ({ request }) => {

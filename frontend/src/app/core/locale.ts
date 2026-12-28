@@ -40,6 +40,7 @@ export const PAGE_SLUGS = {
   accessibility: { es: 'accesibilidad', eu: 'irisgarritasuna', en: 'accessibility' },
   data: { es: 'datos', eu: 'datuak', en: 'data' },
   near: { es: 'cerca', eu: 'inguruan', en: 'near-me' },
+  trip: { es: 'trayecto', eu: 'ibilbidea', en: 'trip' },
   passes: { es: 'puertos', eu: 'mendateak', en: 'mountain-passes' },
 } as const satisfies Record<string, Record<Lang, string>>;
 

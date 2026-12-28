@@ -1367,6 +1367,19 @@
         },
         "required" : [ "coordinates", "type" ]
       },
+      "OtherRoad" : {
+        "type" : "object",
+        "properties" : {
+          "road" : {
+            "type" : "string"
+          },
+          "km" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "km", "road" ]
+      },
       "Place" : {
         "type" : "object",
         "properties" : {
@@ -1459,9 +1472,22 @@
           "otherKm" : {
             "type" : "number",
             "format" : "double"
+          },
+          "otherRoads" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OtherRoad"
+            }
+          },
+          "otherLine" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MultiLineStringGeometry"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "km", "minutes", "otherKm", "stretches", "tolls" ]
+        "required" : [ "km", "minutes", "otherKm", "otherLine", "otherRoads", "stretches", "tolls" ]
       },
       "TripStretch" : {
         "type" : "object",

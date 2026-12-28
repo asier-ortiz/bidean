@@ -52,12 +52,14 @@ interface RouterClient {
      *
      * @param ref the way's road code as OpenStreetMap writes it ({@code N-622}, {@code N-I}), two
      *     joined by a semicolon where two roads share it; absent on a street or a slip road
+     * @param geometry the line it is driven along, as an encoded polyline of five decimals
      */
     record Step(
             double distance,
             @Nullable String ref,
             Maneuver maneuver,
-            @Nullable List<Intersection> intersections) {}
+            @Nullable List<Intersection> intersections,
+            @Nullable String geometry) {}
 
     /** @param location where the step starts: longitude, then latitude */
     record Maneuver(List<Double> location) {}
