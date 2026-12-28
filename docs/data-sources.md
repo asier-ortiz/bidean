@@ -430,6 +430,38 @@ Neither asks for a key, and both answer any website (`Access-Control-Allow-Origi
   both hosts, and the privacy note says they then receive the visitor's address as the base map's
   server does.
 
+## 6. The roads of a drive: OpenStreetMap again, through a routing engine
+
+Which roads a drive between two places goes along comes from OpenStreetMap too, worked out by OSRM,
+the Open Source Routing Machine (BSD 2-Clause), which Bidean runs itself: an image of its own
+(`router/Dockerfile`, published as `bidean-router`) carries the engine and the map prepared for it.
+Nothing asks it anything yet. It is the ground for a page where a visitor says from where to where
+they drive and is shown the roads to follow, which today they have to know by their codes.
+
+- **The map.** Geofabrik's daily extract of Spain (`download.geofabrik.de`, 1.4 GB), of which the
+  Basque Country and some 50 km around it are kept: longitude -4.2 to -1.0, latitude 41.9 to 43.6,
+  184 MB. The margin is there because a drive between two Basque towns may leave the Basque Country:
+  from Vitoria-Gasteiz to Oyón it is 58.5 km through Navarre, and 60.4 km on a map that ends at the
+  border. France is not in it. The engine says with every answer which day its map is of.
+- **Where it is made.** In GitHub Actions (`.github/workflows/router.yml`): on the third of each
+  month, when asked, and when the recipe changes. Never on the server: cutting Spain takes 4.3 GB of
+  memory at its peak, and preparing the roads 1.7 GB. It is no part of a release, so that a download
+  from Geofabrik never stands between a fix and the server.
+- **What it weighs**, measured on 28 Dec 2026 with OSRM 26.11.0: 377 MB of prepared roads; 248 MB
+  of memory once started, and 527 MB at the most while eight clients asked at once; 328 drives a
+  second on one core.
+- **What it is asked.** A drive between two points by car (`route`), whose steps each carry the code
+  of their road (`ref`: `N-622`, `AP-68`), the same codes the rest of Bidean goes by; the same drive
+  off the toll roads (`exclude=toll`); and another way of making it, when there is one. Every build
+  is put those questions before it is published (`router/check.sh`), and has to answer that
+  Vitoria-Gasteiz to Amurrio takes the N-622, and that Vitoria-Gasteiz to Bilbao off the toll roads
+  takes no `AP-`.
+- **What it refuses.** A request of more than three places, whatever it asks for: a drive has two,
+  and the engine does not start with a ceiling under three.
+- **Licence.** OpenStreetMap's data is © OpenStreetMap contributors, under the
+  [ODbL](https://www.openstreetmap.org/copyright), and so is the database made from it that the
+  image carries: anybody may take it from there under the same terms.
+
 ## TLS: the Basque public-sector certificate authority
 
 `api.euskadi.eus`, `www.trafikoa.eus` and `www.vitoria-gasteiz.org` serve certificates that chain up to

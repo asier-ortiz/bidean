@@ -323,6 +323,8 @@ api/        The OpenAPI contract: written and checked by a backend test, read by
             client generator
 backend/    Spring Boot API (Maven), one package per application module
 frontend/   Angular app with server-side rendering, localized into es, eu and en
+router/     The image of the routing engine: OSRM with OpenStreetMap's roads of the Basque Country
+            and around, prepared for it (not in the stack yet)
 e2e/        Playwright and axe-core tests of the whole stack
 infra/      Caddy, Prometheus, Grafana, the WireMock feeds of the end-to-end stack, and the server's
             scripts and timers (infra/server)
