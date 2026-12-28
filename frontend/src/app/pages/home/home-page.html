@@ -1,4 +1,10 @@
-<div class="layout">
+<!-- Whether the visitor follows roads orders the page on a phone: known for sure once they are read
+     (follows), and until then from what the browser said before the first paint (theme.js). -->
+<div
+  class="layout"
+  [class.follows]="followed.loaded() && followed.list().length > 0"
+  [class.unread]="!followed.loaded()"
+>
   <section class="intro">
     <h1 i18n="@@home.heading">Las carreteras vascas, <span class="accent">ahora</span>.</h1>
     <p class="lead" i18n="@@home.lead">
