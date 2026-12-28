@@ -1,0 +1,37 @@
+{
+ "code": "Ok",
+ "data_version": "2026-12-26T21:21:21Z",
+ "routes": [
+  {"distance": 104336.3, "duration": 4875.3, "weight_name": "routability", "legs": [{"distance": 104336.3, "duration": 4875.3, "summary": "Iparraldeko autobia, Bizkaiko Golkoko Autobidea", "steps": [
+   {"distance":187.4,"name":"Geltoki kalea","maneuver":{"type":"depart","location":[-2.077857,43.135077]},"intersections":[{"location":[-2.077857,43.135077]}]},
+   {"distance":16.9,"name":"Geltoki kalea","maneuver":{"type":"end of road","location":[-2.078631,43.13484]},"intersections":[{"location":[-2.078631,43.13484]}]},
+   {"distance":67.7,"name":"San Frantzisko ibilbidea","maneuver":{"type":"turn","location":[-2.078755,43.13472]},"intersections":[{"location":[-2.078755,43.13472]}]},
+   {"distance":179.8,"name":"Pedro Tolosa ibilbidea","maneuver":{"type":"roundabout turn","location":[-2.078533,43.134139]},"intersections":[{"location":[-2.078533,43.134139]}]},
+   {"distance":52.3,"name":"Berazubiko zubia","maneuver":{"type":"end of road","location":[-2.077188,43.133007]},"intersections":[{"location":[-2.077188,43.133007]}]},
+   {"distance":153.1,"name":"Martin Jose Iraola kalea","maneuver":{"type":"new name","location":[-2.077419,43.132568]},"intersections":[{"location":[-2.077419,43.132568]}]},
+   {"distance":44.6,"name":"","maneuver":{"type":"roundabout","location":[-2.077852,43.131277]},"intersections":[{"location":[-2.077852,43.131277]}]},
+   {"distance":273.1,"name":"","maneuver":{"type":"exit roundabout","location":[-2.078025,43.131039]},"intersections":[{"location":[-2.078025,43.131039]}]},
+   {"distance":75.3,"name":"","maneuver":{"type":"roundabout","location":[-2.079495,43.129186]},"intersections":[{"location":[-2.079495,43.129186]}]},
+   {"distance":358.4,"name":"","maneuver":{"type":"exit roundabout","location":[-2.079124,43.129022]},"intersections":[{"location":[-2.079124,43.129022],"classes":["motorway"]}]},
+   {"distance":16238.7,"name":"Iparraldeko autobia","ref":"N-I","maneuver":{"type":"merge","location":[-2.076359,43.129391]},"intersections":[{"location":[-2.076359,43.129391],"classes":["motorway"]}]},
+   {"distance":417.3,"name":"","maneuver":{"type":"off ramp","location":[-2.211181,43.045191]},"intersections":[{"location":[-2.211181,43.045191],"classes":["toll","motorway"]}]},
+   {"distance":22632.3,"name":"Beasain-Bergara autobia","ref":"AP-636","maneuver":{"type":"new name","location":[-2.216077,43.044569]},"intersections":[{"location":[-2.216077,43.044569],"classes":["toll","motorway"]}]},
+   {"distance":484.3,"name":"","maneuver":{"type":"fork","location":[-2.431128,43.093323]},"intersections":[{"location":[-2.431128,43.093323],"classes":["toll","motorway"]}]},
+   {"distance":11436.6,"name":"Eibar-Gasteiz autobidea","ref":"AP-1","maneuver":{"type":"merge","location":[-2.434658,43.091713]},"intersections":[{"location":[-2.434658,43.091713],"classes":["toll","motorway"]}]},
+   {"distance":1469.4,"name":"","maneuver":{"type":"fork","location":[-2.431451,43.191169]},"intersections":[{"location":[-2.431451,43.191169],"classes":["toll","motorway"]}]},
+   {"distance":250.9,"name":"","maneuver":{"type":"fork","location":[-2.446388,43.190468]},"intersections":[{"location":[-2.446388,43.190468],"classes":["toll","motorway"]}]},
+   {"distance":3874.2,"name":"Kantauriko autobidea","ref":"AP-8","maneuver":{"type":"merge","location":[-2.449351,43.190046]},"intersections":[{"location":[-2.449351,43.190046],"classes":["toll","motorway"]}]},
+   {"distance":534.4,"name":"Bizkaiko golkoko autobidea","ref":"AP-8","maneuver":{"type":"new name","location":[-2.49044,43.177723]},"intersections":[{"location":[-2.49044,43.177723],"classes":["toll","motorway"]}]},
+   {"distance":27887.6,"name":"Bizkaiko Golkoko Autobidea","ref":"AP-8","maneuver":{"type":"new name","location":[-2.496733,43.177555]},"intersections":[{"location":[-2.496733,43.177555],"classes":["toll","motorway"]}]},
+   {"distance":548.3,"name":"","maneuver":{"type":"off ramp","location":[-2.797436,43.23489]},"intersections":[{"location":[-2.797436,43.23489],"classes":["motorway"]}]},
+   {"distance":13726.9,"name":"Txorierriko korridorea","ref":"N-637","maneuver":{"type":"new name","location":[-2.802053,43.238237]},"intersections":[{"location":[-2.802053,43.238237],"classes":["motorway"]}]},
+   {"distance":568.9,"name":"","maneuver":{"type":"off ramp","location":[-2.933689,43.286206]},"intersections":[{"location":[-2.933689,43.286206],"classes":["toll","motorway"]}]},
+   {"distance":1810.8,"name":"","ref":"BI-626","maneuver":{"type":"turn","location":[-2.936951,43.285885]},"intersections":[{"location":[-2.936951,43.285885],"classes":["toll","motorway"]}]},
+   {"distance":363.1,"name":"Salbe zubia","maneuver":{"type":"turn","location":[-2.931282,43.270877]},"intersections":[{"location":[-2.931282,43.270877],"classes":["toll"]}]},
+   {"distance":530.7,"name":"Recalde zumarkalea","maneuver":{"type":"new name","location":[-2.932984,43.267957]},"intersections":[{"location":[-2.932984,43.267957]}]},
+   {"distance":153.3,"name":"Plaza Eliptikoa","maneuver":{"type":"rotary","location":[-2.934836,43.263377]},"intersections":[{"location":[-2.934836,43.263377]}]},
+   {"distance":0,"name":"Plaza Eliptikoa","maneuver":{"type":"arrive","location":[-2.935194,43.262652]},"intersections":[{"location":[-2.935194,43.262652]}]}
+  ]}]}
+ ],
+ "waypoints": [{"name":"Geltoki kalea","distance":14.44261636,"location":[-2.077857,43.135077]},{"name":"Plaza Eliptikoa","distance":41.74646356,"location":[-2.935194,43.262652]}]
+}

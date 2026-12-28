@@ -16,14 +16,23 @@
     "name" : "Live",
     "description" : "Incident changes as server-sent events"
   }, {
-    "name" : "Cameras",
-    "description" : "Road traffic cameras of the Basque publishers"
-  }, {
     "name" : "Mountain passes",
     "description" : "The state of the Basque Country's mountain passes"
   }, {
     "name" : "Roads",
     "description" : "Roads with incidents or cameras, and the stretch they cover"
+  }, {
+    "name" : "History",
+    "description" : "What the Traffic Directorate's incident history says"
+  }, {
+    "name" : "Places",
+    "description" : "The cities, towns, villages and hamlets a drive may start or end at"
+  }, {
+    "name" : "Trips",
+    "description" : "The roads a drive between two places goes along"
+  }, {
+    "name" : "Cameras",
+    "description" : "Road traffic cameras of the Basque publishers"
   }, {
     "name" : "Alerts",
     "description" : "Anonymous Web Push subscriptions for the roads a visitor follows"
@@ -33,9 +42,6 @@
   }, {
     "name" : "Towns",
     "description" : "The municipalities of the Basque Country, and the ground each covers"
-  }, {
-    "name" : "History",
-    "description" : "What the Traffic Directorate's incident history says"
   }, {
     "name" : "Incidents",
     "description" : "Incidents from the live DATEX II feed"
@@ -239,6 +245,52 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/WarningReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/trips" : {
+      "get" : {
+        "tags" : [ "Trips" ],
+        "summary" : "The roads of a drive between two places",
+        "description" : "By car, as Bidean's own routing engine works it out on OpenStreetMap's roads: the roads Bidean knows that the drive goes along, each with the kilometre points at which it joins and leaves the road and the way it is driven, and another way of making the drive when there is one along other roads. Places are given by their slugs, never as coordinates. An address may ask for 30 drives in ten minutes; past that the answer is 429. While the engine is busy or does not answer it is 503.",
+        "operationId" : "trip",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "description" : "The slug of the place the drive starts at, e.g. vitoria-gasteiz",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "description" : "The slug of the place it ends at, e.g. amurrio",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "avoidTolls",
+          "in" : "query",
+          "description" : "Keeps the drive off the toll roads",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Trip"
                 }
               }
             }
@@ -468,6 +520,67 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ProvinceDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/places" : {
+      "get" : {
+        "tags" : [ "Places" ],
+        "summary" : "The places a name may mean",
+        "description" : "Those with a word that starts with what was typed, whatever its case and accents: the ones called just that first, then the largest. Each comes with its municipality, which tells apart two places of one name. Eight at the most; none for fewer than two letters.",
+        "operationId" : "places",
+        "parameters" : [ {
+          "name" : "q",
+          "in" : "query",
+          "description" : "What was typed of a place's name, e.g. amur",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Place"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/places/{slug}" : {
+      "get" : {
+        "tags" : [ "Places" ],
+        "summary" : "One place",
+        "description" : "By the slug a search gave it.",
+        "operationId" : "place",
+        "parameters" : [ {
+          "name" : "slug",
+          "in" : "path",
+          "description" : "The place's slug, e.g. amurrio, or ibarra-orozko",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Place"
                 }
               }
             }
@@ -1229,6 +1342,127 @@
           }
         },
         "required" : [ "basque", "cause", "day", "id", "issuedAt", "province", "severity", "spanish", "zone" ]
+      },
+      "Place" : {
+        "type" : "object",
+        "properties" : {
+          "slug" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "CITY", "TOWN", "VILLAGE", "HAMLET" ]
+          },
+          "town" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PlaceTown"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "province" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "ARABA", "BIZKAIA", "GIPUZKOA" ]
+          },
+          "longitude" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "latitude" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "kind", "latitude", "longitude", "name", "province", "slug", "town" ]
+      },
+      "PlaceTown" : {
+        "type" : "object",
+        "properties" : {
+          "slug" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "slug" ]
+      },
+      "Trip" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "$ref" : "#/components/schemas/Place"
+          },
+          "to" : {
+            "$ref" : "#/components/schemas/Place"
+          },
+          "routes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TripRoute"
+            }
+          },
+          "mapDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          }
+        },
+        "required" : [ "from", "mapDate", "routes", "to" ]
+      },
+      "TripRoute" : {
+        "type" : "object",
+        "properties" : {
+          "km" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "minutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tolls" : {
+            "type" : "boolean"
+          },
+          "stretches" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TripStretch"
+            }
+          },
+          "otherKm" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "km", "minutes", "otherKm", "stretches", "tolls" ]
+      },
+      "TripStretch" : {
+        "type" : "object",
+        "properties" : {
+          "road" : {
+            "type" : "string"
+          },
+          "from" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "to" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "direction" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "INCREASING", "DECREASING", "BOTH", "UNKNOWN" ]
+          },
+          "km" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "direction", "from", "km", "road", "to" ]
       },
       "TownSummary" : {
         "type" : "object",

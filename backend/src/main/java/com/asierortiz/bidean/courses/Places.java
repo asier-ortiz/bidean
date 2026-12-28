@@ -27,6 +27,10 @@ final class Places {
         this.places = List.copyOf(places);
     }
 
+    List<FeedPlace> all() {
+        return places;
+    }
+
     @Nullable String nameAt(Coordinate point) {
         String name = nearest(point, place -> TOWNS.contains(place.kind()), TOWN_NEAR_METRES);
         if (name == null) {

@@ -61,6 +61,14 @@ spring:
           User-Agent: Bidean
         ssl:
           bundle: outbound
+      # Bidean's own routing engine (router/Dockerfile), beside the backend in the stack, which gives
+      # it its address there. It answers in milliseconds: one that takes two seconds is not coming.
+      # Here, where `make backend` looks for one started by hand:
+      #   docker run --rm --publish 127.0.0.1:5005:5000 bidean/bidean-router:local
+      router:
+        base-url: http://localhost:5005
+        connect-timeout: 1s
+        read-timeout: 2s
   cache:
     # The cameras' snapshots have a cache of their own, kept for longer: see CameraImageCache.
     cache-names: history-coverage, history-road, history-overview, history-hexagons, history-roads, incident-durations, town-roads

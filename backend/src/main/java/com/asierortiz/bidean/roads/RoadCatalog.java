@@ -42,7 +42,7 @@ import org.springframework.stereotype.Service;
 
 /** Every road with an incident, live or past, or a camera, merged from what each module knows about it. */
 @Service
-class RoadCatalog {
+class RoadCatalog implements KnownRoads {
 
     private final IncidentsByRoad incidents;
     private final CamerasByRoad cameras;
@@ -111,6 +111,17 @@ class RoadCatalog {
                             .filter(road -> within.contains(road.code()))
                             .toList();
                 });
+    }
+
+    /** The same roads as {@link #all()}, by their codes alone. */
+    @Override
+    public Set<RoadCode> codes() {
+        Stream<RoadCode> known = Stream.of(
+                        incidents.summarize().stream().map(RoadIncidents::road),
+                        cameras.summarize().stream().map(RoadCameras::road),
+                        history.summarize().stream().map(RoadHistorySummary::road))
+                .flatMap(Function.identity());
+        return known.collect(Collectors.toUnmodifiableSet());
     }
 
     /** In natural order: A-1, A-8, A-15, AP-1… */

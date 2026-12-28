@@ -65,6 +65,11 @@ class JdbcRoadCourses implements RoadCourses {
         return Optional.ofNullable(places.get().nameAt(point.getCoordinate()));
     }
 
+    @Override
+    public List<FeedPlace> places() {
+        return places.get().all();
+    }
+
     /** Replaces every place with a new import's. */
     @Transactional
     void replacePlaces(List<FeedPlace> places) {

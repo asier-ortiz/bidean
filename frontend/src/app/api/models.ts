@@ -37,6 +37,8 @@ export type { MultiLineStringGeometry } from './models/multi-line-string-geometr
 export type { NewSubscription } from './models/new-subscription';
 export type { OtherName } from './models/other-name';
 export type { Overview } from './models/overview';
+export type { Place } from './models/place';
+export type { PlaceTown } from './models/place-town';
 export type { PointGeometry } from './models/point-geometry';
 export type { PolygonGeometry } from './models/polygon-geometry';
 export type { ProvinceDetail } from './models/province-detail';
@@ -58,6 +60,9 @@ export type { Subscribed } from './models/subscribed';
 export type { SubscriptionUpdate } from './models/subscription-update';
 export type { TownDetail } from './models/town-detail';
 export type { TownSummary } from './models/town-summary';
+export type { Trip } from './models/trip';
+export type { TripRoute } from './models/trip-route';
+export type { TripStretch } from './models/trip-stretch';
 export type { TypicalDuration } from './models/typical-duration';
 export type { WarningReport } from './models/warning-report';
 export type { WeatherWarning } from './models/weather-warning';

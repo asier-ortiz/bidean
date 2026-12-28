@@ -18,6 +18,13 @@ public interface KilometreIndex {
     /** The position of a kilometre point, between the two nearest known ones; empty when too far from any. */
     Optional<Point> locate(RoadCode road, double km);
 
+    /**
+     * The kilometre of a road nearest to a point, in WGS 84, and how far from it the point lies: the
+     * other way round from {@link #locate}. However far: it is for whoever asks to say whether the
+     * point is on the road. Empty when no kilometre point of the road is known.
+     */
+    Optional<NearestKilometre> kilometreAt(RoadCode road, Point point);
+
     /** The road between two kilometre points, through every known one in between; empty when there are gaps. */
     Optional<LineString> trace(RoadCode road, double from, double to);
 

@@ -179,6 +179,11 @@ class JdbcKilometreIndex implements KilometreIndex {
     }
 
     @Override
+    public Optional<NearestKilometre> kilometreAt(RoadCode road, Point point) {
+        return points.get().kilometreAt(road, point);
+    }
+
+    @Override
     public Optional<LineString> trace(RoadCode road, double from, double to) {
         return points.get().trace(road, from, to);
     }

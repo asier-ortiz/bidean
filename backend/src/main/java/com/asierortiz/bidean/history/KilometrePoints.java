@@ -27,6 +27,9 @@ final class KilometrePoints implements KilometreIndex {
     /** Without a neighbour on each side, a position is only given this close to a known point. */
     static final double MAX_EXTRAPOLATION_KM = 1.5;
 
+    /** Of latitude, on the mean Earth. */
+    private static final double METRES_PER_DEGREE = 111_195;
+
     private static final GeometryFactory WGS84 = new GeometryFactory(new PrecisionModel(), 4326);
 
     private final Map<RoadCode, NavigableMap<Integer, Coordinate>> roads;
@@ -46,6 +49,37 @@ final class KilometrePoints implements KilometreIndex {
     @Override
     public Optional<Point> locate(RoadCode road, double km) {
         return coordinate(road, km).map(WGS84::createPoint);
+    }
+
+    @Override
+    public Optional<NearestKilometre> kilometreAt(RoadCode road, Point point) {
+        NavigableMap<Integer, Coordinate> points = roads.get(road);
+        if (points == null || points.isEmpty()) {
+            return Optional.empty();
+        }
+        Coordinate here = point.getCoordinate();
+        double nearest = Double.POSITIVE_INFINITY;
+        double km = Double.NaN;
+        Map.Entry<Integer, Coordinate> previous = null;
+        for (Map.Entry<Integer, Coordinate> known : points.entrySet()) {
+            // On the line from the kilometre before, when the two are near enough to be joined; else
+            // at this kilometre itself.
+            Map.Entry<Integer, Coordinate> from = known;
+            double along = 0;
+            if (previous != null && known.getKey() - previous.getKey() <= MAX_GAP_KM) {
+                from = previous;
+                along = alongTheLine(from.getValue(), known.getValue(), here);
+            }
+            Coordinate a = from.getValue();
+            Coordinate b = known.getValue();
+            double metres = metres(here, new Coordinate(a.x + (b.x - a.x) * along, a.y + (b.y - a.y) * along));
+            if (metres < nearest) {
+                nearest = metres;
+                km = from.getKey() + along * (known.getKey() - from.getKey());
+            }
+            previous = known;
+        }
+        return Optional.of(new NearestKilometre(km, nearest));
     }
 
     @Override
@@ -156,6 +190,29 @@ final class KilometrePoints implements KilometreIndex {
             return Optional.of(nearest.getValue());
         }
         return Optional.empty();
+    }
+
+    /**
+     * How far along the line from one point to another lies its point nearest to a third: 0 at the
+     * first, 1 at the second. On flat ground, which is near enough over a few kilometres.
+     */
+    private static double alongTheLine(Coordinate a, Coordinate b, Coordinate point) {
+        double east = Math.cos(Math.toRadians(point.y));
+        double x = (b.x - a.x) * east;
+        double y = b.y - a.y;
+        double length = x * x + y * y;
+        if (length == 0) {
+            return 0;
+        }
+        double along = ((point.x - a.x) * east * x + (point.y - a.y) * y) / length;
+        return Math.max(0, Math.min(1, along));
+    }
+
+    /** Between two points a few kilometres apart at most, on flat ground. */
+    private static double metres(Coordinate a, Coordinate b) {
+        double x = (b.x - a.x) * Math.cos(Math.toRadians(a.y));
+        double y = b.y - a.y;
+        return Math.sqrt(x * x + y * y) * METRES_PER_DEGREE;
     }
 
     static Builder builder() {

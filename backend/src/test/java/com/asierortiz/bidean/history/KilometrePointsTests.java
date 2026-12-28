@@ -7,6 +7,9 @@ import com.asierortiz.bidean.shared.RoadCode;
 import org.junit.jupiter.api.Test;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Envelope;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.Point;
+import org.locationtech.jts.geom.PrecisionModel;
 
 class KilometrePointsTests {
 
@@ -33,6 +36,50 @@ class KilometrePointsTests {
         assertThat(index.locate(AP68, 12.4)).isPresent();
         assertThat(index.locate(AP68, 30)).isEmpty();
         assertThat(index.locate(RoadCode.valueOf("A-8"), 10)).isEmpty();
+    }
+
+    @Test
+    void tellsTheKilometreOfAPointBetweenTheTwoKnownAroundIt() {
+        // Halfway between kilometres 10 and 11, and a hundred metres or so off the line that joins them.
+        assertThat(index.kilometreAt(AP68, point(-2.894, 43.0045))).hasValueSatisfying(nearest -> {
+            assertThat(nearest.km()).isCloseTo(10.5, within(0.05));
+            assertThat(nearest.metres()).isCloseTo(100, within(30.0));
+        });
+        assertThat(index.kilometreAt(AP68, point(-2.89, 43.01))).contains(new NearestKilometre(11.0, 0));
+        // The same way back: where a kilometre is put is the kilometre of that place.
+        assertThat(index.locate(AP68, 11.25).flatMap(where -> index.kilometreAt(AP68, where)))
+                .hasValueSatisfying(nearest -> {
+                    assertThat(nearest.km()).isCloseTo(11.25, within(1e-6));
+                    assertThat(nearest.metres()).isCloseTo(0, within(0.01));
+                });
+    }
+
+    @Test
+    void givesAPointBeyondTheLastKnownKilometreThatKilometreAndHowFarItLies() {
+        assertThat(index.kilometreAt(AP68, point(-2.905, 42.995))).hasValueSatisfying(nearest -> {
+            assertThat(nearest.km()).isEqualTo(10.0);
+            assertThat(nearest.metres()).isCloseTo(690, within(10.0));
+        });
+        // However far: it is for whoever asks to say that this is not on the road.
+        assertThat(index.kilometreAt(AP68, point(-2.60, 43.00)))
+                .hasValueSatisfying(nearest -> assertThat(nearest.metres()).isGreaterThan(15_000));
+    }
+
+    @Test
+    void doesNotReckonAKilometreAcrossALongGap() {
+        // Between kilometres 12 and 20, which are not joined: the nearer of the two, as far as it is.
+        assertThat(index.kilometreAt(AP68, point(-2.875, 43.025))).hasValueSatisfying(nearest -> {
+            assertThat(nearest.km()).isEqualTo(12.0);
+            assertThat(nearest.metres()).isCloseTo(690, within(10.0));
+        });
+        assertThat(index.kilometreAt(AP68, point(-2.83, 43.07)))
+                .hasValueSatisfying(nearest -> assertThat(nearest.km()).isEqualTo(20.0));
+    }
+
+    @Test
+    void tellsNoKilometreOfARoadItKnowsNoneOf() {
+        assertThat(index.kilometreAt(RoadCode.valueOf("A-8"), point(-2.90, 43.00)))
+                .isEmpty();
     }
 
     @Test
@@ -91,5 +138,9 @@ class KilometrePointsTests {
                 .build();
 
         assertThat(index.outline(AP68).orElseThrow().getNumGeometries()).isEqualTo(2);
+    }
+
+    static Point point(double longitude, double latitude) {
+        return new GeometryFactory(new PrecisionModel(), 4326).createPoint(new Coordinate(longitude, latitude));
     }
 }
