@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.29.2](https://github.com/asier-ortiz/bidean/compare/v0.29.1...v0.29.2) (2026-12-28)
+
+### Bug Fixes
+
+* **roads:** the A-636, the AP-636 and the GI-632 are one road ([a03604d](https://github.com/asier-ortiz/bidean/commit/a03604d7cd177629236989943256ca6c10dcb7ea))
+
 ## [0.29.1](https://github.com/asier-ortiz/bidean/compare/v0.29.0...v0.29.1) (2026-12-28)
 
 ### Bug Fixes
