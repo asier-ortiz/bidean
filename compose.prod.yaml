@@ -17,6 +17,13 @@ services:
       GF_SECURITY_DISABLE_GRAVATAR: "true"
       GF_NEWS_NEWS_FEED_ENABLED: "false"
 
+  router:
+    # The published image, whose map takes in some 50 km around the Basque Country, since a drive
+    # between two of its towns may leave it. A new one is built every month
+    # (.github/workflows/router.yml), and the server moves to it with the release that follows a
+    # change of this tag.
+    image: ghcr.io/asier-ortiz/bidean-router:2026.12.3
+
 networks:
   default:
     # Visitors over IPv6 keep their own address only on a network with IPv6. On an IPv4 one, Docker's
