@@ -13,8 +13,8 @@ import org.junit.jupiter.api.Test;
 /** Which codes with no page are roads that have one, by the kilometre posts they share. */
 class RenamedRoadsTests {
 
-    static final RoadCode A636 = RoadCode.valueOf("A-636");
-    static final RoadCode AP636 = RoadCode.valueOf("AP-636");
+    static final RoadCode BI2235 = RoadCode.valueOf("BI-2235");
+    static final RoadCode BI3215 = RoadCode.valueOf("BI-3215");
     static final RoadCode GI2632 = RoadCode.valueOf("GI-2632");
     static final RoadCode N634 = RoadCode.valueOf("N-634");
     static final RoadCode BI3724 = RoadCode.valueOf("BI-3724");
@@ -24,37 +24,37 @@ class RenamedRoadsTests {
 
     @Test
     void readsACodeWithNoPageAsTheRoadWhosePostsItShares() {
-        List<KilometreLocation> points = new ArrayList<>(posts(AP636, 0, 22, 43.00));
-        // The feeds' name for it: three of the same posts, learnt some metres off where they stand.
-        points.add(post(A636, 0, 43.0001));
-        points.add(post(A636, 3, 43.0302));
-        points.add(post(A636, 4, 43.0399));
+        List<KilometreLocation> points = new ArrayList<>(posts(BI3215, 0, 22, 43.00));
+        // The feeds' code for it: three of the same posts, learnt some metres off where they stand.
+        points.add(post(BI2235, 0, 43.0001));
+        points.add(post(BI2235, 3, 43.0302));
+        points.add(post(BI2235, 4, 43.0399));
 
-        assertThat(RenamedRoads.of(Set.of(A636), points)).containsExactly(entry(AP636, A636));
+        assertThat(RenamedRoads.of(Set.of(BI2235), points)).containsExactly(entry(BI3215, BI2235));
     }
 
     @Test
     void leavesAloneACodeThatSharesOnePostOrNoneAtAll() {
-        List<KilometreLocation> points = new ArrayList<>(posts(AP636, 0, 22, 43.00));
+        List<KilometreLocation> points = new ArrayList<>(posts(BI3215, 0, 22, 43.00));
         // One post in common: two roads that set off from the same junction.
-        points.add(post(A636, 0, 43.0001));
-        points.add(post(A636, 3, 43.0800));
+        points.add(post(BI2235, 0, 43.0001));
+        points.add(post(BI2235, 3, 43.0800));
         // The same places under other numbers: the old road beside it, counted from elsewhere.
         points.addAll(posts(GI2632, 2, 24, 43.00));
         // The same numbers some way off: 150 m is another road.
         points.add(new KilometreLocation(N634, 5, ROAD + 0.00185, 43.05));
         points.add(new KilometreLocation(N634, 6, ROAD + 0.00185, 43.06));
 
-        assertThat(RenamedRoads.of(Set.of(A636, GI2632, N634), points)).isEmpty();
+        assertThat(RenamedRoads.of(Set.of(BI2235, GI2632, N634), points)).isEmpty();
     }
 
     @Test
     void neverReadsARoadWithAPageAsAnother() {
-        List<KilometreLocation> points = new ArrayList<>(posts(AP636, 0, 22, 43.00));
-        points.addAll(posts(A636, 0, 4, 43.00));
+        List<KilometreLocation> points = new ArrayList<>(posts(BI3215, 0, 22, 43.00));
+        points.addAll(posts(BI2235, 0, 4, 43.00));
 
         // Both have a page: each is told under its own code, whatever posts they share.
-        assertThat(RenamedRoads.of(Set.of(A636, AP636), points)).isEmpty();
+        assertThat(RenamedRoads.of(Set.of(BI2235, BI3215), points)).isEmpty();
         // And with no page for either there is nothing to read either as.
         assertThat(RenamedRoads.of(Set.of(), points)).isEmpty();
     }

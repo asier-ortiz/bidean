@@ -37,8 +37,8 @@ class TripPlannerTests {
     static final RoadCode A8 = RoadCode.valueOf("A-8");
     static final RoadCode AP8 = RoadCode.valueOf("AP-8");
     static final RoadCode AP1 = RoadCode.valueOf("AP-1");
-    static final RoadCode A636 = RoadCode.valueOf("A-636");
-    static final RoadCode AP636 = RoadCode.valueOf("AP-636");
+    static final RoadCode BI2235 = RoadCode.valueOf("BI-2235");
+    static final RoadCode BI3215 = RoadCode.valueOf("BI-3215");
 
     static final Set<RoadCode> KNOWN = Set.of(N622, AP68, A624);
 
@@ -209,38 +209,41 @@ class TripPlannerTests {
     }
 
     /**
-     * Beasain to Bergara as it is: the feeds' A-636 has a page and the kilometre points learnt at its
-     * first four kilometres; the map's AP-636 has every post of the road and no page.
+     * A road its province renumbered, as the BI-2235 towards Bermeo was: the feeds' code has the page
+     * and the kilometre points learnt at its first four kilometres; the map's, the BI-3215, has every
+     * post of the road and no page.
      */
-    static final KilometreIndex DESKARGA = new Lines(
-            Map.of(A636, Line.northwards(ROAD, 43.00, 43.04, 0), AP636, Line.northwards(ROAD, 43.00, 43.30, 0)));
+    static final KilometreIndex RENUMBERED = new Lines(
+            Map.of(BI2235, Line.northwards(ROAD, 43.00, 43.04, 0), BI3215, Line.northwards(ROAD, 43.00, 43.30, 0)));
 
     @Test
     void tellsARoadTheMapGivesACodeWithNoPageUnderTheCodeOfItsPage() {
-        Drive drive = new Drive(43.005).along(600).along(21_000, AP636).along(400);
+        Drive drive = new Drive(43.005).along(600).along(21_000, BI3215).along(400);
 
-        TripRoute route = TripPlanner.plan(drive.route(), Set.of(A636), DESKARGA, Map.of(AP636, A636));
+        TripRoute route = TripPlanner.plan(drive.route(), Set.of(BI2235), RENUMBERED, Map.of(BI3215, BI2235));
 
         // Under the name an incident on it is published by, with the kilometres of the posts the
         // other code has: all 21 km of it, and not the four that its own points span.
         assertThat(told(route))
-                .containsExactly(new TripStretch("A-636", 1.1, 22.1, TravelDirection.INCREASING, 21.0, null));
+                .containsExactly(new TripStretch("BI-2235", 1.1, 22.1, TravelDirection.INCREASING, 21.0, null));
         assertThat(route.otherKm()).isEqualTo(1.0);
         // Not knowing that the code is that road, nothing can be told of it.
-        assertThat(told(TripPlanner.plan(drive.route(), Set.of(A636), DESKARGA, Map.of())))
+        assertThat(told(TripPlanner.plan(drive.route(), Set.of(BI2235), RENUMBERED, Map.of())))
                 .isEmpty();
     }
 
     @Test
     void tellsOnceARoadDrivenUnderBothItsCodes() {
         // The map's code for most of it, both on one step, and the feeds' own for the last of it.
-        Drive drive =
-                new Drive(43.01).along(15_000, AP636).along(2_000, AP636, A636).along(3_000, A636);
+        Drive drive = new Drive(43.01)
+                .along(15_000, BI3215)
+                .along(2_000, BI3215, BI2235)
+                .along(3_000, BI2235);
 
-        TripRoute route = TripPlanner.plan(drive.route(), Set.of(A636), DESKARGA, Map.of(AP636, A636));
+        TripRoute route = TripPlanner.plan(drive.route(), Set.of(BI2235), RENUMBERED, Map.of(BI3215, BI2235));
 
         assertThat(told(route))
-                .containsExactly(new TripStretch("A-636", 1.0, 21.0, TravelDirection.INCREASING, 20.0, null));
+                .containsExactly(new TripStretch("BI-2235", 1.0, 21.0, TravelDirection.INCREASING, 20.0, null));
         assertThat(route.otherKm()).isZero();
     }
 

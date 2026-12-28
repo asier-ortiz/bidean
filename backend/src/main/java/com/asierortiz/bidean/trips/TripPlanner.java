@@ -53,7 +53,8 @@ import org.locationtech.jts.simplify.DouglasPeuckerSimplifier;
  * <p>A fifth came with the first drive somebody else tried, from Vitoria-Gasteiz to Beasain: a code
  * Bidean has no page under, for a road it has one for. The map calls AP-636 what the live feed calls
  * A-636, and 22 km of that drive went untold. Such a code is read as the road whose kilometre posts
- * its own share ({@link RenamedRoads}), and its posts count as that road's.
+ * its own share ({@link RenamedRoads}), and its posts count as that road's: so are the stretches
+ * the Provincial Council of Bizkaia renumbered, which the feeds publish under their old numbers.
  */
 final class TripPlanner {
 

@@ -500,8 +500,9 @@ to where they drive and is shown the roads to follow, which today they have to k
     it had. The first drive somebody else tried, from Vitoria-Gasteiz to Beasain, told nothing of
     its last 22 km. The posts did not move with the names: a code with no page is read as the road
     with one that shares two or more of its kilometre posts, the same number within 100 m, and its
-    own posts count as that road's. On the real kilometre points that reads ten codes as another:
-    the AP-636 as the A-636, and nine stretches the Provincial Council of Bizkaia renumbered (its
+    own posts count as that road's. On the real kilometre points that read ten codes as another:
+    the AP-636 as the A-636, which is one road by name too (see "Old road names" above), and nine
+    stretches the Provincial Council of Bizkaia renumbered, known by their posts alone (its
     BI-3215 is the feeds' BI-2235, its BI-3724 and BI-734 their N-634). Between the 59 largest
     places the map drove 5.7 % of its kilometres under a code with no page, and 4.2 of those
     points were such roads, 3.6 the AP-636 alone. What is left is roads nothing was ever published
