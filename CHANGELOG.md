@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.30.0](https://github.com/asier-ortiz/bidean/compare/v0.29.2...v0.30.0) (2026-12-28)
+
+### Features
+
+* **trips:** draw each stretch of a drive along its road's course ([196eb37](https://github.com/asier-ortiz/bidean/commit/196eb37ff16b24e19ef3637af835776eb88aa841))
+* **trips:** tell the roads of a drive between two places ([fd46fd8](https://github.com/asier-ortiz/bidean/commit/fd46fd84448d31c43da0787a37f8c06d9f838410))
+
 ## [0.29.2](https://github.com/asier-ortiz/bidean/compare/v0.29.1...v0.29.2) (2026-12-28)
 
 ### Bug Fixes
