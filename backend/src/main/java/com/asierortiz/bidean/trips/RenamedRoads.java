@@ -14,11 +14,13 @@ import java.util.TreeMap;
  * one with a page whose kilometre posts stand where that code's own do, number for number.
  *
  * <p>A road is given a new code, and whoever publishes about it follows in their own time. The
- * autovía between Beasain and Bergara is the A-636 to the live feed, and the AP-636 to the map and to
- * the list of kilometre points. The Provincial Council of Bizkaia renumbered stretches of its roads
- * and the feeds went on under the old numbers: on the map, the BI-2235 from Gernika-Lumo towards
- * Bermeo is the BI-3215. The posts did not move. Between the 59 largest places, on 28 Dec 2026, the
- * map drove along seven such codes, and the AP-636 alone was 3.6 % of all it drove.
+ * Provincial Council of Bizkaia renumbered stretches of its roads and the feeds went on under the
+ * old numbers: on the map, the BI-2235 from Gernika-Lumo towards Bermeo is the BI-3215, and the
+ * N-634 through Muskiz the BI-3724. The posts did not move. Nine such codes were found on the real
+ * kilometre points on 28 Dec 2026, and a tenth that showed the way: the autovía between Beasain and
+ * Bergara, the feeds' A-636 and the map's AP-636, 3.6 % of all the map drove between the 59 largest
+ * places. That one is told apart by name as well, like any road with two ({@code RoadNames}); the
+ * rest are known by their posts alone, and so will be the next road to be renumbered.
  */
 final class RenamedRoads {
 
