@@ -335,13 +335,15 @@ export class RoadPage {
     this.road.hasValue() ? this.road.value().townSlugs : {},
   );
   /**
-   * What else the road is called: the name it had (the BI-30 was the N-637), or the official name of
-   * a stretch of it (the A-8 through Bilbao is the BI-10), with the kilometres it runs between.
+   * What else the road is called: the name it had (the BI-30 was the N-637), the official name of a
+   * stretch of it (the A-8 through Bilbao is the BI-10), with the kilometres it runs between, or
+   * another the whole of it goes by (the A-636 is the AP-636 of the maps).
    */
   protected readonly otherNames = computed(() =>
     (this.road.hasValue() ? this.road.value().otherNames : []).map((other) => ({
       name: other.name,
       range: other.kind === 'STRETCH' ? this.formats.kmRange(other.kmFrom, other.kmTo) : null,
+      also: other.kind === 'ALSO',
     })),
   );
   /** What sharing the page calls it: "AP-68 ahora", and the state of the road. */

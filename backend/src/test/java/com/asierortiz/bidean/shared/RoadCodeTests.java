@@ -22,6 +22,8 @@ class RoadCodeTests {
                 "N - 634   | N-634",
                 "N-637     | BI-30", // renamed: the Txorierri corridor is still published under both
                 "bi10      | A-8", // the official name of the A-8's stretch through Bilbao
+                "AP-636    | A-636", // the map's name for the autovía the feed calls A-636
+                "gi632     | A-636", // and the one it had before, which its camera keeps
                 "bi-30     | BI-30",
                 "GI-2632   | GI-2632",
                 "N-I       | N-1", // DATEX keeps the Roman numerals of the old national roads

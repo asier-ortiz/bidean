@@ -7,10 +7,16 @@ const PREFIX_AND_NUMBER = /^([A-Z]{1,3})-?(\d{1,4})-?([A-Z]?)$/;
 const ROMAN_NATIONAL = /^N-?(I|II|III|IV|V|VI)$/;
 const ROMAN: Record<string, string> = { I: '1', II: '2', III: '3', IV: '4', V: '5', VI: '6' };
 /**
- * Roads that go by two names, by the one that is not the page's, as the backend reads them: the
- * N-637 is the BI-30 it has become, and the BI-10 is the A-8's stretch through Bilbao.
+ * Roads that go by more than one name, by those that are not the page's, as the backend reads them:
+ * the N-637 is the BI-30 it has become, the BI-10 is the A-8's stretch through Bilbao, and the
+ * autovía between Beasain and Bergara, the A-636, is the AP-636 of the maps and was the GI-632.
  */
-const SAME_ROAD: Record<string, string> = { 'N-637': 'BI-30', 'BI-10': 'A-8' };
+const SAME_ROAD: Record<string, string> = {
+  'N-637': 'BI-30',
+  'BI-10': 'A-8',
+  'AP-636': 'A-636',
+  'GI-632': 'A-636',
+};
 
 export function parseRoadCode(raw: string | null | undefined): string | null {
   if (!raw) {

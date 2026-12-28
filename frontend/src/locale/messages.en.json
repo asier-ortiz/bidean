@@ -443,6 +443,7 @@
     "road.notFound.home": "Go to the map",
     "road.heading": "The {$INTERPOLATION} right now",
     "road.nameStretch": "Its official name on the stretch {$INTERPOLATION} is {$INTERPOLATION_1}.",
+    "road.nameAlso": "Also known as the {$INTERPOLATION}.",
     "road.nameFormer": "Formerly the {$INTERPOLATION}.",
     "road.status": "{VAR_PLURAL, plural, =0 {No incidents in force} =1 {1 incident in force} other {{INTERPOLATION} incidents in force}}",
     "road.loadError": "The incidents could not be loaded.",
