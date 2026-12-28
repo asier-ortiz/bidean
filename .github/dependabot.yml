@@ -78,4 +78,8 @@ updates:
     groups:
       compose-images:
         patterns: ['*']
+    # The first number of this tag is PostgreSQL's major: a database does not start on another's
+    # data. Its tag is moved by hand, the day the database image's workflow says it is due.
+    ignore:
+      - dependency-name: postgis/postgis
     commit-message: { prefix: 'build(infra)' }
