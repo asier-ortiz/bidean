@@ -1,0 +1,18 @@
+{
+  "mappings": [
+    {
+      "name": "A drive (routing engine)",
+      "request": {
+        "method": "GET",
+        "urlPathPattern": "/router/route/v1/driving/.*"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "bodyFileName": "router/vitoria-gasteiz-amurrio.json"
+      }
+    }
+  ]
+}

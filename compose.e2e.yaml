@@ -25,6 +25,8 @@ services:
       SPRING_HTTP_SERVICECLIENT_DATEX_BASEURL: http://wiremock:8080/datex2/dt-gv
       SPRING_HTTP_SERVICECLIENT_EUSKADI_BASEURL: http://wiremock:8080/traffic/v1.0
       SPRING_HTTP_SERVICECLIENT_OVERPASS_BASEURL: http://wiremock:8080/overpass/api
+      # The routing engine's answer to any drive is one recorded from it: Vitoria-Gasteiz to Amurrio.
+      SPRING_HTTP_SERVICECLIENT_ROUTER_BASEURL: http://wiremock:8080/router
       # Euskalmet asks for a signed token: e2e/e2e.env names a key made for the stack, and WireMock
       # answers any request that carries one. Snow in both zones of Bizkaia today, nothing elsewhere.
       SPRING_HTTP_SERVICECLIENT_EUSKALMET_BASEURL: http://wiremock:8080
@@ -53,8 +55,8 @@ services:
       wiremock:
         condition: service_healthy
 
-  # No routing engine in this stack: nothing asks it yet, and what does will ask WireMock here, as
-  # with the feeds. Under a profile that nothing names, it is neither built nor started.
+  # No routing engine in this stack: the backend asks WireMock here, as with the feeds. Under a
+  # profile that nothing names, it is neither built nor started.
   router:
     profiles: [router]
 
