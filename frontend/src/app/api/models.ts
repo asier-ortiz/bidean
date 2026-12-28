@@ -36,6 +36,7 @@ export type { MountainPass } from './models/mountain-pass';
 export type { MultiLineStringGeometry } from './models/multi-line-string-geometry';
 export type { NewSubscription } from './models/new-subscription';
 export type { OtherName } from './models/other-name';
+export type { OtherRoad } from './models/other-road';
 export type { Overview } from './models/overview';
 export type { Place } from './models/place';
 export type { PlaceTown } from './models/place-town';

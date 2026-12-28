@@ -155,16 +155,16 @@ export class RoadAlerts {
 
   /**
    * Follows the roads of a drive, each along the stretch driven, and tells the server like following
-   * one. Those already followed stay as they are.
+   * one. One already followed along less than the drive needs is widened; the rest stay as they are.
    *
-   * @returns the roads newly followed
+   * @returns the roads newly followed or widened
    */
   async followTrip(roads: readonly FollowedRoad[]): Promise<string[]> {
-    const added = this.followed.followAll(roads);
-    if (added.length > 0) {
+    const changed = this.followed.followAll(roads);
+    if (changed.length > 0) {
       await this.syncIfAlerted();
     }
-    return added;
+    return changed;
   }
 
   /** Follows the whole of a road followed along a stretch, and tells the server, like following. */

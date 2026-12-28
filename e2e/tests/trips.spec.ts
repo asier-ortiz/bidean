@@ -33,6 +33,10 @@ test('a drive between two places shows its roads, and following it shows them wh
   await expect(rows.nth(0)).toContainText('Hacia Basauri');
   await expect(rows.nth(1)).toContainText('A-624');
   await expect(rows.nth(1)).toContainText('km 30,6–41,6');
+  // And the road of the drive that this stack has nothing about, with what is driven of it.
+  await expect(roads).toContainText(
+    'De ellos, 19,8 km por la N-622, de la que Bidean no tiene datos.',
+  );
   await expect(page.locator('bd-live-map canvas')).toBeVisible();
   await page.waitForLoadState('networkidle');
   await expectAccessible(page);
@@ -58,6 +62,39 @@ test('a drive between two places shows its roads, and following it shows them wh
   await page.getByRole('button', { name: 'Seguir toda la carretera' }).click();
   await expect(page.getByText('Sigues toda la AP-68')).toBeVisible();
   await expect(page.getByRole('button', { name: /Siguiendo/ })).not.toContainText('km');
+});
+
+test('a road followed along less than a drive needs is widened by following the drive', async ({
+  page,
+}) => {
+  // Three kilometres of the AP-68, as an earlier drive may have left it; kept as it is once changed.
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('bidean.roads')) {
+      localStorage.setItem(
+        'bidean.roads',
+        JSON.stringify({
+          version: 3,
+          roads: [{ road: 'AP-68', way: 'DECREASING', from: 31, to: 34 }],
+        }),
+      );
+    }
+  });
+  await page.goto('/es/trayecto?from=vitoria-gasteiz&to=amurrio');
+  const roads = page.getByRole('region', { name: 'Carreteras de tu trayecto' });
+  const rows = roads.getByRole('listitem');
+  await expect(rows.nth(0)).toContainText('km 29,7–35,9');
+  await expect(rows.nth(0)).toContainText('Sigues solo una parte: se ampliará');
+  await page.waitForLoadState('networkidle');
+  await expectAccessible(page);
+
+  await roads.getByRole('button', { name: 'Seguir este trayecto' }).click();
+  await expect(page.getByText('Sigues 2 carreteras de tu trayecto')).toBeVisible();
+  await expect(rows.nth(0)).toContainText('Ya la sigues');
+
+  // What was followed of it is all there, and what the drive adds.
+  await page.goto('/es/');
+  const mine = page.getByRole('region', { name: 'Tus carreteras' });
+  await expect(mine.getByRole('link', { name: /AP-68/ })).toContainText('km 29,7–35,9');
 });
 
 test('a drive is worked out from its address, in each language, and the home page leads to the page', async ({
@@ -138,6 +175,14 @@ test('the API tells the roads of a drive between two places, with their kilometr
   expect(a624.direction).toBe('INCREASING');
   expect(a624.from).toBeCloseTo(30.6, 0);
   expect(a624.to).toBeCloseTo(41.6, 0);
+  // The road with no page is named with what is driven of it, and the rest of the drive comes as
+  // a line of its own: out of Vitoria-Gasteiz along the N-622, and what lies between the roads told.
+  expect(route.otherRoads).toEqual([{ road: 'N-622', km: 19.8 }]);
+  expect(route.otherLine.type).toBe('MultiLineString');
+  expect(route.otherLine.coordinates.length).toBeGreaterThanOrEqual(2);
+  const [lon, lat] = route.otherLine.coordinates[0][0];
+  expect(lon).toBeCloseTo(-2.6726, 2);
+  expect(lat).toBeCloseTo(42.8465, 2);
 });
 
 test('the API takes places for a drive, never a point, and two of them', async ({ request }) => {

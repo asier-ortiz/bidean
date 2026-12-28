@@ -467,9 +467,14 @@ to where they drive and is shown the roads to follow, which today they have to k
   Each stretch comes with the line it is driven along, as the engine drove it, for a map to draw it
   by. Drawing it along Bidean's own course of the road was tried first, and of the 26 stretches of
   eight drives it left five undrawn or half drawn and one drawn too long: a road's course is broken
-  at its roundabouts, and has one carriageway only where the map gives the other another code. The
-  rest of the drive, its streets and slip roads, comes with no line: Bidean tells which of its roads
-  a drive takes, and is no route planner.
+  at its roundabouts, and has one carriageway only where the map gives the other another code.
+  The rest of the drive, its streets, its slip roads and the roads Bidean has no page for, comes as
+  one more line, for the map to draw the drive whole, thin and dashed where there is nothing to
+  follow. At first it came with none, and a drive looked cut short wherever it took a road nothing
+  was ever published about: from Bilbao to Gernika-Lumo the line stopped at Amorebieta-Etxano, 13 km
+  of the BI-635 away. Those roads are named too, with what is driven of each. No instruction comes
+  with any of it, nor the name of a street: Bidean tells which of its roads a drive takes, and is no
+  route planner.
 - **Whose names count.** The feeds', since it is under them that an incident is published. The
   map's codes are read as any feed's (its `N-I` is the N-1, its `N-637` the BI-30, its `BI-10` the
   A-8), and then checked against the kilometre points: a stretch is told under the name the map

@@ -78,6 +78,8 @@ describe('trips', () => {
       minutes: 47,
       tolls: false,
       otherKm: 18,
+      otherRoads: [],
+      otherLine: null,
       stretches: [
         stretch('A-2124', 2.7, 8.3, 'INCREASING'),
         stretch('A-2124', 22.7, 38.8, 'INCREASING'),
@@ -94,6 +96,8 @@ describe('trips', () => {
       minutes: 47,
       tolls: false,
       otherKm: 18,
+      otherRoads: [],
+      otherLine: null,
       stretches: [
         {
           ...stretch('A-2124', 2.7, 8.3, 'INCREASING'),

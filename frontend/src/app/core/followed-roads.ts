@@ -61,6 +61,42 @@ export function stretchOf(followed: FollowedRoad | undefined): Stretch | undefin
     : undefined;
 }
 
+/** Kilometres are told to a tenth: nearer than this, two of them are the same one. */
+const SAME_KM = 0.05;
+
+/**
+ * Whether what is followed of a road takes in what a drive needs of it: its stretch, in its way. A
+ * road followed whole takes in any stretch, and one followed both ways, either.
+ */
+export function takesIn(followed: FollowedRoad, needed: FollowedRoad): boolean {
+  if (followed.way !== undefined && followed.way !== needed.way) {
+    return false;
+  }
+  const has = stretchOf(followed);
+  if (!has) {
+    return true;
+  }
+  const needs = stretchOf(needed);
+  return needs !== undefined && has.from <= needs.from + SAME_KM && needs.to <= has.to + SAME_KM;
+}
+
+/**
+ * What is followed of a road and what a drive needs of it, as one: from the lowest kilometre of the
+ * two stretches to the highest, the whole road when either is, and both ways unless the two go the
+ * same. It adds to what was followed and takes nothing away.
+ */
+export function widened(followed: FollowedRoad, needed: FollowedRoad): FollowedRoad {
+  const has = stretchOf(followed);
+  const needs = stretchOf(needed);
+  return asFollowed(
+    followed.road,
+    followed.way !== undefined && followed.way === needed.way ? followed.way : undefined,
+    has && needs
+      ? { from: Math.min(has.from, needs.from), to: Math.max(has.to, needs.to) }
+      : undefined,
+  );
+}
+
 /** A followed road as it is kept: nothing but what it has, a stretch with its lower kilometre first. */
 function asFollowed(
   road: string,
@@ -153,28 +189,31 @@ export class FollowedRoads {
 
   /**
    * Follows the roads of a drive at once, each as the drive goes along it. One already followed
-   * stays as it is, whole or along another stretch: a drive adds to what is followed, and takes
-   * nothing away.
+   * that takes in what the drive needs of it stays as it is; one followed along less, or the other
+   * way only, is widened to take it in. A drive adds to what is followed, and takes nothing away.
    *
-   * @returns the roads newly followed, in order; fewer than those not yet followed when the limit
-   *     of followed roads was reached on the way
+   * @returns the roads newly followed or widened, in order; fewer than the drive needed when the
+   *     limit of followed roads was reached on the way
    */
   followAll(roads: readonly FollowedRoad[]): string[] {
     const list = [...this.list()];
-    const added: string[] = [];
+    const changed: string[] = [];
     for (const road of roads) {
-      if (list.length >= MAX_FOLLOWED) {
-        break;
-      }
-      if (!list.some((followed) => followed.road === road.road)) {
+      const at = list.findIndex((followed) => followed.road === road.road);
+      if (at >= 0) {
+        if (!takesIn(list[at], road)) {
+          list[at] = widened(list[at], road);
+          changed.push(road.road);
+        }
+      } else if (list.length < MAX_FOLLOWED) {
         list.push(asFollowed(road.road, road.way, stretchOf(road)));
-        added.push(road.road);
+        changed.push(road.road);
       }
     }
-    if (added.length > 0) {
+    if (changed.length > 0) {
       this.write(list, this.alert());
     }
-    return added;
+    return changed;
   }
 
   unfollow(road: string): void {
