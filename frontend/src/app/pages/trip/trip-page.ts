@@ -30,6 +30,7 @@ import {
   MAX_FOLLOWED,
   followedLegs,
   stretchOf,
+  takesIn,
 } from '../../core/followed-roads';
 import { Formats } from '../../core/format';
 import { IncidentStore } from '../../core/incident-store';
@@ -59,8 +60,13 @@ interface TripRoad {
   km: string | null;
   /** "Hacia Bilbao"; null when the way is not known. */
   way: string | null;
-  /** Followed already, before this drive: it stays as it is. */
+  /** Followed already as the drive needs it, before this drive: it stays as it is. */
   already: boolean;
+  /**
+   * Followed already, but along less of it than the drive needs, or the other way only: following
+   * the drive widens it.
+   */
+  widens: boolean;
 }
 
 /** Why a drive could not be worked out. */
@@ -161,20 +167,27 @@ export class TripPage {
       return [];
     }
     const byCode = new Map(this.catalogue.list().map((road) => [road.code, road]));
+    const mine = new Map(this.followed.list().map((road) => [road.road, road]));
     return followable(route.stretches).map((followed) => {
       const towns = byCode.get(followed.road)?.towns ?? [];
       const stretch = stretchOf(followed);
+      const before = mine.get(followed.road);
+      const already = before !== undefined && takesIn(before, followed);
       return {
         followed,
         ends: roadEnds({ towns }),
         km: stretch ? this.formats.kmRange(stretch.from, stretch.to) : null,
         way: followed.way ? wayLabel(followed.way, towns) : null,
-        already: this.followed.isFollowed(followed.road),
+        already,
+        widens: before !== undefined && !already,
       };
     });
   });
 
-  /** What following the drive would add: its roads not followed yet and not left out. */
+  /**
+   * What following the drive would add: its roads not followed yet, or followed along less than it
+   * needs, and not left out.
+   */
   protected readonly toFollow = computed(() =>
     this.roads()
       .filter((road) => !road.already && !this.leftOut().has(road.followed.road))

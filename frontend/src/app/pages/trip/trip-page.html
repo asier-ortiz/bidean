@@ -123,6 +123,10 @@
                     }
                     @if (road.already) {
                       <span class="followed" i18n="@@trip.already">Ya la sigues</span>
+                    } @else if (road.widens) {
+                      <span class="followed" i18n="@@trip.widens"
+                        >Sigues solo una parte: se ampliará</span
+                      >
                     }
                   </span>
                 </span>

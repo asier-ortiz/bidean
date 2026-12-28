@@ -516,6 +516,7 @@
     "trip.noRoads": " This trip takes none of the roads Bidean has data for. ",
     "trip.wholeRoad": "The whole road",
     "trip.already": "You already follow it",
+    "trip.widens": "You follow only part of it: it will be widened",
     "trip.seeRoad": "See the {$INTERPOLATION}",
     "trip.other": " And {$INTERPOLATION} km more along streets and other roads. ",
     "trip.follow": "Follow this trip",

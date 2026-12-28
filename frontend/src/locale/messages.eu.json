@@ -516,6 +516,7 @@
     "trip.noRoads": " Ibilbide hau ez da pasatzen Bideanek daturik duen errepide batetik ere. ",
     "trip.wholeRoad": "Errepide osoa",
     "trip.already": "Jada jarraitzen diozu",
+    "trip.widens": "Zati bat bakarrik jarraitzen duzu: zabalduko da",
     "trip.seeRoad": "Ikusi {$INTERPOLATION} errepidea",
     "trip.other": " Eta beste {$INTERPOLATION} km kaleetatik eta beste bide batzuetatik. ",
     "trip.follow": "Jarraitu ibilbide honi",

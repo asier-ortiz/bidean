@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { FollowedRoads, MAX_FOLLOWED } from './followed-roads';
+import { FollowedRoad, FollowedRoads, MAX_FOLLOWED, takesIn } from './followed-roads';
 
 describe('FollowedRoads', () => {
   beforeEach(() => localStorage.clear());
@@ -127,6 +127,66 @@ describe('FollowedRoads', () => {
 
     expect(roads.followAll([{ road: 'N-622' }, { road: 'A-624' }])).toEqual(['N-622']);
     expect(roads.list()).toHaveLength(MAX_FOLLOWED);
+  });
+
+  it('tells whether what is followed of a road takes in what a drive needs of it', () => {
+    const drive: FollowedRoad = { road: 'N-240', way: 'INCREASING', from: 4.2, to: 12 };
+
+    // The whole road, or a stretch that holds the drive's, one way or both.
+    expect(takesIn({ road: 'N-240' }, drive)).toBe(true);
+    expect(takesIn({ road: 'N-240', way: 'INCREASING' }, drive)).toBe(true);
+    expect(takesIn({ road: 'N-240', from: 4.2, to: 12 }, drive)).toBe(true);
+    expect(takesIn({ road: 'N-240', way: 'INCREASING', from: 0, to: 30 }, drive)).toBe(true);
+    // Less of it, at either end; or the other way only; or a stretch, when the drive needs it all.
+    expect(takesIn({ road: 'N-240', way: 'INCREASING', from: 4.2, to: 10.2 }, drive)).toBe(false);
+    expect(takesIn({ road: 'N-240', way: 'INCREASING', from: 6, to: 12 }, drive)).toBe(false);
+    expect(takesIn({ road: 'N-240', way: 'DECREASING', from: 0, to: 30 }, drive)).toBe(false);
+    expect(takesIn({ road: 'N-240', from: 0, to: 30 }, { road: 'N-240' })).toBe(false);
+    expect(takesIn({ road: 'N-240', way: 'INCREASING' }, { road: 'N-240' })).toBe(false);
+  });
+
+  it('widens a road followed along less than a drive needs, and takes nothing away', () => {
+    const roads = create();
+    roads.followAll([
+      { road: 'N-240', way: 'INCREASING', from: 4.2, to: 10.2 },
+      { road: 'AP-1', way: 'INCREASING', from: 107.2, to: 133.6 },
+      { road: 'A-627', way: 'INCREASING', from: 12.8, to: 18.1 },
+      { road: 'GI-627', from: 17.8, to: 42.2 },
+    ]);
+
+    const changed = roads.followAll([
+      // Two kilometres farther the same way: to the farther end.
+      { road: 'N-240', way: 'INCREASING', from: 4.2, to: 12 },
+      // A shorter stretch of what is followed already: as it was.
+      { road: 'AP-1', way: 'INCREASING', from: 110, to: 120 },
+      // The way back: both ways, from the lowest kilometre of the two to the highest.
+      { road: 'A-627', way: 'DECREASING', from: 10, to: 15 },
+      // All of a road followed along a stretch: the whole of it.
+      { road: 'GI-627' },
+    ]);
+
+    expect(changed).toEqual(['N-240', 'A-627', 'GI-627']);
+    expect(roads.list()).toEqual([
+      { road: 'N-240', way: 'INCREASING', from: 4.2, to: 12 },
+      { road: 'AP-1', way: 'INCREASING', from: 107.2, to: 133.6 },
+      { road: 'A-627', from: 10, to: 18.1 },
+      { road: 'GI-627' },
+    ]);
+  });
+
+  it('widens what is followed even when no road more can be', () => {
+    const roads = create();
+    roads.list.set([
+      { road: 'N-240', way: 'INCREASING', from: 4.2, to: 10.2 },
+      ...Array.from({ length: MAX_FOLLOWED - 1 }, (_, i) => ({ road: `BI-${100 + i}` })),
+    ]);
+
+    // The new one finds no room; the one followed already needs none.
+    expect(
+      roads.followAll([{ road: 'A-624' }, { road: 'N-240', way: 'INCREASING', from: 4.2, to: 12 }]),
+    ).toEqual(['N-240']);
+    expect(roads.list()).toHaveLength(MAX_FOLLOWED);
+    expect(roads.list()[0]).toEqual({ road: 'N-240', way: 'INCREASING', from: 4.2, to: 12 });
   });
 
   it('reads the roads followed before stretches existed as followed whole', () => {

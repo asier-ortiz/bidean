@@ -516,6 +516,7 @@
     "trip.noRoads": " Este trayecto no pasa por ninguna carretera de las que Bidean tiene datos. ",
     "trip.wholeRoad": "Toda la carretera",
     "trip.already": "Ya la sigues",
+    "trip.widens": "Sigues solo una parte: se ampliará",
     "trip.seeRoad": "Ver la {$INTERPOLATION}",
     "trip.other": " Y {$INTERPOLATION} km más por calles y otras vías. ",
     "trip.follow": "Seguir este trayecto",

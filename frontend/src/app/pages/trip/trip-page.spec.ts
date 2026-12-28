@@ -246,6 +246,33 @@ describe('TripPage', () => {
     );
   });
 
+  it('widens a road followed along less than the drive needs, and says it will', async () => {
+    const followed = TestBed.inject(FollowedRoads);
+    followed.followAll([{ road: 'N-622', way: 'INCREASING', from: 5, to: 10 }]);
+    const harness = await openWithDrive();
+    followed.loaded.set(true);
+    harness.detectChanges();
+    const page = harness.routeNativeElement!;
+    const boxes = [...page.querySelectorAll<HTMLInputElement>('.list input[type=checkbox]')];
+
+    // Followed, but not all that this drive goes along: it can be left out like any other.
+    expect(text(page.querySelectorAll('.list li .road')[0])).toContain(
+      'Sigues solo una parte: se ampliará',
+    );
+    expect(text(page.querySelectorAll('.list li .road')[0])).not.toContain('Ya la sigues');
+    expect(boxes.map((box) => box.disabled)).toEqual([false, false, false]);
+
+    page.querySelector<HTMLButtonElement>('button.follow')!.click();
+    await harness.fixture.whenStable();
+
+    expect(followed.list()[0]).toEqual({ road: 'N-622', way: 'INCREASING', from: 3.7, to: 23.6 });
+    expect(followed.list()).toHaveLength(3);
+    expect(said.at(-1)?.text).toBe('Sigues 3 carreteras de tu trayecto');
+    // And now it takes in the drive: it says so, and stays as it is.
+    harness.detectChanges();
+    expect(text(page.querySelectorAll('.list li .road')[0])).toContain('Ya la sigues');
+  });
+
   it('offers the other way of making the drive, and shows the roads of the one chosen', async () => {
     const harness = await openWithDrive({ routes: [byTheToll, offTheToll] });
     const page = harness.routeNativeElement!;
