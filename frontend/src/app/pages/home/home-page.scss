@@ -94,16 +94,12 @@ h1 {
   color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-body-large);
 }
-// On a phone, smaller; and to whoever follows roads, who knows what the site is, not said again:
-// their roads take its place on the first screen.
+// On a phone, smaller. Said to everybody: not saying it again to whoever follows roads was tried,
+// and the page read as if a part of it were missing.
 @media (max-width: 599px) {
   .lead {
     margin-bottom: 1rem;
     font: var(--mat-sys-body-medium);
-  }
-  .follows .lead,
-  :host-context([data-follows]) .unread .lead {
-    display: none;
   }
 }
 
