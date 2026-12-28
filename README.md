@@ -279,7 +279,9 @@ make down
 ```
 
 Caddy is the only service with published ports: it serves the pages and `/api`, and never
-`/actuator`, whose health and metrics stay on the internal network.
+`/actuator`, whose health and metrics stay on the internal network, as does the routing engine.
+`make up` builds the engine's image with the Basque Country's own map, a 70 MB download the first
+time.
 
 | Variable | Used by | Purpose |
 |---|---|---|
@@ -306,7 +308,7 @@ What keeps it standing there, in short:
 
 - **Limits**: one address may ask the API for 1,200 requests a minute and the page server for 120
   pages, and hold 100 live streams at once; past that it is answered `429`. Each service has a
-  ceiling on its memory, sized for a host with 4 GB.
+  ceiling on its memory: 5 GB between them all, on a server of 8.
 - **Health**: `/api/v1/meta/health` is the one to point an uptime monitor at. It answers `200` while
   every feed is fresh and no event is stuck, and `503` otherwise, saying what is wrong.
 - **Metrics**: Prometheus and a Grafana dashboard that comes provisioned: how old each feed is, the
@@ -324,7 +326,7 @@ api/        The OpenAPI contract: written and checked by a backend test, read by
 backend/    Spring Boot API (Maven), one package per application module
 frontend/   Angular app with server-side rendering, localized into es, eu and en
 router/     The image of the routing engine: OSRM with OpenStreetMap's roads of the Basque Country
-            and around, prepared for it (not in the stack yet)
+            and around, prepared for it (in the stack, with nothing asking it yet)
 e2e/        Playwright and axe-core tests of the whole stack
 infra/      Caddy, Prometheus, Grafana, the WireMock feeds of the end-to-end stack, and the server's
             scripts and timers (infra/server)

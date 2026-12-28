@@ -80,6 +80,7 @@ As root on a fresh server, from a machine whose SSH key is meant to manage it.
 cd /opt/bidean
 docker compose ps                         # what runs, and whether it is healthy
 docker compose logs --tail 100 backend    # a service's last lines
+docker stats --no-stream                  # what each service uses, of its ceiling
 systemctl list-timers 'bidean-*'          # when the next update check and copy run
 journalctl -u bidean-update -n 20         # what the last update checks did
 journalctl -u bidean-backup -n 5          # the last copies
@@ -98,6 +99,12 @@ page tells visitors so. Keep it that way when adding anything that writes logs.
   release starts, the pages are down only for the seconds their own server takes; the API, and with
   it the data, for as long as the backend takes, from half a minute to three on a busy evening. The
   pages say the data is not coming and try again on their own.
+- **The routing engine's map** is the one in the image `compose.prod.yaml` names, by a tag that
+  says its month (`2026.12.3`: December 2026, the workflow's third run). GitHub builds a new image
+  on the third of each month (`.github/workflows/router.yml`), and the server moves to it with the
+  release that follows a change of that tag. `docker compose images router` says which one runs.
+  Its package on GHCR has to be public, like the other two: a server that cannot pull one of a
+  release's images stays on the release it runs.
 - **Going back** to an earlier release: set `BIDEAN_VERSION` in `.env`, `git checkout` its tag and
   `docker compose up --detach --no-build`. Only if the newer one changed nothing in the database: a
   release's migrations do not undo themselves.

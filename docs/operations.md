@@ -26,7 +26,13 @@ gives the server's network IPv6, so that they keep their own.
 
 Each service also has a ceiling on its memory (`mem_limit` in `compose.yaml`), so that one of them
 growing, under a burst of requests or by a fault, is restarted on its own instead of taking the
-machine and the rest with it. They are sized for a host with 4 GB.
+machine and the rest with it. They add up to 5 GB, Prometheus and Grafana included, on a server
+of 8.
+
+Nothing reaches the routing engine from outside: it publishes no port and Caddy routes nothing to
+it, and only the backend is to ask it. It runs as a user without privileges on a read-only file
+system, with one core of the server's four at most, refuses a request of more than three places
+([data-sources.md](data-sources.md)) and writes no request down.
 
 ## Health and version
 

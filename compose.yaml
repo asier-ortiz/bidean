@@ -1,4 +1,5 @@
-# The whole of Bidean: PostGIS, the API, the server-rendered web app and Caddy in front of them.
+# The whole of Bidean: PostGIS, the API, the routing engine, the server-rendered web app and Caddy in
+# front of them.
 #   cp .env.example .env    # then fill it in
 #   make up                 # https://localhost
 # Profiles: observability (Prometheus and Grafana on http://localhost:3000).
@@ -7,9 +8,10 @@
 #
 # Every service has a ceiling on its memory (mem_limit), so that one of them growing, under a burst of
 # requests or by a fault, is restarted on its own instead of taking the machine and the rest with it.
-# They are sized for a host with 4 GB: about 2.8 GB between the four services of the site, and 1.4 GB
-# more with the observability profile, which fits because what each uses at rest is a fraction of its
-# ceiling (a quarter to a half, measured after a burst of requests).
+# They add up to about 3.5 GB between the five services of the site, and 1.4 GB more with the
+# observability profile: 5 GB of the server's 8 (docs/deploy.md) with every one of them at its
+# ceiling at once, and what each uses at rest is a fraction of its own (a quarter to a half, measured
+# after a burst of requests).
 name: bidean
 
 services:
@@ -61,6 +63,30 @@ services:
     # The JVM takes three quarters of it for its heap (the image's MaxRAMPercentage); the rest is for
     # what Java keeps outside the heap, which a tighter ceiling would leave short when the heap fills.
     mem_limit: 1280m
+    restart: unless-stopped
+
+  # The routing engine: OSRM with its map inside (router/Dockerfile), which says along which roads a
+  # drive between two places goes. Nothing asks it yet, and only the backend is to: it publishes no
+  # port, and Caddy routes nothing to it.
+  router:
+    # Built here with the Basque Country's own map, a 70 MB download the first time: enough to try
+    # it. A server runs the published image, whose map reaches some 50 km further (compose.prod.yaml).
+    image: ${BIDEAN_IMAGES:-bidean}/bidean-router:local
+    build:
+      context: ./router
+      args:
+        EXTRACT: pais-vasco
+    environment:
+      # It writes no request down: its own health check alone would be 5,760 lines a day in the logs.
+      DISABLE_ACCESS_LOGGING: "1"
+    # Its map is in the image: it has nothing to write, and needs no privilege.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    # One core of the server's four at most, however much it is asked. With the published map it
+    # starts at some 250 MB, and was seen to take 530 with eight clients asking at once.
+    cpus: 1.0
+    mem_limit: 768m
     restart: unless-stopped
 
   frontend:

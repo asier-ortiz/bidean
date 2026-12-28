@@ -53,6 +53,11 @@ services:
       wiremock:
         condition: service_healthy
 
+  # No routing engine in this stack: nothing asks it yet, and what does will ask WireMock here, as
+  # with the feeds. Under a profile that nothing names, it is neither built nor started.
+  router:
+    profiles: [router]
+
   caddy:
     # One TCP port, and so no HTTP/3: Caddy is told not to offer it (infra/caddy/Caddyfile), or its
     # answers would send browsers to look for it on UDP port 443, which is not this stack's.
