@@ -9,7 +9,7 @@ NPM := cd frontend && npm
 
 .DEFAULT_GOAL := help
 .PHONY: kilometre-posts help backend frontend test test-backend test-frontend lint format openapi client build i18n clean \
-	up down logs observability e2e e2e-up e2e-test e2e-down e2e-safari
+	up down logs observability router e2e e2e-up e2e-test e2e-down e2e-safari
 
 # The end-to-end stack: compose.yaml with WireMock in place of the real feeds, under its own project name.
 # Its passwords are generated once into a git-ignored file, which the tests read too.
@@ -73,6 +73,10 @@ logs: ## Follow the stack's logs
 
 observability: ## Start the stack with Prometheus and Grafana (http://localhost:3000)
 	docker compose --profile observability up --build --detach --wait
+
+router: ## Build the routing engine's image with the Basque Country's own map (a 70 MB download) and check its answers
+	docker build --build-arg EXTRACT=pais-vasco --tag bidean/bidean-router:local router
+	sh router/check.sh bidean/bidean-router:local
 
 e2e: ## Run the end-to-end tests against a fresh stack, then remove it
 	$(MAKE) e2e-up

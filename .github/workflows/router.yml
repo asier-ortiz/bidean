@@ -1,0 +1,116 @@
+name: Router
+
+# The routing engine's image: OSRM with its map inside (router/Dockerfile). Built on the third of
+# every month, so that the map is never much older than that; when asked; and whenever its recipe
+# changes. Each time it is checked against what Bidean asks of it, and refused if Trivy finds a
+# fixable HIGH or CRITICAL vulnerability, before it is pushed to GHCR with an SBOM and build
+# provenance. A pull request builds and checks it, and publishes nothing.
+#
+# It is no part of a release, on purpose: fetching Spain's map from Geofabrik must not stand between
+# a fix and the server. compose.yaml names the image that runs, by its tag.
+on:
+  schedule:
+    - cron: '23 4 3 * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'router/**'
+      - '.github/workflows/router.yml'
+  pull_request:
+    paths:
+      - 'router/**'
+      - '.github/workflows/router.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: router-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/bidean-router
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # The month is the map's: a build in a new month fetches a new map, and one in the same month
+      # takes it from the cache. The tag is the month and this run's number, so that two images of
+      # one month tell apart and the newer one sorts last.
+      - name: Name the image after its month
+        id: name
+        run: |
+          echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+          echo "tag=$(date -u +%Y.%m).${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+
+      - name: Build the image to check it
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: router
+          build-args: MAP_MONTH=${{ steps.name.outputs.month }}
+          load: true
+          tags: ${{ env.IMAGE }}:check
+          cache-from: type=gha,scope=router
+          cache-to: type=gha,mode=max,scope=router
+
+      - name: Ask it what Bidean will
+        run: sh router/check.sh "$IMAGE:check"
+
+      # Refused when it is to be published; on a pull request only listed, as docker.yml does, so
+      # that a newly published CVE does not block a change to the recipe.
+      - name: Refuse fixable HIGH and CRITICAL vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}:check
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: ${{ github.event_name == 'pull_request' && '0' || '1' }}
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image tags and labels
+        if: github.event_name != 'pull_request'
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=${{ steps.name.outputs.tag }}
+            type=raw,value=latest
+
+      - name: Build and push, with SBOM and provenance
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: router
+          build-args: MAP_MONTH=${{ steps.name.outputs.month }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          sbom: true
+          provenance: mode=max
+          cache-from: type=gha,scope=router
+
+      - name: Say which image it is
+        if: github.event_name != 'pull_request'
+        run: echo "Published \`$IMAGE:${{ steps.name.outputs.tag }}\`. compose.yaml runs the one it names." >> "$GITHUB_STEP_SUMMARY"
