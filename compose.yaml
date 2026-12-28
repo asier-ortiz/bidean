@@ -57,6 +57,8 @@ services:
       BIDEAN_EUSKALMET_PRIVATE_KEY_FILE: ${BIDEAN_EUSKALMET_PRIVATE_KEY_FILE:+/run/secrets/euskalmet-private-key.pem}
       # What one address may ask of the API in a minute (see .env.example).
       BIDEAN_LIMITS_REQUESTSPERMINUTE: ${BIDEAN_REQUESTS_PER_MINUTE:-1200}
+      # The routing engine, below: it is asked which roads a drive goes along.
+      SPRING_HTTP_SERVICECLIENT_ROUTER_BASEURL: http://router:5000
     volumes:
       # The private key from where .env says it is on this machine, read-only; nothing when it says nothing.
       - ${BIDEAN_EUSKALMET_PRIVATE_KEY_FILE:-/dev/null}:/run/secrets/euskalmet-private-key.pem:ro
@@ -69,8 +71,9 @@ services:
     restart: unless-stopped
 
   # The routing engine: OSRM with its map inside (router/Dockerfile), which says along which roads a
-  # drive between two places goes. Nothing asks it yet, and only the backend is to: it publishes no
-  # port, and Caddy routes nothing to it.
+  # drive between two places goes. Only the backend asks it: it publishes no port, and Caddy routes
+  # nothing to it. The backend starts without it, and says that drives cannot be worked out while it
+  # does not answer.
   router:
     # Built here with the Basque Country's own map, a 70 MB download the first time: enough to try
     # it. A server runs the published image, whose map reaches some 50 km further (compose.prod.yaml).

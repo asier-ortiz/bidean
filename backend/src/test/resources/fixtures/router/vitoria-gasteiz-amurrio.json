@@ -1,0 +1,36 @@
+{
+ "code": "Ok",
+ "data_version": "2026-12-26T21:21:21Z",
+ "routes": [
+  {"distance": 42434.1, "duration": 2404.6, "weight_name": "routability", "legs": [{"distance": 42434.1, "duration": 2404.6, "summary": "N-622, A-624", "steps": [
+   {"distance":130.1,"name":"Mateo Benigno Moraza kalea","maneuver":{"type":"depart","location":[-2.672649,42.846983]},"intersections":[{"location":[-2.672649,42.846983],"classes":["restricted"]}]},
+   {"distance":37.1,"name":"Gernikako Estatutuaren kalea","maneuver":{"type":"turn","location":[-2.67107,42.846839]},"intersections":[{"location":[-2.67107,42.846839]}]},
+   {"distance":478.4,"name":"Olagibel kalea","maneuver":{"type":"new name","location":[-2.671061,42.846522]},"intersections":[{"location":[-2.671061,42.846522]}]},
+   {"distance":959.3,"name":"Herrandarren kalea","maneuver":{"type":"turn","location":[-2.665294,42.8458]},"intersections":[{"location":[-2.665294,42.8458]}]},
+   {"distance":27.7,"name":"Karlos I enperadorearen plaza","maneuver":{"type":"end of road","location":[-2.667186,42.854166]},"intersections":[{"location":[-2.667186,42.854166]}]},
+   {"distance":33.6,"name":"Karlos I enperadorearen plaza","maneuver":{"type":"fork","location":[-2.667066,42.854364]},"intersections":[{"location":[-2.667066,42.854364]}]},
+   {"distance":495.1,"name":"Errege-erregina katolikoen kalea","maneuver":{"type":"turn","location":[-2.667399,42.854356]},"intersections":[{"location":[-2.667399,42.854356]}]},
+   {"distance":271.2,"name":"Simon de Anda kalea","maneuver":{"type":"new name","location":[-2.673319,42.855303]},"intersections":[{"location":[-2.673319,42.855303]}]},
+   {"distance":259.2,"name":"Basoa kalea","maneuver":{"type":"new name","location":[-2.676459,42.854619]},"intersections":[{"location":[-2.676459,42.854619]}]},
+   {"distance":58.6,"name":"Basoa kalea","maneuver":{"type":"fork","location":[-2.679532,42.8552]},"intersections":[{"location":[-2.679532,42.8552]}]},
+   {"distance":378.2,"name":"Honduras kalea","maneuver":{"type":"turn","location":[-2.680043,42.855556]},"intersections":[{"location":[-2.680043,42.855556]}]},
+   {"distance":109,"name":"Latinoamerika plaza","maneuver":{"type":"turn","location":[-2.681391,42.858791]},"intersections":[{"location":[-2.681391,42.858791]}]},
+   {"distance":1366.4,"name":"Forondako atea","maneuver":{"type":"fork","location":[-2.681598,42.859597]},"intersections":[{"location":[-2.681598,42.859597]}]},
+   {"distance":19756.5,"name":"","ref":"N-622","maneuver":{"type":"fork","location":[-2.68908,42.870593]},"intersections":[{"location":[-2.68908,42.870593]}]},
+   {"distance":17.8,"name":"","maneuver":{"type":"fork","location":[-2.867832,42.964636]},"intersections":[{"location":[-2.867832,42.964636],"classes":["toll","motorway"]}]},
+   {"distance":848.4,"name":"","maneuver":{"type":"fork","location":[-2.868043,42.964678]},"intersections":[{"location":[-2.868043,42.964678],"classes":["toll","motorway"]}]},
+   {"distance":5998.1,"name":"","ref":"AP-68","maneuver":{"type":"merge","location":[-2.876502,42.968923]},"intersections":[{"location":[-2.876502,42.968923],"classes":["toll","motorway"]}]},
+   {"distance":1061,"name":"","maneuver":{"type":"off ramp","location":[-2.901957,43.010347]},"intersections":[{"location":[-2.901957,43.010347],"classes":["toll","motorway"]}]},
+   {"distance":447.5,"name":"","ref":"A-624","maneuver":{"type":"turn","location":[-2.910895,43.016413]},"intersections":[{"location":[-2.910895,43.016413]}]},
+   {"distance":8363.5,"name":"","ref":"A-624","maneuver":{"type":"turn","location":[-2.91416,43.0196]},"intersections":[{"location":[-2.91416,43.0196]}]},
+   {"distance":58.1,"name":"","maneuver":{"type":"roundabout","location":[-2.991822,43.047678]},"intersections":[{"location":[-2.991822,43.047678]}]},
+   {"distance":32.8,"name":"","maneuver":{"type":"exit roundabout","location":[-2.992324,43.047882]},"intersections":[{"location":[-2.992324,43.047882]}]},
+   {"distance":199,"name":"Ugarte kalea","ref":"A-624","maneuver":{"type":"turn","location":[-2.992723,43.047883]},"intersections":[{"location":[-2.992723,43.047883]}]},
+   {"distance":762.3,"name":"Bañuetaibar kalea","ref":"A-624","maneuver":{"type":"new name","location":[-2.994899,43.048677]},"intersections":[{"location":[-2.994899,43.048677]}]},
+   {"distance":160.7,"name":"Araba kalea","maneuver":{"type":"roundabout turn","location":[-2.998618,43.054064]},"intersections":[{"location":[-2.998618,43.054064]}]},
+   {"distance":124.4,"name":"Elexondo kalea","maneuver":{"type":"fork","location":[-2.99975,43.053291]},"intersections":[{"location":[-2.99975,43.053291]}]},
+   {"distance":0,"name":"Elexondo kalea","maneuver":{"type":"arrive","location":[-3.000515,43.052381]},"intersections":[{"location":[-3.000515,43.052381]}]}
+  ]}]}
+ ],
+ "waypoints": [{"name":"Mateo Benigno Moraza kalea","distance":31.71367891,"location":[-2.672649,42.846983]},{"name":"Elexondo kalea","distance":26.66332157,"location":[-3.000515,43.052381]}]
+}

@@ -5,13 +5,16 @@ import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.assertj.core.api.Assertions.within;
 
 import com.asierortiz.bidean.TestcontainersConfiguration;
+import com.asierortiz.bidean.shared.RoadCode;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import java.io.IOException;
 import java.time.Instant;
@@ -53,6 +56,7 @@ class FeedsIntegrationTests {
         registry.add("spring.http.serviceclient.euskadi.base-url", () -> feeds.baseUrl() + "/traffic/v1.0");
         registry.add("spring.http.serviceclient.overpass.base-url", () -> feeds.baseUrl() + "/api");
         registry.add("bidean.feeds.overpass.retry-delay", () -> "10ms");
+        registry.add("spring.http.serviceclient.router.base-url", () -> feeds.baseUrl() + "/router");
         registry.add("spring.http.serviceclient.euskalmet.base-url", feeds::baseUrl);
         registry.add("bidean.feeds.euskalmet.private-key-file", () -> EUSKALMET_KEY.toString());
         registry.add("bidean.feeds.euskalmet.login-id", () -> "0xfingerprint");
@@ -99,6 +103,9 @@ class FeedsIntegrationTests {
 
     @Autowired
     WeatherWarningFeed warnings;
+
+    @Autowired
+    RouteFeed routes;
 
     @Autowired
     OpenStreetMapImports osmImports;
@@ -378,6 +385,104 @@ class FeedsIntegrationTests {
                         .query(String.class)
                         .single())
                 .isEqualTo("OpenStreetMap returned 1 municipalities where there were 252");
+    }
+
+    @Test
+    void readsADriveFromTheRoutingEngineStretchByStretch() throws IOException {
+        feeds.stubFor(get(urlPathMatching("/router/route/v1/driving/.*"))
+                .willReturn(json(fixture("router/vitoria-gasteiz-amurrio.json"))));
+
+        List<FeedRoute> found = routes.routes(point(-2.6727, 42.8467), point(-3.0003, 43.0522), false);
+
+        assertThat(found).hasSize(1);
+        FeedRoute route = found.getFirst();
+        assertThat(route.metres()).isEqualTo(42434.1);
+        assertThat(route.seconds()).isEqualTo(2404.6);
+        assertThat(route.mapDate()).isEqualTo(java.time.LocalDate.of(2026, 12, 26));
+        // The roads in the order they are driven, each once: the streets at both ends and the slip
+        // roads between two roads carry no code.
+        assertThat(route.steps().stream().flatMap(step -> step.roads().stream()).distinct())
+                .extracting(RoadCode::value)
+                .containsExactly("N-622", "AP-68", "A-624");
+        assertThat(route.steps().stream()
+                        .filter(FeedRoute.Step::toll)
+                        .flatMap(step -> step.roads().stream())
+                        .distinct())
+                .extracting(RoadCode::value)
+                .containsExactly("AP-68");
+        // Each stretch ends where the next one starts, and they add up to the drive.
+        for (int i = 1; i < route.steps().size(); i++) {
+            assertThat(route.steps().get(i).from())
+                    .isEqualTo(route.steps().get(i - 1).to());
+        }
+        assertThat(route.steps().stream().mapToDouble(FeedRoute.Step::metres).sum())
+                .isCloseTo(route.metres(), within(1.0));
+        assertThat(route.steps().getFirst().from().getX()).isEqualTo(-2.672649);
+
+        // What it is asked: the two places, to a metre, and nothing of the engine's that is not read.
+        var asked = feeds.findAll(getRequestedFor(urlPathMatching("/router/route/v1/driving/.*")));
+        assertThat(asked).hasSize(1);
+        assertThat(java.net.URLDecoder.decode(
+                        asked.getFirst().getUrl().replaceAll("\\?.*", ""), java.nio.charset.StandardCharsets.UTF_8))
+                .isEqualTo("/router/route/v1/driving/-2.67270,42.84670;-3.00030,43.05220");
+        feeds.verify(getRequestedFor(urlPathMatching("/router/route/v1/driving/.*"))
+                .withQueryParam("steps", equalTo("true"))
+                .withQueryParam("overview", equalTo("false"))
+                .withQueryParam("alternatives", equalTo("2"))
+                .withoutQueryParam("exclude"));
+    }
+
+    @Test
+    void readsEveryWayOfMakingADriveAndTheOldNationalRoadsByTheirNumber() throws IOException {
+        feeds.stubFor(get(urlPathMatching("/router/route/v1/driving/.*"))
+                .withQueryParam("exclude", equalTo("toll"))
+                .willReturn(json(fixture("router/bilbao-donostia.json"))));
+        feeds.stubFor(get(urlPathMatching("/router/route/v1/driving/-2.078.*"))
+                .willReturn(json(fixture("router/tolosa-bilbao.json"))));
+
+        // Off the toll roads is asked of the engine, which has two ways here.
+        assertThat(routes.routes(point(-2.935, 43.263), point(-1.9812, 43.3183), true))
+                .hasSize(2);
+        // OpenStreetMap writes N-I on the old national road, which the feeds publish as the N-1, and
+        // N-637 on the Txorierri corridor, which is the BI-30 here. Between the first two it goes
+        // along the autovía from Beasain to Bergara, under whichever of its names is the page's.
+        assertThat(routes.routes(point(-2.078, 43.135), point(-2.935, 43.263), false).getFirst().steps().stream()
+                        .flatMap(step -> step.roads().stream())
+                        .distinct())
+                .extracting(RoadCode::value)
+                .hasSize(6)
+                .containsSubsequence("N-1", "AP-1", "AP-8", "BI-30", "BI-626")
+                .doesNotContain("N-I", "N-637");
+    }
+
+    @Test
+    void hasNoWayWhereTheEngineFindsNone() {
+        feeds.stubFor(get(urlPathMatching("/router/route/v1/driving/.*"))
+                .willReturn(json("{\"code\":\"NoRoute\",\"message\":\"No route found between points\"}")
+                        .withStatus(400)));
+
+        assertThat(routes.routes(point(-2.6727, 42.8467), point(-3.0003, 43.0522), false))
+                .isEmpty();
+    }
+
+    @Test
+    void saysThatTheRoutingEngineCannotBeAsked() {
+        feeds.stubFor(get(urlPathMatching("/router/route/v1/driving/.*"))
+                .willReturn(json("{\"code\":\"TooBig\",\"message\":\"Too many places\"}")
+                        .withStatus(400)));
+        assertThatExceptionOfType(FeedUnavailableException.class)
+                .isThrownBy(() -> routes.routes(point(-2.6727, 42.8467), point(-3.0003, 43.0522), false));
+
+        feeds.resetAll();
+        feeds.stubFor(get(urlPathMatching("/router/route/v1/driving/.*"))
+                .willReturn(aResponse().withStatus(503)));
+        assertThatExceptionOfType(FeedUnavailableException.class)
+                .isThrownBy(() -> routes.routes(point(-2.6727, 42.8467), point(-3.0003, 43.0522), false));
+    }
+
+    private static org.locationtech.jts.geom.Point point(double longitude, double latitude) {
+        return new org.locationtech.jts.geom.GeometryFactory(new org.locationtech.jts.geom.PrecisionModel(), 4326)
+                .createPoint(new org.locationtech.jts.geom.Coordinate(longitude, latitude));
     }
 
     private Instant publishedAt(String feed) {

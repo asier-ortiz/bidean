@@ -164,7 +164,7 @@ cryptography, without a library.
 
 ### A modular monolith
 
-One application to deploy, thirteen modules inside. Spring Modulith checks their boundaries: a test
+One application to deploy, fourteen modules inside. Spring Modulith checks their boundaries: a test
 fails the build when a module reaches into another's internals, or when two depend on each other in a
 cycle.
 
@@ -180,6 +180,7 @@ cycle.
 | `passes` | The state of the mountain passes, from the Traffic Directorate's winter bulletin |
 | `weather` | Euskalmet's official warnings that matter on the road |
 | `live` | Relays incident changes to the open pages as server-sent events |
+| `trips` | Which roads a drive between two places goes along, asked of Bidean's own routing engine and told by the roads that have a page, with the kilometres driven on each |
 | `alerts` | Anonymous Web Push subscriptions, and who is told of what |
 | `admin` | Behind a login: the state of each feed, the imports, the live streams and alerts, and the events still waiting for a listener |
 | `shared` | A small shared kernel of value objects: road codes, kilometre points, directions |
@@ -327,7 +328,7 @@ api/        The OpenAPI contract: written and checked by a backend test, read by
 backend/    Spring Boot API (Maven), one package per application module
 frontend/   Angular app with server-side rendering, localized into es, eu and en
 router/     The image of the routing engine: OSRM with OpenStreetMap's roads of the Basque Country
-            and around, prepared for it (in the stack, with nothing asking it yet)
+            and around, prepared for it. In the stack, where the backend alone asks it
 e2e/        Playwright and axe-core tests of the whole stack
 infra/      Caddy, Prometheus, Grafana, the WireMock feeds of the end-to-end stack, and the server's
             scripts and timers (infra/server)

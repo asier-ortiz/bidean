@@ -1,0 +1,481 @@
+package com.asierortiz.bidean.trips;
+
+import com.asierortiz.bidean.feeds.FeedRoute;
+import com.asierortiz.bidean.history.KilometreIndex;
+import com.asierortiz.bidean.history.NearestKilometre;
+import com.asierortiz.bidean.shared.GeoJson.MultiLineStringGeometry;
+import com.asierortiz.bidean.shared.RoadCode;
+import com.asierortiz.bidean.shared.TravelDirection;
+import com.asierortiz.bidean.trips.Trip.TripRoute;
+import com.asierortiz.bidean.trips.Trip.TripStretch;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import org.jspecify.annotations.Nullable;
+import org.locationtech.jts.geom.LineString;
+import org.locationtech.jts.geom.Point;
+import org.locationtech.jts.simplify.DouglasPeuckerSimplifier;
+
+/**
+ * Tells a drive in Bidean's terms. Of everything the routing engine drives along, it keeps the roads
+ * Bidean knows, each as one stretch, with the kilometre points at which the drive joins and leaves
+ * it and the way it is driven. A road driven for less than half a kilometre is left out: the last
+ * metres into a town are along three roads as often as along one.
+ *
+ * <p>The map and the feeds do not always call a road the same. What counts is what the feeds call
+ * it, since it is under that name that an incident on it is published: so a stretch is told under
+ * the name the map gives it only where that road's kilometre points lie along it, and otherwise
+ * under the name of the road whose kilometre points do. Four cases were found on the first drives
+ * tried against the real kilometre points, on 28 Dec 2026:
+ *
+ * <ul>
+ *   <li>a road that changes its name on the way: eastbound from Bilbao the map writes A-8 on one
+ *       carriageway for 40 km, where the A-8's kilometre points go no farther than its kilometre
+ *       106 and the AP-8's carry on from there;
+ *   <li>a carriageway with two names, of which the feeds use one: between Donostia/San Sebastián and
+ *       Irun the map writes AP-1 and AP-8, and the AP-1's kilometre points are 45 km away;
+ *   <li>a road with no code on the map, or none that is one: westbound from Donostia/San Sebastián
+ *       47 km of the AP-8 carried {@code DO} for a code;
+ *   <li>kilometre points that do not span what was driven: 12.4 km of the N-240 from Vitoria-Gasteiz
+ *       towards Durango, where those found at its two ends are 6.4 apart. The road then counts as a
+ *       whole, so that more is told of than is driven, never less.
+ * </ul>
+ */
+final class TripPlanner {
+
+    /** A road driven for less than this is not told. */
+    static final double SHORTEST_STRETCH_METRES = 500;
+
+    /**
+     * Two parts of one road with no more than this driven between them are one stretch: a roundabout
+     * carries no road's code, and neither does a town crossed along its streets. Farther apart, the
+     * drive left the road and came back to it, and what lies between was not driven.
+     */
+    static final double JOINED_WITHIN_METRES = 2000;
+
+    /**
+     * The end of a stretch is on the road the map names when it lies this near the line of that road's
+     * kilometre points: they are a kilometre apart, the road bends between them, and the first of them
+     * may be some way along it.
+     */
+    static final double ON_ITS_ROAD_WITHIN_METRES = 2000;
+
+    /** A road the map does not name is the one driven only when its kilometre points pass this near. */
+    static final double ON_ANOTHER_WITHIN_METRES = 300;
+
+    /**
+     * A stretch the map gives no road code is looked at only from this length: a motorway whose code
+     * the map lacks, or has mistyped, goes on for kilometres, and a street or a slip road beside a
+     * road does not.
+     */
+    static final double UNNAMED_FROM_METRES = 2000;
+
+    /**
+     * Along a road's course from one point to another, to draw a stretch with; empty where the road's
+     * course is not known, or passes by neither point.
+     */
+    @FunctionalInterface
+    interface Courses {
+        Optional<LineString> between(RoadCode road, Point from, Point to);
+    }
+
+    /** How far the line a stretch is drawn with may stray from the road's course, in degrees: some ten metres. */
+    static final double LINE_TOLERANCE_DEGREES = 0.0001;
+
+    private final Set<RoadCode> known;
+    private final KilometreIndex kilometres;
+    private final Courses courses;
+
+    private TripPlanner(Set<RoadCode> known, KilometreIndex kilometres, Courses courses) {
+        this.known = known;
+        this.kilometres = kilometres;
+        this.courses = courses;
+    }
+
+    /**
+     * @param known the roads Bidean has a page for: nothing is told of any other
+     * @param kilometres where each road's kilometre points are
+     * @param courses where each road runs, to draw each stretch along it
+     */
+    static TripRoute plan(FeedRoute route, Set<RoadCode> known, KilometreIndex kilometres, Courses courses) {
+        return new TripPlanner(known, kilometres, courses).plan(route);
+    }
+
+    /** The roads of a way of making the drive, in order: two ways along the same roads are one. */
+    static List<String> roads(TripRoute route) {
+        return route.stretches().stream().map(TripStretch::road).toList();
+    }
+
+    private TripRoute plan(FeedRoute route) {
+        List<FeedRoute.Step> steps = route.steps();
+        List<Run> runs = runs(steps);
+
+        // First the roads whose own kilometre points lie along the stretch the map gives them.
+        Map<Run, Told> onItsRoad = new HashMap<>();
+        Set<Integer> placed = new HashSet<>();
+        for (Run run : runs) {
+            onItsRoad(run).ifPresent(told -> {
+                onItsRoad.put(run, told);
+                placed.addAll(run.steps);
+            });
+        }
+        List<Told> told = new ArrayList<>();
+        for (Run run : runs) {
+            Told own = onItsRoad.get(run);
+            if (own != null) {
+                told.add(own);
+            } else if (!placed.containsAll(run.steps)) {
+                told.addAll(otherwise(run));
+            }
+            // Else a carriageway with two names, known here by the other one: told once, under that.
+        }
+        told.sort(Comparator.comparingDouble(Told::startsAt));
+
+        List<TripStretch> stretches = new ArrayList<>();
+        Set<Integer> along = new HashSet<>();
+        for (Told stretch : joined(told)) {
+            if (stretch.metres() >= SHORTEST_STRETCH_METRES) {
+                stretches.add(stretch.stretch(courses));
+                along.addAll(stretch.steps());
+            }
+        }
+        // By its steps, so that a carriageway two roads share is not counted twice.
+        double metres = along.stream().mapToDouble(i -> steps.get(i).metres()).sum();
+        return new TripRoute(
+                tenths(route.metres() / 1000),
+                (int) Math.round(route.seconds() / 60),
+                steps.stream().anyMatch(FeedRoute.Step::toll),
+                List.copyOf(stretches),
+                tenths(Math.max(0, route.metres() - metres) / 1000));
+    }
+
+    /** Each known road as the map names it along the drive, from where the drive joins it to where it leaves it. */
+    private List<Run> runs(List<FeedRoute.Step> steps) {
+        List<Run> runs = new ArrayList<>();
+        Map<RoadCode, Run> latest = new HashMap<>();
+        double driven = 0;
+        for (int i = 0; i < steps.size(); i++) {
+            FeedRoute.Step step = steps.get(i);
+            for (RoadCode road : roads(step)) {
+                if (!known.contains(road)) {
+                    continue;
+                }
+                Run run = latest.get(road);
+                if (run == null || driven - run.endsAt > JOINED_WITHIN_METRES) {
+                    run = new Run(road, step.from(), driven);
+                    runs.add(run);
+                    latest.put(road, run);
+                }
+                run.to = step.to();
+                run.metres += step.metres();
+                run.endsAt = driven + step.metres();
+                run.steps.add(i);
+            }
+            driven += step.metres();
+        }
+        return runs;
+    }
+
+    /**
+     * The roads a step is driven along: those whose code the map gives it, or, for a long one the map
+     * gives none, the road whose kilometre points lie along it, if one's do.
+     */
+    private List<RoadCode> roads(FeedRoute.Step step) {
+        if (!step.roads().isEmpty() || step.metres() < UNNAMED_FROM_METRES) {
+            return step.roads();
+        }
+        return another(
+                        null,
+                        step.from(),
+                        step.to(),
+                        step.metres() / 1000,
+                        ON_ANOTHER_WITHIN_METRES,
+                        ON_ANOTHER_WITHIN_METRES)
+                .map(along -> List.of(along.road()))
+                .orElse(List.of());
+    }
+
+    /** The stretch under the name the map gives it, when that road's kilometre points lie along it. */
+    private Optional<Told> onItsRoad(Run run) {
+        Optional<NearestKilometre> from = kilometres.kilometreAt(run.road, run.from);
+        Optional<NearestKilometre> to = kilometres.kilometreAt(run.road, run.to);
+        if (from.isEmpty() || to.isEmpty()) {
+            return Optional.empty();
+        }
+        boolean along = from.get().metres() <= ON_ITS_ROAD_WITHIN_METRES
+                && to.get().metres() <= ON_ITS_ROAD_WITHIN_METRES
+                && plausible(Math.abs(to.get().km() - from.get().km()), run.metres / 1000);
+        return along ? Optional.of(run.told(run.road, from.get(), to.get())) : Optional.empty();
+    }
+
+    /**
+     * A stretch whose road's kilometre points do not lie along it: under two names when the road
+     * changes its name on the way, under another when another road's kilometre points lie along it,
+     * and else as the road the map names, as a whole.
+     */
+    private List<Told> otherwise(Run run) {
+        Optional<NearestKilometre> from = kilometres.kilometreAt(run.road, run.from);
+        Optional<NearestKilometre> to = kilometres.kilometreAt(run.road, run.to);
+        if (from.isPresent() && to.isPresent()) {
+            boolean joins = from.get().metres() <= ON_ITS_ROAD_WITHIN_METRES;
+            boolean leaves = to.get().metres() <= ON_ITS_ROAD_WITHIN_METRES;
+            if (joins != leaves) {
+                List<Told> two = changingName(run, from.get(), to.get(), joins);
+                if (!two.isEmpty()) {
+                    return two;
+                }
+            }
+        }
+        return List.of(another(
+                        run.road,
+                        run.from,
+                        run.to,
+                        run.metres / 1000,
+                        ON_ANOTHER_WITHIN_METRES,
+                        ON_ANOTHER_WITHIN_METRES)
+                .map(other -> run.told(other.road(), other.from(), other.to()))
+                .orElseGet(run::whole));
+    }
+
+    /**
+     * A stretch that starts on the road the map names and ends beyond its last kilometre point, or
+     * the other way round: the named road as far as its kilometre points go, and from there the road
+     * whose kilometre points carry on to the other end. Empty when no road's do.
+     *
+     * @param joins whether it is the start that is on the named road
+     */
+    private List<Told> changingName(Run run, NearestKilometre from, NearestKilometre to, boolean joins) {
+        NearestKilometre onIt = joins ? from : to;
+        // The nearest of its kilometre points to the other end is the last it has that way.
+        double last = (joins ? to : from).km();
+        double own = Math.abs(last - onIt.km());
+        double driven = run.metres / 1000;
+        Optional<Point> turn = kilometres.locate(run.road, last);
+        if (turn.isEmpty() || own > driven + 1) {
+            return List.of();
+        }
+        double rest = Math.max(0, driven - own);
+        Optional<Placed> carriesOn = joins
+                ? another(run.road, turn.get(), run.to, rest, ON_ITS_ROAD_WITHIN_METRES, ON_ANOTHER_WITHIN_METRES)
+                : another(run.road, run.from, turn.get(), rest, ON_ANOTHER_WITHIN_METRES, ON_ITS_ROAD_WITHIN_METRES);
+        if (carriesOn.isEmpty()) {
+            return List.of();
+        }
+        Placed other = carriesOn.get();
+        NearestKilometre end = new NearestKilometre(last, 0);
+        double ownMetres = Math.min(run.metres, own * 1000);
+        double restMetres = run.metres - ownMetres;
+        Set<Integer> steps = Set.copyOf(run.steps);
+        Point where = turn.get();
+        if (joins) {
+            double changes = run.startsAt + ownMetres;
+            return List.of(
+                    new Told(run.road, onIt, end, run.from, where, ownMetres, run.startsAt, changes, steps),
+                    new Told(
+                            other.road(),
+                            other.from(),
+                            other.to(),
+                            where,
+                            run.to,
+                            restMetres,
+                            changes,
+                            run.endsAt,
+                            steps));
+        }
+        double changes = run.startsAt + restMetres;
+        return List.of(
+                new Told(
+                        other.road(),
+                        other.from(),
+                        other.to(),
+                        run.from,
+                        where,
+                        restMetres,
+                        run.startsAt,
+                        changes,
+                        steps),
+                new Told(run.road, end, onIt, where, run.to, ownMetres, changes, run.endsAt, steps));
+    }
+
+    /**
+     * The known road, other than the one the map names, whose kilometre points lie along a stretch:
+     * near both its ends, and as far apart there as the stretch is long. The nearest, when several do.
+     *
+     * @param named the road the map names there; null when it names none
+     */
+    private Optional<Placed> another(
+            @Nullable RoadCode named, Point from, Point to, double drivenKm, double fromWithin, double toWithin) {
+        Placed best = null;
+        for (RoadCode road : known) {
+            if (road.equals(named)) {
+                continue;
+            }
+            Optional<NearestKilometre> start = kilometres.kilometreAt(road, from);
+            Optional<NearestKilometre> end = kilometres.kilometreAt(road, to);
+            if (start.isEmpty()
+                    || end.isEmpty()
+                    || start.get().metres() > fromWithin
+                    || end.get().metres() > toWithin
+                    || !plausible(Math.abs(end.get().km() - start.get().km()), drivenKm)) {
+                continue;
+            }
+            Placed found = new Placed(road, start.get(), end.get());
+            if (best == null
+                    || found.off() < best.off()
+                    || (found.off() == best.off() && road.compareTo(best.road()) < 0)) {
+                best = found;
+            }
+        }
+        return Optional.ofNullable(best);
+    }
+
+    /** Consecutive stretches of one road with little driven between them, as one. */
+    private static List<Told> joined(List<Told> told) {
+        List<Told> joined = new ArrayList<>();
+        Map<RoadCode, Integer> latest = new HashMap<>();
+        for (Told stretch : told) {
+            Integer at = latest.get(stretch.road());
+            if (at != null && stretch.startsAt() - joined.get(at).endsAt() <= JOINED_WITHIN_METRES) {
+                joined.set(at, joined.get(at).with(stretch));
+            } else {
+                latest.put(stretch.road(), joined.size());
+                joined.add(stretch);
+            }
+        }
+        return joined;
+    }
+
+    /**
+     * Whether the kilometre points found at the two ends of a stretch can be believed: they are about
+     * as far apart as the stretch is long, give or take a kilometre and a quarter of it. Where a
+     * road's kilometres are counted from somewhere else, or are not known along the stretch, they
+     * are not.
+     */
+    static boolean plausible(double spanKm, double drivenKm) {
+        return spanKm >= 0.2 && Math.abs(spanKm - drivenKm) <= 1 + drivenKm / 4;
+    }
+
+    private static double tenths(double value) {
+        return Math.round(value * 10) / 10.0;
+    }
+
+    /** One road as the map names it along the drive. */
+    private static final class Run {
+
+        final RoadCode road;
+        final Point from;
+        final List<Integer> steps = new ArrayList<>();
+        /** How much of the drive was behind when it joined the road, and when it last left it. */
+        final double startsAt;
+
+        double endsAt;
+        Point to;
+        double metres;
+
+        Run(RoadCode road, Point from, double startsAt) {
+            this.road = road;
+            this.from = from;
+            this.to = from;
+            this.startsAt = startsAt;
+            this.endsAt = startsAt;
+        }
+
+        Told told(RoadCode as, NearestKilometre start, NearestKilometre end) {
+            return new Told(as, start, end, from, to, metres, startsAt, endsAt, Set.copyOf(steps));
+        }
+
+        Told whole() {
+            return new Told(road, null, null, from, to, metres, startsAt, endsAt, Set.copyOf(steps));
+        }
+    }
+
+    /** A road whose kilometre points lie along a stretch, with the nearest of them to each of its ends. */
+    private record Placed(RoadCode road, NearestKilometre from, NearestKilometre to) {
+
+        double off() {
+            return from.metres() + to.metres();
+        }
+    }
+
+    /**
+     * A stretch as it is told: under the name the feeds give the road, with the kilometre points at
+     * its two ends where they are known.
+     *
+     * @param starts where on the drive it starts
+     * @param ends where on the drive it ends
+     * @param steps the steps of the drive it is made of
+     */
+    private record Told(
+            RoadCode road,
+            @Nullable NearestKilometre from,
+            @Nullable NearestKilometre to,
+            Point starts,
+            Point ends,
+            double metres,
+            double startsAt,
+            double endsAt,
+            Set<Integer> steps) {
+
+        /**
+         * This stretch and one of the same road that starts no earlier, as one; as a whole when either
+         * is. What the two share of the drive is counted once: a carriageway with two names is told
+         * both as its own road and as where the other one carries on.
+         */
+        Told with(Told next) {
+            Set<Integer> both = new HashSet<>(steps);
+            both.addAll(next.steps);
+            boolean kilometres = from != null && to != null && next.from != null && next.to != null;
+            boolean further = next.endsAt > endsAt;
+            double length = next.endsAt - next.startsAt;
+            double shared = Math.max(0, Math.min(endsAt, next.endsAt) - next.startsAt);
+            double more = length <= 0 ? 0 : next.metres * (1 - Math.min(1, shared / length));
+            return new Told(
+                    road,
+                    kilometres ? from : null,
+                    kilometres ? (further ? next.to : to) : null,
+                    starts,
+                    further ? next.ends : ends,
+                    metres + more,
+                    startsAt,
+                    Math.max(endsAt, next.endsAt),
+                    both);
+        }
+
+        /**
+         * With each kilometre moved outwards by as far as its end lies from the line of the kilometre
+         * points: the drive joins a road before the first of them as often as on it, and what is told
+         * of has to take in all that is driven.
+         */
+        TripStretch stretch(Courses courses) {
+            double km = tenths(metres / 1000);
+            MultiLineStringGeometry line =
+                    courses.between(road, starts, ends).map(Told::lighter).orElse(null);
+            if (from == null || to == null) {
+                return new TripStretch(road.value(), null, null, null, km, line);
+            }
+            int way = to.km() > from.km() ? 1 : -1;
+            return new TripStretch(
+                    road.value(),
+                    tenths(Math.max(0, from.km() - way * from.metres() / 1000)),
+                    tenths(Math.max(0, to.km() + way * to.metres() / 1000)),
+                    way > 0 ? TravelDirection.INCREASING : TravelDirection.DECREASING,
+                    km,
+                    line);
+        }
+
+        /** The line without the vertices that move it less than some ten metres, as a map draws it. */
+        private static @Nullable MultiLineStringGeometry lighter(LineString line) {
+            LineString drawn =
+                    DouglasPeuckerSimplifier.simplify(line, LINE_TOLERANCE_DEGREES) instanceof LineString simpler
+                                    && !simpler.isEmpty()
+                            ? simpler
+                            : line;
+            return MultiLineStringGeometry.from(drawn.getFactory().createMultiLineString(new LineString[] {drawn}));
+        }
+    }
+}

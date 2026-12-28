@@ -435,8 +435,8 @@ Neither asks for a key, and both answer any website (`Access-Control-Allow-Origi
 Which roads a drive between two places goes along comes from OpenStreetMap too, worked out by OSRM,
 the Open Source Routing Machine (BSD 2-Clause), which Bidean runs itself: an image of its own
 (`router/Dockerfile`, published as `bidean-router`) carries the engine and the map prepared for it.
-Nothing asks it anything yet. It is the ground for a page where a visitor says from where to where
-they drive and is shown the roads to follow, which today they have to know by their codes.
+Only the backend asks it, for `/api/v1/trips`: the ground for a page where a visitor says from where
+to where they drive and is shown the roads to follow, which today they have to know by their codes.
 
 - **The map.** Geofabrik's daily extract of Spain (`download.geofabrik.de`, 1.4 GB), of which the
   Basque Country and some 50 km around it are kept: longitude -4.2 to -1.0, latitude 41.9 to 43.6,
@@ -456,8 +456,42 @@ they drive and is shown the roads to follow, which today they have to know by th
   is put those questions before it is published (`router/check.sh`), and has to answer that
   Vitoria-Gasteiz to Amurrio takes the N-622, and that Vitoria-Gasteiz to Bilbao off the toll roads
   takes no `AP-`.
+- **How its answer is read.** A drive comes as steps, each along one way of the map. Bidean keeps
+  the roads it has a page for, each as one stretch from where the drive joins it to where it leaves
+  it, and gives each end the road's kilometre point nearest to it, which says how much of the road is
+  driven and which way. A road driven for less than half a kilometre is left out, and so are the
+  streets, the slip roads and the roads without a page, counted together as the rest of the drive.
+  The engine is asked for two other ways besides its first choice (asked for one, it found none from
+  Bilbao to Donostia/San Sebastián, where asked for two it found one), and a second way is told only
+  when it goes along other roads.
+  Each stretch comes with a line to draw it by: the road's own course, as on the road's page, from
+  where the drive joins it to where it leaves it. The line of the drive itself, street by street, is
+  not given: Bidean tells which of its roads a drive takes, and is no route planner.
+- **Whose names count.** The feeds', since it is under them that an incident is published. The
+  map's codes are read as any feed's (its `N-I` is the N-1, its `N-637` the BI-30, its `BI-10` the
+  A-8), and then checked against the kilometre points: a stretch is told under the name the map
+  gives it only where that road's kilometre points lie along it, and otherwise under the name of the
+  road whose kilometre points do. The first drives tried against the real kilometre points, on
+  28 Dec 2026, on the map of the 26th, showed why:
+  - Eastbound from Bilbao the map writes A-8 on one carriageway for 40 km. The A-8's kilometre
+    points go no farther than its kilometre 106, and the AP-8's carry on from there: the drive to
+    Donostia/San Sebastián is told as the A-8 from 115.2 to 106 and the AP-8 from 106 to 27.1.
+  - Between Donostia/San Sebastián and Irun the map writes AP-1 and AP-8 on one carriageway, and
+    the AP-1's kilometre points are 45 km away: it is told as the AP-8 alone.
+  - Westbound from Donostia/San Sebastián 47 km of the AP-8 carried `DO` for a code. A stretch of
+    two kilometres or more with no code is told as the road whose kilometre points lie along it,
+    within 300 m of both its ends; shorter ones are streets and slip roads, and are not looked at.
+  - Towards Durango the N-240 is driven for 12.4 km out of Vitoria-Gasteiz, and the kilometre
+    points found at the two ends of that are 6.4 apart. Where they do not span about what was
+    driven, the road counts as a whole: more is then told of than is driven, never less. And where
+    an end lies off the line of the kilometre points, its kilometre is moved outwards by as much:
+    the N-622 towards Amurrio, joined 330 m before its fourth kilometre point, the first it has, is
+    told from 3.7.
 - **What it refuses.** A request of more than three places, whatever it asks for: a drive has two,
   and the engine does not start with a ceiling under three.
+- **What it is never asked.** About a point somebody chose: `/api/v1/trips` takes two places by
+  their slugs, among the cities, towns, villages and hamlets imported from OpenStreetMap, and a
+  visitor's position never reaches the server.
 - **Licence.** OpenStreetMap's data is © OpenStreetMap contributors, under the
   [ODbL](https://www.openstreetmap.org/copyright), and so is the database made from it that the
   image carries: anybody may take it from there under the same terms.

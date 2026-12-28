@@ -30,9 +30,17 @@ machine and the rest with it. They add up to 5 GB, Prometheus and Grafana includ
 of 8.
 
 Nothing reaches the routing engine from outside: it publishes no port and Caddy routes nothing to
-it, and only the backend is to ask it. It runs as a user without privileges on a read-only file
-system, with one core of the server's four at most, refuses a request of more than three places
+it, and only the backend asks it. It runs as a user without privileges on a read-only file system,
+with one core of the server's four at most, refuses a request of more than three places
 ([data-sources.md](data-sources.md)) and writes no request down.
+
+What reaches it through the backend is kept small too. An address may ask for 30 drives in ten
+minutes (`/api/v1/trips`), and is answered `429` past that; the server's own network is not counted,
+as in the other limits. The engine is asked four questions at once at the most, whoever asks: a fifth
+waits half a second for a turn and is answered `503` if none comes, as is any drive while the engine
+takes more than two seconds or does not answer. A drive worked out is kept for a day, 20,000 of them
+at the most, so that the same two places asked for again do not reach the engine. And a drive is
+asked for between two places the backend knows, by their slugs: never between coordinates.
 
 ## Health and version
 
@@ -75,6 +83,8 @@ Swagger UI and the API's description are served in development only; the descrip
 | `bidean_live_streams` | Pages connected to the live stream |
 | `bidean_push_notifications_total` | Notifications by outcome: sent, gone, failed |
 | `bidean_requests_refused_total` | Requests turned away, by the limit that did it: requests, streams, logins |
+| `bidean_trips_total` | Drives asked for, by how each went: served by the routing engine, cached, refused to an address over its limit, or unavailable |
+| `bidean_trips_engine_seconds` | How long the routing engine takes to work out a drive |
 
 Grafana's dashboard is provisioned from `infra/grafana`.
 

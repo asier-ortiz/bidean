@@ -1,6 +1,8 @@
 package com.asierortiz.bidean.courses;
 
+import com.asierortiz.bidean.feeds.FeedPlace;
 import com.asierortiz.bidean.shared.RoadCode;
+import java.util.List;
 import java.util.Optional;
 import org.locationtech.jts.geom.LineString;
 import org.locationtech.jts.geom.MultiLineString;
@@ -26,4 +28,7 @@ public interface RoadCourses {
 
     /** The town or village a point is named after, as the ends of a course are; empty when none lies near. */
     Optional<String> placeAt(Point point);
+
+    /** Every city, town, village and hamlet the last import brought, in no order; empty before the first. */
+    List<FeedPlace> places();
 }
