@@ -302,6 +302,8 @@ describe('TripPage', () => {
 
     boxes[2].click();
     harness.detectChanges();
+    // With something to follow, the button is one a phone holds at the foot of its screen.
+    expect(page.querySelector('.follow-bar')!.classList.contains('pinned')).toBe(true);
     page.querySelector<HTMLButtonElement>('button.follow')!.click();
     await harness.fixture.whenStable();
 
@@ -315,7 +317,8 @@ describe('TripPage', () => {
     // Nothing is left to follow: the button says why it does nothing.
     harness.detectChanges();
     expect(page.querySelector<HTMLButtonElement>('button.follow')!.disabled).toBe(true);
-    expect(text(page.querySelector('.roads > .note'))).toBe(
+    expect(page.querySelector('.follow-bar')!.classList.contains('pinned')).toBe(false);
+    expect(text(page.querySelector('.follow-note'))).toBe(
       'Ya sigues las carreteras de este trayecto, o las has desmarcado todas.',
     );
   });

@@ -527,7 +527,7 @@
     "trip.other": " And {$INTERPOLATION} km more along streets and other roads. ",
     "trip.follow": "Follow this trip",
     "trip.nothingToFollow": " You already follow the roads of this trip, or have unticked them all. ",
-    "trip.followNote": " Of each road, only the stretch you drive is followed, in your direction: the alerts will tell of what happens there. ",
+    "trip.followNote": " Of each road, only the stretch you drive is followed, in your direction: you are only alerted to what happens there. ",
     "trip.source": " Trip worked out on the OpenStreetMap map of {$INTERPOLATION}. ",
     "trip.mapLabel": "Map of your trip",
     "trip.otherRoad": "Of those, {$km} km along the {$road}, which Bidean has no data on.",

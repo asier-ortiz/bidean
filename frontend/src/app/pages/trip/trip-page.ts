@@ -193,6 +193,10 @@ export class TripPage {
       .filter((road) => !road.already && !this.leftOut().has(road.followed.road))
       .map((road) => road.followed),
   );
+  /** Whether the drive can be followed: the roads followed are read, and it would add to them. */
+  protected readonly canFollow = computed(
+    () => this.followed.loaded() && this.toFollow().length > 0,
+  );
 
   /** The roads of the drive that come with no line of what is driven: those are drawn whole. */
   private readonly whole = rxResource({
