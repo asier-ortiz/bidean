@@ -134,15 +134,18 @@ class CoursesModuleTests {
     }
 
     @Test
-    void readsThePlacesAloneAtStartupWhenTheStoredOnesAreFromBeforeTheDistricts() {
+    void readsThePlacesAloneAtStartupWhenTheStoredOnesAreFromBeforeASortOfThemWasAskedFor() {
+        FeedPlace zuia = PlacesTests.place("Zuia", FeedPlace.Kind.VILLAGE, -2.901, 43.001);
+        FeedPlace lakua = PlacesTests.place("Lakua", FeedPlace.Kind.QUARTER, -2.879, 43.002);
+        FeedPlace hospital = PlacesTests.place("Txagorritxuko ospitalea", FeedPlace.Kind.HOSPITAL, -2.690, 42.853);
         given(feed.ways()).willReturn(List.of(new FeedRoadWay(AP68, 1, line(-2.900, 43.000, -2.880, 43.000))));
         given(feed.places())
-                .willReturn(List.of(PlacesTests.place("Zuia", FeedPlace.Kind.VILLAGE, -2.901, 43.001)))
-                .willReturn(List.of(
-                        PlacesTests.place("Zuia", FeedPlace.Kind.VILLAGE, -2.901, 43.001),
-                        PlacesTests.place("Lakua", FeedPlace.Kind.QUARTER, -2.879, 43.002)));
+                // As a version from before the districts read them, and as one from before the hospitals.
+                .willReturn(List.of(zuia))
+                .willReturn(List.of(zuia, lakua))
+                .willReturn(List.of(zuia, lakua, hospital));
         imports.importNow();
-        assertThat(stored.hasDistricts()).isFalse();
+        assertThat(stored.hasEverySortOfPlace()).isFalse();
 
         // A version that asks for the districts starts over what an older one imported.
         CourseImport started = new CourseImport(feed, stored, outcomes, Duration.ofDays(30), true, Clock.systemUTC());
@@ -151,13 +154,49 @@ class CoursesModuleTests {
         // Done on a thread of its own: served once it has been stored and read back.
         await().atMost(Duration.ofSeconds(10)).until(() -> courses.places().size() == 2);
         assertThat(courses.places()).extracting(FeedPlace::name).containsExactlyInAnyOrder("Zuia", "Lakua");
-        assertThat(stored.hasDistricts()).isTrue();
+        // With the districts and without anything that is driven to, a sort is still missing.
+        assertThat(stored.hasEverySortOfPlace()).isFalse();
+
+        started.loadAndImportIfNone();
+        await().atMost(Duration.ofSeconds(10)).until(() -> courses.places().size() == 3);
+        assertThat(stored.hasEverySortOfPlace()).isTrue();
+        assertThat(count("place")).isEqualTo(1);
+        assertThat(count("trip_place")).isEqualTo(2);
         // The roads were asked for once: they keep their month.
         verify(feed, times(1)).ways();
 
         // And nothing is asked for at the next start.
         started.loadAndImportIfNone();
-        verify(feed, times(2)).places();
+        verify(feed, times(3)).places();
+    }
+
+    @Test
+    void asksForThePlacesAgainAtNightWhileASortOfThemIsMissing() {
+        FeedPlace zuia = PlacesTests.place("Zuia", FeedPlace.Kind.VILLAGE, -2.901, 43.001);
+        FeedPlace lakua = PlacesTests.place("Lakua", FeedPlace.Kind.QUARTER, -2.879, 43.002);
+        FeedPlace hospital = PlacesTests.place("Txagorritxuko ospitalea", FeedPlace.Kind.HOSPITAL, -2.690, 42.853);
+        given(feed.ways()).willReturn(List.of(new FeedRoadWay(AP68, 1, line(-2.900, 43.000, -2.880, 43.000))));
+        given(feed.places())
+                // What an older version read, then OpenStreetMap not answering, then all there is.
+                .willReturn(List.of(zuia))
+                .willThrow(new FeedUnavailableException("OpenStreetMap (Overpass) unavailable", null))
+                .willReturn(List.of(zuia, lakua, hospital));
+        imports.importNow();
+
+        // The roads were imported today and are not due; the places are asked for, and none comes.
+        imports.importWhenDue();
+        assertThat(courses.places()).extracting(FeedPlace::name).containsExactly("Zuia");
+        assertThat(stored.hasEverySortOfPlace()).isFalse();
+
+        // The night after, they do.
+        imports.importWhenDue();
+        assertThat(courses.places()).hasSize(3);
+        assertThat(stored.hasEverySortOfPlace()).isTrue();
+        verify(feed, times(1)).ways();
+
+        // And with every sort there, nothing is asked for until the roads are due.
+        imports.importWhenDue();
+        verify(feed, times(3)).places();
     }
 
     @Test

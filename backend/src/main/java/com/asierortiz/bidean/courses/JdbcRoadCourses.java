@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.LineString;
@@ -87,14 +88,15 @@ class JdbcRoadCourses implements RoadCourses {
 
     /**
      * Replaces every place with a new import's: the places of their own in one table, which names the
-     * roads' ends, and the districts in another, which a version from before them does not read.
+     * roads' ends, and the districts and what else a drive may end at in another, which a version from
+     * before them does not read.
      */
     @Transactional
     void replacePlaces(List<FeedPlace> places) {
         jdbc.sql("DELETE FROM place").update();
         jdbc.sql("DELETE FROM trip_place").update();
         for (FeedPlace place : places) {
-            jdbc.sql(place.kind().district() ? INSERT_TRIP_PLACE : INSERT_PLACE)
+            jdbc.sql(place.kind().standsAlone() ? INSERT_PLACE : INSERT_TRIP_PLACE)
                     .param("name", place.name())
                     .param("kind", place.kind().name())
                     .param("x", place.location().getX())
@@ -126,9 +128,21 @@ class JdbcRoadCourses implements RoadCourses {
                 .single();
     }
 
-    /** Whether the districts are there: an import from before they were asked for brought none. */
-    boolean hasDistricts() {
-        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM trip_place)")
+    /**
+     * Whether the places hold every sort that is asked for now: an import from before the districts
+     * were asked for brought none, and one from before the hospitals and the like, none of them.
+     */
+    boolean hasEverySortOfPlace() {
+        return holds(FeedPlace.Kind::district) && holds(FeedPlace.Kind::destination);
+    }
+
+    private boolean holds(Predicate<FeedPlace.Kind> sort) {
+        List<String> kinds = Arrays.stream(FeedPlace.Kind.values())
+                .filter(sort)
+                .map(Enum::name)
+                .toList();
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM trip_place WHERE kind IN (:kinds))")
+                .param("kinds", kinds)
                 .query(Boolean.class)
                 .single();
     }

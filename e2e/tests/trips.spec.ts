@@ -154,6 +154,35 @@ test('a drive may start at a district of a city, named with the city it is part 
   ).toBeVisible();
 });
 
+test('a drive may end at a hospital or an industrial estate, each said to be what it is', async ({
+  page,
+}) => {
+  await page.goto('/es/trayecto');
+  const to = page.getByRole('combobox', { name: 'Hasta' });
+  // Found by its Spanish name, which says what it is: shown under the name it goes by.
+  await to.fill('hospital universitario de cru');
+  await expect(
+    page.getByRole('option', {
+      name: /^Gurutzetako Unibertsitate Ospitalea\s+también llamado\s+Hospital Universitario de Cruces\s+·?\s*Barakaldo, Bizkaia$/,
+    }),
+  ).toBeVisible();
+
+  // Found by the name it goes by, what it is comes before where it is.
+  await to.fill('miram');
+  await page
+    .getByRole('option', {
+      name: /^Parque Tecnológico de Miramón\s+Zona industrial\s+·?\s*Donostia\/San Sebastián, Gipuzkoa$/,
+    })
+    .click();
+  await page.getByRole('combobox', { name: 'Desde' }).fill('amur');
+  await page.getByRole('option', { name: 'Amurrio' }).click();
+
+  await expect(page).toHaveURL(/\/es\/trayecto\?to=parque-tecnologico-de-miramon&from=amurrio$/);
+  const roads = page.getByRole('region', { name: 'Carreteras de tu trayecto' });
+  await expect(roads.getByRole('listitem')).toHaveCount(2);
+  await expectAccessible(page);
+});
+
 test('the API finds the places a name may mean', async ({ request }) => {
   const found = await request.get('/api/v1/places?q=amur');
   expect(found.status()).toBe(200);
@@ -186,11 +215,41 @@ test('the API finds the places a name may mean', async ({ request }) => {
       town: { slug: 'barakaldo', name: 'Barakaldo' },
       province: 'BIZKAIA',
     }),
+    // And after the place that goes by the name, the hospital that is called after it in Spanish.
+    expect.objectContaining({
+      name: 'Gurutzetako Unibertsitate Ospitalea',
+      otherNames: ['Hospital Universitario de Cruces'],
+      kind: 'HOSPITAL',
+    }),
   ]);
-  // By another of its names as well: Gurutzeta is Cruces in Basque.
+  // By another of its names as well, after what goes by the name typed: Gurutzeta is Cruces in
+  // Basque, and the hospital is called after it.
   const byOther = await (await request.get('/api/v1/places?q=gurutz')).json();
   expect(byOther).toEqual([
+    expect.objectContaining({ name: 'Gurutzetako Unibertsitate Ospitalea', kind: 'HOSPITAL' }),
     expect.objectContaining({ slug: 'cruces', name: 'Cruces', otherNames: ['Gurutzeta'] }),
+  ]);
+  // What is driven to and not lived in: the hospitals, and a university and industrial land large
+  // enough to be a campus and an estate, each with its municipality.
+  const hospitals = await (await request.get('/api/v1/places?q=ospitalea')).json();
+  expect(hospitals.map((place: { kind: string }) => place.kind)).toEqual([
+    'HOSPITAL',
+    'HOSPITAL',
+    'HOSPITAL',
+    'HOSPITAL',
+  ]);
+  const campus = await (await request.get('/api/v1/places?q=ibaeta')).json();
+  expect(campus).toContainEqual(
+    expect.objectContaining({
+      slug: 'euskal-herriko-unibertsitatea-ibaeta-campusa',
+      kind: 'CAMPUS',
+      town: { slug: 'donostia-san-sebastian', name: 'Donostia/San Sebastián' },
+      province: 'GIPUZKOA',
+    }),
+  );
+  const estate = await (await request.get('/api/v1/places?q=poligono 27')).json();
+  expect(estate).toEqual([
+    expect.objectContaining({ name: '27 industrialdea', kind: 'INDUSTRIAL' }),
   ]);
   // Listed after the villages and before the hamlets that start alike.
   const alike = await (await request.get('/api/v1/places?q=alt')).json();

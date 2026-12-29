@@ -20,7 +20,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/{version}/places")
 @Tag(
         name = "Places",
-        description = "The cities, towns, villages and hamlets a drive may start or end at, and their districts")
+        description = "The cities, towns, villages and hamlets a drive may start or end at, their districts, and "
+                + "the airports, hospitals, campuses and industrial estates")
 class PlaceController {
 
     /** They change with the monthly import, and hardly then: an hour in a cache costs nothing. */
@@ -44,9 +45,10 @@ class PlaceController {
             summary = "The places a name may mean",
             description = "Those with a word that starts with what was typed, whatever its case and accents: the "
                     + "ones called just that first, then the cities, towns and villages, the districts of them, "
-                    + "and the hamlets. By any name a place has, and last, for four letters or more, those with "
-                    + "them past the start of a word. Each comes with its municipality, which tells apart two "
-                    + "places of one name. Eight at the most; none for fewer than two letters.")
+                    + "what is driven to and not lived in, and the hamlets. By any name a place has; then those "
+                    + "with a word for each one typed; and last, for four letters or more, those with them past "
+                    + "the start of a word. Each comes with its municipality, which tells apart two places of "
+                    + "one name. Eight at the most; none for fewer than two letters.")
     ResponseEntity<List<Place>> places(
             @RequestParam @Parameter(description = "What was typed of a place's name, e.g. amur") String q) {
         List<Place> found = q.length() > LONGEST_SEARCH ? List.of() : places.search(q, MOST_FOUND);

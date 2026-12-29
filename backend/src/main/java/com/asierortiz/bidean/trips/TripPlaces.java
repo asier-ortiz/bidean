@@ -10,6 +10,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -26,8 +27,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * The places a drive may start or end at: the cities, towns, villages and hamlets the roads' import
- * brings from OpenStreetMap, and the districts of them, each with the municipality it lies in and a
- * slug of its own. Put together from what the two imports hold, and again when either changes.
+ * brings from OpenStreetMap, the districts of them, and the airports, hospitals, campuses and
+ * industrial estates, each with the municipality it lies in and a slug of its own. Put together from
+ * what the two imports hold, and again when either changes.
  */
 @Component
 class TripPlaces {
@@ -35,8 +37,11 @@ class TripPlaces {
     /** Fewer letters than this find nothing: one letter is the start of hundreds of names. */
     static final int FEWEST_LETTERS = 2;
 
-    /** Called just that, starting with it, with a later word that does, and holding it within a word. */
-    private static final int WAYS_OF_FINDING = 4;
+    /**
+     * Called just that, starting with it, with a later word that does, with a word for each one typed,
+     * and holding it within a word.
+     */
+    private static final int WAYS_OF_FINDING = 5;
 
     /**
      * From this many letters, what was typed also finds the names that hold it past the start of a
@@ -71,8 +76,9 @@ class TripPlaces {
 
     /**
      * The kinds in the order a list of what was found gives them: the places of their own from the
-     * largest to the smallest, but for the hamlets, which the districts go before. More people live in
-     * a district of a city than in a hamlet, and so more look for one.
+     * largest to the smallest, but for the hamlets, which the districts go before, and what is driven
+     * to and not lived in. More people live in a district of a city than in a hamlet, and more drive
+     * to a hospital or an estate, and so more look for one.
      */
     private static final List<Place.Kind> SOUGHT_FIRST = List.of(
             Place.Kind.CITY,
@@ -81,6 +87,10 @@ class TripPlaces {
             Place.Kind.SUBURB,
             Place.Kind.QUARTER,
             Place.Kind.NEIGHBOURHOOD,
+            Place.Kind.AIRPORT,
+            Place.Kind.HOSPITAL,
+            Place.Kind.CAMPUS,
+            Place.Kind.INDUSTRIAL,
             Place.Kind.HAMLET);
 
     private static final Comparator<Entry> MOST_SOUGHT_FIRST = Comparator.comparing(
@@ -109,7 +119,8 @@ class TripPlaces {
      * cities, towns and villages first, then the districts, then the hamlets. Either name of a
      * bilingual one counts ({@code salva} finds Agurain/Salvatierra), and so does any other name a
      * place has, after the places that go by what was typed: {@code casco} finds Zazpikaleak, which
-     * is Casco Viejo in Spanish. Last come those
+     * is Casco Viejo in Spanish. Then those with a word for each one typed, whatever lies between
+     * them: {@code hospital cruces} finds the Hospital Universitario de Cruces. Last come those
      * with what was typed past the start of a word, once it is {@link #LETTERS_TO_FIND_WITHIN_A_WORD}
      * letters long: {@code rekalde} finds Errekaldeberri.
      */
@@ -118,23 +129,18 @@ class TripPlaces {
         if (start.length() < FEWEST_LETTERS) {
             return List.of();
         }
-        // Called just that, starting with it, with a later word that does, and holding it within a word:
-        // each time by the name a place goes by first, and then by another it has. Some of those are
+        // Called just that, starting with it, and so on down to holding it within a word: each time
+        // by the name a place goes by first, and then by another it has. Some of those are
         // old titles of a municipality, with words that half the map shares (San Julián de Musques).
         List<List<Entry>> groups = new ArrayList<>();
         for (int group = 0; group < 2 * WAYS_OF_FINDING; group++) {
             groups.add(new ArrayList<>());
         }
-        boolean withinWords = start.length() >= LETTERS_TO_FIND_WITHIN_A_WORD;
+        String[] typedWords = start.split(" ");
         for (Entry entry : current().entries()) {
             int best = groups.size();
             for (int index = 0; index < entry.names().size(); index++) {
-                String name = entry.names().get(index);
-                int how = name.equals(start)
-                        ? 0
-                        : name.startsWith(start)
-                                ? 1
-                                : name.contains(" " + start) ? 2 : withinWords && name.contains(start) ? 3 : 4;
+                int how = how(entry.names().get(index), start, typedWords);
                 if (how < WAYS_OF_FINDING) {
                     best = Math.min(best, 2 * how + (index == 0 ? 0 : 1));
                 }
@@ -154,6 +160,28 @@ class TripPlaces {
             }
         }
         return found;
+    }
+
+    /**
+     * How well what was typed finds a name, the lower the better: the name is just that, starts with
+     * it, has a later word that does, has a word starting with each word typed in whatever order, or
+     * holds it past the start of a word. {@link #WAYS_OF_FINDING} when none of them.
+     */
+    private static int how(String name, String start, String[] typedWords) {
+        if (name.equals(start)) {
+            return 0;
+        }
+        if (name.startsWith(start)) {
+            return 1;
+        }
+        if (name.contains(" " + start)) {
+            return 2;
+        }
+        String spaced = " " + name;
+        if (typedWords.length > 1 && Arrays.stream(typedWords).allMatch(word -> spaced.contains(" " + word))) {
+            return 3;
+        }
+        return start.length() >= LETTERS_TO_FIND_WITHIN_A_WORD && name.contains(start) ? 4 : WAYS_OF_FINDING;
     }
 
     private Index current() {
@@ -176,11 +204,11 @@ class TripPlaces {
         List<Raw> raws = new ArrayList<>();
         for (FeedPlace place : places) {
             String base = slug(place.name());
-            if (!base.isEmpty()) {
-                raws.add(new Raw(
-                        place,
-                        towns.crossedBy(place.location()).stream().findFirst().orElse(null),
-                        base));
+            Town town = towns.crossedBy(place.location()).stream().findFirst().orElse(null);
+            // Somewhere driven to with no municipality around it is a dock out in a bay, or lies beyond
+            // the Basque Country: nothing would say where it is.
+            if (!base.isEmpty() && (town != null || !place.kind().destination())) {
+                raws.add(new Raw(place, town, base));
             }
         }
         // In an order of their own, so that the same places always come out with the same slugs: the
@@ -218,11 +246,12 @@ class TripPlaces {
     /**
      * Whether a district is a place already there under its name, mapped a second time: one of its own
      * municipality, as near as {@link #SAME_PLACE_WITHIN_METRES}, or of another kind and as near as
-     * {@link #PART_OF_ITS_NAMESAKE_WITHIN_METRES}. The places of their own are never taken for another:
-     * they were there before the districts, each with its slug.
+     * {@link #PART_OF_ITS_NAMESAKE_WITHIN_METRES}. The same goes for what is driven to and not lived
+     * in: a hospital mapped as its grounds and as a point within them. The places of their own are
+     * never taken for another: they were there before the rest, each with its slug.
      */
     private static boolean mappedTwice(Raw raw, List<Raw> sharing) {
-        return raw.place().kind().district()
+        return !raw.place().kind().standsAlone()
                 && sharing.stream()
                         .anyMatch(other -> Objects.equals(raw.town(), other.town())
                                 && metres(raw.place(), other.place())

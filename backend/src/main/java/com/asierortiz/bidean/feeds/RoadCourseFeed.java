@@ -15,7 +15,9 @@ public interface RoadCourseFeed {
 
     /**
      * Every city, town, village and hamlet, and every district of one, by the name it goes by, written
-     * as the feeds write bilingual names ({@code Arrasate/Mondragón}), with what else it is called.
+     * as the feeds write bilingual names ({@code Arrasate/Mondragón}), with what else it is called. And
+     * what people drive to that is none of those: the airports, the hospitals, and the campuses and
+     * industrial estates large enough to be told from a building.
      *
      * @throws FeedUnavailableException when OpenStreetMap cannot be read
      */

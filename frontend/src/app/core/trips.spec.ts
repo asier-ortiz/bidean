@@ -3,6 +3,7 @@ import {
   drivenLine,
   followable,
   placeFoundBy,
+  placeSort,
   placeWhere,
   routeRoads,
   undrawnRoads,
@@ -165,6 +166,17 @@ describe('trips', () => {
     expect(placeWhere(place('Ibarra', null, null))).toBe('');
   });
 
+  it('says what a place is when it is driven to and not lived in', () => {
+    expect(placeSort({ ...place('Bilboko aireportua', 'Loiu', 'BIZKAIA'), kind: 'AIRPORT' })).toBe(
+      'Aeropuerto',
+    );
+    expect(placeSort({ ...place('Jundiz', 'Vitoria-Gasteiz', 'ARABA'), kind: 'INDUSTRIAL' })).toBe(
+      'Zona industrial',
+    );
+    expect(placeSort({ ...place('Gros', 'Donostia', 'GIPUZKOA'), kind: 'SUBURB' })).toBeNull();
+    expect(placeSort(place('Ibarra', 'Orozko', 'BIZKAIA'))).toBeNull();
+  });
+
   it('says by which other name a place was found, when it was not by its own', () => {
     const oldTown = place('Zazpikaleak', 'Bilbao', 'BIZKAIA', ['Zazpi Kaleak', 'Casco Viejo']);
     // A word of another name starts with what was typed, whatever its case and accents.
@@ -174,6 +186,12 @@ describe('trips', () => {
     // Its own name is what was typed: nothing more to say.
     expect(placeFoundBy(oldTown, 'zazpi')).toBeNull();
     expect(placeFoundBy(oldTown, '')).toBeNull();
+    // A word for each one typed is enough, whatever lies between them.
+    const hospital = place('Gurutzetako Unibertsitate Ospitalea', 'Barakaldo', 'BIZKAIA', [
+      'Hospital Universitario de Cruces',
+    ]);
+    expect(placeFoundBy(hospital, 'hospital cruces')).toBe('Hospital Universitario de Cruces');
+    expect(placeFoundBy(hospital, 'ospitalea gurutz')).toBeNull();
     // Either half of a bilingual name is its own.
     expect(
       placeFoundBy(place('Areeta/Las Arenas', 'Getxo', 'BIZKAIA', ['Romo']), 'arenas'),

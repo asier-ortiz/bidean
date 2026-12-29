@@ -5,7 +5,8 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A place a drive may start or end at: a city, a town, a village or a hamlet, or a district of one.
+ * A place a drive may start or end at: a city, a town, a village or a hamlet, a district of one, or
+ * somewhere people drive to that nobody lives in, as an airport or a hospital is.
  *
  * @param slug what it goes by in addresses, its own alone: its name, with its municipality's when
  *     another place has the same one ({@code ibarra-orozko})
@@ -28,7 +29,9 @@ record Place(
 
     /**
      * As OpenStreetMap sorts populated places: those that stand on their own, from the largest to the
-     * smallest, and then the districts of a city or town, likewise.
+     * smallest, and then the districts of a city or town, likewise. And what is driven to and not
+     * lived in: an airport, a hospital, a university's campus, and industrial land the size of an
+     * estate, which a port or a large plant is too.
      */
     enum Kind {
         CITY,
@@ -37,7 +40,11 @@ record Place(
         HAMLET,
         SUBURB,
         QUARTER,
-        NEIGHBOURHOOD
+        NEIGHBOURHOOD,
+        AIRPORT,
+        HOSPITAL,
+        CAMPUS,
+        INDUSTRIAL
     }
 
     /**

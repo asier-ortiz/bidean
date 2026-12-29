@@ -221,14 +221,32 @@ class FeedsIntegrationTests {
                         "Zaramaga/SUBURB",
                         "Lakua/QUARTER",
                         "Abusu/La Peña/NEIGHBOURHOOD",
-                        "Zazpikaleak/NEIGHBOURHOOD");
+                        "Zazpikaleak/NEIGHBOURHOOD",
+                        // And what is driven to: an airport with a code for passengers' flights, the
+                        // hospitals, and a university and industrial land large enough to be a campus and
+                        // an estate. Not the airfield without a code, the faculty or the workshop.
+                        "Bilboko aireportua/AIRPORT",
+                        "Zumarragako Ospitalea/HOSPITAL",
+                        "Gurutzetako Unibertsitate Ospitalea/HOSPITAL",
+                        "EHU Leioa-Erandio/CAMPUS",
+                        "Jundiz/INDUSTRIAL");
         assertThat(places.getFirst().location().getX()).isEqualTo(-2.4898);
         // What else each is called, in Spanish or Basque or among its neighbours: not in French, and
         // not the name it goes by again. Several of one tag are parted by semicolons.
         assertThat(places.getFirst().otherNames()).containsExactly("Mondragón", "Arrasate");
-        assertThat(places.getLast().otherNames())
+        assertThat(places.get(6).otherNames())
                 .containsExactly("Zazpi Kaleak", "Alde Zaharra", "Las Siete Calles", "Casco Viejo");
         assertThat(places.get(1).otherNames()).isEmpty();
+        assertThat(places.getLast().otherNames()).containsExactly("Jundizko industrialdea", "Polígono de Júndiz");
+        // An airport is where its terminal is, the larger of the two within its grounds, and not in the
+        // middle of its runway; a hospital mapped as a point, there; anything else in the middle of
+        // the box it lies within.
+        assertThat(places.get(7).location().getX()).isCloseTo(-2.9060, within(1e-9));
+        assertThat(places.get(7).location().getY()).isCloseTo(43.3040, within(1e-9));
+        assertThat(places.get(8).location().getX()).isEqualTo(-2.3150);
+        assertThat(places.get(8).location().getY()).isEqualTo(43.0940);
+        assertThat(places.get(9).location().getX()).isCloseTo(-2.9840, within(1e-9));
+        assertThat(places.get(9).location().getY()).isCloseTo(43.2825, within(1e-9));
         feeds.verify(getRequestedFor(urlPathEqualTo("/api/interpreter"))
                 .withQueryParam(
                         "data",

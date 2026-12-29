@@ -255,6 +255,14 @@ a {
   }
 }
 
+// The list of places under a search box (shared/place-picker) is drawn out of the component, over
+// the page: its options are styled here. A long name, as a hospital's is in full, is cut with an
+// ellipsis within the list. Left to its text, an option was as wide as the name and lost its end,
+// and where the place is with it, past the list's edge.
+.bd-place-options .mat-mdc-option .mdc-list-item__primary-text {
+  min-width: 0;
+}
+
 // The search box has neither hint nor error under it, and the room Material keeps for them showed
 // for an instant as the page took over from the server's copy: the box grew by a line and shrank
 // back, and everything under it with it.

@@ -298,11 +298,23 @@ farther than a kilometre from it, or as one of another kind no farther than thre
 place mapped a second time and left out: Abetxuko, a hamlet of Vitoria-Gasteiz and a suburb of it
 580 m away; a dozen in all.
 
+**What is driven to.** The same request brings what a drive often ends at that nobody lives in, each
+with the box it lies within and no more of its shape: the airports with a code for passengers'
+flights (three), every hospital with a name (47), the universities at least 300 m across, which are
+campuses and not a faculty in a street (11 of 48), and the industrial land with a name at least
+500 m across, which is an estate, a port or a plant as large as one and not a workshop (227 of
+468); 29 Dec 2026. A drive to one ends in the middle of its box, but for an airport, where it ends
+at the terminal: the middle of Bilbao's grounds is its runway, the nearest road from there is a lane
+on the far side from the terminal, and a drive from it takes none of the airport's own road, the
+N-633. One with no municipality around it is left out, as a dock out in a bay is. They are kept
+with the districts.
+
 **Other names.** Each place and district comes with what else OpenStreetMap calls it, in Spanish or
 Basque or in neither (`name:es`, `name:eu`, `alt_name`, `old_name`, `loc_name`, `short_name`): 653
-of the 2,873 had another name on 29 Dec 2026. The search of places finds each by any of them, and
-shows the one that found it under the name it goes by: Casco Viejo is Zazpikaleak there, the name
-the old town of Bilbao goes by, and Romo is Erromo.
+of the 2,873 places and districts had another name on 29 Dec 2026. The search of places finds each
+by any of them, after the places that go by what was typed, and shows the one that found it under
+the name it goes by: Casco Viejo is Zazpikaleak there, the name the old town of Bilbao goes by, Romo
+is Erromo, and the Hospital Universitario de Cruces is Gurutzetako Unibertsitate Ospitalea.
 
 The history may name the towns of one part of a road only: the A-1's were Armiñón to Vitoria-Gasteiz
 (its kilometres 328 to 353), and the road goes on to kilometre 391, so its page said "Armiñón –
@@ -541,8 +553,8 @@ to where they drive and is shown the roads to follow, which today they have to k
 - **What it refuses.** A request of more than three places, whatever it asks for: a drive has two,
   and the engine does not start with a ceiling under three.
 - **What it is never asked.** About a point somebody chose: `/api/v1/trips` takes two places by
-  their slugs, among the cities, towns, villages and hamlets imported from OpenStreetMap and the
-  districts of them, and a
+  their slugs, among the cities, towns, villages and hamlets imported from OpenStreetMap, the
+  districts of them and what is driven to, and a
   visitor's position never reaches the server.
 - **Licence.** OpenStreetMap's data is © OpenStreetMap contributors, under the
   [ODbL](https://www.openstreetmap.org/copyright), and so is the database made from it that the

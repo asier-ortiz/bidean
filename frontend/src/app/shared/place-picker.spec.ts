@@ -93,6 +93,36 @@ describe('PlacePicker', () => {
     http.expectOne('/api/v1/places?q=zazpi').flush([oldTown]);
     fixture.detectChanges();
     expect(fixture.componentInstance['foundBy'](oldTown)).toBeNull();
+    expect(fixture.componentInstance['said'](oldTown)).toBeNull();
+  });
+
+  it('says what a place is before where it is, when it is driven to and not lived in', () => {
+    const hospital: Place = {
+      ...place(
+        'gurutzetako-ospitalea',
+        'Gurutzetako Unibertsitate Ospitalea',
+        'Barakaldo',
+        'BIZKAIA',
+        ['Hospital Universitario de Cruces'],
+      ),
+      kind: 'HOSPITAL',
+    };
+    type('gurutz');
+    http.expectOne('/api/v1/places?q=gurutz').flush([hospital]);
+    fixture.detectChanges();
+    expect(fixture.componentInstance['said'](hospital)).toEqual({
+      text: 'Hospital',
+      another: false,
+    });
+
+    // Found by another name, that one says what it is as well.
+    type('cruces');
+    http.expectOne('/api/v1/places?q=cruces').flush([hospital]);
+    fixture.detectChanges();
+    expect(fixture.componentInstance['said'](hospital)).toEqual({
+      text: 'Hospital Universitario de Cruces',
+      another: true,
+    });
   });
 
   it('gives the place chosen, shows it by its name, and takes it back when the typing goes on', () => {

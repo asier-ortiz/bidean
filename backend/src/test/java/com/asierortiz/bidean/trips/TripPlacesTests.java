@@ -265,6 +265,53 @@ class TripPlacesTests {
     }
 
     @Test
+    void takesInWhatIsDrivenToAndNotLivedIn() {
+        imported.add(new FeedPlace(
+                "Txagorritxuko ospitalea",
+                Kind.HOSPITAL,
+                WGS84.createPoint(new Coordinate(-2.690, 42.853)),
+                List.of("Hospital de Txagorritxu")));
+        ground.put(new Coordinate(-2.690, 42.853), VITORIA);
+        place("Txagorritxu", Kind.SUBURB, -2.688, 42.852, VITORIA);
+        place("Txagorri", Kind.HAMLET, -2.50, 43.00, null);
+
+        // After the districts and before the hamlets, by either of its names.
+        assertThat(places.search("txagorri", 8))
+                .extracting(Place::name)
+                .containsExactly("Txagorri", "Txagorritxu", "Txagorritxuko ospitalea");
+        assertThat(places.search("txagorritx", 8))
+                .extracting(Place::kind)
+                .containsExactly(Place.Kind.SUBURB, Place.Kind.HOSPITAL);
+        assertThat(places.search("hospital", 8)).extracting(Place::slug).containsExactly("txagorritxuko-ospitalea");
+        // A word for each one typed is enough, whatever lies between them and in whatever order.
+        assertThat(places.search("hospital txago", 8))
+                .extracting(Place::slug)
+                .containsExactly("txagorritxuko-ospitalea");
+        assertThat(places.search("txagorritxu hosp", 8))
+                .extracting(Place::slug)
+                .containsExactly("txagorritxuko-ospitalea");
+        assertThat(places.search("hospital basurto", 8)).isEmpty();
+        assertThat(places.find("txagorritxuko-ospitalea")).hasValueSatisfying(place -> {
+            assertThat(place.kind()).isEqualTo(Place.Kind.HOSPITAL);
+            assertThat(place.town()).isEqualTo(new PlaceTown("vitoria-gasteiz", "Vitoria-Gasteiz"));
+        });
+    }
+
+    @Test
+    void leavesOutWhatIsDrivenToWhereNoMunicipalityIsKnownAndWhatIsMappedTwice() {
+        // A dock out in a bay: nothing would say where it is.
+        place("Muelle A-2", Kind.INDUSTRIAL, -3.05, 43.36, null);
+        // A hospital mapped as its grounds and as a point within them, 200 m apart.
+        place("Zumarragako Ospitalea", Kind.HOSPITAL, -2.3150, 43.0940, IBARRA);
+        place("Zumarragako Ospitalea", Kind.HOSPITAL, -2.3150, 43.0958, IBARRA);
+        // A hamlet where nothing is known stays, as it always did.
+        place("Muelle", Kind.HAMLET, -3.06, 43.37, null);
+
+        assertThat(places.search("muelle", 8)).extracting(Place::kind).containsExactly(Place.Kind.HAMLET);
+        assertThat(places.search("zumarragako", 8)).hasSize(1);
+    }
+
+    @Test
     void putsThePlaceCalledJustThatBeforeThoseThatStartWithIt() {
         place("San", Kind.HAMLET, -2.10, 43.00, null);
 

@@ -40,7 +40,8 @@ ads.
   the whole of it or the stretch you drive, and the home page shows at a glance what is on it. They
   stay in your browser.
 - **Your trip**: say from where to where you drive, among the cities, towns, villages and hamlets
-  of the Basque Country and the districts of them, and see which roads the drive takes, each with the kilometres driven on it
+  of the Basque Country, the districts of them, and its airports, hospitals, campuses and industrial
+  estates, and see which roads the drive takes, each with the kilometres driven on it
   and the way. One button follows them all, each along its stretch: for whoever drives every day
   between two towns and does not know the codes of the roads in between. Bidean works the drive out
   itself, on OpenStreetMap's roads, and is told the two places and nothing else.

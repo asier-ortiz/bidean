@@ -11,6 +11,17 @@
     {"type": "node", "id": 207, "lat": 42.8640, "lon": -2.6830, "tags": {"place": "quarter", "name": "Lakua"}},
     {"type": "node", "id": 208, "lat": 43.2430, "lon": -2.9160, "tags": {"place": "neighbourhood", "name": "Abusu / La Peña"}},
     {"type": "node", "id": 209, "lat": 42.8500, "lon": -2.6700, "tags": {"place": "city_block", "name": "Manzana"}},
-    {"type": "node", "id": 210, "lat": 43.2580, "lon": -2.9230, "tags": {"place": "neighbourhood", "name": "Zazpikaleak", "name:es": "Casco Viejo", "name:eu": "Zazpikaleak", "name:fr": "Vieille Ville", "alt_name": "Zazpi Kaleak; Alde Zaharra", "loc_name": "Las Siete Calles", "wikipedia": "es:Casco Viejo de Bilbao"}}
+    {"type": "node", "id": 210, "lat": 43.2580, "lon": -2.9230, "tags": {"place": "neighbourhood", "name": "Zazpikaleak", "name:es": "Casco Viejo", "name:eu": "Zazpikaleak", "name:fr": "Vieille Ville", "alt_name": "Zazpi Kaleak; Alde Zaharra", "loc_name": "Las Siete Calles", "wikipedia": "es:Casco Viejo de Bilbao"}},
+    {"type": "way", "id": 301, "bounds": {"minlat": 43.2930, "minlon": -2.9300, "maxlat": 43.3120, "maxlon": -2.8900}, "tags": {"aeroway": "aerodrome", "iata": "BIO", "name": "Bilboko aireportua", "name:es": "Aeropuerto de Bilbao"}},
+    {"type": "way", "id": 302, "bounds": {"minlat": 43.3030, "minlon": -2.9080, "maxlat": 43.3050, "maxlon": -2.9040}, "tags": {"aeroway": "terminal", "name": "Bidaiarien terminala"}},
+    {"type": "way", "id": 303, "bounds": {"minlat": 43.3000, "minlon": -2.9200, "maxlat": 43.3005, "maxlon": -2.9195}, "tags": {"aeroway": "terminal"}},
+    {"type": "node", "id": 304, "lat": 42.8800, "lon": -2.3500, "tags": {"aeroway": "aerodrome", "name": "Aeródromo de Zalduendo"}},
+    {"type": "node", "id": 305, "lat": 43.0940, "lon": -2.3150, "tags": {"amenity": "hospital", "name": "Zumarragako Ospitalea"}},
+    {"type": "way", "id": 306, "bounds": {"minlat": 43.2810, "minlon": -2.9860, "maxlat": 43.2840, "maxlon": -2.9820}, "tags": {"amenity": "hospital", "name": "Gurutzetako Unibertsitate Ospitalea", "name:es": "Hospital Universitario de Cruces"}},
+    {"type": "relation", "id": 307, "bounds": {"minlat": 43.3250, "minlon": -2.9750, "maxlat": 43.3350, "maxlon": -2.9650}, "tags": {"amenity": "university", "name": "EHU Leioa-Erandio"}},
+    {"type": "way", "id": 308, "bounds": {"minlat": 43.2700, "minlon": -2.9400, "maxlat": 43.2705, "maxlon": -2.9395}, "tags": {"amenity": "university", "name": "Fakultate bat"}},
+    {"type": "way", "id": 309, "bounds": {"minlat": 42.8300, "minlon": -2.7700, "maxlat": 42.8500, "maxlon": -2.7400}, "tags": {"landuse": "industrial", "name": "Jundiz", "alt_name": "Jundizko industrialdea; Polígono de Júndiz"}},
+    {"type": "way", "id": 310, "bounds": {"minlat": 43.1700, "minlon": -2.6300, "maxlat": 43.1710, "maxlon": -2.6290}, "tags": {"landuse": "industrial", "name": "Tailer bat"}},
+    {"type": "way", "id": 311, "tags": {"amenity": "hospital", "name": "Nowhere"}}
   ]
 }

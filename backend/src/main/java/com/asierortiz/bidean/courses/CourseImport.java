@@ -32,7 +32,8 @@ import org.springframework.stereotype.Component;
  * Imports the roads' courses from OpenStreetMap: at startup when there are none yet, and a month after
  * the last import, checked every night. A failed import keeps the courses there were, and says so
  * where the feeds' health is shown. The places come with them, and alone at the first startup of a
- * version that asks for more kinds of them than the last import brought.
+ * version that asks for more kinds of them than the last import brought, and each night after that
+ * while a kind is still missing.
  */
 @Component
 class CourseImport {
@@ -75,9 +76,9 @@ class CourseImport {
         // Also when an older import brought no places, which name the roads' ends.
         if (courses.lastImport().isEmpty() || !courses.hasPlaces()) {
             Thread.ofVirtual().name("course-import").start(this::importSafely);
-        } else if (!courses.hasDistricts()) {
-            // An import from before the districts were asked for: the places alone are read again, and
-            // the roads keep their month.
+        } else if (!courses.hasEverySortOfPlace()) {
+            // An import from before the districts were asked for, or the hospitals and the like: the
+            // places alone are read again, and the roads keep their month.
             Thread.ofVirtual().name("place-import").start(this::importPlaces);
         }
     }
@@ -100,6 +101,10 @@ class CourseImport {
                 .orElse(true);
         if (due) {
             importSafely();
+        } else if (!courses.hasEverySortOfPlace()) {
+            // A start at which OpenStreetMap did not answer left a sort of place missing: asked for
+            // again each night until it is there, and not a month later with the roads.
+            importPlaces();
         }
     }
 
