@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.32.3](https://github.com/asier-ortiz/bidean/compare/v0.32.2...v0.32.3) (2026-12-29)
+
+### Bug Fixes
+
+* **home:** keep the two columns of a wide screen for whoever follows roads ([f2b41c4](https://github.com/asier-ortiz/bidean/commit/f2b41c47e4531e364a0eda0f41baf33529917857))
+
 ## [0.32.2](https://github.com/asier-ortiz/bidean/compare/v0.32.1...v0.32.2) (2026-12-28)
 
 ### Bug Fixes
