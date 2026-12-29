@@ -14,8 +14,8 @@ public interface RoadCourseFeed {
     List<FeedRoadWay> ways();
 
     /**
-     * Every city, town, village and hamlet, by the name it goes by, written as the feeds write
-     * bilingual names ({@code Arrasate/Mondragón}).
+     * Every city, town, village and hamlet, and every district of one, by the name it goes by, written
+     * as the feeds write bilingual names ({@code Arrasate/Mondragón}), with what else it is called.
      *
      * @throws FeedUnavailableException when OpenStreetMap cannot be read
      */

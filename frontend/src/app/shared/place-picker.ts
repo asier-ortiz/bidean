@@ -19,7 +19,7 @@ import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } fr
 import { Api } from '../api/api';
 import { places } from '../api/fn/places/places';
 import { Place } from '../api/models';
-import { placeWhere } from '../core/trips';
+import { placeFoundBy, placeWhere } from '../core/trips';
 import { Icon } from './icon';
 
 /** Fewer letters than this are not searched: the API finds nothing for them either. */
@@ -36,10 +36,11 @@ interface Found {
 }
 
 /**
- * Chooses a place by typing some of its name: a city, a town, a village or a hamlet, each told apart
- * from the others of its name by its municipality and its province. The places are searched on the
- * server as they are typed, since there are thousands of them. A place is chosen from the list, and
- * typing on after that un-chooses it.
+ * Chooses a place by typing some of its name: a city, a town, a village or a hamlet, or a district
+ * of one, each told apart from the others of its name by its municipality and its province. The
+ * places are searched on the server as they are typed, since there are thousands of them, and by
+ * every name they have: one found by another name than the one it goes by is shown with it. A place
+ * is chosen from the list, and typing on after that un-chooses it.
  */
 @Component({
   selector: 'bd-place-picker',
@@ -70,9 +71,19 @@ interface Found {
             <!-- The space is kept (&ngsp;) so that the option is read out as two things. -->
             <span class="option">
               <span class="name">{{ found.name }}</span>&ngsp;
-              @if (where(found); as where) {
-                <span class="where">{{ where }}</span>
-              }
+              <span class="where">
+                <!-- Found by another of its names: that one first, since it is what was typed. -->
+                @if (foundBy(found); as other) {
+                  <span class="also"
+                    ><span class="visually-hidden" i18n="@@place.alsoCalled">también llamado</span>
+                    {{ other }}</span
+                  >&ngsp;
+                  @if (where(found)) {
+                    <span aria-hidden="true">·</span>&ngsp;
+                  }
+                }
+                {{ where(found) }}
+              </span>
             </span>
           </mat-option>
         }
@@ -84,7 +95,8 @@ interface Found {
       </p>
     } @else if (none()) {
       <p class="hint" role="status" i18n="@@place.none">
-        No hay ningún lugar que empiece así. Prueba con el nombre de un pueblo o de una ciudad.
+        No hay ningún lugar que empiece así. Prueba con el nombre de un pueblo, de un barrio o de
+        una ciudad.
       </p>
     }
   `,
@@ -111,8 +123,14 @@ interface Found {
       white-space: nowrap;
     }
     .where {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
       color: var(--mat-sys-on-surface-variant);
       font: var(--mat-sys-body-small);
+    }
+    .also {
+      color: var(--mat-sys-on-surface);
     }
     .hint {
       margin: 0.5rem 0 0;
@@ -165,6 +183,9 @@ export class PlacePicker {
   });
 
   protected readonly where = placeWhere;
+  /** The other name what is typed found a place by, to show it with the one it goes by. */
+  protected readonly foundBy = (place: Place): string | null =>
+    placeFoundBy(place, this.current()?.typed ?? '');
   /** What the box shows of the option chosen: its name, not what stands for it. */
   protected readonly nameOf = (place: Place | null): string => place?.name ?? '';
 

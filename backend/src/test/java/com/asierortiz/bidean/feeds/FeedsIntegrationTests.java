@@ -210,11 +210,30 @@ class FeedsIntegrationTests {
 
         List<FeedPlace> places = courses.places();
 
-        // The slash of a bilingual name unspaced; a dwelling and a place without a name left out.
+        // The slash of a bilingual name unspaced; a dwelling, a block of houses and a place without a
+        // name left out. The districts of a city come with the places of their own.
         assertThat(places)
                 .extracting(place -> place.name() + "/" + place.kind())
-                .containsExactly("Arrasate/Mondragón/TOWN", "Leza/VILLAGE", "Gardelegi/HAMLET");
+                .containsExactly(
+                        "Arrasate/Mondragón/TOWN",
+                        "Leza/VILLAGE",
+                        "Gardelegi/HAMLET",
+                        "Zaramaga/SUBURB",
+                        "Lakua/QUARTER",
+                        "Abusu/La Peña/NEIGHBOURHOOD",
+                        "Zazpikaleak/NEIGHBOURHOOD");
         assertThat(places.getFirst().location().getX()).isEqualTo(-2.4898);
+        // What else each is called, in Spanish or Basque or among its neighbours: not in French, and
+        // not the name it goes by again. Several of one tag are parted by semicolons.
+        assertThat(places.getFirst().otherNames()).containsExactly("Mondragón", "Arrasate");
+        assertThat(places.getLast().otherNames())
+                .containsExactly("Zazpi Kaleak", "Alde Zaharra", "Las Siete Calles", "Casco Viejo");
+        assertThat(places.get(1).otherNames()).isEmpty();
+        feeds.verify(getRequestedFor(urlPathEqualTo("/api/interpreter"))
+                .withQueryParam(
+                        "data",
+                        com.github.tomakehurst.wiremock.client.WireMock.containing(
+                                "city|town|village|hamlet|suburb|quarter|neighbourhood")));
     }
 
     @Test

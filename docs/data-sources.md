@@ -284,6 +284,26 @@ kilometre comes first. Villages rather than municipalities, because many roads o
 of one municipality. Roads without a name went from 175 of 623 to 7 (those without a course), and
 roads named after a single place from 270 to 160.
 
+**Districts.** With the places come the districts of cities and towns as OpenStreetMap maps them:
+every suburb, quarter and neighbourhood with a name (1,604 on 29 Dec 2026: 107, 137 and 1,360). They
+name no road's end, and are kept in a table of their own, `trip_place`, which a version from before
+them does not read. They are there for a drive to start or end at
+([section 6](#6-the-roads-of-a-drive-openstreetmap-again-through-a-routing-engine)): a city is many
+kilometres across, and from a district of it a drive often takes other roads than from the city's
+own place. Over 38,000 pairs of drives to the
+24 largest municipalities, one from a district and one from its municipality's own place, about half
+differed by a road, and more than a quarter by two kilometres or more of one (29 Dec 2026, on the
+engine with the Basque Country's own map). A district called as another place of its municipality no
+farther than a kilometre from it, or as one of another kind no farther than three, is taken for that
+place mapped a second time and left out: Abetxuko, a hamlet of Vitoria-Gasteiz and a suburb of it
+580 m away; a dozen in all.
+
+**Other names.** Each place and district comes with what else OpenStreetMap calls it, in Spanish or
+Basque or in neither (`name:es`, `name:eu`, `alt_name`, `old_name`, `loc_name`, `short_name`): 653
+of the 2,873 had another name on 29 Dec 2026. The search of places finds each by any of them, and
+shows the one that found it under the name it goes by: Casco Viejo is Zazpikaleak there, the name
+the old town of Bilbao goes by, and Romo is Erromo.
+
 The history may name the towns of one part of a road only: the A-1's were Armiñón to Vitoria-Gasteiz
 (its kilometres 328 to 353), and the road goes on to kilometre 391, so its page said "Armiñón –
 Vitoria-Gasteiz" and offered to follow it "towards Vitoria-Gasteiz" to someone driving away from it.
@@ -521,7 +541,8 @@ to where they drive and is shown the roads to follow, which today they have to k
 - **What it refuses.** A request of more than three places, whatever it asks for: a drive has two,
   and the engine does not start with a ceiling under three.
 - **What it is never asked.** About a point somebody chose: `/api/v1/trips` takes two places by
-  their slugs, among the cities, towns, villages and hamlets imported from OpenStreetMap, and a
+  their slugs, among the cities, towns, villages and hamlets imported from OpenStreetMap and the
+  districts of them, and a
   visitor's position never reaches the server.
 - **Licence.** OpenStreetMap's data is © OpenStreetMap contributors, under the
   [ODbL](https://www.openstreetmap.org/copyright), and so is the database made from it that the

@@ -29,6 +29,9 @@ public interface RoadCourses {
     /** The town or village a point is named after, as the ends of a course are; empty when none lies near. */
     Optional<String> placeAt(Point point);
 
-    /** Every city, town, village and hamlet the last import brought, in no order; empty before the first. */
+    /**
+     * Every city, town, village and hamlet the last import brought, and every district of one, in no
+     * order; empty before the first.
+     */
     List<FeedPlace> places();
 }

@@ -1,6 +1,7 @@
 import { MultiLineStringGeometry, Place, TripRoute, TripStretch } from '../api/models';
 import { FollowedRoad } from './followed-roads';
 import { provinceName } from './provinces';
+import { fold } from './road-finder';
 import { WAYS, Way } from './ways';
 
 /** The way a stretch of a drive is driven, as a followed road keeps it; undefined when it is not told. */
@@ -71,4 +72,27 @@ export function placeWhere(place: Place): string {
   const town = place.town && place.town.name !== place.name ? place.town.name : null;
   const province = place.province ? provinceName(place.province) : null;
   return [town, province].filter((part) => part !== null).join(', ');
+}
+
+/**
+ * The other name of a place that what was typed finds, when the name it goes by is not what was
+ * found. A place is searched by every name it has, and one found by another is shown with it: Casco
+ * Viejo under Zazpikaleak, the old town of Bilbao. Null when its own name is what was typed, or
+ * nothing was. Found as the API finds: a word of the name starts with what was typed, whatever the
+ * case and accents.
+ */
+export function placeFoundBy(place: Place, typed: string): string | null {
+  const start = searched(typed);
+  if (!start) {
+    return null;
+  }
+  const finds = (name: string): boolean => ` ${searched(name)}`.includes(` ${start}`);
+  return finds(place.name) ? null : (place.otherNames.find(finds) ?? null);
+}
+
+/** A name as it is searched: its words, in lower case and without accents, a space between them. */
+function searched(name: string): string {
+  return fold(name)
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
 }

@@ -36,11 +36,11 @@ class OverpassRoadCourseFeed implements RoadCourseFeed {
             out tags geom;
             """;
 
-    /** Every populated place of the Basque Country with a name. */
+    /** Every populated place of the Basque Country with a name, and every district of one. */
     static final String PLACES = """
             [out:json][timeout:120];
             area["ISO3166-2"="ES-PV"]->.euskadi;
-            node["place"~"^(city|town|village|hamlet)$"]["name"](area.euskadi);
+            node["place"~"^(city|town|village|hamlet|suburb|quarter|neighbourhood)$"]["name"](area.euskadi);
             out;
             """;
 
@@ -90,9 +90,12 @@ class OverpassRoadCourseFeed implements RoadCourseFeed {
             if (name.isEmpty() || kind == null) {
                 continue;
             }
-            // OpenStreetMap spaces the slash of a bilingual name; the feeds do not.
+            String written = OtherNames.unspaced(name);
             places.add(new FeedPlace(
-                    name.replaceAll("\\s*/\\s*", "/"), kind, WGS84.createPoint(new Coordinate(lon, lat))));
+                    written,
+                    kind,
+                    WGS84.createPoint(new Coordinate(lon, lat)),
+                    OtherNames.in(tags, written, OtherNames.OF_A_PLACE)));
         }
         return places;
     }

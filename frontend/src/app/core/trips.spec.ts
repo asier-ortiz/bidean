@@ -1,5 +1,12 @@
 import { Place, TripRoute, TripStretch } from '../api/models';
-import { drivenLine, followable, placeWhere, routeRoads, undrawnRoads } from './trips';
+import {
+  drivenLine,
+  followable,
+  placeFoundBy,
+  placeWhere,
+  routeRoads,
+  undrawnRoads,
+} from './trips';
 
 describe('trips', () => {
   function stretch(
@@ -18,10 +25,16 @@ describe('trips', () => {
     };
   }
 
-  function place(name: string, town: string | null, province: Place['province']): Place {
+  function place(
+    name: string,
+    town: string | null,
+    province: Place['province'],
+    otherNames: string[] = [],
+  ): Place {
     return {
       slug: name.toLowerCase(),
       name,
+      otherNames,
       kind: 'VILLAGE',
       town: town ? { slug: town.toLowerCase(), name: town } : null,
       province,
@@ -150,5 +163,20 @@ describe('trips', () => {
     // The place its municipality is named after needs no more than the province.
     expect(placeWhere(place('Ibarra', 'Ibarra', 'GIPUZKOA'))).toBe('Gipuzkoa');
     expect(placeWhere(place('Ibarra', null, null))).toBe('');
+  });
+
+  it('says by which other name a place was found, when it was not by its own', () => {
+    const oldTown = place('Zazpikaleak', 'Bilbao', 'BIZKAIA', ['Zazpi Kaleak', 'Casco Viejo']);
+    // A word of another name starts with what was typed, whatever its case and accents.
+    expect(placeFoundBy(oldTown, 'casco')).toBe('Casco Viejo');
+    expect(placeFoundBy(oldTown, 'VIEJO')).toBe('Casco Viejo');
+    expect(placeFoundBy(oldTown, 'zazpi k')).toBe('Zazpi Kaleak');
+    // Its own name is what was typed: nothing more to say.
+    expect(placeFoundBy(oldTown, 'zazpi')).toBeNull();
+    expect(placeFoundBy(oldTown, '')).toBeNull();
+    // Either half of a bilingual name is its own.
+    expect(
+      placeFoundBy(place('Areeta/Las Arenas', 'Getxo', 'BIZKAIA', ['Romo']), 'arenas'),
+    ).toBeNull();
   });
 });

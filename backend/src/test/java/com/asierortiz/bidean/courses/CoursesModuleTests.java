@@ -4,8 +4,10 @@ import static com.asierortiz.bidean.courses.RoadCourseTests.line;
 import static com.asierortiz.bidean.courses.RoadCourseTests.point;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.awaitility.Awaitility.await;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import com.asierortiz.bidean.TestcontainersConfiguration;
@@ -16,6 +18,8 @@ import com.asierortiz.bidean.feeds.OpenStreetMapImports;
 import com.asierortiz.bidean.feeds.OpenStreetMapImports.Dataset;
 import com.asierortiz.bidean.feeds.RoadCourseFeed;
 import com.asierortiz.bidean.shared.RoadCode;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -51,10 +55,14 @@ class CoursesModuleTests {
     @Autowired
     JdbcClient jdbc;
 
+    @Autowired
+    JdbcRoadCourses stored;
+
     @BeforeEach
     void startEmpty() {
         jdbc.sql("DELETE FROM road_course").update();
         jdbc.sql("DELETE FROM place").update();
+        jdbc.sql("DELETE FROM trip_place").update();
     }
 
     @Test
@@ -97,6 +105,80 @@ class CoursesModuleTests {
                         .containsExactlyInAnyOrder("Zuia", "Urkabustaiz"));
         assertThat(jdbc.sql("SELECT count(*) FROM place").query(Integer.class).single())
                 .isEqualTo(2);
+    }
+
+    @Test
+    void keepsTheDistrictsApartFromThePlacesThatNameTheRoadsEnds() {
+        given(feed.ways()).willReturn(List.of(new FeedRoadWay(AP68, 1, line(-2.900, 43.000, -2.880, 43.000))));
+        FeedPlace zuia = PlacesTests.place("Zuia", FeedPlace.Kind.VILLAGE, -2.901, 43.001);
+        FeedPlace lakua = PlacesTests.place("Lakua", FeedPlace.Kind.QUARTER, -2.879, 43.002);
+        given(feed.places())
+                .willReturn(List.of(
+                        new FeedPlace(zuia.name(), zuia.kind(), zuia.location(), List.of("Zuya")),
+                        new FeedPlace(
+                                lakua.name(), lakua.kind(), lakua.location(), List.of("Lacua", "Lakua-Arriaga"))));
+
+        imports.importNow();
+
+        // Each with what else it is called, to be searched by.
+        assertThat(courses.places())
+                .extracting(place -> place.name() + " " + place.otherNames())
+                .containsExactlyInAnyOrder("Zuia [Zuya]", "Lakua [Lacua, Lakua-Arriaga]");
+        assertThat(count("place")).isEqualTo(1);
+        assertThat(count("trip_place")).isEqualTo(1);
+        // The end by the quarter is named after the village, 1.6 km from it: a district names none.
+        assertThat(courses.ends(AP68))
+                .hasValueSatisfying(ends -> assertThat(
+                                List.of(ends.one().place(), ends.other().place()))
+                        .containsOnly("Zuia"));
+    }
+
+    @Test
+    void readsThePlacesAloneAtStartupWhenTheStoredOnesAreFromBeforeTheDistricts() {
+        given(feed.ways()).willReturn(List.of(new FeedRoadWay(AP68, 1, line(-2.900, 43.000, -2.880, 43.000))));
+        given(feed.places())
+                .willReturn(List.of(PlacesTests.place("Zuia", FeedPlace.Kind.VILLAGE, -2.901, 43.001)))
+                .willReturn(List.of(
+                        PlacesTests.place("Zuia", FeedPlace.Kind.VILLAGE, -2.901, 43.001),
+                        PlacesTests.place("Lakua", FeedPlace.Kind.QUARTER, -2.879, 43.002)));
+        imports.importNow();
+        assertThat(stored.hasDistricts()).isFalse();
+
+        // A version that asks for the districts starts over what an older one imported.
+        CourseImport started = new CourseImport(feed, stored, outcomes, Duration.ofDays(30), true, Clock.systemUTC());
+        started.loadAndImportIfNone();
+
+        // Done on a thread of its own: served once it has been stored and read back.
+        await().atMost(Duration.ofSeconds(10)).until(() -> courses.places().size() == 2);
+        assertThat(courses.places()).extracting(FeedPlace::name).containsExactlyInAnyOrder("Zuia", "Lakua");
+        assertThat(stored.hasDistricts()).isTrue();
+        // The roads were asked for once: they keep their month.
+        verify(feed, times(1)).ways();
+
+        // And nothing is asked for at the next start.
+        started.loadAndImportIfNone();
+        verify(feed, times(2)).places();
+    }
+
+    @Test
+    void passesOverAStoredPlaceOfAKindThatOnlyALaterVersionKnows() {
+        for (String table : List.of("place", "trip_place")) {
+            jdbc.sql(
+                            "INSERT INTO " + table
+                                    + " (name, kind, location) VALUES ('Loiu', 'AERODROME', ST_SetSRID(ST_MakePoint(-2.9, 43.3), 4326))")
+                    .update();
+        }
+        jdbc.sql(
+                        "INSERT INTO place (name, kind, location) VALUES ('Zuia', 'VILLAGE', ST_SetSRID(ST_MakePoint(-2.9, 43.0), 4326))")
+                .update();
+
+        stored.load();
+
+        assertThat(courses.places()).extracting(FeedPlace::name).containsExactly("Zuia");
+    }
+
+    private int count(String table) {
+        return jdbc.sql("SELECT count(*) FROM " + table).query(Integer.class).single();
     }
 
     @Test
