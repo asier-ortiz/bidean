@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.33.0](https://github.com/asier-ortiz/bidean/compare/v0.32.3...v0.33.0) (2026-12-29)
+
+### Features
+
+* **trips:** start or end a drive at a district of a city, found by any of its names ([350a3c1](https://github.com/asier-ortiz/bidean/commit/350a3c1573c72feff0872d05430e390f487a8eb0))
+* **trips:** start or end a drive at an airport, a hospital, a campus or an industrial estate ([1b8e278](https://github.com/asier-ortiz/bidean/commit/1b8e278129536f70fe448c373bf75c02be06e26a))
+
 ## [0.32.3](https://github.com/asier-ortiz/bidean/compare/v0.32.2...v0.32.3) (2026-12-29)
 
 ### Bug Fixes
