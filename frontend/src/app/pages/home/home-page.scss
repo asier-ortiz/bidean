@@ -144,70 +144,113 @@ h2 {
   font-size: 1.35rem;
 }
 
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
-  gap: 0.5rem;
+// What is going on, said as the road says things. By day a sign as those of a conventional road
+// are, white with a dark line around it; by night the lit one over a motorway, lamps on black. In
+// the letters the site draws its headings with. The one loud thing on the page, grounded in what
+// the page is about, where five tinted tiles with a figure and a name were what any dashboard has.
+.sign {
+  --bd-sign-face: light-dark(#ffffff, #000000);
+  --bd-sign-line: light-dark(#1a1b1f, #33373d);
+  --bd-sign-words: light-dark(#1a1b1f, #ffb300);
+  --bd-sign-figure: light-dark(#1a1b1f, #fff3d0);
+  --bd-sign-grave: light-dark(#b3261e, #ff5a4d);
+
+  // Two to a line where two fit, each as wide as its words at the least: a name too long for half
+  // the sign takes the next line whole, and nothing runs past the frame on the narrowest phone.
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 1rem;
   margin: 0;
-  padding: 0;
+  padding: 0.8rem 0.9rem;
   list-style: none;
+  border: 3px solid var(--bd-sign-line);
+  border-radius: 0.6rem;
+  background: var(--bd-sign-face);
+  // By day the line runs a little way in from the sign's edge, as it does on a real one.
+  box-shadow: 0 0 0 3px light-dark(#ffffff, transparent);
+  color: var(--bd-sign-words);
+  font-family: var(--bd-font-condensed);
+  font-weight: 700;
+  font-size: clamp(1.05rem, 5.2vw, 1.2rem);
+  line-height: 1.35;
+  letter-spacing: 0.05em;
+  // In capitals as a sign writes, and here alone; the words themselves are not.
+  text-transform: uppercase;
 }
 
-.tile {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto;
-  column-gap: 0.5rem;
+.sign-line {
+  display: flex;
+  flex: 1 1 calc(50% - 0.5rem);
   align-items: center;
-  padding: 0.65rem 0.75rem;
-  border-radius: 0.875rem;
-  background: color-mix(in srgb, var(--bd-type-color) 12%, var(--mat-sys-surface));
-  border: 1px solid color-mix(in srgb, var(--bd-type-color) 35%, transparent);
+  gap: 0.4rem;
+  min-width: max-content;
+  white-space: nowrap;
 
+  // Its kind's own mark: in the kind's colour by day, and by night a lamp like the words.
   bd-icon {
-    grid-row: span 2;
-    font-size: 1.4rem;
-    color: var(--bd-type-line);
+    font-size: 0.95em;
+    color: light-dark(var(--bd-type-line), currentColor);
+  }
+
+  // What stops a road or has hurt somebody, in the red a sign keeps for that.
+  &[data-type='ACCIDENT'],
+  &[data-type='CLOSURE'] {
+    color: var(--bd-sign-grave);
+
+    .count {
+      color: inherit;
+    }
+  }
+  // Two words, and a line to themselves.
+  &[data-type='WEATHER'],
+  &[data-type='OTHER'] {
+    flex-basis: 100%;
   }
 }
 
 .count {
-  font-family: var(--bd-font-condensed);
-  font-weight: 700;
-  font-size: 1.6rem;
-  line-height: 1;
+  flex: none;
+  color: var(--bd-sign-figure);
+  font-variant-numeric: tabular-nums;
 }
 
-.label {
-  font: var(--mat-sys-label-medium);
-  color: var(--mat-sys-on-surface-variant);
-}
-
-// On a phone three to a row, each a figure over its name: two to a row, five of them took half a
-// screen.
-@media (max-width: 599px) {
-  .tiles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+// A wider sign than a phone's sets its kinds in columns, as many as fit: on an upright tablet two
+// to a line left most of it empty and made it taller than the tiles it took the place of.
+@media (min-width: 600px) {
+  .sign {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
   }
-  .tile {
-    grid-template-rows: auto auto;
-    row-gap: 0.2rem;
-    padding: 0.5rem 0.6rem;
+  .sign-line {
+    min-width: 0;
 
-    bd-icon {
-      grid-row: auto;
-      font-size: 1.2rem;
+    &[data-type='WEATHER'],
+    &[data-type='OTHER'] {
+      grid-column: span 2;
     }
   }
-  .count {
-    font-size: 1.4rem;
+}
+
+// While the counts come: the sign as tall as it is with five kinds, its words still to be written.
+.sign.unlit .lamps {
+  display: block;
+  width: min(7.5rem, 100%);
+  height: 0.9rem;
+  margin-block: 0.36rem;
+  border-radius: 0.2rem;
+  background: color-mix(in srgb, var(--bd-sign-words) 20%, var(--bd-sign-face));
+}
+
+// With the colours a visitor's system sets, the sign is a frame around its words.
+@media (forced-colors: active) {
+  .sign {
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
   }
-  .label {
-    grid-column: 1 / -1;
-    overflow-wrap: anywhere;
-  }
-  .tile-skeleton {
-    height: 3.6rem;
+  .count,
+  .sign-line[data-type] {
+    color: CanvasText;
   }
 }
 
@@ -218,30 +261,6 @@ h2 {
   margin: 0;
   color: var(--bd-ok);
   font: var(--mat-sys-title-medium);
-}
-
-// While the counts come (styles.scss, `.skeleton`): a tile's frame, as tall as a tile, with its
-// figure and its name as shapes.
-.tile-skeleton {
-  display: grid;
-  align-content: center;
-  gap: 0.35rem;
-  box-sizing: border-box;
-  height: 3.9375rem;
-  padding: 0.65rem 0.75rem;
-  border-radius: 0.875rem;
-  background: var(--mat-sys-surface-container-low);
-  border: 1px solid var(--mat-sys-outline-variant);
-
-  .skeleton {
-    width: 2.5rem;
-    height: 1.2rem;
-
-    & + .skeleton {
-      width: min(4.5rem, 100%);
-      height: 0.7rem;
-    }
-  }
 }
 
 .cards {
