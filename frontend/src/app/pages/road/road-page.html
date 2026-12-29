@@ -104,16 +104,22 @@
       }
     </fieldset>
     @if (waySummaries(); as summaries) {
+      <!-- A sign a way, side by side as the panels over each carriageway are. -->
       <ul class="way-summaries">
         @for (summary of summaries; track summary.way) {
-          <!-- The spaces are kept (&ngsp;) for whoever hears the line read out: nothing draws them. -->
-          <li>
-            <span class="way-name">{{ wayName(summary.way) }}:</span>&ngsp;
+          <!-- A sign is heard as the sentence it was: its colon and its commas are kept for whoever
+               hears it read out and hidden from the eye, and so are the spaces (&ngsp;), which
+               nothing draws. -->
+          <li class="bd-sign">
+            <span class="way-name"
+              >{{ wayName(summary.way) }}<span class="visually-hidden">:</span></span
+            >&ngsp;
             @for (entry of summary.counts; track entry.type; let last = $last) {
-              <span class="way-count"
-                ><bd-type-count [type]="entry.type" [count]="entry.count" />{{
-                  last ? '' : ','
-                }}</span
+              <span class="way-count" [attr.data-type]="entry.type"
+                ><bd-icon [name]="types[entry.type].icon" /><bd-type-count
+                  [type]="entry.type"
+                  [count]="entry.count"
+                /><span class="visually-hidden">{{ last ? '' : ',' }}</span></span
               >&ngsp;
             } @empty {
               <span class="way-clear" i18n="@@road.wayClear">sin incidencias</span>

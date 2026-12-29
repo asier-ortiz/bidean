@@ -71,7 +71,7 @@
         </p>
       } @else {
         <!-- A road sign: how many of each kind, the gravest first, each with its own mark. -->
-        <ul class="sign">
+        <ul class="sign bd-sign">
           @for (entry of counts(); track entry.type) {
             <li class="sign-line" [attr.data-type]="entry.type">
               <bd-icon [name]="entry.info.icon" />
@@ -86,7 +86,7 @@
     } @else {
       <!-- The counts still to come: the sign with its lamps not yet lit, as tall as it is with five kinds. -->
       <p class="visually-hidden" i18n="@@common.loading">Cargando…</p>
-      <div class="sign unlit" aria-hidden="true">
+      <div class="sign bd-sign unlit" aria-hidden="true">
         @for (line of [0, 1, 2, 3, 4]; track line) {
           <span class="sign-line"><span class="lamps"></span></span>
         }

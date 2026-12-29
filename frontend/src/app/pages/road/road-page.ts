@@ -321,6 +321,8 @@ export class RoadPage {
 
   /** The most serious incident in force sets the colour of the status line. */
   protected readonly worst = computed<Incident | undefined>(() => this.inForce()[0]);
+  /** Each kind of incident's mark, for the signs of the two ways. */
+  protected readonly types = INCIDENT_TYPES;
   protected readonly worstType = computed(() => {
     const worst = this.worst();
     return worst ? INCIDENT_TYPES[worst.properties.type] : null;

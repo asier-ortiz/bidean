@@ -144,17 +144,10 @@ h2 {
   font-size: 1.35rem;
 }
 
-// What is going on, said as the road says things. By day a sign as those of a conventional road
-// are, white with a dark line around it; by night the lit one over a motorway, lamps on black. In
-// the letters the site draws its headings with. The one loud thing on the page, grounded in what
-// the page is about, where five tinted tiles with a figure and a name were what any dashboard has.
+// What is going on, said as the road says things: on a road sign (styles.scss, `.bd-sign`). The
+// one loud thing on the page, grounded in what the page is about, where five tinted tiles with a
+// figure and a name were what any dashboard has.
 .sign {
-  --bd-sign-face: light-dark(#ffffff, #000000);
-  --bd-sign-line: light-dark(#1a1b1f, #33373d);
-  --bd-sign-words: light-dark(#1a1b1f, #ffb300);
-  --bd-sign-figure: light-dark(#1a1b1f, #fff3d0);
-  --bd-sign-grave: light-dark(#b3261e, #ff5a4d);
-
   // Two to a line where two fit, each as wide as its words at the least: a name too long for half
   // the sign takes the next line whole, and nothing runs past the frame on the narrowest phone.
   display: flex;
@@ -163,19 +156,8 @@ h2 {
   margin: 0;
   padding: 0.8rem 0.9rem;
   list-style: none;
-  border: 3px solid var(--bd-sign-line);
-  border-radius: 0.6rem;
-  background: var(--bd-sign-face);
-  // By day the line runs a little way in from the sign's edge, as it does on a real one.
-  box-shadow: 0 0 0 3px light-dark(#ffffff, transparent);
-  color: var(--bd-sign-words);
-  font-family: var(--bd-font-condensed);
-  font-weight: 700;
   font-size: clamp(1.05rem, 5.2vw, 1.2rem);
   line-height: 1.35;
-  letter-spacing: 0.05em;
-  // In capitals as a sign writes, and here alone; the words themselves are not.
-  text-transform: uppercase;
 }
 
 .sign-line {
@@ -243,11 +225,6 @@ h2 {
 
 // With the colours a visitor's system sets, the sign is a frame around its words.
 @media (forced-colors: active) {
-  .sign {
-    border-color: CanvasText;
-    background: Canvas;
-    color: CanvasText;
-  }
   .count,
   .sign-line[data-type] {
     color: CanvasText;
