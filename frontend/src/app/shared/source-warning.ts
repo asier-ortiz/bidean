@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Formats } from '../core/format';
 import { currentLang } from '../core/locale';
 import { Now } from '../core/now';
@@ -10,6 +10,10 @@ import { Icon } from './icon';
  * last incidents known, so a visitor is told before trusting them, not only in the footer. It names
  * no cause, which Bidean cannot know: the feed stopped on 21 Dec 2026, the day the DGT, which
  * serves it, announced a cyberattack without saying which of its services it had reached.
+ *
+ * On a phone it says how old the data is in one line, and what that means when asked: said in
+ * full it took three lines of every first screen, four in Basque, for as long as the source said
+ * nothing.
  */
 @Component({
   selector: 'bd-source-warning',
@@ -22,21 +26,43 @@ import { Icon } from './icon';
         <!-- A landmark of its own, outside the page's main one, so that no content lies outside them. -->
         <section
           class="source-warning"
+          [class.open]="open()"
           i18n-aria-label="@@sourceWarning.label"
           aria-label="Advertencia sobre los datos de tráfico"
         >
           <bd-icon name="warning" />
-          @if (warning.silent) {
-            <p i18n="@@sourceWarning.silent">
-              La fuente oficial lleva {{ warning.for }} sin publicar datos de tráfico nuevos: puede
-              que falten incidencias recientes y que sigan apareciendo otras ya resueltas.
-            </p>
-          } @else {
-            <p i18n="@@sourceWarning.unread">
-              Bidean lleva {{ warning.for }} sin poder leer la fuente oficial de tráfico: puede que
-              falten incidencias recientes y que sigan apareciendo otras ya resueltas.
-            </p>
-          }
+          <p>
+            <!-- One or the other, by the width of the screen and by what was asked (the styles). -->
+            <span class="short" i18n="@@sourceWarning.age"
+              >Los datos de tráfico son de hace {{ warning.for }}.</span
+            >&ngsp;
+            <span id="source-warning-full" class="full">
+              @if (warning.silent) {
+                <ng-container i18n="@@sourceWarning.silent"
+                  >La fuente oficial lleva {{ warning.for }} sin publicar datos de tráfico nuevos:
+                  puede que falten incidencias recientes y que sigan apareciendo otras ya
+                  resueltas.</ng-container
+                >
+              } @else {
+                <ng-container i18n="@@sourceWarning.unread"
+                  >Bidean lleva {{ warning.for }} sin poder leer la fuente oficial de tráfico: puede
+                  que falten incidencias recientes y que sigan apareciendo otras ya
+                  resueltas.</ng-container
+                >
+              }
+            </span>
+          </p>
+          <button
+            type="button"
+            class="icon-button ask"
+            [attr.aria-expanded]="open()"
+            aria-controls="source-warning-full"
+            (click)="open.set(!open())"
+            i18n-aria-label="@@sourceWarning.ask"
+            aria-label="Qué significa"
+          >
+            <bd-icon name="help" />
+          </button>
         </section>
       }
     </div>
@@ -63,8 +89,33 @@ import { Icon } from './icon';
       margin-top: 0.1rem;
     }
     p {
+      flex: 1;
       margin: 0;
       max-width: 70rem;
+    }
+    // Said in full wherever there is room, with nothing to ask.
+    .short,
+    .ask {
+      display: none;
+    }
+    @media (max-width: 599px) {
+      .source-warning:not(.open) .short {
+        display: inline;
+      }
+      .source-warning:not(.open) .full {
+        display: none;
+      }
+      // As large as a finger needs, without making the band taller than its line of words.
+      .ask {
+        display: grid;
+        flex: none;
+        margin: -0.6rem -0.5rem -0.6rem 0;
+        color: inherit;
+
+        &:hover:not(:disabled) {
+          background: color-mix(in srgb, currentColor 12%, transparent);
+        }
+      }
     }
   `,
 })
@@ -72,6 +123,9 @@ export class SourceWarning {
   private readonly traffic = inject(TrafficFreshness).traffic;
   private readonly now = inject(Now);
   private readonly formats = new Formats(currentLang());
+
+  /** Whether what the age of the data means was asked for, where it is not said outright. */
+  protected readonly open = signal(false);
 
   protected readonly warning = computed(() => {
     const traffic = this.traffic();

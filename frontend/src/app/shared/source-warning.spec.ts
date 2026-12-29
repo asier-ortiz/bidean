@@ -1,4 +1,4 @@
-import { Type } from '@angular/core';
+import { ApplicationRef, Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -48,9 +48,11 @@ describe('SourceWarning', () => {
     // As on 21 Dec 2026, when the feed answered all evening with the publication of 13:48.
     const silent = datex({ publishedAt: ago(7 * 60 + 12), stale: true, silent: true });
 
+    // How old the data is, which is all a phone shows until asked, and the whole of it.
     expect(await textOf(SourceWarning, silent)).toBe(
-      'La fuente oficial lleva 7 h sin publicar datos de tráfico nuevos: puede que falten' +
-        ' incidencias recientes y que sigan apareciendo otras ya resueltas.',
+      'Los datos de tráfico son de hace 7 h. La fuente oficial lleva 7 h sin publicar datos de' +
+        ' tráfico nuevos: puede que falten incidencias recientes y que sigan apareciendo otras ya' +
+        ' resueltas.',
     );
   });
 
@@ -58,9 +60,27 @@ describe('SourceWarning', () => {
     const unread = datex({ lastSuccessAt: ago(43), publishedAt: ago(48), stale: true });
 
     expect(await textOf(SourceWarning, unread)).toBe(
-      'Bidean lleva 40 min sin poder leer la fuente oficial de tráfico: puede que falten' +
-        ' incidencias recientes y que sigan apareciendo otras ya resueltas.',
+      'Los datos de tráfico son de hace 40 min. Bidean lleva 40 min sin poder leer la fuente' +
+        ' oficial de tráfico: puede que falten incidencias recientes y que sigan apareciendo otras' +
+        ' ya resueltas.',
     );
+  });
+
+  it('says the whole of it when asked what the age of the data means', async () => {
+    await textOf(SourceWarning, datex({ publishedAt: ago(90), stale: true, silent: true }));
+
+    const section = document.querySelector('[role="status"] section');
+    const ask = section?.querySelector('button');
+    expect(ask?.getAttribute('aria-label')).toBe('Qué significa');
+    expect(ask?.getAttribute('aria-controls')).toBe(section?.querySelector('.full')?.id);
+    expect(ask?.getAttribute('aria-expanded')).toBe('false');
+    expect(section?.classList.contains('open')).toBe(false);
+
+    ask?.click();
+    await Promise.resolve();
+    TestBed.inject(ApplicationRef).tick();
+    expect(ask?.getAttribute('aria-expanded')).toBe('true');
+    expect(section?.classList.contains('open')).toBe(true);
   });
 
   it('is a landmark of its own while it warns', async () => {
