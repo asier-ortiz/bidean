@@ -371,6 +371,20 @@ bd-road-search .mat-mdc-form-field-subscript-wrapper {
   white-space: nowrap;
 }
 
+// A plate at the end of a row and not on a card's edge: in the flow of its line.
+.plate.in-row {
+  position: static;
+  translate: none;
+  max-width: 100%;
+}
+// One that asks nothing of anybody, in a list where others do: only a line, so that those stand
+// out.
+.plate.quiet {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--plate-color) 50%, transparent);
+  color: var(--plate-color);
+}
+
 // The colours of a plate by level, the ones of the signs: amber and orange under dark letters, red
 // and green under light ones.
 .level-caution {

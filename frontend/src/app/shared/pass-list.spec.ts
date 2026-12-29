@@ -41,11 +41,32 @@ describe('PassList', () => {
     );
   });
 
-  it('has no plates in the list of them all, where each row ends with its state', async () => {
-    const list = await create([pass('Urkiola', 'OPEN', 'OPEN', 'OPEN')], true);
+  it('ends each row of the list of them all with its plate, a quiet one for an open pass', async () => {
+    const list = await create(
+      [pass('Urkiola', 'OPEN', 'OPEN', 'OPEN'), pass('Opakua', 'CHAINS', 'CLOSED', 'CLOSED')],
+      true,
+    );
+    const rows = [...list.querySelectorAll('li')];
+
+    expect(rows.map((row) => text(row.querySelector('.plate')))).toEqual(['Abierto', 'Cerrado']);
+    expect(rows.map((row) => row.querySelector('.plate')!.className)).toEqual([
+      'plate in-row quiet',
+      'plate in-row',
+    ]);
+    // The plate has said it, and nothing at the start of a row says it again in colour alone.
+    expect(rows[0].querySelector('.state')).toBeNull();
+    expect(list.querySelector('bd-icon')).toBeNull();
+    // What each kind of vehicle is asked goes under the name.
+    expect(text(rows[1].querySelector('.meta'))).toBe(
+      'Turismos: cadenas · Camiones: cerrado · Articulados: cerrado',
+    );
+  });
+
+  it('keeps the words of a state it has no plate for at the end of its row', async () => {
+    const list = await create([pass('Orduña', 'UNKNOWN', 'UNKNOWN', 'UNKNOWN')], true);
 
     expect(list.querySelector('.plate')).toBeNull();
-    expect(text(list.querySelector('.state'))).toBe('Abierto');
+    expect(text(list.querySelector('.state'))).toBe('Nivel');
   });
 });
 

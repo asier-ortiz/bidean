@@ -75,8 +75,9 @@ a.pass:focus-visible {
   font: var(--mat-sys-body-small);
 }
 
-// The list of them all: a row each, so that eighty fit a page worth scrolling. No plates there: the
-// state is said at the end of each row, in its colour.
+// The list of them all: a row each, so that eighty fit a page worth scrolling, and at the end of
+// each the plate with its state (styles.scss, `.plate.in-row`), as on the board at the foot of a
+// pass.
 .compact {
   gap: 0;
   padding-top: 0;
@@ -104,10 +105,6 @@ a.pass:focus-visible {
     border-radius: 0.75rem;
   }
 
-  bd-icon {
-    margin-top: 0;
-  }
-
   .body {
     flex: 1;
     grid-template-columns: 1fr auto;
@@ -115,6 +112,14 @@ a.pass:focus-visible {
     gap: 0.125rem 0.75rem;
   }
 
+  // As tall as the road's sign beside the name, so that a row is as tall as its name makes it.
+  .plate {
+    justify-self: end;
+    padding-block: 0.1em;
+    font-size: 0.875rem;
+  }
+
+  // A state the bulletin tells in words of its own, where the plate would be.
   .state {
     text-align: right;
   }
