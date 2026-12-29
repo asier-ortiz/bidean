@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { expectAccessible } from './support';
 
 test('a road followed from its page shows on the home page until the list unfollows it', async ({
@@ -65,6 +65,71 @@ test('a road followed from its page shows on the home page until the list unfoll
     page.getByRole('link', { name: /Pulsa la estrella de una carretera/ }),
   ).toBeVisible();
   await expect(page.getByRole('region', { name: 'Tus carreteras' })).toHaveCount(0);
+});
+
+/** From this width the home page is two columns: its lists, and the map at their side. */
+const TWO_COLUMNS_FROM = 960;
+
+/** Where a part of the page is drawn. */
+async function drawn(part: Locator): Promise<{ x: number; y: number; width: number }> {
+  await expect(part).toBeVisible();
+  const box = await part.boundingBox();
+  if (!box) {
+    throw new Error('A part of the page that shows has no place on it');
+  }
+  return box;
+}
+
+test("whoever follows roads has them first on the home page, and the map at the lists' side where there is room", async ({
+  page,
+}) => {
+  // Followed on an earlier visit, as the browser keeps it.
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('bidean.roads')) {
+      localStorage.setItem(
+        'bidean.roads',
+        JSON.stringify({ version: 3, roads: [{ road: 'AP-68' }] }),
+      );
+    }
+  });
+  await page.goto('/es/');
+  const mine = page.getByRole('region', { name: 'Tus carreteras' });
+  await expect(mine.getByRole('link', { name: /AP-68/ })).toBeVisible();
+
+  const roads = await drawn(mine);
+  const summary = await drawn(page.getByRole('region', { name: 'En Euskadi ahora mismo' }));
+  const map = await drawn(page.locator('bd-live-map'));
+  // Their roads before what is going on everywhere, on any screen.
+  expect(roads.y).toBeLessThan(summary.y);
+  if ((page.viewportSize()?.width ?? 0) >= TWO_COLUMNS_FROM) {
+    // Two columns: the map beside the lists from the top, not under them in their column, which is
+    // where the order a phone gives a follower once put it on every screen.
+    expect(map.x).toBeGreaterThanOrEqual(roads.x + roads.width);
+    expect(map.y).toBeLessThan(roads.y);
+  } else {
+    // One column: the map after both.
+    expect(map.y).toBeGreaterThan(summary.y);
+  }
+});
+
+test('whoever follows no road yet sees what is going on before the invitations to follow, where there is one column', async ({
+  page,
+}) => {
+  await page.goto('/es/');
+  const invitation = await drawn(
+    page.getByRole('link', { name: /Pulsa la estrella de una carretera/ }),
+  );
+  const summary = await drawn(page.getByRole('region', { name: 'En Euskadi ahora mismo' }));
+  const map = await drawn(page.locator('bd-live-map'));
+  if ((page.viewportSize()?.width ?? 0) >= TWO_COLUMNS_FROM) {
+    // Two columns: the invitations keep their place over the summary, and the map is at their side.
+    expect(invitation.y).toBeLessThan(summary.y);
+    expect(map.x).toBeGreaterThanOrEqual(summary.x + summary.width);
+  } else {
+    // One column: what is going on and its map come first, the invitations after.
+    expect(summary.y).toBeLessThan(map.y);
+    expect(map.y).toBeLessThan(invitation.y);
+  }
 });
 
 /** Safari on an iPhone, which has no notifications for a web that is not on the home screen. */

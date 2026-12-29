@@ -11,9 +11,13 @@
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: 'intro' 'summary' 'map' 'mine' 'notable' 'closures' 'works';
 
-  &.follows,
-  :host-context([data-follows]) &.unread {
-    grid-template-areas: 'intro' 'mine' 'summary' 'map' 'notable' 'closures' 'works';
+  // Within the one column only. Written for every width, this outranked the two columns below, and
+  // a follower's wide screen had every part in the first of them, the map among the lists.
+  @media (max-width: 959px) {
+    &.follows,
+    :host-context([data-follows]) &.unread {
+      grid-template-areas: 'intro' 'mine' 'summary' 'map' 'notable' 'closures' 'works';
+    }
   }
 
   @media (min-width: 960px) {
