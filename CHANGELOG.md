@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.33.1](https://github.com/asier-ortiz/bidean/compare/v0.33.0...v0.33.1) (2026-12-29)
+
+### Bug Fixes
+
+* **shell:** say how old the data is in one line on a phone, and the rest when asked ([43573fe](https://github.com/asier-ortiz/bidean/commit/43573fe29e44f9824bae67f4d3bf619d2cb64996))
+* **trip:** keep the button that follows a drive at the foot of a phone's screen ([7d93426](https://github.com/asier-ortiz/bidean/commit/7d93426dd4a0949bbe8df0e0ae4cc7db2f737c2c))
+
 ## [0.33.0](https://github.com/asier-ortiz/bidean/compare/v0.32.3...v0.33.0) (2026-12-29)
 
 ### Features
