@@ -5,11 +5,14 @@ import com.asierortiz.bidean.shared.RoadCode;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.LineString;
@@ -30,6 +33,19 @@ import org.springframework.transaction.annotation.Transactional;
 class JdbcRoadCourses implements RoadCourses {
 
     private static final Logger log = LoggerFactory.getLogger(JdbcRoadCourses.class);
+
+    private static final String INSERT_PLACE = """
+            INSERT INTO place (name, kind, location, other_names)
+            VALUES (:name, :kind, ST_SetSRID(ST_MakePoint(:x, :y), 4326), :otherNames)
+            """;
+    private static final String INSERT_TRIP_PLACE = """
+            INSERT INTO trip_place (name, kind, location, other_names)
+            VALUES (:name, :kind, ST_SetSRID(ST_MakePoint(:x, :y), 4326), :otherNames)
+            """;
+    private static final String SELECT_PLACES =
+            "SELECT name, kind, ST_X(location) AS x, ST_Y(location) AS y, other_names FROM place";
+    private static final String SELECT_TRIP_PLACES =
+            "SELECT name, kind, ST_X(location) AS x, ST_Y(location) AS y, other_names FROM trip_place";
 
     private final JdbcClient jdbc;
     private final AtomicReference<Map<RoadCode, RoadCourse>> courses = new AtomicReference<>(Map.of());
@@ -70,17 +86,22 @@ class JdbcRoadCourses implements RoadCourses {
         return places.get().all();
     }
 
-    /** Replaces every place with a new import's. */
+    /**
+     * Replaces every place with a new import's: the places of their own in one table, which names the
+     * roads' ends, and the districts and what else a drive may end at in another, which a version from
+     * before them does not read.
+     */
     @Transactional
     void replacePlaces(List<FeedPlace> places) {
         jdbc.sql("DELETE FROM place").update();
+        jdbc.sql("DELETE FROM trip_place").update();
         for (FeedPlace place : places) {
-            jdbc.sql(
-                            "INSERT INTO place (name, kind, location) VALUES (:name, :kind, ST_SetSRID(ST_MakePoint(:x, :y), 4326))")
+            jdbc.sql(place.kind().standsAlone() ? INSERT_PLACE : INSERT_TRIP_PLACE)
                     .param("name", place.name())
                     .param("kind", place.kind().name())
                     .param("x", place.location().getX())
                     .param("y", place.location().getY())
+                    .param("otherNames", String.join(";", place.otherNames()))
                     .update();
         }
     }
@@ -103,6 +124,25 @@ class JdbcRoadCourses implements RoadCourses {
 
     boolean hasPlaces() {
         return jdbc.sql("SELECT EXISTS (SELECT 1 FROM place)")
+                .query(Boolean.class)
+                .single();
+    }
+
+    /**
+     * Whether the places hold every sort that is asked for now: an import from before the districts
+     * were asked for brought none, and one from before the hospitals and the like, none of them.
+     */
+    boolean hasEverySortOfPlace() {
+        return holds(FeedPlace.Kind::district) && holds(FeedPlace.Kind::destination);
+    }
+
+    private boolean holds(Predicate<FeedPlace.Kind> sort) {
+        List<String> kinds = Arrays.stream(FeedPlace.Kind.values())
+                .filter(sort)
+                .map(Enum::name)
+                .toList();
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM trip_place WHERE kind IN (:kinds))")
+                .param("kinds", kinds)
                 .query(Boolean.class)
                 .single();
     }
@@ -130,12 +170,23 @@ class JdbcRoadCourses implements RoadCourses {
         courses.set(Map.copyOf(loaded));
 
         GeometryFactory wgs84 = new GeometryFactory(new PrecisionModel(), 4326);
-        Places places = new Places(jdbc.sql("SELECT name, kind, ST_X(location) AS x, ST_Y(location) AS y FROM place")
-                .query((rs, row) -> new FeedPlace(
-                        rs.getString("name"),
-                        FeedPlace.Kind.valueOf(rs.getString("kind")),
-                        wgs84.createPoint(new Coordinate(rs.getDouble("x"), rs.getDouble("y")))))
-                .list());
+        List<FeedPlace> stored = new ArrayList<>();
+        for (String select : List.of(SELECT_PLACES, SELECT_TRIP_PLACES)) {
+            jdbc.sql(select).query(rs -> {
+                // A kind this version does not know is one a later version wrote: its places are not ours.
+                Optional<FeedPlace.Kind> kind = kind(rs.getString("kind"));
+                if (kind.isPresent()) {
+                    stored.add(new FeedPlace(
+                            rs.getString("name"),
+                            kind.get(),
+                            wgs84.createPoint(new Coordinate(rs.getDouble("x"), rs.getDouble("y"))),
+                            Arrays.stream(rs.getString("other_names").split(";"))
+                                    .filter(other -> !other.isEmpty())
+                                    .toList()));
+                }
+            });
+        }
+        Places places = new Places(stored);
         Map<RoadCode, RoadEnds> named = new HashMap<>();
         loaded.forEach((road, course) -> {
             Coordinate[] extremes = course.extremes();
@@ -150,5 +201,14 @@ class JdbcRoadCourses implements RoadCourses {
         ends.set(Map.copyOf(named));
         this.places.set(places);
         log.info("Road courses loaded: {} roads", loaded.size());
+    }
+
+    /** A stored kind as this version knows it; none for one that only a later version does. */
+    private static Optional<FeedPlace.Kind> kind(String stored) {
+        try {
+            return Optional.of(FeedPlace.Kind.valueOf(stored));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
     }
 }

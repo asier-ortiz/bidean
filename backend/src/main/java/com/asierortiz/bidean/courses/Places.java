@@ -11,7 +11,8 @@ import org.locationtech.jts.geom.Coordinate;
 /**
  * Finds the place a point of a road is named after: the nearest town or village close by, else the
  * nearest hamlet closer still, else the nearest town or village farther away. A road between two
- * villages of one municipality is named after the villages, not twice after the municipality.
+ * villages of one municipality is named after the villages, not twice after the municipality. A
+ * district names no road's end: the city or town it is part of does.
  */
 final class Places {
 

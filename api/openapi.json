@@ -25,9 +25,6 @@
     "name" : "History",
     "description" : "What the Traffic Directorate's incident history says"
   }, {
-    "name" : "Places",
-    "description" : "The cities, towns, villages and hamlets a drive may start or end at"
-  }, {
     "name" : "Trips",
     "description" : "The roads a drive between two places goes along"
   }, {
@@ -42,6 +39,9 @@
   }, {
     "name" : "Towns",
     "description" : "The municipalities of the Basque Country, and the ground each covers"
+  }, {
+    "name" : "Places",
+    "description" : "The cities, towns, villages and hamlets a drive may start or end at, their districts, and the airports, hospitals, campuses and industrial estates"
   }, {
     "name" : "Incidents",
     "description" : "Incidents from the live DATEX II feed"
@@ -531,7 +531,7 @@
       "get" : {
         "tags" : [ "Places" ],
         "summary" : "The places a name may mean",
-        "description" : "Those with a word that starts with what was typed, whatever its case and accents: the ones called just that first, then the largest. Each comes with its municipality, which tells apart two places of one name. Eight at the most; none for fewer than two letters.",
+        "description" : "Those with a word that starts with what was typed, whatever its case and accents: the ones called just that first, then the cities, towns and villages, the districts of them, what is driven to and not lived in, and the hamlets. By any name a place has; then those with a word for each one typed; and last, for four letters or more, those with them past the start of a word. Each comes with its municipality, which tells apart two places of one name. Eight at the most; none for fewer than two letters.",
         "operationId" : "places",
         "parameters" : [ {
           "name" : "q",
@@ -1389,9 +1389,15 @@
           "name" : {
             "type" : "string"
           },
+          "otherNames" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
           "kind" : {
             "type" : "string",
-            "enum" : [ "CITY", "TOWN", "VILLAGE", "HAMLET" ]
+            "enum" : [ "CITY", "TOWN", "VILLAGE", "HAMLET", "SUBURB", "QUARTER", "NEIGHBOURHOOD", "AIRPORT", "HOSPITAL", "CAMPUS", "INDUSTRIAL" ]
           },
           "town" : {
             "anyOf" : [ {
@@ -1413,7 +1419,7 @@
             "format" : "double"
           }
         },
-        "required" : [ "kind", "latitude", "longitude", "name", "province", "slug", "town" ]
+        "required" : [ "kind", "latitude", "longitude", "name", "otherNames", "province", "slug", "town" ]
       },
       "PlaceTown" : {
         "type" : "object",

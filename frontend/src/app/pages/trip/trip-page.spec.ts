@@ -431,7 +431,16 @@ describe('TripPage', () => {
   });
 
   function place(slug: string, name: string, longitude: number, latitude: number): Place {
-    return { slug, name, kind: 'TOWN', town: null, province: 'ARABA', longitude, latitude };
+    return {
+      slug,
+      name,
+      otherNames: [],
+      kind: 'TOWN',
+      town: null,
+      province: 'ARABA',
+      longitude,
+      latitude,
+    };
   }
 
   function road(code: string, towns: string[]): Road {

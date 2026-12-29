@@ -79,6 +79,52 @@ describe('PlacePicker', () => {
     expect(hint()).toBeNull();
   });
 
+  it('shows the other name a place was found by, under the one it goes by', () => {
+    const oldTown = place('zazpikaleak', 'Zazpikaleak', 'Bilbao', 'BIZKAIA', ['Casco Viejo']);
+    type('casco');
+    http.expectOne('/api/v1/places?q=casco').flush([oldTown]);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance['foundBy'](oldTown)).toBe('Casco Viejo');
+    expect(fixture.componentInstance['where'](oldTown)).toBe('Bilbao, Bizkaia');
+
+    // Found by its own name, it is shown by that alone.
+    type('zazpi');
+    http.expectOne('/api/v1/places?q=zazpi').flush([oldTown]);
+    fixture.detectChanges();
+    expect(fixture.componentInstance['foundBy'](oldTown)).toBeNull();
+    expect(fixture.componentInstance['said'](oldTown)).toBeNull();
+  });
+
+  it('says what a place is before where it is, when it is driven to and not lived in', () => {
+    const hospital: Place = {
+      ...place(
+        'gurutzetako-ospitalea',
+        'Gurutzetako Unibertsitate Ospitalea',
+        'Barakaldo',
+        'BIZKAIA',
+        ['Hospital Universitario de Cruces'],
+      ),
+      kind: 'HOSPITAL',
+    };
+    type('gurutz');
+    http.expectOne('/api/v1/places?q=gurutz').flush([hospital]);
+    fixture.detectChanges();
+    expect(fixture.componentInstance['said'](hospital)).toEqual({
+      text: 'Hospital',
+      another: false,
+    });
+
+    // Found by another name, that one says what it is as well.
+    type('cruces');
+    http.expectOne('/api/v1/places?q=cruces').flush([hospital]);
+    fixture.detectChanges();
+    expect(fixture.componentInstance['said'](hospital)).toEqual({
+      text: 'Hospital Universitario de Cruces',
+      another: true,
+    });
+  });
+
   it('gives the place chosen, shows it by its name, and takes it back when the typing goes on', () => {
     type('amur');
     http.expectOne('/api/v1/places?q=amur').flush([amurrio]);
@@ -115,7 +161,7 @@ describe('PlacePicker', () => {
     http.expectOne('/api/v1/places?q=zzz').flush([]);
     fixture.detectChanges();
     expect(hint()).toBe(
-      'No hay ningún lugar que empiece así. Prueba con el nombre de un pueblo o de una ciudad.',
+      'No hay ningún lugar que empiece así. Prueba con el nombre de un pueblo, de un barrio o de una ciudad.',
     );
 
     type('amur');
@@ -126,10 +172,17 @@ describe('PlacePicker', () => {
     expect(hint()).toBe('Ahora mismo no se pueden buscar lugares. Prueba dentro de un momento.');
   });
 
-  function place(slug: string, name: string, town: string, province: Place['province']): Place {
+  function place(
+    slug: string,
+    name: string,
+    town: string,
+    province: Place['province'],
+    otherNames: string[] = [],
+  ): Place {
     return {
       slug,
       name,
+      otherNames,
       kind: 'VILLAGE',
       town: { slug: town.toLowerCase(), name: town },
       province,

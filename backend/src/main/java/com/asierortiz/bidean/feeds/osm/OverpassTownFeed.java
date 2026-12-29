@@ -7,12 +7,9 @@ import com.asierortiz.bidean.feeds.osm.OverpassClient.Element;
 import com.asierortiz.bidean.feeds.osm.OverpassClient.Member;
 import com.asierortiz.bidean.feeds.osm.OverpassClient.Position;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import org.locationtech.jts.geom.Coordinate;
@@ -56,13 +53,6 @@ class OverpassTownFeed implements TownFeed {
      */
     private static final Pattern BASQUE_CODE = Pattern.compile("(01|20|48)\\d{3}");
 
-    /**
-     * The tags that carry another name of a place, in Spanish or Basque or in neither: {@code name:eu},
-     * {@code alt_name:es}, {@code old_name}, and former names with their years ({@code
-     * old_name:-2010}, {@code old_name:2003-2014}). Names in other languages are left out.
-     */
-    private static final Pattern OTHER_NAME = Pattern.compile("name:(es|eu)|(alt|old)_name(:(es|eu|[0-9-]+))?");
-
     private static final GeometryFactory WGS84 = new GeometryFactory(new PrecisionModel(), 4326);
 
     private final OverpassDownloader downloader;
@@ -96,8 +86,13 @@ class OverpassTownFeed implements TownFeed {
                 log.warn("The limit of {} does not close; the municipality is left out", name);
                 continue;
             }
+            String written = OtherNames.unspaced(name);
             towns.add(new FeedTown(
-                    code, unspaced(name), otherNames(tags, unspaced(name)), number(tags.get("population")), area));
+                    code,
+                    written,
+                    OtherNames.in(tags, written, OtherNames.OF_A_MUNICIPALITY),
+                    number(tags.get("population")),
+                    area));
         }
         return towns;
     }
@@ -140,24 +135,6 @@ class OverpassTownFeed implements TownFeed {
         @SuppressWarnings("unchecked")
         Collection<Polygon> polygons = polygonizer.getPolygons();
         return polygons.isEmpty() ? WGS84.createMultiPolygon() : UnaryUnionOp.union(polygons, WGS84);
-    }
-
-    /** OpenStreetMap spaces the slash of a bilingual name; the feeds do not. */
-    private static String unspaced(String name) {
-        return name.replaceAll("\\s*/\\s*", "/");
-    }
-
-    /** Every other name the tags give, several in one tag parted by semicolons, each once. */
-    private static List<String> otherNames(Map<String, String> tags, String name) {
-        Set<String> names = new LinkedHashSet<>();
-        tags.entrySet().stream()
-                .filter(tag -> OTHER_NAME.matcher(tag.getKey()).matches())
-                .sorted(Map.Entry.comparingByKey())
-                .flatMap(tag -> Arrays.stream(tag.getValue().split(";")))
-                .map(other -> unspaced(other.strip()))
-                .filter(other -> !other.isEmpty() && !other.equals(name))
-                .forEach(names::add);
-        return List.copyOf(names);
     }
 
     private static @Nullable Integer number(@Nullable String raw) {

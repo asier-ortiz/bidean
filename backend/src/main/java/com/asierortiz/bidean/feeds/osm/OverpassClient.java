@@ -21,7 +21,8 @@ interface OverpassClient {
 
     /**
      * A way with its tags and the position of each of its nodes ({@code out geom}); a node, at its own;
-     * or a relation, with its members.
+     * or a relation, with its members. Or any of them with the box it lies within and no more of its
+     * shape ({@code out bb}).
      */
     record Element(
             String type,
@@ -30,7 +31,11 @@ interface OverpassClient {
             @Nullable List<Position> geometry,
             @Nullable Double lat,
             @Nullable Double lon,
-            @Nullable List<Member> members) {}
+            @Nullable List<Member> members,
+            @Nullable Bounds bounds) {}
+
+    /** The box of meridians and parallels an element lies within. */
+    record Bounds(double minlat, double minlon, double maxlat, double maxlon) {}
 
     /**
      * One member of a relation: a way of a boundary, with the position of each of its nodes, and the

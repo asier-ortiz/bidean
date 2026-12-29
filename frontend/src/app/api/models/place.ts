@@ -3,10 +3,11 @@
 
 import { PlaceTown } from '../models/place-town';
 export interface Place {
-  kind: 'CITY' | 'TOWN' | 'VILLAGE' | 'HAMLET';
+  kind: 'CITY' | 'TOWN' | 'VILLAGE' | 'HAMLET' | 'SUBURB' | 'QUARTER' | 'NEIGHBOURHOOD' | 'AIRPORT' | 'HOSPITAL' | 'CAMPUS' | 'INDUSTRIAL';
   latitude: number;
   longitude: number;
   name: string;
+  otherNames: Array<string>;
   province: ('ARABA' | 'BIZKAIA' | 'GIPUZKOA' | null);
   slug: string;
   town: (PlaceTown | null);
