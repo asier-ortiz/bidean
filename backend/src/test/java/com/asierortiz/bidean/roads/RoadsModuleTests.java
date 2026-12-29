@@ -264,6 +264,26 @@ class RoadsModuleTests {
     }
 
     @Test
+    void tellsARoadsKilometresByItsKilometrePointsToo() {
+        // The A-15 here has incidents between kilometres 139.9 and 159, and neither cameras nor a
+        // history: its kilometre points go on ten kilometres more. So the A-636 was told as a road of
+        // three kilometres, 1 to 4, where the incidents of the day were.
+        given(kilometres.points())
+                .willReturn(List.of(
+                        new KilometreLocation(RoadCode.valueOf("A-15"), 138, -2.02, 43.12),
+                        new KilometreLocation(RoadCode.valueOf("A-15"), 150, -1.99, 43.20),
+                        new KilometreLocation(RoadCode.valueOf("A-15"), 169, -1.96, 43.29)));
+
+        var roads = assertThat(mvc.get().uri("/api/v1/roads")).hasStatusOk().bodyJson();
+        roads.extractingPath("$[1].code").isEqualTo("A-15");
+        roads.extractingPath("$[1].kmFrom").isEqualTo(138.0);
+        roads.extractingPath("$[1].kmTo").isEqualTo(169.0);
+        // A road whose points say no more than what was seen on it stays as it was.
+        roads.extractingPath("$[2].kmFrom").isEqualTo(0.0);
+        roads.extractingPath("$[2].kmTo").isEqualTo(76.0);
+    }
+
+    @Test
     void namesTheEndTheHistorysTownsFallWellShortOfAfterThePlaceThere() {
         // The history's towns lie between kilometres 4 and 30, and the road goes on to kilometre 80
         // (the A-1 of Álava: named up to Vitoria-Gasteiz, and going on to Egino).

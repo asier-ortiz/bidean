@@ -7,7 +7,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * @param code canonical road code, e.g. {@code AP-68}
  * @param slug lower-case code used in page URLs, e.g. {@code ap-68}
- * @param kmFrom first kilometre known on the road, rounded down; null when nothing seen on it has one
+ * @param kmFrom first kilometre known on the road, rounded down: the lowest of what was seen on it and of
+ *     its kilometre points; null when nothing has one
  * @param kmTo last kilometre known on the road, rounded up
  * @param activeIncidents incidents in force right now
  * @param upcomingIncidents planned works and events announced but not started yet
