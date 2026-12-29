@@ -6,18 +6,36 @@
   display: grid;
   gap: 1.5rem;
   grid-template-columns: minmax(0, 1fr);
+  // Named even before there is a drive, when the head is all there is: a part sent to an area that
+  // no template names is put in a column of its own, past the one there is and two gaps to its right.
   grid-template-areas: 'head' 'map' 'roads';
   max-width: 44rem;
   margin-inline: auto;
 
+  // With a drive each part keeps its distance from the one before by a margin of its own, and not
+  // by a gap between rows: a part that is not there, the button where the drive takes no road
+  // Bidean has, then leaves none behind.
   &.found {
+    row-gap: 0;
+
+    // In one column the parts are boxes one under the other, in the order the page shows them, and
+    // not rows of a grid: what holds the button at the foot of the screen holds it within the box
+    // it is in, which here is the whole column, where a grid would hold it within its own row.
+    @media (max-width: 959px) {
+      display: flex;
+      flex-direction: column;
+    }
+
     @media (min-width: 960px) {
       max-width: none;
       grid-template-columns: minmax(20rem, 32rem) minmax(0, 1fr);
-      grid-template-rows: auto 1fr;
+      grid-template-rows: auto auto auto auto 1fr;
       grid-template-areas:
         'head map'
-        'roads map';
+        'roads map'
+        'follow map'
+        'note map'
+        'source map';
       column-gap: 2rem;
     }
   }
@@ -25,6 +43,26 @@
 
 .head {
   grid-area: head;
+  order: 0;
+}
+.found .map,
+.found .roads {
+  margin-top: 1.5rem;
+}
+.found .follow-bar,
+.found .follow-note,
+.found .source {
+  margin-top: 0.75rem;
+}
+@media (min-width: 960px) {
+  // Beside the head, from the top.
+  .found .map {
+    margin-top: 0;
+  }
+  // The last row takes what is left of the map's height: the line in it keeps its own.
+  .found .source {
+    align-self: start;
+  }
 }
 .ask {
   display: grid;
@@ -37,13 +75,49 @@
 }
 .roads {
   grid-area: roads;
+  order: 2;
   display: grid;
   gap: 0.75rem;
   align-content: start;
 }
+.follow-bar {
+  grid-area: follow;
+  order: 3;
+  display: grid;
+}
+.follow-note {
+  grid-area: note;
+  order: 4;
+}
+.source {
+  grid-area: source;
+  order: 5;
+}
+
+// On a phone, the button that follows the drive stays at the foot of the screen while there is
+// something to follow: under the map and the list it was a screen and a half down or more, and it
+// is what the page is for. A bar from edge to edge of the screen, through the page's own margin,
+// which comes to rest after the list once that is reached.
+@media (max-width: 599px) {
+  .follow-bar.pinned {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    margin-inline: -1rem;
+    padding: 0.6rem 1rem calc(0.6rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--mat-sys-outline-variant);
+    background: var(--mat-sys-surface);
+
+    .follow {
+      justify-self: stretch;
+      justify-content: center;
+    }
+  }
+}
 
 .map {
   grid-area: map;
+  order: 1;
   // Low enough on a phone for the first of the roads to show under it.
   height: min(42vh, 20rem);
 

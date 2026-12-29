@@ -8,11 +8,27 @@ import { expectAccessible } from './support';
 
 test('a drive between two places shows its roads, and following it shows them where roads are followed', async ({
   page,
+  isMobile,
 }) => {
   await page.goto('/es/trayecto');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tu trayecto');
   await page.waitForLoadState('networkidle');
   await expectAccessible(page);
+  // With no drive yet the page is the two boxes, as far from one edge of the screen as from the
+  // other: sent to a column of its own by a layout that named none, it once stood 48 px to the right.
+  const box = await page
+    .getByRole('combobox', { name: 'Desde' })
+    .locator('xpath=ancestor::bd-place-picker')
+    .boundingBox();
+  const other = await page
+    .getByRole('combobox', { name: 'Hasta' })
+    .locator('xpath=ancestor::bd-place-picker')
+    .boundingBox();
+  const screen = page.viewportSize()?.width ?? 0;
+  const left = Math.min(box?.x ?? 0, other?.x ?? 0);
+  const right =
+    screen - Math.max((box?.x ?? 0) + (box?.width ?? 0), (other?.x ?? 0) + (other?.width ?? 0));
+  expect(Math.abs(left - right)).toBeLessThanOrEqual(1);
 
   // A place is found as it is typed, and chosen from the list.
   await page.getByRole('combobox', { name: 'Desde' }).fill('vitoria');
@@ -41,9 +57,16 @@ test('a drive between two places shows its roads, and following it shows them wh
   await page.waitForLoadState('networkidle');
   await expectAccessible(page);
 
+  // The button that follows the drive is at hand on a phone before the list is reached: held at
+  // the foot of the screen, where the map and the list would leave it a screen and a half down.
+  const follow = page.getByRole('button', { name: 'Seguir este trayecto' });
+  if (isMobile) {
+    await expect(follow).toBeInViewport();
+  }
+
   // One road is left out, and the rest followed at once.
   await roads.getByRole('checkbox', { name: /A-624/ }).uncheck();
-  await roads.getByRole('button', { name: 'Seguir este trayecto' }).click();
+  await follow.click();
   await expect(page.getByText('Sigues 1 carretera de tu trayecto')).toBeVisible();
   await expect(rows.nth(0)).toContainText('Ya la sigues');
 
@@ -87,7 +110,7 @@ test('a road followed along less than a drive needs is widened by following the 
   await page.waitForLoadState('networkidle');
   await expectAccessible(page);
 
-  await roads.getByRole('button', { name: 'Seguir este trayecto' }).click();
+  await page.getByRole('button', { name: 'Seguir este trayecto' }).click();
   await expect(page.getByText('Sigues 2 carreteras de tu trayecto')).toBeVisible();
   await expect(rows.nth(0)).toContainText('Ya la sigues');
 
@@ -112,7 +135,7 @@ test('a drive is worked out from its address, in each language, and the home pag
   await expect(page.getByRole('checkbox', { name: 'Bidesaririk gabe' })).toBeChecked();
   const roads = page.getByRole('region', { name: 'Zure ibilbideko errepideak' });
   await expect(roads.getByRole('listitem')).toHaveCount(2);
-  await expect(roads.getByRole('button', { name: 'Jarraitu ibilbide honi' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Jarraitu ibilbide honi' })).toBeEnabled();
   await page.waitForLoadState('networkidle');
   await expectAccessible(page);
 

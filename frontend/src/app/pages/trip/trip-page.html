@@ -148,33 +148,36 @@
         @if (otherRoads(); as note) {
           <p class="other">{{ note }}</p>
         }
+      }
+    </section>
 
-        <button
-          type="button"
-          class="button follow"
-          [disabled]="!followed.loaded() || toFollow().length === 0"
-          (click)="follow()"
-        >
+    <!-- After the roads, and each a part of the page of its own and not of their section: on a
+         phone the button is held at the foot of the screen while there is something to follow,
+         and what holds it there holds it within the box it is in, which has to be the whole
+         page's for it to show before the list is reached. -->
+    @if (roads().length > 0) {
+      <div class="follow-bar" [class.pinned]="canFollow()">
+        <button type="button" class="button follow" [disabled]="!canFollow()" (click)="follow()">
           <bd-icon name="star" />
           <span i18n="@@trip.follow">Seguir este trayecto</span>
         </button>
-        @if (followed.loaded() && toFollow().length === 0) {
-          <p class="note" i18n="@@trip.nothingToFollow">
-            Ya sigues las carreteras de este trayecto, o las has desmarcado todas.
-          </p>
-        } @else {
-          <p class="note" i18n="@@trip.followNote">
-            De cada carretera se sigue solo el tramo que recorres, en tu sentido: las notificaciones
-            hablarán de lo que pase ahí.
-          </p>
-        }
-      }
-      @if (trip.hasValue() && trip.value().mapDate; as mapDate) {
-        <p class="source" i18n="@@trip.source">
-          Trayecto calculado con el mapa de OpenStreetMap del {{ formats.fullDate(mapDate) }}.
+      </div>
+      @if (followed.loaded() && toFollow().length === 0) {
+        <p class="note follow-note" i18n="@@trip.nothingToFollow">
+          Ya sigues las carreteras de este trayecto, o las has desmarcado todas.
+        </p>
+      } @else {
+        <p class="note follow-note" i18n="@@trip.followNote">
+          De cada carretera se sigue solo el tramo que recorres, en tu sentido: te avisamos solo de
+          lo que pase ahí.
         </p>
       }
-    </section>
+    }
+    @if (trip.hasValue() && trip.value().mapDate; as mapDate) {
+      <p class="source" i18n="@@trip.source">
+        Trayecto calculado con el mapa de OpenStreetMap del {{ formats.fullDate(mapDate) }}.
+      </p>
+    }
 
     <bd-live-map
       class="map"

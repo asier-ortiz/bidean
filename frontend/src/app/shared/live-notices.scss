@@ -1,7 +1,8 @@
 .notices {
   position: fixed;
   right: max(1rem, env(safe-area-inset-right));
-  bottom: calc(1rem + env(safe-area-inset-bottom));
+  // Over whatever a page holds at the foot of the screen (--bd-foot-bar, set in styles.scss).
+  bottom: calc(1rem + var(--bd-foot-bar, 0px) + env(safe-area-inset-bottom));
   z-index: 7;
   display: grid;
   gap: 0.5rem;
