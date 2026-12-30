@@ -278,6 +278,39 @@ bd-road-search .mat-mdc-form-field-subscript-wrapper {
   display: none;
 }
 
+// A road sign's face: what a road page says of each of its ways is written on it. By day a sign
+// as those of a conventional road are, white with a dark line around it; by night the lit one
+// over a motorway, lamps on black. In the letters the site draws its headings with, and in
+// capitals as a sign writes: there alone, the words themselves are not. What wears it sets its
+// own size of letter and its room.
+.bd-sign {
+  --bd-sign-face: light-dark(#ffffff, #000000);
+  --bd-sign-line: light-dark(#1a1b1f, #33373d);
+  --bd-sign-words: light-dark(#1a1b1f, #ffb300);
+  --bd-sign-figure: light-dark(#1a1b1f, #fff3d0);
+  // What stops a road or has hurt somebody, in the red a sign keeps for that.
+  --bd-sign-grave: light-dark(#b3261e, #ff5a4d);
+
+  border: 3px solid var(--bd-sign-line);
+  border-radius: 0.6rem;
+  background: var(--bd-sign-face);
+  // By day the line runs a little way in from the sign's edge, as it does on a real one.
+  box-shadow: 0 0 0 3px light-dark(#ffffff, transparent);
+  color: var(--bd-sign-words);
+  font-family: var(--bd-font-condensed);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+// With the colours a visitor's system sets, a sign is a frame around its words.
+@media (forced-colors: active) {
+  .bd-sign {
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}
+
 // Road codes drawn like their signs; used by <bd-road-badge> and the map popups.
 .road-badge {
   display: inline-flex;
@@ -336,6 +369,20 @@ bd-road-search .mat-mdc-form-field-subscript-wrapper {
   text-overflow: ellipsis;
   text-transform: uppercase;
   white-space: nowrap;
+}
+
+// A plate at the end of a row and not on a card's edge: in the flow of its line.
+.plate.in-row {
+  position: static;
+  translate: none;
+  max-width: 100%;
+}
+// One that asks nothing of anybody, in a list where others do: only a line, so that those stand
+// out.
+.plate.quiet {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--plate-color) 50%, transparent);
+  color: var(--plate-color);
 }
 
 // The colours of a plate by level, the ones of the signs: amber and orange under dark letters, red

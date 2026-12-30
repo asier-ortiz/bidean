@@ -96,50 +96,69 @@
           Este trayecto no pasa por ninguna carretera de las que Bidean tiene datos.
         </p>
       } @else {
-        <ul class="list">
-          @for (road of roads(); track road.followed.road) {
-            <li>
-              <label class="road" [class.already]="road.already">
-                <input
-                  type="checkbox"
-                  [checked]="road.already || !leftOut().has(road.followed.road)"
-                  [disabled]="road.already"
-                  (change)="include(road.followed.road, $any($event.target).checked)"
-                />
-                <!-- The spaces are kept (&ngsp;) so that the row is read out word by word. -->
-                <bd-road-badge [code]="road.followed.road" />&ngsp;
-                <span class="text">
-                  @if (road.ends) {
-                    <span class="ends">{{ road.ends }}</span>&ngsp;
-                  }
-                  <span class="meta">
-                    @if (road.km) {
-                      <span>{{ road.km }}</span>&ngsp;
-                    } @else {
-                      <span i18n="@@trip.wholeRoad">Toda la carretera</span>&ngsp;
-                    }
-                    @if (road.way) {
-                      <span>{{ road.way }}</span>&ngsp;
-                    }
-                    @if (road.already) {
-                      <span class="followed" i18n="@@trip.already">Ya la sigues</span>
-                    } @else if (road.widens) {
-                      <span class="followed" i18n="@@trip.widens"
-                        >Sigues solo una parte: se ampliará</span
-                      >
-                    }
-                  </span>
-                </span>
-              </label>
-              <a class="open" [routerLink]="roadPath(road.followed.road)">
-                <span class="visually-hidden" i18n="@@trip.seeRoad"
-                  >Ver la {{ road.followed.road }}</span
-                >
-                <bd-icon name="chevron-right" />
-              </a>
-            </li>
+        <!-- The drive as it is driven: from the place it starts, a road after another along one
+             strip of asphalt, to the place it ends. -->
+        <div class="itinerary">
+          @if (from(); as start) {
+            <p class="end">
+              <span class="dot"></span>
+              <span class="visually-hidden" i18n="@@trip.from">Desde</span>&ngsp;{{ start.name }}
+            </p>
           }
-        </ul>
+          <ul class="list">
+            @for (road of roads(); track road.followed.road) {
+              <li
+                [class.left-out]="!road.already && leftOut().has(road.followed.road)"
+                [style.--bd-stretch]="road.length"
+              >
+                <label class="road" [class.already]="road.already">
+                  <input
+                    type="checkbox"
+                    [checked]="road.already || !leftOut().has(road.followed.road)"
+                    [disabled]="road.already"
+                    (change)="include(road.followed.road, $any($event.target).checked)"
+                  />
+                  <!-- The spaces are kept (&ngsp;) so that the row is read out word by word. -->
+                  <span class="sign"><bd-road-badge [code]="road.followed.road" /></span>&ngsp;
+                  <span class="text">
+                    @if (road.ends) {
+                      <span class="ends">{{ road.ends }}</span>&ngsp;
+                    }
+                    <span class="meta">
+                      @if (road.km) {
+                        <span>{{ road.km }}</span>&ngsp;
+                      } @else {
+                        <span i18n="@@trip.wholeRoad">Toda la carretera</span>&ngsp;
+                      }
+                      @if (road.way) {
+                        <span>{{ road.way }}</span>&ngsp;
+                      }
+                      @if (road.already) {
+                        <span class="followed" i18n="@@trip.already">Ya la sigues</span>
+                      } @else if (road.widens) {
+                        <span class="followed" i18n="@@trip.widens"
+                          >Sigues solo una parte: se ampliará</span
+                        >
+                      }
+                    </span>
+                  </span>
+                </label>
+                <a class="open" [routerLink]="roadPath(road.followed.road)">
+                  <span class="visually-hidden" i18n="@@trip.seeRoad"
+                    >Ver la {{ road.followed.road }}</span
+                  >
+                  <bd-icon name="chevron-right" />
+                </a>
+              </li>
+            }
+          </ul>
+          @if (to(); as finish) {
+            <p class="end">
+              <span class="dot"></span>
+              <span class="visually-hidden" i18n="@@trip.to">Hasta</span>&ngsp;{{ finish.name }}
+            </p>
+          }
+        </div>
         @if (route.otherKm > 0) {
           <p class="other" i18n="@@trip.other">
             Y {{ formats.number(route.otherKm) }} km más por calles y otras vías.

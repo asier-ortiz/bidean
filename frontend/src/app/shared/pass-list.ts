@@ -36,7 +36,11 @@ import { RoadBadge } from './road-badge';
     </ul>
 
     <ng-template #content let-pass>
-      <bd-icon name="ac-unit" />
+      <!-- In the list of them all the plate at the end of a row says the state: a mark at its
+           start said it again in colour alone, eighty times. -->
+      @if (!compact()) {
+        <bd-icon name="ac-unit" />
+      }
       <span class="body">
         <span class="title">
           <strong>{{ name(pass) }}</strong>
@@ -45,15 +49,26 @@ import { RoadBadge } from './road-badge';
           }
         </span>
         @if (plate(pass); as plate) {
-          &ngsp;<span class="plate">{{ plate }}</span>
+          &ngsp;<span
+            class="plate"
+            [class.in-row]="compact()"
+            [class.quiet]="compact() && worst(pass) === 'OPEN'"
+            >{{ plate }}</span
+          >
         }
-        @if (states(pass) !== plate(pass)) {
-          &ngsp;<span class="state">{{ states(pass) }}</span>
+        @if (apart(pass); as apart) {
+          <!-- On a card, under the name; in a row with no plate, in the plate's place. -->
+          @if (!compact() || !plate(pass)) {
+            &ngsp;<span class="state">{{ apart }}</span>
+          }
         }
-        @if (!compact() || cause(pass)) {
+        @if (!compact() || cause(pass) || (plate(pass) && apart(pass))) {
           <span class="meta">
             @if (cause(pass); as cause) {
               <span>{{ cause }}</span>
+            }
+            @if (compact() && plate(pass) && apart(pass); as vehicles) {
+              <span>{{ vehicles }}</span>
             }
             @if (browser && !compact()) {
               <span i18n="@@pass.reported"
@@ -74,8 +89,9 @@ export class PassList {
   /** Each pass leads to its road's page. */
   readonly linked = input(false);
   /**
-   * A row each, name and state side by side, without the bulletin's time: for the list of them all,
-   * which says once when the bulletin is from.
+   * A row each, the name and at the row's end the plate with the state, without the bulletin's time:
+   * for the list of them all, which says once when the bulletin is from. As the board at the foot
+   * of a pass: an open pass's plate is only a line, and those that ask something stand out.
    */
   readonly compact = input(false);
 
@@ -85,16 +101,24 @@ export class PassList {
   protected readonly formats = new Formats(this.lang);
 
   protected readonly name = passName;
-  protected readonly states = passStates;
   protected readonly worst = worstState;
 
   /**
-   * What the pass asks, in a word, on the card's top edge: the most any vehicle is asked. Not in the
-   * list of them all, a row each, where the state is said at the end of the row.
+   * What the pass asks, in a word: the most any vehicle is asked. On a card's top edge, and at the
+   * end of a row in the list of them all. None for a state the bulletin tells in words of its own.
    */
   protected plate(pass: MountainPass): string | null {
     const worst = worstState(pass);
-    return this.compact() || worst === 'UNKNOWN' ? null : PASS_STATES[worst].label;
+    return worst === 'UNKNOWN' ? null : PASS_STATES[worst].label;
+  }
+
+  /**
+   * What the plate does not say: what each kind of vehicle is asked when it is not the same for
+   * all, or the bulletin's own words for a state with no plate.
+   */
+  protected apart(pass: MountainPass): string | null {
+    const states = passStates(pass);
+    return states === this.plate(pass) ? null : states;
   }
 
   /** The colours of its plate. */

@@ -58,6 +58,8 @@ interface TripRoad {
   ends: string | null;
   /** "km 3,7–23,6"; null when the whole road counts. */
   km: string | null;
+  /** How many kilometres of it the drive takes: its row is drawn the taller for them. */
+  length: number;
   /** "Hacia Bilbao"; null when the way is not known. */
   way: string | null;
   /** Followed already as the drive needs it, before this drive: it stays as it is. */
@@ -177,6 +179,7 @@ export class TripPage {
         followed,
         ends: roadEnds({ towns }),
         km: stretch ? this.formats.kmRange(stretch.from, stretch.to) : null,
+        length: stretch ? Math.abs(stretch.to - stretch.from) : 0,
         way: followed.way ? wayLabel(followed.way, towns) : null,
         already,
         widens: before !== undefined && !already,

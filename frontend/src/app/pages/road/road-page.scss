@@ -124,25 +124,72 @@
   }
 }
 
-/* What each way has ahead, under the choice of way. */
+// What each way has ahead, under the choice of way: a sign a way (styles.scss, `.bd-sign`), side by
+// side as the panels over each carriageway are. They were two lines of grey text, and which way
+// is in trouble is what the page is asked before a way is picked.
 .way-summaries {
   display: grid;
-  gap: 0.15rem;
-  margin: -0.25rem 0 1rem;
+  // Side by side on any phone, each half the page wide; one under the other only where half the
+  // page would not hold a word.
+  grid-template-columns: repeat(auto-fit, minmax(8.25rem, 1fr));
+  gap: 0.75rem;
+  // A sign's outer line is drawn outside its box: the room for it, at the sides and above.
+  margin: 0.2rem 3px 1rem;
   padding: 0;
   list-style: none;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-medium);
 
   li {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 0.35rem;
+    align-content: flex-start;
+    align-items: center;
+    gap: 0 0.7rem;
+    min-width: 0;
+    padding: 0.45rem 0.5rem 0.5rem;
+    // Half a phone's width is a narrow sign: its letters go by the screen's width, so that a kind
+    // and its mark fit a line of it on any phone, and a word is broken only if nothing else will do.
+    font-size: clamp(0.9rem, 4.2vw, 1.05rem);
+    line-height: 1.35;
+    letter-spacing: 0.04em;
+    overflow-wrap: anywhere;
   }
 
+  // Which way: said small over the sign's words, in the page's own letters.
   .way-name {
-    color: var(--mat-sys-on-surface);
+    flex: 0 0 100%;
+    margin-bottom: 0.1rem;
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-body-medium);
+    font-size: 0.8125rem;
     font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  // A kind and how many, after its own mark: in the kind's colour by day, a lamp like the words
+  // by night.
+  .way-count {
+    display: inline-flex;
+    // The mark stays by the first line when a long kind ("2 restricciones") takes two.
+    align-items: flex-start;
+    gap: 0.35rem;
+    min-width: 0;
+
+    &[data-type='ACCIDENT'],
+    &[data-type='CLOSURE'] {
+      color: var(--bd-sign-grave);
+    }
+
+    bd-icon {
+      flex: none;
+      margin-top: 0.2em;
+      font-size: 0.95em;
+      color: light-dark(var(--bd-type-line), currentColor);
+    }
+    bd-type-count {
+      min-width: 0;
+    }
   }
 
   .way-clear {
@@ -150,15 +197,27 @@
   }
 
   .impact {
-    margin-left: 0.25rem;
-    font-weight: 600;
-
     &[data-level='slow'] {
       color: var(--bd-slow);
     }
     &[data-level='stopped'] {
       color: var(--bd-stopped);
     }
+  }
+}
+
+// On a wide page two signs from edge to edge were mostly empty: each as wide as a sign is, under
+// the choice of way.
+@media (min-width: 600px) {
+  .way-summaries {
+    grid-template-columns: repeat(2, minmax(0, 22rem));
+  }
+}
+
+// With the colours a visitor's system sets, a sign's words are all of the one colour.
+@media (forced-colors: active) {
+  .way-summaries :is(.way-name, .way-count, .way-count bd-icon, .way-clear, .impact) {
+    color: CanvasText;
   }
 }
 
