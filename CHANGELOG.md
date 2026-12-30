@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.33.2](https://github.com/asier-ortiz/bidean/compare/v0.33.1...v0.33.2) (2026-12-30)
+
+### Bug Fixes
+
+* **roads:** tell a road's kilometres by its kilometre points too ([357a7c0](https://github.com/asier-ortiz/bidean/commit/357a7c0dc78c4f2a65b6944609cd90f4a2de7930))
+
 ## [0.33.1](https://github.com/asier-ortiz/bidean/compare/v0.33.0...v0.33.1) (2026-12-29)
 
 ### Bug Fixes
