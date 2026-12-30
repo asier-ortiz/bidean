@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.35.0](https://github.com/asier-ortiz/bidean/compare/v0.34.0...v0.35.0) (2026-12-30)
+
+### Features
+
+* **roads:** say the gravest thing on each road of the list, and which are cut ([4e19d27](https://github.com/asier-ortiz/bidean/commit/4e19d27508b61a169ad27cf624be3b7bcdc9035e))
+
 ## [0.34.0](https://github.com/asier-ortiz/bidean/compare/v0.33.2...v0.34.0) (2026-12-30)
 
 ### Features
