@@ -481,6 +481,7 @@
     "roads.heading": "Errepide guztiak",
     "roads.lead": "Bideanek gorabeherak ikusi dituen edo kamerak dituen {$INTERPOLATION} errepideak, sareka.",
     "roads.filter": "Iragazi kodearen edo herriaren arabera",
+    "roads.cut": "{VAR_PLURAL, plural, =1 {1 itxita} other {{INTERPOLATION} itxita}}",
     "search.through": "herria:",
     "roads.none": " Ez dago idatzitakoarekin bat datorren errepiderik. Saiatu kodearekin, BI-631 adibidez, edo errepidea igarotzen den herri batekin. ",
     "roads.loadError": "Ezin izan da errepideen zerrenda kargatu.",
