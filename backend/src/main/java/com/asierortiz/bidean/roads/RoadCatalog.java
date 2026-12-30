@@ -282,12 +282,19 @@ class RoadCatalog implements KnownRoads {
             long historySince,
             @Nullable KilometreLocation firstKilometre,
             @Nullable KilometreLocation lastKilometre) {
+        // From wherever anything was seen on it, and from its kilometre points: a road with no history
+        // under its name was told by where the incidents of the day happened to be, and the A-636,
+        // which goes from kilometre 0 to 22, read as a road from 1 to 4.
         Double kmMin = min(
-                min(incidents == null ? null : incidents.kmMin(), cameras == null ? null : cameras.kmMin()),
-                history == null ? null : history.kmMin());
+                min(
+                        min(incidents == null ? null : incidents.kmMin(), cameras == null ? null : cameras.kmMin()),
+                        history == null ? null : history.kmMin()),
+                firstKilometre == null ? null : (double) firstKilometre.km());
         Double kmMax = max(
-                max(incidents == null ? null : incidents.kmMax(), cameras == null ? null : cameras.kmMax()),
-                history == null ? null : history.kmMax());
+                max(
+                        max(incidents == null ? null : incidents.kmMax(), cameras == null ? null : cameras.kmMax()),
+                        history == null ? null : history.kmMax()),
+                lastKilometre == null ? null : (double) lastKilometre.km());
         return Road.of(
                 code,
                 kmMin,
