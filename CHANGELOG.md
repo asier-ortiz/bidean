@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.36.0](https://github.com/asier-ortiz/bidean/compare/v0.35.0...v0.36.0) (2026-12-30)
+
+### Features
+
+* **frontend:** draw where the road ends on the page that is not found ([127eb6d](https://github.com/asier-ortiz/bidean/commit/127eb6db183ddf49698f610cabf8ea465abffae4))
+* **frontend:** offer the way back to the top of a long page, where a mouse is used ([786cec5](https://github.com/asier-ortiz/bidean/commit/786cec5106e2da6d3ab04f7b3490c8fa8aa22110))
+
+### Bug Fixes
+
+* **frontend:** put a page come back to where it was left, as long as it was ([9bf6a9b](https://github.com/asier-ortiz/bidean/commit/9bf6a9b5469763064e77c3295d17a7adc085fb66))
+
 ## [0.35.0](https://github.com/asier-ortiz/bidean/compare/v0.34.0...v0.35.0) (2026-12-30)
 
 ### Features
