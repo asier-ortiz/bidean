@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.34.0](https://github.com/asier-ortiz/bidean/compare/v0.33.2...v0.34.0) (2026-12-30)
+
+### Features
+
+* **passes:** end each row of the list of passes with its plate ([833794a](https://github.com/asier-ortiz/bidean/commit/833794ab5f0b480cdfb78d07256bc55a8b2ae66c))
+* **road:** say what each way has ahead on a sign of its own ([127f5bb](https://github.com/asier-ortiz/bidean/commit/127f5bbeb303f1bbd854d543505f401d47d17f33))
+* **trip:** draw a drive's roads as an itinerary ([5b8d4b5](https://github.com/asier-ortiz/bidean/commit/5b8d4b50c8ed31765fe3259e008214cc5b257d77))
+
 ## [0.33.2](https://github.com/asier-ortiz/bidean/compare/v0.33.1...v0.33.2) (2026-12-30)
 
 ### Bug Fixes
