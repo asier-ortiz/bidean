@@ -36,6 +36,7 @@ import { Formats } from '../../core/format';
 import { IncidentStore } from '../../core/incident-store';
 import { legStatus } from '../../core/legs';
 import { currentLang, pagePath } from '../../core/locale';
+import { pageMemory } from '../../core/page-memory';
 import { RoadCatalogue } from '../../core/road-catalogue';
 import { roadSlug } from '../../core/road-code';
 import { RoadCourses } from '../../core/road-courses';
@@ -148,10 +149,12 @@ export class TripPage {
   protected readonly routes = computed<TripRoute[]>(() =>
     this.trip.hasValue() ? this.trip.value().routes : [],
   );
+  /** The way of making the drive that was being read, which Back brings back. */
+  private readonly memory = pageMemory<{ shown: number }>('bideanTrip');
   /** Which way of making the drive is shown: the first, until the other is asked for. */
   protected readonly shown = linkedSignal<TripRoute[], number>({
     source: this.routes,
-    computation: () => 0,
+    computation: () => this.memory.saved?.shown ?? 0,
   });
   protected readonly shownRoute = computed<TripRoute | null>(
     () => this.routes()[this.shown()] ?? null,
@@ -291,6 +294,7 @@ export class TripPage {
   protected readonly aboutPath = '/' + pagePath('about', this.lang);
 
   constructor() {
+    this.memory.keep(() => ({ shown: this.shown() }));
     inject(Seo).update({
       page: 'trip',
       title: $localize`:@@trip.title:Tu trayecto`,

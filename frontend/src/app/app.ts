@@ -16,18 +16,29 @@ import { filter, fromEvent, map } from 'rxjs';
 import { AlertSettings } from './core/alert-settings';
 import { LANGS, LANG_NAMES, Lang, Page, currentLang, localizedPath, pagePath } from './core/locale';
 import { LiveUpdates } from './core/live';
+import { holdScrollOnReturn } from './core/scroll-return';
 import { TrafficFreshness } from './core/traffic-freshness';
 import { Theme } from './core/theme';
 import { AlertDialog } from './shared/alert-dialog';
 import { Freshness } from './shared/freshness';
 import { SourceWarning } from './shared/source-warning';
+import { ToTop } from './shared/to-top';
 import { Icon } from './shared/icon';
 import { LiveNotices } from './shared/live-notices';
 
 /** Application shell: header with language and theme, the routed page, and the footer. */
 @Component({
   selector: 'bd-root',
-  imports: [AlertDialog, Freshness, Icon, LiveNotices, RouterLink, RouterOutlet, SourceWarning],
+  imports: [
+    AlertDialog,
+    Freshness,
+    Icon,
+    LiveNotices,
+    RouterLink,
+    RouterOutlet,
+    SourceWarning,
+    ToTop,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -81,6 +92,8 @@ export class App {
   });
 
   constructor() {
+    holdScrollOnReturn();
+
     // A page reached from another without the browser loading anything leaves the keyboard, and a
     // screen reader with it, where the link was, or nowhere if the link has gone: it is sent to the
     // new page's heading, which a screen reader then reads. Not on arrival, when the browser starts
@@ -153,6 +166,11 @@ export class App {
   protected skipToContent(event: Event): void {
     event.preventDefault();
     this.main().nativeElement.focus();
+  }
+
+  /** The page has been sent back to its top: the keyboard goes on from its heading, not its foot. */
+  protected toTop(): void {
+    this.focusPage();
   }
 
   /**

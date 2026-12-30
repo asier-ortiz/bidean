@@ -275,9 +275,13 @@
     </div>
   </div>
 
-  <!-- Below the fold, and charts are heavy: loaded only when scrolled to, never on the server. -->
-  @defer (on viewport) {
+  <!--
+    Below the fold, and charts are heavy: loaded only when scrolled to, never on the server. And at
+    once for whoever comes back to a page that had it, to find the page as long as they left it.
+  -->
+  @defer (on viewport; when historyWanted) {
     <bd-road-history
+      #history
       [road]="roadCode()"
       [inHistory]="!road.hasValue() || road.value().inHistory"
       [pastIncidents]="road.hasValue() ? road.value().pastIncidents : 0"

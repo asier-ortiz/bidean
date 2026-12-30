@@ -64,4 +64,11 @@ test('the passes page counts those that ask something, lists every pass by provi
     'href',
     '/es/carretera/bi-623',
   );
+
+  // To the pass's road and back: the list is as short as it was left, the name still in the box.
+  await bizkaia.getByRole('link', { name: /Urkiola/ }).click();
+  await expect(page).toHaveURL('/es/carretera/bi-623');
+  await page.goBack();
+  await expect(page.getByLabel('Filtrar por nombre o carretera')).toHaveValue('urki');
+  await expect(bizkaia.getByRole('listitem')).toHaveCount(1);
 });

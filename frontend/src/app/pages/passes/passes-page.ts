@@ -9,6 +9,7 @@ import { basqueList } from '../../core/basque';
 import { Formats } from '../../core/format';
 import { reloadOnLiveRevision } from '../../core/live';
 import { currentLang } from '../../core/locale';
+import { pageMemory } from '../../core/page-memory';
 import { matchesPass, passName, restricted } from '../../core/passes';
 import { Seo } from '../../core/seo';
 import { WeatherWarnings } from '../../core/weather';
@@ -76,7 +77,9 @@ export class PassesPage {
     return { count: names.length, names: this.list(names) };
   });
 
-  protected readonly query = signal('');
+  /** The name being looked for, which Back brings back with the list as short as it left it. */
+  private readonly memory = pageMemory<{ query: string }>('bideanPasses');
+  protected readonly query = signal(this.memory.saved?.query ?? '');
 
   /** By province, each in the order of its names, so that a pass is found by reading down. */
   protected readonly groups = computed<Group[]>(() => {
@@ -98,6 +101,7 @@ export class PassesPage {
   });
 
   constructor() {
+    this.memory.keep(() => ({ query: this.query() }));
     // As on the other pages that show passes: read again when the live stream says things changed,
     // or that the page may have missed something.
     reloadOnLiveRevision(() => this.bulletin.reload());

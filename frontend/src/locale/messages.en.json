@@ -634,6 +634,7 @@
     "sourceWarning.silent": "The official source has published no new traffic data for {$INTERPOLATION}: recent incidents may be missing, and others that have cleared may still show.",
     "sourceWarning.unread": "Bidean has been unable to read the official traffic source for {$INTERPOLATION}: recent incidents may be missing, and others that have cleared may still show.",
     "sourceWarning.ask": "What this means",
+    "shell.toTop": "Back to top",
     "traffic.googleMaps": "See the traffic on Google Maps",
     "common.newTab": "(opens in another tab)",
     "count.accident": "{VAR_PLURAL, plural, =1 {1 accident} other {{INTERPOLATION} accidents}}",

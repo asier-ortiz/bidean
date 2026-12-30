@@ -33,6 +33,7 @@ import {
 import { reloadOnLiveRevision } from '../../core/live';
 import { currentLang, pagePath } from '../../core/locale';
 import { Now } from '../../core/now';
+import { pageMemory } from '../../core/page-memory';
 import { restricted } from '../../core/passes';
 import { roadGroup, roadSlug } from '../../core/road-code';
 import { roadEnds } from '../../core/road-finder';
@@ -166,9 +167,17 @@ export class ProvincePage {
       .sort((a, b) => a.properties.validFrom.localeCompare(b.properties.validFrom)),
   );
 
+  /** What the visitor unfolded, which Back brings back: all of it folded on another province. */
+  private readonly memory = pageMemory<{ unfolded: boolean; roads: boolean; towns: boolean }>(
+    'bideanProvince',
+  );
+
   /** Works that hold nothing up are folded past the first cards; what is news is always shown. */
   private readonly kept = computed(() => shownFolded(this.inForce(), isNews));
-  protected readonly unfolded = linkedSignal({ source: this.slug, computation: () => false });
+  protected readonly unfolded = linkedSignal({
+    source: this.slug,
+    computation: () => this.memory.saved?.unfolded ?? false,
+  });
   protected readonly inForceShown = computed(() =>
     this.unfolded() ? this.inForce() : this.inForce().slice(0, this.kept()),
   );
@@ -219,7 +228,10 @@ export class ProvincePage {
           order.get(a.code)! - order.get(b.code)!,
       );
   });
-  protected readonly allRoads = linkedSignal({ source: this.slug, computation: () => false });
+  protected readonly allRoads = linkedSignal({
+    source: this.slug,
+    computation: () => this.memory.saved?.roads ?? false,
+  });
   protected readonly roadsShown = computed(() =>
     this.allRoads() ? this.roads() : this.roads().slice(0, ROADS_SHOWN),
   );
@@ -241,7 +253,10 @@ export class ProvincePage {
         incidents: within.get(town.slug) ?? 0,
       }));
   });
-  protected readonly allTowns = linkedSignal({ source: this.slug, computation: () => false });
+  protected readonly allTowns = linkedSignal({
+    source: this.slug,
+    computation: () => this.memory.saved?.towns ?? false,
+  });
   protected readonly townsShown = computed(() =>
     this.allTowns() ? this.towns() : this.towns().slice(0, TOWNS_SHOWN),
   );
@@ -292,6 +307,11 @@ export class ProvincePage {
   protected readonly passesFragment = computed(() => `province-${this.which() ?? ''}`);
 
   constructor() {
+    this.memory.keep(() => ({
+      unfolded: this.unfolded(),
+      roads: this.allRoads(),
+      towns: this.allTowns(),
+    }));
     reloadOnLiveRevision(() => {
       this.incidents.reload();
       this.roadList.reload();
