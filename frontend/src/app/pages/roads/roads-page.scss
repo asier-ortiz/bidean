@@ -54,6 +54,15 @@ summary {
   font: var(--mat-sys-label-large);
 }
 
+// How many of the group's roads are cut, at the end of its line: folded, nothing else says it.
+.cut {
+  margin-left: auto;
+  color: var(--bd-stopped);
+  font: var(--mat-sys-label-large);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .road-list {
   margin: 0;
   padding: 0 0 0.5rem;
@@ -115,12 +124,27 @@ summary {
     grid-area: 1 / 2;
   }
 
-  .active {
+  // Under the ends, a little tighter than on a wide screen: "Accidente y 15 más" is as wide as the
+  // room a phone 360 px wide has there.
+  .state {
     grid-area: 2 / 2;
+    gap: 0 0.3rem;
   }
 
   .chevron {
     grid-area: 1 / 3 / span 2;
+  }
+}
+
+// A phone narrower than 360 px has no room under the ends for "Obras y 14 más": there the state
+// runs on under the arrow, which stays beside the ends.
+@media (max-width: 22.4rem) {
+  .state {
+    grid-area: 2 / 2 / auto / span 2;
+  }
+
+  .chevron {
+    grid-area: 1 / 3;
   }
 }
 
@@ -132,10 +156,28 @@ summary {
   font: var(--mat-sys-body-small);
 }
 
-.active {
+// What is in force on the road, where its count of incidents was: the gravest thing after its kind's
+// mark, as the home page writes it for a road that is followed. Until the incidents come the count
+// stands there in the same letters and as tall as the mark, so that nothing moves when they do.
+.state {
+  display: flex;
   flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.4rem;
+  min-height: 1.3125rem;
   color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-small);
+  font: var(--mat-sys-body-medium);
+
+  bd-icon {
+    font-size: 1.05rem;
+    color: var(--bd-type-line);
+  }
+}
+
+.closed {
+  color: var(--bd-stopped);
+  font-weight: 600;
 }
 
 .chevron {

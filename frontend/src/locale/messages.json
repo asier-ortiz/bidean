@@ -481,6 +481,7 @@
     "roads.heading": "Todas las carreteras",
     "roads.lead": " Las {$INTERPOLATION} carreteras donde Bidean ha visto incidencias o tiene cámaras, por red. ",
     "roads.filter": "Filtrar por código o localidad",
+    "roads.cut": "{VAR_PLURAL, plural, =1 {1 cortada} other {{INTERPOLATION} cortadas}}",
     "search.through": "pasa por",
     "roads.none": " Ninguna carretera coincide con lo escrito. Prueba con el código, como BI-631, o con una localidad por la que pase. ",
     "roads.loadError": "No se ha podido cargar la lista de carreteras.",

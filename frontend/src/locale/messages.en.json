@@ -481,6 +481,7 @@
     "roads.heading": "All roads",
     "roads.lead": "The {$INTERPOLATION} roads where Bidean has seen incidents or has cameras, by network.",
     "roads.filter": "Filter by code or town",
+    "roads.cut": "{VAR_PLURAL, plural, =1 {1 closed} other {{INTERPOLATION} closed}}",
     "search.through": "through",
     "roads.none": " No road matches what you typed. Try its code, such as BI-631, or a town it runs through. ",
     "roads.loadError": "The list of roads could not be loaded.",

@@ -28,6 +28,12 @@
       <summary>
         <h2>{{ group.name }}</h2>
         <span class="count">{{ group.matches.length }}</span>
+        @if (group.cut > 0) {
+          &ngsp;<span class="cut" i18n="@@roads.cut">{group.cut, plural,
+            =1 {1 cortada}
+            other {{{group.cut}} cortadas}
+          }</span>
+        }
       </summary>
       <ul class="road-list">
         @for (match of group.matches; track match.road.code) {
@@ -46,8 +52,24 @@
                   </span>
                 }
               </span>
-              @if (match.road.activeIncidents > 0) {
-                <span class="active" i18n="@@roads.active">{match.road.activeIncidents, plural,
+              @if (state(match.road.code); as state) {
+                <!-- The gravest thing on it, and how many more: as the home page says of a road
+                     that is followed, without the place, which a phone's row has no room for. -->
+                <span class="state" [attr.data-type]="state.worst.properties.type">
+                  <bd-icon [name]="types[state.worst.properties.type].icon" />
+                  @if (state.cut) {
+                    <span class="closed">{{ impact(state.worst) }}</span>
+                  } @else {
+                    <span>{{ types[state.worst.properties.type].one }}</span>
+                  }
+                  @if (state.more > 0) {
+                    <!-- The space is for whoever hears the row read out: the eye has the gap. -->
+                    &ngsp;<span class="more" i18n="@@home.roadMore">y {{ state.more }} más</span>
+                  }
+                </span>
+              } @else if (!store.loaded() && match.road.activeIncidents > 0) {
+                <!-- Until the incidents come, or if they do not: how many the catalogue counted. -->
+                <span class="state" i18n="@@roads.active">{match.road.activeIncidents, plural,
                   =1 {1 incidencia}
                   other {{{match.road.activeIncidents}} incidencias}
                 }</span>
