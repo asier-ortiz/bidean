@@ -43,6 +43,7 @@ import { parseRoadCode, roadSlug } from '../../core/road-code';
 import { roadEnds } from '../../core/road-finder';
 import { nearestCamera } from '../../core/nearby';
 import { Now } from '../../core/now';
+import { cameBack, pageMemory } from '../../core/page-memory';
 import { restricted } from '../../core/passes';
 import { WAYS, Way, concernsWay, wayLabel, waySummary } from '../../core/ways';
 import { IncidentCard } from '../../shared/incident-card';
@@ -104,6 +105,17 @@ export class RoadPage {
   private readonly stripMark = viewChild<ElementRef<HTMLElement>>('stripMark');
   private readonly stripSlot = viewChild<ElementRef<HTMLElement>>('stripSlot');
   private readonly mapArea = viewChild<ElementRef<HTMLElement>>('mapArea');
+  private readonly history = viewChild<unknown>('history');
+
+  /** What the visitor changed on the page, which Back brings back: as it starts on another road. */
+  private readonly memory = pageMemory<{ way: Way | null; works: boolean; history: boolean }>(
+    'bideanRoad',
+  );
+  /**
+   * The history is loaded when scrolled to. Whoever had it on the page as they left has it again at
+   * once on the way back: without it the page is shorter, and where it was left is somewhere else.
+   */
+  protected readonly historyWanted = this.memory.saved?.history ?? false;
 
   /** Null when the URL holds something that is not a road code at all. */
   private readonly parsed = computed(() => parseRoadCode(this.code()));
@@ -144,7 +156,7 @@ export class RoadPage {
   /** The way the visitor goes along the road, to leave out what only concerns the other; null for both. */
   protected readonly way = linkedSignal<string, Way | null>({
     source: this.roadCode,
-    computation: () => null,
+    computation: () => this.memory.saved?.way ?? null,
   });
   /** Offered when some incident concerns one way alone: otherwise there would be nothing to leave out. */
   protected readonly showWays = computed(
@@ -200,7 +212,7 @@ export class RoadPage {
   /** Unfolded by the reader, or to show the works in focus; folded again on another road. */
   protected readonly worksUnfolded = linkedSignal({
     source: this.roadCode,
-    computation: () => false,
+    computation: () => this.memory.saved?.works ?? false,
   });
   protected readonly inForceShown = computed(() =>
     this.worksUnfolded() ? this.inForce() : this.inForce().slice(0, this.kept()),
@@ -358,6 +370,12 @@ export class RoadPage {
   protected readonly roadsPath = '/' + pagePath('roads', currentLang());
 
   constructor() {
+    this.memory.keep(() => ({
+      way: this.way(),
+      works: this.worksUnfolded(),
+      history: this.historyWanted || this.history() !== undefined,
+    }));
+
     // A link, or a marker on the strip, may point at works that are folded away. They are unfolded
     // before the page is drawn, so that the card is there to scroll to.
     effect(() => {
@@ -386,7 +404,9 @@ export class RoadPage {
         this.shownFocus = id;
         // Whatever was outlined belongs to the incident before.
         this.stopFlash();
-        if (id !== null) {
+        // Come back to, the page is put where it was left (scroll-return.ts), which need not be
+        // where the incident is: the visitor had read on from it.
+        if (id !== null && !cameBack(this.router)) {
           this.bringIntoView(id);
         }
       }

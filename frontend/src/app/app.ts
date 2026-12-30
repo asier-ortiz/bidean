@@ -16,6 +16,7 @@ import { filter, fromEvent, map } from 'rxjs';
 import { AlertSettings } from './core/alert-settings';
 import { LANGS, LANG_NAMES, Lang, Page, currentLang, localizedPath, pagePath } from './core/locale';
 import { LiveUpdates } from './core/live';
+import { holdScrollOnReturn } from './core/scroll-return';
 import { TrafficFreshness } from './core/traffic-freshness';
 import { Theme } from './core/theme';
 import { AlertDialog } from './shared/alert-dialog';
@@ -81,6 +82,8 @@ export class App {
   });
 
   constructor() {
+    holdScrollOnReturn();
+
     // A page reached from another without the browser loading anything leaves the keyboard, and a
     // screen reader with it, where the link was, or nowhere if the link has gone: it is sent to the
     // new page's heading, which a screen reader then reads. Not on arrival, when the browser starts

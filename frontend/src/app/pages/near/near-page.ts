@@ -25,6 +25,7 @@ import { INCIDENT_TYPES, Incident, byImportanceAt } from '../../core/incidents';
 import { IncidentStore } from '../../core/incident-store';
 import { currentLang, pagePath } from '../../core/locale';
 import { NearIncident, nearbyCameras, nearbyIncidents, nearbyRoads } from '../../core/nearby';
+import { pageMemory } from '../../core/page-memory';
 import { roadEnds } from '../../core/road-finder';
 import { Now } from '../../core/now';
 import { roadSlug } from '../../core/road-code';
@@ -93,8 +94,10 @@ export class NearPage {
   protected readonly roadsPath = '/' + pagePath('roads', this.lang);
   protected readonly aboutPath = '/' + pagePath('about', this.lang);
 
-  protected readonly radius = signal<Radius>(10);
-  protected readonly allRoads = signal(false);
+  /** How far the visitor looks and what they unfolded, which Back brings back. */
+  private readonly memory = pageMemory<{ radius: Radius; roads: boolean }>('bideanNear');
+  protected readonly radius = signal<Radius>(this.memory.saved?.radius ?? 10);
+  protected readonly allRoads = signal(this.memory.saved?.roads ?? false);
 
   /** Nothing is fetched until there is a position to compare it with. */
   private readonly located = computed(() => this.here.position() !== null);
@@ -235,6 +238,7 @@ export class NearPage {
   });
 
   constructor() {
+    this.memory.keep(() => ({ radius: this.radius(), roads: this.allRoads() }));
     reloadCamerasEveryMinute(() => this.cameraList.reload());
     inject(Seo).update({
       page: 'near',

@@ -398,6 +398,44 @@ test('the list of all roads leads to each road and back, as it was left', async 
   await expect(filter).toHaveValue('');
 });
 
+test('Back puts a page where it was left, once what it asks for again has come', async ({
+  page,
+}) => {
+  // A screen short enough for the test feeds' few incidents to fill several of them.
+  await page.setViewportSize({ width: 390, height: 480 });
+  await page.goto('/es/provincia/bizkaia');
+  await page.waitForLoadState('networkidle');
+  // The last of its towns, at the foot of the page.
+  const town = page.getByRole('region', { name: 'Localidades' }).getByRole('link').last();
+  const place = async () => (await town.boundingBox())?.y ?? NaN;
+  await town.scrollIntoViewIfNeeded();
+  const left = await page.evaluate(() => window.scrollY);
+  const seenAt = await place();
+  await town.click();
+  await expect(page).toHaveURL(/\/es\/localidad\//);
+
+  // On the way back the page asks for everything again, and until it comes is too short to be
+  // where it was left: a second on a phone with little coverage, held here for as long as it takes
+  // to see it.
+  let release = (): void => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route('**/api/v1/**', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goBack();
+  await expect(page).toHaveURL('/es/provincia/bizkaia');
+  await expect(page.locator('main .skeleton').first()).toBeAttached();
+  const room = await page.evaluate(
+    () => document.documentElement.scrollHeight - window.innerHeight,
+  );
+  expect(room).toBeLessThan(left);
+
+  release();
+  await expect(town).toBeVisible();
+  await expect.poll(async () => Math.abs((await place()) - seenAt)).toBeLessThan(2);
+});
+
 test('pages fit phones as narrow as 320 px, without scrolling sideways', async ({ page }) => {
   for (const width of [320, 360, 390]) {
     await page.setViewportSize({ width, height: 740 });

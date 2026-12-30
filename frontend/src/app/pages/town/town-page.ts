@@ -32,6 +32,7 @@ import {
 import { reloadOnLiveRevision } from '../../core/live';
 import { currentLang, pagePath } from '../../core/locale';
 import { Now } from '../../core/now';
+import { pageMemory } from '../../core/page-memory';
 import { roadGroup, roadSlug } from '../../core/road-code';
 import { roadEnds } from '../../core/road-finder';
 import { Seo } from '../../core/seo';
@@ -149,9 +150,17 @@ export class TownPage {
       .sort((a, b) => a.properties.validFrom.localeCompare(b.properties.validFrom)),
   );
 
+  /** What the visitor unfolded, which Back brings back: all of it folded on another town. */
+  private readonly memory = pageMemory<{ unfolded: boolean; roads: boolean; cameras: boolean }>(
+    'bideanTown',
+  );
+
   /** Works that hold nothing up are folded past the first cards; what is news is always shown. */
   private readonly kept = computed(() => shownFolded(this.inForce(), isNews));
-  protected readonly unfolded = linkedSignal({ source: this.slug, computation: () => false });
+  protected readonly unfolded = linkedSignal({
+    source: this.slug,
+    computation: () => this.memory.saved?.unfolded ?? false,
+  });
   protected readonly inForceShown = computed(() =>
     this.unfolded() ? this.inForce() : this.inForce().slice(0, this.kept()),
   );
@@ -191,7 +200,10 @@ export class TownPage {
           order.get(a.code)! - order.get(b.code)!,
       );
   });
-  protected readonly allRoads = linkedSignal({ source: this.slug, computation: () => false });
+  protected readonly allRoads = linkedSignal({
+    source: this.slug,
+    computation: () => this.memory.saved?.roads ?? false,
+  });
   protected readonly roadsShown = computed(() =>
     this.allRoads() ? this.roads() : this.roads().slice(0, ROADS_SHOWN),
   );
@@ -206,7 +218,10 @@ export class TownPage {
   protected readonly silentCameras = computed(
     () => this.everyCamera().length - this.cameraFeatures().length,
   );
-  protected readonly allCameras = linkedSignal({ source: this.slug, computation: () => false });
+  protected readonly allCameras = linkedSignal({
+    source: this.slug,
+    computation: () => this.memory.saved?.cameras ?? false,
+  });
   protected readonly camerasShown = computed(() =>
     this.allCameras() ? this.cameraFeatures() : this.cameraFeatures().slice(0, CAMERAS_SHOWN),
   );
@@ -241,6 +256,11 @@ export class TownPage {
   );
 
   constructor() {
+    this.memory.keep(() => ({
+      unfolded: this.unfolded(),
+      roads: this.allRoads(),
+      cameras: this.allCameras(),
+    }));
     reloadOnLiveRevision(() => {
       this.incidents.reload();
       this.roadList.reload();
