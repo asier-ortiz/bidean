@@ -144,90 +144,70 @@ h2 {
   font-size: 1.35rem;
 }
 
-// What is going on, said as the road says things: on a road sign (styles.scss, `.bd-sign`). The
-// one loud thing on the page, grounded in what the page is about, where five tinted tiles with a
-// figure and a name were what any dashboard has.
-.sign {
-  // Two to a line where two fit, each as wide as its words at the least: a name too long for half
-  // the sign takes the next line whole, and nothing runs past the frame on the narrowest phone.
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.15rem 1rem;
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: 0.5rem;
   margin: 0;
-  padding: 0.8rem 0.9rem;
+  padding: 0;
   list-style: none;
-  font-size: clamp(1.05rem, 5.2vw, 1.2rem);
-  line-height: 1.35;
 }
 
-.sign-line {
-  display: flex;
-  flex: 1 1 calc(50% - 0.5rem);
+.tile {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 0.5rem;
   align-items: center;
-  gap: 0.4rem;
-  min-width: max-content;
-  white-space: nowrap;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.875rem;
+  background: color-mix(in srgb, var(--bd-type-color) 12%, var(--mat-sys-surface));
+  border: 1px solid color-mix(in srgb, var(--bd-type-color) 35%, transparent);
 
-  // Its kind's own mark: in the kind's colour by day, and by night a lamp like the words.
   bd-icon {
-    font-size: 0.95em;
-    color: light-dark(var(--bd-type-line), currentColor);
-  }
-
-  // What stops a road or has hurt somebody, in the red a sign keeps for that.
-  &[data-type='ACCIDENT'],
-  &[data-type='CLOSURE'] {
-    color: var(--bd-sign-grave);
-
-    .count {
-      color: inherit;
-    }
-  }
-  // Two words, and a line to themselves.
-  &[data-type='WEATHER'],
-  &[data-type='OTHER'] {
-    flex-basis: 100%;
+    grid-row: span 2;
+    font-size: 1.4rem;
+    color: var(--bd-type-line);
   }
 }
 
 .count {
-  flex: none;
-  color: var(--bd-sign-figure);
-  font-variant-numeric: tabular-nums;
+  font-family: var(--bd-font-condensed);
+  font-weight: 700;
+  font-size: 1.6rem;
+  line-height: 1;
 }
 
-// A wider sign than a phone's sets its kinds in columns, as many as fit: on an upright tablet two
-// to a line left most of it empty and made it taller than the tiles it took the place of.
-@media (min-width: 600px) {
-  .sign {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
-  }
-  .sign-line {
-    min-width: 0;
+.label {
+  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
 
-    &[data-type='WEATHER'],
-    &[data-type='OTHER'] {
-      grid-column: span 2;
+// On a phone three to a row, each a figure over its name: two to a row, five of them took half a
+// screen.
+@media (max-width: 599px) {
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .tile {
+    grid-template-rows: auto auto;
+    row-gap: 0.2rem;
+    padding: 0.5rem 0.6rem;
+
+    bd-icon {
+      grid-row: auto;
+      font-size: 1.2rem;
     }
   }
-}
-
-// While the counts come: the sign as tall as it is with five kinds, its words still to be written.
-.sign.unlit .lamps {
-  display: block;
-  width: min(7.5rem, 100%);
-  height: 0.9rem;
-  margin-block: 0.36rem;
-  border-radius: 0.2rem;
-  background: color-mix(in srgb, var(--bd-sign-words) 20%, var(--bd-sign-face));
-}
-
-// With the colours a visitor's system sets, the sign is a frame around its words.
-@media (forced-colors: active) {
-  .count,
-  .sign-line[data-type] {
-    color: CanvasText;
+  .count {
+    font-size: 1.4rem;
+  }
+  .label {
+    grid-column: 1 / -1;
+    overflow-wrap: anywhere;
+  }
+  .tile-skeleton {
+    height: 3.6rem;
   }
 }
 
@@ -238,6 +218,30 @@ h2 {
   margin: 0;
   color: var(--bd-ok);
   font: var(--mat-sys-title-medium);
+}
+
+// While the counts come (styles.scss, `.skeleton`): a tile's frame, as tall as a tile, with its
+// figure and its name as shapes.
+.tile-skeleton {
+  display: grid;
+  align-content: center;
+  gap: 0.35rem;
+  box-sizing: border-box;
+  height: 3.9375rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.875rem;
+  background: var(--mat-sys-surface-container-low);
+  border: 1px solid var(--mat-sys-outline-variant);
+
+  .skeleton {
+    width: 2.5rem;
+    height: 1.2rem;
+
+    & + .skeleton {
+      width: min(4.5rem, 100%);
+      height: 0.7rem;
+    }
+  }
 }
 
 .cards {

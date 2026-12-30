@@ -278,11 +278,11 @@ bd-road-search .mat-mdc-form-field-subscript-wrapper {
   display: none;
 }
 
-// A road sign's face: what the home page says is going on and what a road page says of each of
-// its ways are written on it. By day a sign as those of a conventional road are, white with a dark
-// line around it; by night the lit one over a motorway, lamps on black. In the letters the site
-// draws its headings with, and in capitals as a sign writes: there alone, the words themselves
-// are not. What wears it sets its own size of letter and its room.
+// A road sign's face: what a road page says of each of its ways is written on it. By day a sign
+// as those of a conventional road are, white with a dark line around it; by night the lit one
+// over a motorway, lamps on black. In the letters the site draws its headings with, and in
+// capitals as a sign writes: there alone, the words themselves are not. What wears it sets its
+// own size of letter and its room.
 .bd-sign {
   --bd-sign-face: light-dark(#ffffff, #000000);
   --bd-sign-line: light-dark(#1a1b1f, #33373d);
