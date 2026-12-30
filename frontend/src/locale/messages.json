@@ -634,6 +634,7 @@
     "sourceWarning.silent": "La fuente oficial lleva {$INTERPOLATION} sin publicar datos de tráfico nuevos: puede que falten incidencias recientes y que sigan apareciendo otras ya resueltas.",
     "sourceWarning.unread": "Bidean lleva {$INTERPOLATION} sin poder leer la fuente oficial de tráfico: puede que falten incidencias recientes y que sigan apareciendo otras ya resueltas.",
     "sourceWarning.ask": "Qué significa",
+    "shell.toTop": "Volver arriba",
     "traffic.googleMaps": "Ver el tráfico en Google Maps",
     "common.newTab": "(se abre en otra pestaña)",
     "count.accident": "{VAR_PLURAL, plural, =1 {1 accidente} other {{INTERPOLATION} accidentes}}",
