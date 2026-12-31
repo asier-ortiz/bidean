@@ -71,10 +71,24 @@ test('a drive between two places shows its roads, and following it shows them wh
   await expect(rows.nth(0)).toContainText('Ya la sigues');
 
   // The home page lists it with its stretch, and tells of what is in force on it.
+  const drawn = page.waitForResponse((response) => response.url().includes('/api/v1/roads/traces'));
   await page.goto('/es/');
   const mine = page.getByRole('region', { name: 'Tus carreteras' });
   await expect(mine.getByRole('link', { name: /AP-68/ })).toContainText('km 29,7–35,9');
   await expect(mine.getByRole('link', { name: /A-624/ })).toHaveCount(0);
+  // And its map draws that stretch of the road alone: the rest of it is not what is followed. Six
+  // kilometres of the road's hundred and fifty, both carriageways counted.
+  const lines = await drawn;
+  expect(new URL(lines.url()).searchParams.getAll('roads')).toEqual(['AP-68:29.7-35.9']);
+  const [line] = (await lines.json()) as {
+    code: string;
+    from: number | null;
+    to: number | null;
+    trace: { coordinates: number[][][] };
+  }[];
+  expect(line).toMatchObject({ code: 'AP-68', from: 29.7, to: 35.9 });
+  const latitudes = line.trace.coordinates.flat().map(([, latitude]) => latitude);
+  expect(Math.max(...latitudes) - Math.min(...latitudes)).toBeLessThan(0.08);
 
   // The road's own page says the stretch too, and lets go of it for the whole road.
   await page.goto('/es/carretera/ap-68');

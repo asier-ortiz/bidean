@@ -175,7 +175,10 @@ let legends = 0;
 export interface FollowedLine {
   road: string;
   course: MultiLineStringGeometry;
-  /** What the road is called by its ends, such as "Irun – Ortuella"; null when they are not known. */
+  /**
+   * What the line is called: the road by its ends, such as "Irun – Ortuella", or the stretch of it
+   * that the line is of, such as "km 88,5–103,6"; null when neither is known.
+   */
   ends: string | null;
 }
 

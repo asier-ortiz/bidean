@@ -12,7 +12,7 @@ import { RoadTrace } from '../../models/road-trace';
 export interface Traces$Params {
 
 /**
- * Road codes, any spelling
+ * Road codes, any spelling; with two kilometre points after a colon, in either order, the stretch between them: AP-8:88.5-103.6
  */
   roads: Array<string>;
 }

@@ -91,14 +91,19 @@ class RoadController {
             summary = "Where several roads run, to draw them on one map",
             description = "Each road's course, or else the line through its kilometre points, without the"
                     + " vertices that move it less than some ten metres: about half the weight of the"
-                    + " trace a road's own answer carries. In the order asked; a road that is not in the"
-                    + " catalogue, or that nothing places, is left out. At most " + MAX_TRACES + " roads.")
+                    + " trace a road's own answer carries. Of a road asked for between two kilometre"
+                    + " points, that stretch alone: its course there, and the line through its kilometre"
+                    + " points where the map does not hold the road; when less than half of it can be"
+                    + " placed, the whole road, with no kilometres in the answer. In the order"
+                    + " asked; a road that is not in the catalogue, or that nothing places, is left out. At"
+                    + " most " + MAX_TRACES + " roads.")
     ResponseEntity<List<RoadTrace>> traces(
             @RequestParam
                     @Parameter(
-                            description = "Road codes, any spelling",
+                            description = "Road codes, any spelling; with two kilometre points after a colon,"
+                                    + " in either order, the stretch between them: AP-8:88.5-103.6",
                             array = @ArraySchema(schema = @Schema(type = "string", example = "AP-68")))
-                    List<RoadCode> roads) {
+                    List<RoadStretch> roads) {
         if (roads.size() > MAX_TRACES) {
             ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                     HttpStatus.BAD_REQUEST, "At most " + MAX_TRACES + " roads can be asked for at once");

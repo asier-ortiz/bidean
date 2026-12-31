@@ -4,5 +4,7 @@
 import { MultiLineStringGeometry } from '../models/multi-line-string-geometry';
 export interface RoadTrace {
   code: string;
+  from: (number | null);
+  to: (number | null);
   trace: MultiLineStringGeometry;
 }
