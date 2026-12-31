@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.37.0](https://github.com/asier-ortiz/bidean/compare/v0.36.0...v0.37.0) (2026-12-31)
+
+### Features
+
+* **home:** draw a road followed along a stretch as that stretch alone ([e33f1c1](https://github.com/asier-ortiz/bidean/commit/e33f1c159a49abdf51d90163fe5c0f3a97b0eaa0))
+
+### Bug Fixes
+
+* **frontend:** make a road's line stand out over the aerial photo ([34baaa5](https://github.com/asier-ortiz/bidean/commit/34baaa599bb7e6b06910fb430d4aec314560cbca))
+
 ## [0.36.0](https://github.com/asier-ortiz/bidean/compare/v0.35.0...v0.36.0) (2026-12-30)
 
 ### Features
