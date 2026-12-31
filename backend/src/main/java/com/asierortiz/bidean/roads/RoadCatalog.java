@@ -19,6 +19,7 @@ import com.asierortiz.bidean.towns.TownAreas;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -59,6 +60,9 @@ class RoadCatalog implements KnownRoads {
 
     /** How far a road drawn among others may stray from where it runs, in degrees: about ten metres. */
     static final double TRACE_TOLERANCE_DEGREES = 0.0001;
+
+    /** Shorter than this, in kilometres, two kilometre points are one place and not a stretch. */
+    static final double SHORTEST_STRETCH_KM = 0.1;
 
     /** Fewer incidents than this on a road say nothing of whether the history records it. */
     static final int ENOUGH_TO_TELL = 5;
@@ -192,20 +196,55 @@ class RoadCatalog implements KnownRoads {
     }
 
     /**
-     * The lines to draw several roads with on one map, in the order asked and each once. A road the
-     * catalogue does not hold, or that nothing places, is left out: a visitor's list of followed roads
-     * may name one that is no longer here.
+     * The lines to draw several roads with on one map, in the order asked and each once: a road whole,
+     * or the stretch of it asked for. A road the catalogue does not hold, or that nothing places, is
+     * left out: a visitor's list of followed roads may name one that is no longer here. A stretch that
+     * nothing places along its road is drawn as the whole road, which holds it, and says so.
      */
-    List<RoadTrace> traces(List<RoadCode> codes) {
-        return codes.stream()
+    List<RoadTrace> traces(List<RoadStretch> asked) {
+        Set<RoadCode> known = codes();
+        Map<RoadCode, CourseStretch.Ends> ends =
+                asked.stream().allMatch(RoadStretch::isWhole) ? Map.of() : kilometreEnds();
+        return asked.stream()
                 .distinct()
-                .filter(code -> find(code).isPresent())
-                .flatMap(code -> courses
-                        .course(code)
-                        .or(() -> kilometres.outline(code))
-                        .map(line -> new RoadTrace(code.value(), MultiLineStringGeometry.from(lighter(line))))
-                        .stream())
+                .filter(stretch -> known.contains(stretch.road()))
+                .flatMap(stretch -> trace(stretch, ends.get(stretch.road())).stream())
                 .toList();
+    }
+
+    private Optional<RoadTrace> trace(RoadStretch asked, CourseStretch.@Nullable Ends ends) {
+        RoadCode code = asked.road();
+        Optional<MultiLineString> course = courses.course(code).map(RoadCatalog::lighter);
+        Double from = asked.from();
+        Double to = asked.to();
+        if (from != null && to != null && to - from >= SHORTEST_STRETCH_KM) {
+            // Along its course, or through the kilometre points themselves when the map does not have the road.
+            Optional<MultiLineString> stretch = course.isPresent()
+                    ? CourseStretch.of(course.get(), code, from, to, kilometres, ends)
+                    : kilometres.trace(code, from, to).map(RoadCatalog::alone);
+            if (stretch.isPresent()) {
+                return Optional.of(new RoadTrace(code.value(), from, to, MultiLineStringGeometry.from(stretch.get())));
+            }
+        }
+        return course.or(() -> kilometres.outline(code).map(RoadCatalog::lighter))
+                .map(line -> new RoadTrace(code.value(), null, null, MultiLineStringGeometry.from(line)));
+    }
+
+    /** Each road's first and last kilometre points: where the line through them ends. */
+    private Map<RoadCode, CourseStretch.Ends> kilometreEnds() {
+        Map<RoadCode, CourseStretch.Ends> ends = new HashMap<>();
+        for (KilometreLocation point : kilometres.points()) {
+            ends.merge(
+                    point.road(),
+                    new CourseStretch.Ends(point.km(), point.km()),
+                    (known, next) -> new CourseStretch.Ends(
+                            Math.min(known.first(), next.first()), Math.max(known.last(), next.last())));
+        }
+        return ends;
+    }
+
+    private static MultiLineString alone(LineString line) {
+        return line.getFactory().createMultiLineString(new LineString[] {line});
     }
 
     /**

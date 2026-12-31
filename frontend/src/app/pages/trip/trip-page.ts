@@ -211,7 +211,7 @@ export class TripPage {
       const undrawn = route ? undrawnRoads(route) : [];
       return this.browser && undrawn.length > 0 ? undrawn : undefined;
     },
-    stream: ({ params }) => this.courses.of(params),
+    stream: ({ params }) => this.courses.of(params.map((road) => ({ road }))),
   });
   /** Each road of the drive along what is driven of it, as the map draws the roads one follows. */
   protected readonly mapLines = computed<FollowedLine[]>(() => {

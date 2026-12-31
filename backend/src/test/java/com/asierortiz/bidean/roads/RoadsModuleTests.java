@@ -2,7 +2,9 @@ package com.asierortiz.bidean.roads;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 
 import com.asierortiz.bidean.TestcontainersConfiguration;
@@ -13,6 +15,7 @@ import com.asierortiz.bidean.courses.RoadEnds;
 import com.asierortiz.bidean.history.HistoryByRoad;
 import com.asierortiz.bidean.history.KilometreIndex;
 import com.asierortiz.bidean.history.KilometreLocation;
+import com.asierortiz.bidean.history.NearestKilometre;
 import com.asierortiz.bidean.history.RoadHistorySummary;
 import com.asierortiz.bidean.incidents.IncidentsByRoad;
 import com.asierortiz.bidean.incidents.RoadIncidents;
@@ -32,6 +35,7 @@ import org.locationtech.jts.geom.Envelope;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.LineString;
 import org.locationtech.jts.geom.MultiLineString;
+import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.geom.Polygon;
 import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -448,6 +452,137 @@ class RoadsModuleTests {
                                     List.of(-2.885, 43.001),
                                     List.of(-2.88, 43.0))));
                 });
+    }
+
+    @Test
+    void drawsOfARoadTheStretchAskedForAlongItsCourse() {
+        var factory = new GeometryFactory(new PrecisionModel(), 4326);
+        RoadCode road = RoadCode.valueOf("AP-68");
+        // Two carriageways with a bend, and a kilometre every hundredth of a degree east of -3.
+        given(courses.course(road)).willReturn(Optional.of(factory.createMultiLineString(new LineString[] {
+            factory.createLineString(new Coordinate[] {
+                new Coordinate(-3.0, 43.0), new Coordinate(-2.85, 43.02), new Coordinate(-2.7, 43.0)
+            }),
+            factory.createLineString(new Coordinate[] {
+                new Coordinate(-3.0, 42.999), new Coordinate(-2.85, 43.019), new Coordinate(-2.7, 42.999)
+            })
+        })));
+        given(kilometres.kilometreAt(eq(road), any(Point.class))).willAnswer(asked -> {
+            Point at = asked.getArgument(1);
+            return Optional.of(new NearestKilometre((at.getX() + 3) * 100, 20));
+        });
+        given(kilometres.outline(RoadCode.valueOf("A-8")))
+                .willReturn(Optional.of(factory.createMultiLineString(new LineString[] {
+                    factory.createLineString(new Coordinate[] {new Coordinate(-2.9, 43.3), new Coordinate(-2.8, 43.4)})
+                })));
+
+        // The kilometres in either order; a road asked for whole beside it is drawn whole.
+        assertThat(mvc.get().uri("/api/v1/roads/traces?roads=ap68:20-10.0,A-8"))
+                .hasStatusOk()
+                .hasHeader("Cache-Control", "max-age=3600, public")
+                .bodyJson()
+                .satisfies(json -> {
+                    json.assertThat().extractingPath("$[*].code").isEqualTo(List.of("AP-68", "A-8"));
+                    json.assertThat().extractingPath("$[1].from").isNull();
+                    json.assertThat().extractingPath("$[1].to").isNull();
+                    json.assertThat().extractingPath("$[0].from").isEqualTo(10.0);
+                    json.assertThat().extractingPath("$[0].to").isEqualTo(20.0);
+                    // Both carriageways, each cut at the two kilometres.
+                    json.assertThat()
+                            .extractingPath("$[0].trace.coordinates")
+                            .isEqualTo(List.of(
+                                    List.of(List.of(-2.9, 43.013333), List.of(-2.85, 43.02), List.of(-2.8, 43.013333)),
+                                    List.of(
+                                            List.of(-2.9, 43.012333),
+                                            List.of(-2.85, 43.019),
+                                            List.of(-2.8, 43.012333))));
+                });
+    }
+
+    @Test
+    void drawsTheWholeRoadWhenNothingPlacesTheStretchAlongIt() {
+        var factory = new GeometryFactory(new PrecisionModel(), 4326);
+        RoadCode road = RoadCode.valueOf("AP-68");
+        given(courses.course(road)).willReturn(Optional.of(factory.createMultiLineString(new LineString[] {
+            factory.createLineString(new Coordinate[] {new Coordinate(-3.0, 42.9), new Coordinate(-2.7, 43.2)})
+        })));
+        // No kilometre point of the road is known: nothing tells one part of its course from another.
+
+        assertThat(mvc.get().uri("/api/v1/roads/traces?roads=AP-68:10-30,AP-68:10-10.05"))
+                .hasStatusOk()
+                .bodyJson()
+                .satisfies(json -> {
+                    // Two kilometre points fifty metres apart are no stretch either.
+                    json.assertThat().extractingPath("$[*].code").isEqualTo(List.of("AP-68", "AP-68"));
+                    for (int asked = 0; asked < 2; asked++) {
+                        json.assertThat()
+                                .extractingPath("$[" + asked + "].from")
+                                .isNull();
+                        json.assertThat().extractingPath("$[" + asked + "].to").isNull();
+                        json.assertThat()
+                                .extractingPath("$[" + asked + "].trace.coordinates")
+                                .isEqualTo(List.of(List.of(List.of(-3.0, 42.9), List.of(-2.7, 43.2))));
+                    }
+                });
+    }
+
+    @Test
+    void stopsAStretchWhereTheRoadsKilometrePointsEnd() {
+        var factory = new GeometryFactory(new PrecisionModel(), 4326);
+        RoadCode road = RoadCode.valueOf("AP-68");
+        // The course goes on east of the last kilometre point, the 20th at -2.8.
+        given(courses.course(road)).willReturn(Optional.of(factory.createMultiLineString(new LineString[] {
+            factory.createLineString(new Coordinate[] {
+                new Coordinate(-3.0, 43.0), new Coordinate(-2.8, 43.01), new Coordinate(-2.7, 43.0)
+            })
+        })));
+        given(kilometres.points())
+                .willReturn(List.of(
+                        new KilometreLocation(road, 0, -3.0, 43.0), new KilometreLocation(road, 20, -2.8, 43.01)));
+        given(kilometres.kilometreAt(eq(road), any(Point.class))).willAnswer(asked -> {
+            Point at = asked.getArgument(1);
+            double km = Math.min(20, (at.getX() + 3) * 100);
+            // Past the last point every place is nearest to it, and further from it the further east.
+            return Optional.of(new NearestKilometre(km, Math.max(0, at.getX() + 2.8) * 81_000));
+        });
+
+        assertThat(mvc.get().uri("/api/v1/roads/traces?roads=AP-68:10-20"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$[0].trace.coordinates")
+                .isEqualTo(List.of(List.of(List.of(-2.9, 43.005), List.of(-2.8, 43.01))));
+    }
+
+    @Test
+    void drawsAStretchThroughItsKilometrePointsWhenTheRoadHasNoCourse() {
+        var factory = new GeometryFactory(new PrecisionModel(), 4326);
+        RoadCode road = RoadCode.valueOf("A-8");
+        given(kilometres.trace(road, 100.5, 103.0)).willReturn(Optional.of(factory.createLineString(new Coordinate[] {
+            new Coordinate(-2.9, 43.3), new Coordinate(-2.88, 43.32), new Coordinate(-2.85, 43.3)
+        })));
+
+        assertThat(mvc.get().uri("/api/v1/roads/traces?roads=A-8:100.5-103"))
+                .hasStatusOk()
+                .bodyJson()
+                .satisfies(json -> {
+                    json.assertThat().extractingPath("$[0].from").isEqualTo(100.5);
+                    json.assertThat().extractingPath("$[0].to").isEqualTo(103.0);
+                    json.assertThat()
+                            .extractingPath("$[0].trace.coordinates")
+                            .isEqualTo(
+                                    List.of(List.of(List.of(-2.9, 43.3), List.of(-2.88, 43.32), List.of(-2.85, 43.3))));
+                });
+    }
+
+    @Test
+    void refusesAStretchThatIsNotTwoKilometrePoints() {
+        for (String stretch : List.of("AP-68:10", "AP-68:10-", "AP-68:-10", "AP-68:a-b", "AP-68:10-20-30", ":10-20")) {
+            assertThat(mvc.get().uri("/api/v1/roads/traces?roads=" + stretch))
+                    .as(stretch)
+                    .hasStatus(HttpStatus.BAD_REQUEST);
+        }
+        // Nor does any road reach such a kilometre.
+        assertThat(mvc.get().uri("/api/v1/roads/traces?roads=AP-68:10-2000")).hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     @Test

@@ -32,7 +32,8 @@ import { TownDirectory } from '../../core/towns';
 import { WeatherWarnings } from '../../core/weather';
 import { roadSlug } from '../../core/road-code';
 import { Seo } from '../../core/seo';
-import { FollowedRoads } from '../../core/followed-roads';
+import { FollowedRoads, stretchOf } from '../../core/followed-roads';
+import { Formats } from '../../core/format';
 import { Now } from '../../core/now';
 import { restricted } from '../../core/passes';
 import { FollowedLine, LiveMap } from '../../map/live-map';
@@ -90,6 +91,7 @@ export class HomePage {
   private readonly api = inject(Api);
   private readonly now = inject(Now);
   private readonly lang = currentLang();
+  private readonly formats = new Formats(this.lang);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
 
   protected readonly store = inject(IncidentStore);
@@ -107,25 +109,34 @@ export class HomePage {
 
   /**
    * Where the roads the visitor follows run, for the map to draw them: asked for in the browser,
-   * which is where the followed roads are known, and once per road.
+   * which is where the followed roads are known, and once per road. Of a road followed along a
+   * stretch, that stretch alone: the rest of it is not theirs, and nothing on it reaches their list.
    */
   private readonly roadCourses = inject(RoadCourses);
   private readonly courses = rxResource({
     params: () =>
       this.browser && this.followed.loaded()
-        ? this.followed.list().map((followed) => followed.road)
+        ? this.followed.list().map((followed) => ({ road: followed.road, ...stretchOf(followed) }))
         : undefined,
     stream: ({ params }) => this.roadCourses.of(params),
   });
   /**
-   * The followed roads the map draws, each with the ends it is called by, for the map to name a line
-   * that is pressed. A road with no course known is not among them.
+   * The followed roads the map draws, each as its list names it, for the map to name a line that is
+   * pressed: by the stretch followed of it, or else by its ends. A road with no course known is not
+   * among them.
    */
   protected readonly followedLines = computed<FollowedLine[]>(() => {
     const byCode = new Map(this.roads().map((road) => [road.code, road]));
-    return (this.courses.hasValue() ? this.courses.value() : []).flatMap(({ road, course }) =>
-      course ? [{ road, course, ends: roadEnds(byCode.get(road) ?? { towns: [] }) }] : [],
-    );
+    return (this.courses.hasValue() ? this.courses.value() : []).flatMap(({ road, course }) => {
+      if (!course) {
+        return [];
+      }
+      const stretch = this.followed.stretchOf(road);
+      const ends = stretch
+        ? this.formats.kmRange(stretch.from, stretch.to)
+        : roadEnds(byCode.get(road) ?? { towns: [] });
+      return [{ road, course, ends }];
+    });
   });
   /** The followed road under the pointer in the list, which the map makes stand out. */
   protected readonly pointedRoad = signal<string | null>(null);
