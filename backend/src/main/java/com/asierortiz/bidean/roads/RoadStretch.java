@@ -49,13 +49,18 @@ record RoadStretch(
 
     public static RoadStretch valueOf(String raw) {
         Matcher stretch = STRETCH.matcher(raw.strip());
-        if (stretch.matches()) {
+        if (!stretch.matches()) {
+            return whole(RoadCode.valueOf(raw));
+        }
+        try {
             return new RoadStretch(
                     RoadCode.valueOf(stretch.group(1)),
                     Double.valueOf(stretch.group(2)),
                     Double.valueOf(stretch.group(3)));
+        } catch (NumberFormatException e) {
+            // What matched is digits with a point at most: said for whoever reads this, not for it to happen.
+            throw new IllegalArgumentException("A stretch is two kilometre points: AP-8:88.5-103.6", e);
         }
-        return whole(RoadCode.valueOf(raw));
     }
 
     boolean isWhole() {

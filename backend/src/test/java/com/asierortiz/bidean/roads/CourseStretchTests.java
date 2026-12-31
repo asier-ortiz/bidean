@@ -223,7 +223,8 @@ class CourseStretchTests {
             }
             List<Double> through = new ArrayList<>(List.of(from, to));
             // The whole kilometres between the two, which a hair's breadth does not part from one of them.
-            for (int km = (int) Math.floor(from) + 1; km < to; km++) {
+            int beyond = (int) Math.ceil(to);
+            for (int km = (int) Math.floor(from) + 1; km < beyond; km++) {
                 if (km - from > 1e-6 && to - km > 1e-6) {
                     through.add((double) km);
                 }
