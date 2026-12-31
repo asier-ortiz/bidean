@@ -17,7 +17,6 @@ import { Router } from '@angular/router';
 import type {
   ExpressionSpecification,
   GeoJSONSource,
-  LineLayerSpecification,
   LngLatBoundsLike,
   Map as MapLibreMap,
   MapGeoJSONFeature,
@@ -67,6 +66,14 @@ import { MapCredits } from './map-credits';
 import { mapStrings } from './map-strings';
 import { shiftIntoView } from './popup-room';
 import { Region, addRegion, labelsOver, loadEuskadi, shadeRegion } from './region';
+import {
+  addRoadLine,
+  paintRoadLines,
+  setRoadLineFilter,
+  setRoadLineOpacity,
+  setRoadLineZoomRange,
+  showRoadLine,
+} from './road-lines';
 import { basqueList } from '../core/basque';
 import { TYPE_COLORS } from './type-colors';
 
@@ -396,10 +403,14 @@ export class LiveMap {
   /** The map's own colours, for the legend to draw its marks with. */
   protected readonly palette = computed(() => {
     const dark = this.theme.dark();
+    const photo = this.aerial.shown();
     return {
       halo: dark ? '#1d1d1f' : '#ffffff',
       camera: dark ? '#b0bec5' : '#37474f',
       road: dark ? ROAD_COLORS.dark : ROAD_COLORS.light,
+      // A road's line as the map draws it: over the photo in the dark map's colour, and edged.
+      line: dark || photo ? ROAD_COLORS.dark : ROAD_COLORS.light,
+      edge: photo ? 'rgba(0, 0, 0, 0.6)' : null,
       closed: TYPE_COLORS.CLOSURE,
     };
   });
@@ -733,77 +744,32 @@ export class LiveMap {
       addRegion(map, this.region, this.theme.dark() || this.aerial.shown(), labels);
     }
 
-    const road: Pick<LineLayerSpecification, 'layout' | 'paint'> = {
-      layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: {
-        // Opaque: where the trace and the tiles overlap, a translucent road would look darker.
-        'line-color': this.theme.dark() ? ROAD_COLORS.dark : ROAD_COLORS.light,
-        'line-width': ['interpolate', ['linear'], ['zoom'], 6, 4, 10, 7, 14, 14],
-      },
-    };
+    // The roads' lines, each over the edge it is given on the photo; their colour comes with the
+    // ground (applyGround). Opaque on the base map: where the trace and the tiles overlap, a
+    // translucent road would look darker.
     // The rest of a drive, under the roads of it that are followed: thinner still, and dashed.
     map.addSource('rest', { type: 'geojson', data: empty });
-    map.addLayer(
-      {
-        id: 'rest',
-        type: 'line',
-        source: 'rest',
-        // Cut square: rounded, the ends of the dashes would close the gaps between them.
-        layout: { 'line-cap': 'butt', 'line-join': 'round' },
-        paint: {
-          'line-color': road.paint!['line-color'] as string,
-          'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.5, 10, 2.5, 14, 4],
-          'line-dasharray': [2, 2],
-        },
-      },
-      labels,
-    );
+    addRoadLine(map, 'rest', { source: 'rest' }, labels, true);
     this.applyRest(this.rest());
 
     // The visitor's own roads, thinner than the road a page is about: several lines, and the
     // incidents on them are what the map is for.
     map.addSource('followed', { type: 'geojson', data: empty });
-    map.addLayer(
-      {
-        id: 'followed',
-        type: 'line',
-        source: 'followed',
-        layout: road.layout,
-        paint: {
-          'line-color': road.paint!['line-color'] as string,
-          'line-width': ['interpolate', ['linear'], ['zoom'], 6, 2.5, 10, 4.5, 14, 9],
-        },
-      },
-      labels,
-    );
+    addRoadLine(map, 'followed', { source: 'followed' }, labels);
     // The one pointed at, over the others and wider: which line is which, said by looking.
-    map.addLayer(
-      {
-        id: 'followed-pointed',
-        type: 'line',
-        source: 'followed',
-        filter: ['==', ['get', 'road'], ''],
-        layout: road.layout,
-        paint: {
-          'line-color': road.paint!['line-color'] as string,
-          'line-width': ['interpolate', ['linear'], ['zoom'], 6, 5, 10, 8, 14, 14],
-        },
-      },
+    addRoadLine(
+      map,
+      'followed-pointed',
+      { source: 'followed', filter: ['==', ['get', 'road'], ''] },
       labels,
     );
     this.applyFollowed(this.followed());
-    this.applyPointed(this.standsOut(), this.followed());
 
     map.addSource('road-trace', { type: 'geojson', data: empty });
-    map.addLayer(
-      { id: 'road-trace', type: 'line', source: 'road-trace', maxzoom: TRACE_UNTIL_ZOOM, ...road },
-      labels,
-    );
-    map.addLayer(
-      { id: 'road', type: 'line', ...ROAD_NAMES, filter: roadFilter(null), ...road },
-      labels,
-    );
+    addRoadLine(map, 'road-trace', { source: 'road-trace', maxzoom: TRACE_UNTIL_ZOOM }, labels);
+    addRoadLine(map, 'road', { ...ROAD_NAMES, filter: roadFilter(null) }, labels);
     this.applyRoad(this.road(), this.trace(), this.traceExact());
+    // And which line is pointed at, in it.
     this.applyGround(map, this.aerial.shown());
 
     const here = this.theme.dark() ? ROAD_COLORS.dark : ROAD_COLORS.light;
@@ -1173,31 +1139,39 @@ export class LiveMap {
     }
     // A road with no line on the map is not pointed at: the others would fade for nothing.
     const drawn = road !== null && followed.some((line) => line.road === road) ? road : null;
-    map.setFilter('followed-pointed', ['==', ['get', 'road'], drawn ?? '']);
-    map.setPaintProperty('followed', 'line-opacity', drawn ? 0.35 : this.lineOpacity());
+    setRoadLineFilter(map, 'followed-pointed', ['==', ['get', 'road'], drawn ?? '']);
+    // The others fade, as far out as close in; with none pointed at, each as its ground asks.
+    const photo = untracked(() => this.aerial.shown());
+    setRoadLineOpacity(map, 'followed', drawn ? 0.35 : 1, !drawn && photo);
   }
 
   /**
-   * How solid a road's line is drawn. Over the aerial photo it lets the road show through from the
-   * zoom at which the photo has it as wide as the line: looked at that close, the road is what the
-   * photo was asked for.
+   * The colour roads are drawn in on the ground under them. An aerial photo is dark ground whatever
+   * the theme: in the pale map's blue, dark on dark, a road's line stood out from woods and fields
+   * by 1.4 to 1, and in the dark map's by twice that.
    */
-  private lineOpacity(): ExpressionSpecification | number {
-    return this.aerial.shown() ? ['interpolate', ['linear'], ['zoom'], 13, 1, 16, 0.3] : 1;
+  private roadColor(): string {
+    const photo = untracked(() => this.aerial.shown());
+    return this.theme.dark() || photo ? ROAD_COLORS.dark : ROAD_COLORS.light;
   }
 
   /**
    * What depends on the ground under the marks, the base map's or the photo: the shade outside the
-   * region, how solid the roads' lines are, and what the dashed limits are painted with.
+   * region, what the roads' lines are painted with and how solid they are, and what the dashed
+   * limits are painted with. Over the photo a road's line lets the road show through from close in.
    */
   private applyGround(map: MapLibreMap, photo: boolean): void {
     shadeRegion(map, this.theme.dark() || photo);
-    for (const layer of ['rest', 'followed-pointed', 'road-trace', 'road']) {
-      if (map.getLayer(layer)) {
-        map.setPaintProperty(layer, 'line-opacity', this.lineOpacity());
+    paintRoadLines(map, this.roadColor(), photo);
+    for (const line of ['rest', 'followed-pointed', 'road-trace', 'road'] as const) {
+      if (map.getLayer(line)) {
+        setRoadLineOpacity(map, line, 1, photo);
       }
     }
     this.applyPointed(this.standsOut(), this.followed());
+    if (map.getLayer('incident-lines-casing')) {
+      map.setPaintProperty('incident-lines-casing', 'line-color', this.casing(this.road()));
+    }
     paintLimits(map, this.theme.dark() ? ROAD_COLORS.dark : ROAD_COLORS.light, photo);
   }
 
@@ -1218,19 +1192,19 @@ export class LiveMap {
           ? { type: 'Feature', geometry: trace, properties: {} }
           : { type: 'FeatureCollection', features: [] },
       );
-    map.setFilter('road', roadFilter(road));
+    setRoadLineFilter(map, 'road', roadFilter(road));
     if (exact) {
       // The road's own course, exact at every zoom: the tiles' pieces would only double it.
-      map.setLayerZoomRange('road-trace', 0, 24);
-      map.setLayoutProperty('road', 'visibility', 'none');
+      setRoadLineZoomRange(map, 'road-trace', 0, 24);
+      showRoadLine(map, 'road', false);
     } else {
       // An unbroken trace alone draws the road until the tiles have it whole: their pieces, exact,
       // over the trace, straight, looked like a broken road. Where the trace has gaps or there is none
       // (a road with too little history), the tiles fill in at every zoom.
       const unbroken = trace !== null && trace.coordinates.length === 1;
-      map.setLayerZoomRange('road-trace', 0, TRACE_UNTIL_ZOOM);
-      map.setLayerZoomRange('road', unbroken ? TRACE_UNTIL_ZOOM : 0, 24);
-      map.setLayoutProperty('road', 'visibility', 'visible');
+      setRoadLineZoomRange(map, 'road-trace', 0, TRACE_UNTIL_ZOOM);
+      setRoadLineZoomRange(map, 'road', unbroken ? TRACE_UNTIL_ZOOM : 0, 24);
+      showRoadLine(map, 'road', true);
     }
     if (map.getLayer('incident-lines-casing')) {
       map.setPaintProperty('incident-lines-casing', 'line-color', this.casing(road));
@@ -1246,8 +1220,7 @@ export class LiveMap {
     if (road === null) {
       return halo;
     }
-    const color = this.theme.dark() ? ROAD_COLORS.dark : ROAD_COLORS.light;
-    return ['case', ['==', ['get', 'road'], road], color, halo];
+    return ['case', ['==', ['get', 'road'], road], this.roadColor(), halo];
   }
 
   private applyVisibility(visible: Record<Layer, boolean>): void {
