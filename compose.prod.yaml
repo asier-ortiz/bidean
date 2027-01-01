@@ -17,6 +17,20 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?}
       GF_AUTH_ANONYMOUS_ENABLED: "false"
       GF_SECURITY_COOKIE_SECURE: "true"
+      # With a GitHub OAuth app's client ID in .env (docs/deploy.md), GitHub's login is the one way
+      # in, and so its two-step verification guards Grafana, which has none of its own. The password
+      # then opens nothing: its form is closed, and so is the API to a user name and a password. Of
+      # all GitHub's accounts only GRAFANA_GITHUB_USER gets a role, the server administrator's, and
+      # an account without a role is not let in. Without the client ID the three switches are empty,
+      # which Grafana reads as not set, and the password is the way in as before.
+      GF_AUTH_GITHUB_ENABLED: ${GRAFANA_GITHUB_CLIENT_ID:+true}
+      GF_AUTH_DISABLE_LOGIN_FORM: ${GRAFANA_GITHUB_CLIENT_ID:+true}
+      GF_AUTH_BASIC_ENABLED: ${GRAFANA_GITHUB_CLIENT_ID:+false}
+      GF_AUTH_GITHUB_CLIENT_ID: ${GRAFANA_GITHUB_CLIENT_ID:-}
+      GF_AUTH_GITHUB_CLIENT_SECRET: ${GRAFANA_GITHUB_CLIENT_SECRET:-}
+      GF_AUTH_GITHUB_ROLE_ATTRIBUTE_PATH: "[login=='${GRAFANA_GITHUB_USER:-}'][0] && 'GrafanaAdmin'"
+      GF_AUTH_GITHUB_ROLE_ATTRIBUTE_STRICT: "true"
+      GF_AUTH_GITHUB_ALLOW_ASSIGN_GRAFANA_ADMIN: "true"
       # Nothing is sent to Grafana Labs or to Gravatar.
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"

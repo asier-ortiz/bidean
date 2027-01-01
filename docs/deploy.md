@@ -44,8 +44,9 @@ As root on a fresh server, from a machine whose SSH key is meant to manage it.
    and three passwords: `POSTGRES_PASSWORD` (long and random, `openssl rand -hex 24`; nobody types
    it), `BIDEAN_ADMIN_PASSWORD` (for `/admin`) and `GRAFANA_ADMIN_PASSWORD` (for Grafana). The last
    two are for login pages that anybody can reach, under a user name anybody can guess: make them
-   long too, and use them nowhere else. `BIDEAN_VERSION` is the release to start with; the updates
-   rewrite it.
+   long too, and use them nowhere else. Grafana's page can be put behind GitHub's login, and its
+   two-step verification, in place of the password: see [Grafana](#grafana). `BIDEAN_VERSION` is the
+   release to start with; the updates rewrite it.
 
    With `COMPOSE_FILE` and `COMPOSE_PROFILES` there, a plain `docker compose` in `/opt/bidean` always
    means the production stack.
@@ -157,6 +158,22 @@ above and put the latest copy back before the first start.
 `https://grafana.bidean.eus`, user `admin`. `GRAFANA_ADMIN_PASSWORD` is read only when Grafana first
 starts; to change it later:
 `docker compose exec grafana grafana cli admin reset-admin-password 'NEW PASSWORD'`.
+
+Grafana has no two-step verification of its own. GitHub's guards it once GitHub's login is the one
+way in:
+
+1. **An OAuth app** in GitHub, under Settings > Developer settings > OAuth Apps: the homepage URL is
+   Grafana's address (`https://grafana.bidean.eus`) and the authorization callback URL the same with
+   `/login/github` after it. Generate a client secret for it.
+2. **`.env`**: `GRAFANA_GITHUB_CLIENT_ID` and `GRAFANA_GITHUB_CLIENT_SECRET`, the app's, and
+   `GRAFANA_GITHUB_USER`, the one GitHub account that gets in, by its user name as GitHub writes it.
+3. **Grafana again**: `docker compose up --detach --no-build grafana`.
+
+The login page then has GitHub's button and nothing else. The account named gets in as the server's
+administrator, and Grafana writes it down the first time; any other GitHub account is turned away,
+and nothing is kept of it. The password opens nothing, through the form or through the API. Should
+GitHub's login not work (a wrong secret, a name mistyped), empty `GRAFANA_GITHUB_CLIENT_ID` and start
+Grafana again as in step 3: the password is the way in once more.
 
 ## Locked out
 

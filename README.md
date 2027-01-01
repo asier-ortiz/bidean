@@ -302,6 +302,7 @@ time.
 | `BIDEAN_PUSH_SUBJECT` | backend | Who push services may contact about the server: the repository by default, the site on a server |
 | `BIDEAN_EUSKALMET_LOGIN_ID`, `BIDEAN_EUSKALMET_PRIVATE_KEY_FILE` | backend | The key Euskalmet's API asks for; unset, the pages say nothing of the weather |
 | `GRAFANA_ADMIN_PASSWORD`, `GRAFANA_HOST` | grafana, caddy | Grafana's admin, and its host behind Caddy (`grafana.localhost`); locally anonymous visitors can view, on a server nobody without the password |
+| `GRAFANA_GITHUB_CLIENT_ID`, `GRAFANA_GITHUB_CLIENT_SECRET`, `GRAFANA_GITHUB_USER` | grafana | On a server, optional: Grafana opens to one GitHub account through GitHub's login, and so behind its two-step verification, and no longer to the password ([docs/deploy.md](docs/deploy.md)) |
 | `BIDEAN_IMAGES`, `BIDEAN_VERSION` | compose | Which images to run: the local build (`bidean`, `local`) or a release (`ghcr.io/asier-ortiz`, `0.1.0`) |
 | `BIDEAN_POSTGIS_IMAGE` | postgis, the backend's tests | The database's image, where the default will not do: it is the build an Apple Silicon Mac needs, and for amd64 it is stale. A server runs the official one (`compose.prod.yaml`), and so do the tests on GitHub |
 
