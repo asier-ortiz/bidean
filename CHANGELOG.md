@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.37.1](https://github.com/asier-ortiz/bidean/compare/v0.37.0...v0.37.1) (2027-01-01)
+
+### Bug Fixes
+
+* **frontend:** keep the installed app open when its language changes ([2853f6a](https://github.com/asier-ortiz/bidean/commit/2853f6a14fdc1fa9b821eea171a05d1c3346edca))
+
 ## [0.37.0](https://github.com/asier-ortiz/bidean/compare/v0.36.0...v0.37.0) (2026-12-31)
 
 ### Features
