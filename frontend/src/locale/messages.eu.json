@@ -307,7 +307,7 @@
     "home.roadsMore": "{VAR_PLURAL, plural, =1 {Eta beste errepide bat} other {Eta beste {INTERPOLATION} errepide}}",
     "home.heading": "Euskal errepideak, {$START_TAG_SPAN}orain{$CLOSE_TAG_SPAN}.",
     "home.lead": " Euskadiko errepideetako istripuak, itxierak, obrak, kamerak eta mendateak, trafikoko datu ofizialekin, denbora errealean, eta jakinarazpen bat zure errepideetan zerbait gertatzen denean. ",
-    "home.near": "Nire inguruan",
+    "home.near": "Zure inguruan",
     "home.trip": "Zure ibilbidea",
     "home.allRoads": "Errepide guztiak",
     "home.followInvite": "Sakatu errepide baten izarra hari jarraitzeko: hemen ikusiko duzu nola dagoen eta, nahi baduzu, bertan zerbait gertatzen denean jakinaraziko dizugu.",

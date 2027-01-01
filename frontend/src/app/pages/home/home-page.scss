@@ -135,6 +135,53 @@ h1 {
   &:focus-visible {
     background: var(--mat-sys-surface-container-high);
   }
+
+  // Its second copy, which ends the main roads' line on a phone (below).
+  &.in-caption {
+    display: none;
+  }
+}
+
+// On a phone the link to every road ends the main roads' line, and the buttons keep a row to
+// themselves. A phone is what it is to that row of roads (.swipe-row): narrow and touched; a narrow
+// window with a mouse keeps the link beside the buttons. Which copy shows goes by whether the other
+// is in the page, not by what the page knows: as a page drawn by the server starts in the browser
+// it knows of no road for an instant, and a class bound to that showed both copies and made the
+// buttons' row two. A browser that cannot tell (:has) keeps the link beside the buttons.
+@media (max-width: 599px) and (pointer: coarse) {
+  @supports selector(:has(a)) {
+    .intro:has(.quick-all.in-caption) .quick-all.in-row {
+      display: none;
+    }
+    .quick-all.in-caption {
+      display: inline-flex;
+      // At the line's end, and at the right when a very narrow screen leaves it a line of its own.
+      margin-left: auto;
+      // Its arrow ends where the page's edge is.
+      margin-right: -0.25rem;
+      padding-left: 0.25rem;
+      // Over the row of roads below, whose own box reaches a little above its roads (the room for
+      // their focus ring): the whole of a touch's height answers for the link.
+      position: relative;
+      z-index: 1;
+    }
+    // The line is as tall as a touch asks, with the caption in its middle: the caption stays as
+    // far under the buttons as it was.
+    .quick {
+      margin-top: 0.25rem;
+    }
+  }
+}
+
+// The narrowest phones (320 px): the two buttons still side by side in Basque, whose are the longest.
+@media (max-width: 359px) {
+  .shortcuts {
+    column-gap: 0.5rem;
+
+    .button {
+      padding-inline: 0.9rem;
+    }
+  }
 }
 
 h2 {

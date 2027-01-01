@@ -13,23 +13,32 @@
       carreteras.
     </p>
     <bd-road-search [roads]="roads()" [towns]="towns()" [townsPending]="townsPending()" />
-    <!-- The other ways in: by where the reader is, by where they drive, and by the list of every road. -->
+    <!-- The other ways in: by where the reader is, by where they drive, and by the list of every
+         road. On a phone the three do not fit one row in Spanish or Basque, and the link to the list
+         was left alone on a second: there it ends the main roads' line instead (its second copy,
+         below), and stays here only when there are no main roads to head. The style sheet shows
+         one of the two, by which are in the page. -->
     <div class="shortcuts">
       <a class="button tonal" [routerLink]="nearPath">
         <bd-icon name="near-me" />
-        <span i18n="@@home.near">Cerca de mí</span>
+        <span i18n="@@home.near">Cerca de ti</span>
       </a>
       <a class="button tonal" [routerLink]="tripPath">
         <bd-icon name="route" />
         <span i18n="@@home.trip">Tu trayecto</span>
       </a>
-      <a [routerLink]="roadsPath" class="quick-all">
+      <a [routerLink]="roadsPath" class="quick-all in-row">
         <span i18n="@@home.allRoads">Todas las carreteras</span>
         <bd-icon name="chevron-right" />
       </a>
     </div>
     @if (mainRoads().length > 0) {
-      <bd-main-roads class="quick" [roads]="mainRoads()" />
+      <bd-main-roads class="quick" [roads]="mainRoads()">
+        <a [routerLink]="roadsPath" class="quick-all in-caption">
+          <span i18n="@@home.allRoads">Todas las carreteras</span>
+          <bd-icon name="chevron-right" />
+        </a>
+      </bd-main-roads>
     }
   </section>
 
