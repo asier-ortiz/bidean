@@ -29,7 +29,7 @@ services:
     # between two of its towns may leave it. A new one is built every month
     # (.github/workflows/router.yml), and the server moves to it with the release that follows a
     # change of this tag.
-    image: ghcr.io/asier-ortiz/bidean-router:2026.12.3
+    image: ghcr.io/asier-ortiz/bidean-router:2026.12.5
 
 networks:
   default:
