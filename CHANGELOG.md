@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.37.2](https://github.com/asier-ortiz/bidean/compare/v0.37.1...v0.37.2) (2027-01-01)
+
+### Bug Fixes
+
+* **home:** keep a phone's two buttons in one row, the link to every road after them ([5d6a79b](https://github.com/asier-ortiz/bidean/commit/5d6a79bda5f1c2b1d249a51bc16bb66c1f321c3c))
+* **home:** name what is near as its own page does ([2ad3dbe](https://github.com/asier-ortiz/bidean/commit/2ad3dbe68d340dffe1f892460368b2c302da2fba))
+
 ## [0.37.1](https://github.com/asier-ortiz/bidean/compare/v0.37.0...v0.37.1) (2027-01-01)
 
 ### Bug Fixes
