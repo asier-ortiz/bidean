@@ -21,12 +21,13 @@ describe('MainRoads', () => {
       return text(copy);
     };
 
-    // A caption in sight, which also names the navigation for a screen reader.
-    expect(host.getAttribute('role')).toBe('navigation');
-    expect(text(host.querySelector('#' + host.getAttribute('aria-labelledby'))!)).toBe(
+    // A caption in sight, which also names the navigation for a screen reader: the roads alone,
+    // without what the page puts at the end of the caption's line.
+    const navigation = host.querySelector('[role="navigation"]')!;
+    expect(text(host.querySelector('#' + navigation.getAttribute('aria-labelledby'))!)).toBe(
       'Carreteras principales',
     );
-    const roads = [...host.querySelectorAll('a')];
+    const roads = [...navigation.querySelectorAll('a')];
     expect(roads.map((road) => road.getAttribute('href'))).toEqual([
       '/carretera/ap-8',
       '/carretera/ap-68',

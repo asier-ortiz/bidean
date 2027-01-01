@@ -24,10 +24,14 @@ export interface MainRoad {
   selector: 'bd-main-roads',
   imports: [Icon, RoadBadge, RouterLink, SwipeRow],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { role: 'navigation', 'aria-labelledby': 'main-roads-title' },
   template: `
-    <p id="main-roads-title" class="title" i18n="@@home.mainRoads">Carreteras principales</p>
-    <div class="roads" bdSwipeRow>
+    <!-- The caption's line ends with what the page puts in it: on a phone, the link to every road.
+         The navigation the caption names is the roads alone. -->
+    <div class="head">
+      <p id="main-roads-title" class="title" i18n="@@home.mainRoads">Carreteras principales</p>
+      <ng-content />
+    </div>
+    <div class="roads" bdSwipeRow role="navigation" aria-labelledby="main-roads-title">
       @for (road of roads(); track road.code) {
         <a [routerLink]="path(road.code)" class="road">
           <!-- The space is kept (&ngsp;) so that the link is read out "AP-8, 3 incidencias", not "AP-83". -->
@@ -55,8 +59,24 @@ export interface MainRoad {
     :host {
       display: block;
     }
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      column-gap: 0.25rem;
+      margin-bottom: 0.4rem;
+
+      // A link at its end makes the line as tall as a touch asks on a phone, the caption in its
+      // middle: the room under the caption is already within the line.
+      @media (max-width: 599px) and (pointer: coarse) {
+        &:has(a) {
+          margin-bottom: 0;
+        }
+      }
+    }
     .title {
-      margin: 0 0 0.4rem;
+      margin: 0;
       color: var(--mat-sys-on-surface-variant);
       font: var(--mat-sys-label-large);
     }

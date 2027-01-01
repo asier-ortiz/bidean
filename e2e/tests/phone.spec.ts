@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { pressTab } from './support';
 
 // What a phone lays out its own way. Where a finger scrolls (the "mobile" project), the home page's
@@ -45,6 +45,56 @@ test('on a phone the main roads are one row that scrolls, within a page as wide 
   await last.scrollIntoViewIfNeeded();
   await last.tap();
   await expect(page).toHaveURL(new RegExp(`${address}$`));
+});
+
+test("on a phone the two buttons share a row, and the link to every road ends the main roads' line", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'where the three do not fit one row');
+  // Spanish and Basque: the two languages whose three did not fit, and left the link a row of its own.
+  const homes = [
+    {
+      path: '/es/',
+      buttons: ['Cerca de ti', 'Tu trayecto'],
+      all: 'Todas las carreteras',
+      caption: 'Carreteras principales',
+    },
+    {
+      path: '/eu/',
+      buttons: ['Zure inguruan', 'Zure ibilbidea'],
+      all: 'Errepide guztiak',
+      caption: 'Errepide nagusiak',
+    },
+  ];
+  for (const home of homes) {
+    await page.goto(home.path);
+    const box = async (locator: Locator) => (await locator.boundingBox())!;
+    const middle = async (locator: Locator) => {
+      const { y, height } = await box(locator);
+      return y + height / 2;
+    };
+    const [near, trip] = home.buttons.map((name) => page.getByRole('link', { name, exact: true }));
+    // One link, not two: its other place, beside the buttons, is for wider screens.
+    const all = page.getByRole('link', { name: home.all, exact: true });
+    const caption = page.getByText(home.caption, { exact: true });
+    const roads = page.getByRole('navigation', { name: home.caption }).getByRole('link');
+    await expect(all).toBeVisible();
+    await expect(roads.first()).toBeVisible();
+
+    expect(Math.abs((await middle(near)) - (await middle(trip))), home.path).toBeLessThan(1);
+    expect(Math.abs((await middle(all)) - (await middle(caption))), home.path).toBeLessThan(1);
+
+    // As tall as a finger asks, between the buttons and the roads without lying over either.
+    const link = await box(all);
+    const button = await box(trip);
+    expect(link.height, home.path).toBeGreaterThanOrEqual(44);
+    expect(link.y, home.path).toBeGreaterThanOrEqual(button.y + button.height);
+    expect(link.y + link.height, home.path).toBeLessThanOrEqual((await box(roads.first())).y + 0.5);
+    const width = page.viewportSize()?.width ?? 0;
+    expect(link.x + link.width, home.path).toBeLessThanOrEqual(width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
 });
 
 test('a desktop window made as narrow as a phone keeps the main roads wrapped', async ({
