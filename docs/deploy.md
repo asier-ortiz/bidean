@@ -10,7 +10,7 @@ for setting a server up, and for the days when something goes wrong.
 | Server | Contabo Cloud VPS 4: 4 vCPU (x86), 8 GB, 100 GB, in the EU, Ubuntu 26.04 LTS, with the provider's daily Auto Backup (10 days) |
 | Domain and DNS | `bidean.eus` at OVHcloud, with its DNS zone |
 | Site | `https://bidean.eus` (`www.` redirects to it) |
-| Grafana | `https://grafana.bidean.eus`, user `admin` |
+| Grafana | `https://grafana.bidean.eus`, through GitHub's login |
 | Files | the repository at `/opt/bidean`, checked out at the running release's tag, with its `.env` |
 | Database copies | `/var/backups/bidean`, the last seven nights |
 
@@ -155,8 +155,9 @@ above and put the latest copy back before the first start.
 
 ## Grafana
 
-`https://grafana.bidean.eus`, user `admin`. `GRAFANA_ADMIN_PASSWORD` is read only when Grafana first
-starts; to change it later:
+`https://grafana.bidean.eus`, through GitHub's login, set up as below. Until that is done, and again
+if it is undone, the way in is the user `admin` and its password. `GRAFANA_ADMIN_PASSWORD` is read
+only when Grafana first starts; to change it later:
 `docker compose exec grafana grafana cli admin reset-admin-password 'NEW PASSWORD'`.
 
 Grafana has no two-step verification of its own. GitHub's guards it once GitHub's login is the one
