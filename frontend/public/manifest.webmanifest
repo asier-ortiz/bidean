@@ -3,7 +3,7 @@
   "short_name": "Bidean",
   "description": "Las carreteras vascas, ahora · Euskal errepideak, orain · Basque roads, right now",
   "start_url": "./",
-  "scope": "./",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#f9f4e9",
   "theme_color": "#1557b0",

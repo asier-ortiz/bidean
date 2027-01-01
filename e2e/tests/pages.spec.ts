@@ -62,6 +62,25 @@ test('the language menu leads to the same page in another language', async ({ pa
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/AP-68/);
 });
 
+test('the installed app holds the three languages, and opens in the one it was installed in', async ({
+  request,
+  baseURL,
+}) => {
+  // Each language has its own copy of the manifest. A phone shows what is outside an installed
+  // app's scope in a browser laid over the app: with a scope of one language, that is what the
+  // language menu did.
+  const langs = ['es', 'eu', 'en'];
+  for (const lang of langs) {
+    const address = new URL(`/${lang}/manifest.webmanifest`, baseURL);
+    const manifest = await (await request.get(address.href)).json();
+    expect(new URL(manifest.start_url, address).pathname).toBe(`/${lang}/`);
+    const scope = new URL(manifest.scope, address).pathname;
+    for (const other of langs) {
+      expect(`/${other}/`.startsWith(scope), `${lang}'s app holds /${other}/`).toBe(true);
+    }
+  }
+});
+
 test("an address without a language opens the page in the browser's language", async ({
   request,
 }) => {
