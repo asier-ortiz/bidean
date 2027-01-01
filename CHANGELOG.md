@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.38.0](https://github.com/asier-ortiz/bidean/compare/v0.37.2...v0.38.0) (2027-01-01)
+
+### Features
+
+* **infra:** open Grafana through GitHub's login, to one account, in place of the password ([ab8c7a7](https://github.com/asier-ortiz/bidean/commit/ab8c7a7097e7bac7e17f9de8d094f668c2ba7693))
+
 ## [0.37.2](https://github.com/asier-ortiz/bidean/compare/v0.37.1...v0.37.2) (2027-01-01)
 
 ### Bug Fixes
