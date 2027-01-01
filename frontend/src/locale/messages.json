@@ -307,7 +307,7 @@
     "home.roadsMore": "{VAR_PLURAL, plural, =1 {Y 1 carretera más} other {Y {INTERPOLATION} carreteras más}}",
     "home.heading": "Las carreteras vascas, {$START_TAG_SPAN}ahora{$CLOSE_TAG_SPAN}.",
     "home.lead": " Accidentes, cortes, obras, cámaras y puertos de montaña de las carreteras de Euskadi, con los datos oficiales de tráfico en tiempo real, y una notificación cuando pase algo en tus carreteras. ",
-    "home.near": "Cerca de mí",
+    "home.near": "Cerca de ti",
     "home.trip": "Tu trayecto",
     "home.allRoads": "Todas las carreteras",
     "home.followInvite": "Pulsa la estrella de una carretera para seguirla: aquí verás cómo está y, si quieres, te avisaremos cuando pase algo en ella.",
