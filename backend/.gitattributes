@@ -1,2 +1,6 @@
 /mvnw text eol=lf
-*.cmd text eol=crlf
+# As committed, byte for byte: Dependabot commits the Maven Wrapper's script with the CRLF line ends
+# it is published with. Under "text eol=crlf" Git then took the file for changed in every checkout,
+# and refuses to leave such a checkout for a commit where the file differs, which is how the server
+# moves to a release (infra/server/bidean-update).
+*.cmd -text
